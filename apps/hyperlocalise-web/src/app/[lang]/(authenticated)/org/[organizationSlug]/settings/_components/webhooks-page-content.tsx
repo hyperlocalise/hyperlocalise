@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import {
   InputGroup,
   InputGroupAddon,
@@ -20,13 +22,17 @@ import {
 } from "@/components/ui/input-group";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
-import { CheckIcon, CopyIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { CheckIcon, CopyIcon, PlusIcon, WebhooksLogoIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -120,6 +126,9 @@ const DELIVERY_STATUS_LABELS: Record<WebhookDeliverySummary["status"], MessageDe
   failed: messages.deliveryFailed,
 };
 
+const NO_ENDPOINTS: WebhookEndpoint[] = [];
+const endpointKey = (endpoint: WebhookEndpoint) => endpoint.id;
+
 export function WebhooksSettingsPageContent({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -128,8 +137,13 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { client, loading: sessionLoading } = useGoSvcClient();
-  const showActionError = (error: Error) =>
-    toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)));
+  const failure = useFailureNotice();
+  const [failedEndpointId, setFailedEndpointId] = useState<string | null>(null);
+  const done = useDoneMark();
+  const showFailure = (endpointId: string, message: MessageDescriptor, reason?: string) => {
+    setFailedEndpointId(endpointId);
+    failure.show(intl.formatMessage(message), reason);
+  };
 
   const projectsQuery = useWebhookProjects(organizationSlug);
   const projectNameById = new Map(
@@ -142,19 +156,29 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
     queryFn: ({ signal }) => client.settings.listWebhookEndpoints(organizationSlug, { signal }),
   });
 
+  const removed = useRemovedRow(endpointsQuery.data ?? NO_ENDPOINTS, endpointKey);
+  const endpoints = removed.rows;
+
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: endpointsQueryKey(organizationSlug) });
 
   const toggleEndpoint = useMutation({
+    onMutate: failure.clear,
     mutationFn: (input: { endpointId: string; enabled: boolean }) =>
       client.settings.updateWebhookEndpoint(organizationSlug, input.endpointId, {
         enabled: input.enabled,
       }),
     onSuccess: invalidate,
-    onError: showActionError,
+    onError: (error, { endpointId }) =>
+      showFailure(
+        endpointId,
+        messages.updateFailed,
+        goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)),
+      ),
   });
 
   const sendTest = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (endpointId: string) => {
       const response = await apiClient.api.orgs[":organizationSlug"]["webhook-endpoints"][
         ":endpointId"
@@ -167,22 +191,24 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
     onSuccess: async ({ endpointId, delivery }) => {
       setExpandedId(endpointId);
       if (delivery.status === "succeeded") {
-        toast.success(intl.formatMessage(messages.testSucceeded));
+        done.show(intl.formatMessage(messages.testSucceeded), endpointId);
       } else {
-        toast.error(
-          intl.formatMessage(messages.testFailed, {
-            reason: delivery.lastError ?? String(delivery.lastResponseStatus ?? ""),
-          }),
+        const reason = delivery.lastError ?? delivery.lastResponseStatus;
+        showFailure(
+          endpointId,
+          messages.testFailed,
+          reason ? intl.formatMessage(messages.testFailedReason, { reason }) : undefined,
         );
       }
       await queryClient.invalidateQueries({
         queryKey: deliveriesQueryKey(organizationSlug, endpointId),
       });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error, endpointId) => showFailure(endpointId, messages.testFailed, error.message),
   });
 
   const rotateSecret = useMutation({
+    onMutate: failure.clear,
     // No grace period given: the old secret keeps signing for the default day.
     mutationFn: (endpointId: string) =>
       client.settings.rotateWebhookSecret(organizationSlug, endpointId),
@@ -190,21 +216,27 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
       setRevealedSecret(rotated);
       await invalidate();
     },
-    onError: showActionError,
+    onError: (error, endpointId) =>
+      showFailure(
+        endpointId,
+        messages.rotateFailed,
+        goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)),
+      ),
   });
 
   const deleteEndpoint = useMutation({
     mutationFn: (endpointId: string) =>
       client.settings.deleteWebhookEndpoint(organizationSlug, endpointId),
-    onSuccess: async () => {
+    onSuccess: async (_data, endpointId) => {
+      const endpoint = endpoints.find(({ id }) => id === endpointId);
+      if (endpoint) {
+        removed.remove(endpoint, intl.formatMessage(doneMarkMessages.removed));
+      }
       setDeletingId(null);
-      toast.success(intl.formatMessage(messages.deleted));
       await invalidate();
     },
-    onError: showActionError,
   });
 
-  const endpoints = endpointsQuery.data ?? [];
   const isEmpty = endpointsQuery.isSuccess && endpoints.length === 0;
 
   return (
@@ -250,9 +282,12 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                       width="auto"
                     >
                       <Box display="grid" minWidth="0" spacing="0.5u">
-                        <Text tagName="span" lineClamp={1} font="mono" size="small">
-                          {endpoint.url}
-                        </Text>
+                        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                          <Text tagName="span" lineClamp={1} font="mono" size="small">
+                            {endpoint.url}
+                          </Text>
+                          {removed.markAt(endpoint.id)}
+                        </Row>
                         {endpoint.description ? (
                           <Text size="small" tone="subtle">
                             {endpoint.description}
@@ -297,73 +332,79 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                           )}
                         </Row>
                       </Box>
-                      <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={!endpoint.enabled || sendTest.isPending}
-                          onClick={() => sendTest.mutate(endpoint.id)}
-                        >
-                          <FormattedMessage {...messages.sendTest} />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={toggleEndpoint.isPending}
-                          onClick={() =>
-                            toggleEndpoint.mutate({
-                              endpointId: endpoint.id,
-                              enabled: !endpoint.enabled,
-                            })
-                          }
-                        >
-                          <FormattedMessage
-                            {...(endpoint.enabled
-                              ? messages.disableEndpoint
-                              : messages.enableEndpoint)}
-                          />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={rotateSecret.isPending}
-                          onClick={() => rotateSecret.mutate(endpoint.id)}
-                        >
-                          <FormattedMessage {...messages.rotateSecret} />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() =>
-                            setExpandedId((current) =>
-                              current === endpoint.id ? null : endpoint.id,
-                            )
-                          }
-                        >
-                          <FormattedMessage
-                            {...(expandedId === endpoint.id
-                              ? messages.hideDeliveries
-                              : messages.showDeliveries)}
-                          />
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="destructive"
-                          onClick={() => setDeletingId(endpoint.id)}
-                        >
-                          <FormattedMessage {...messages.deleteEndpoint} />
-                        </Button>
-                      </Row>
+                      {removed.markAt(endpoint.id) ? null : (
+                        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={!endpoint.enabled || sendTest.isPending}
+                            done={done.labelAt(endpoint.id)}
+                            onClick={() => sendTest.mutate(endpoint.id)}
+                          >
+                            <FormattedMessage {...messages.sendTest} />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={toggleEndpoint.isPending}
+                            onClick={() =>
+                              toggleEndpoint.mutate({
+                                endpointId: endpoint.id,
+                                enabled: !endpoint.enabled,
+                              })
+                            }
+                          >
+                            <FormattedMessage
+                              {...(endpoint.enabled
+                                ? messages.disableEndpoint
+                                : messages.enableEndpoint)}
+                            />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={rotateSecret.isPending}
+                            onClick={() => rotateSecret.mutate(endpoint.id)}
+                          >
+                            <FormattedMessage {...messages.rotateSecret} />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() =>
+                              setExpandedId((current) =>
+                                current === endpoint.id ? null : endpoint.id,
+                              )
+                            }
+                          >
+                            <FormattedMessage
+                              {...(expandedId === endpoint.id
+                                ? messages.hideDeliveries
+                                : messages.showDeliveries)}
+                            />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => setDeletingId(endpoint.id)}
+                          >
+                            <FormattedMessage {...messages.deleteEndpoint} />
+                          </Button>
+                        </Row>
+                      )}
                     </Row>
-                    <Text size="small" tone="subtle">
-                      <FormattedMessage {...messages.endpointActionHelp} />
-                    </Text>
-                    {expandedId === endpoint.id ? (
+                    {failedEndpointId === endpoint.id ? failure.notice : null}
+                    {removed.markAt(endpoint.id) ? null : (
+                      <Text size="small" tone="subtle">
+                        <FormattedMessage {...messages.endpointActionHelp} />
+                      </Text>
+                    )}
+                    {expandedId === endpoint.id && !removed.markAt(endpoint.id) ? (
                       <EndpointDeliveries
                         organizationSlug={organizationSlug}
                         endpointId={endpoint.id}
@@ -392,34 +433,37 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
 
       <SecretDialog revealed={revealedSecret} onClose={() => setRevealedSecret(null)} />
 
-      <Dialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.deleteDialogTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.deleteDialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDeletingId(null)}>
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={deleteEndpoint.isPending}
-              onClick={() => {
-                if (deletingId) deleteEndpoint.mutate(deletingId);
-              }}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.deleteEndpoint} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteDialog
+        open={deletingId !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          setDeletingId(null);
+          deleteEndpoint.reset();
+        }}
+        title={<FormattedMessage {...messages.deleteDialogTitle} />}
+        description={<FormattedMessage {...messages.deleteDialogDescription} />}
+        confirmLabel={<FormattedMessage {...messages.deleteEndpoint} />}
+        pending={deleteEndpoint.isPending}
+        failure={
+          deleteEndpoint.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.deleteFailed)}
+              reason={goSvcErrorMessage(deleteEndpoint.error, "")}
+            />
+          ) : null
+        }
+        onConfirm={() => {
+          if (deletingId) deleteEndpoint.mutate(deletingId);
+        }}
+      >
+        <DeleteDialogAffected
+          title={<FormattedMessage {...messages.deleteAddress} />}
+          items={endpoints
+            .filter(({ id }) => id === deletingId)
+            .map(({ id, url }) => ({ id, name: <bdi dir="ltr">{url}</bdi> }))}
+          icon={WebhooksLogoIcon}
+        />
+      </DeleteDialog>
     </SettingsPageBody>
   );
 }
@@ -427,19 +471,19 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
 function EndpointStatusBadge({ endpoint }: { endpoint: WebhookEndpoint }) {
   if (endpoint.enabled) {
     return (
-      <Badge variant="success">
+      <StatusBadge status="done">
         <FormattedMessage {...messages.statusEnabled} />
-      </Badge>
+      </StatusBadge>
     );
   }
   return (
-    <Badge variant={endpoint.disabledReason === "too_many_failures" ? "destructive" : "secondary"}>
+    <StatusBadge status={endpoint.disabledReason === "too_many_failures" ? "failed" : "stopped"}>
       <FormattedMessage
         {...(endpoint.disabledReason === "too_many_failures"
           ? messages.statusAutoDisabled
           : messages.statusDisabled)}
       />
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -455,17 +499,23 @@ function EndpointDeliveries({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client, loading: sessionLoading } = useGoSvcClient();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const redeliver = useMutation({
+    onMutate: failure.clear,
     mutationFn: (deliveryId: string) =>
       client.settings.redeliverWebhookDelivery(organizationSlug, endpointId, deliveryId),
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.redeliverQueued));
+    onSuccess: async (_data, deliveryId) => {
       await queryClient.invalidateQueries({
         queryKey: deliveriesQueryKey(organizationSlug, endpointId),
       });
+      done.show(intl.formatMessage(messages.redeliverQueued), deliveryId);
     },
     onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed))),
+      failure.show(
+        intl.formatMessage(messages.redeliverFailed),
+        goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)),
+      ),
   });
   const deliveriesQuery = useQuery({
     queryKey: deliveriesQueryKey(organizationSlug, endpointId),
@@ -509,17 +559,17 @@ function EndpointDeliveries({
               <Text tagName="span" font="mono" size="inherit">
                 {delivery.eventType}
               </Text>
-              <Badge
-                variant={
+              <StatusBadge
+                status={
                   delivery.status === "succeeded"
-                    ? "success"
+                    ? "done"
                     : delivery.status === "pending"
-                      ? "warning"
-                      : "destructive"
+                      ? "queued"
+                      : "failed"
                 }
               >
                 <FormattedMessage {...DELIVERY_STATUS_LABELS[delivery.status]} />
-              </Badge>
+              </StatusBadge>
               <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage
                   {...messages.deliveryAttempts}
@@ -534,6 +584,7 @@ function EndpointDeliveries({
               <Text tagName="span" tone="subtle" size="inherit">
                 {intl.formatDate(delivery.createdAt, { dateStyle: "medium", timeStyle: "short" })}
               </Text>
+              {done.markAt(delivery.id)}
               {delivery.status !== "pending" && delivery.eventId !== null && endpointEnabled ? (
                 <Button
                   type="button"
@@ -556,6 +607,9 @@ function EndpointDeliveries({
                 </Text>
               )}
             </Row>
+            {redeliver.variables === delivery.id && failure.notice ? (
+              <Box paddingY="1u">{failure.notice}</Box>
+            ) : null}
           </ListItem>
         ))}
       </List>
@@ -624,7 +678,7 @@ function CreateEndpointDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent size="lg">
+      <DialogContent size="lg" scroll="content">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.createDialogTitle} />

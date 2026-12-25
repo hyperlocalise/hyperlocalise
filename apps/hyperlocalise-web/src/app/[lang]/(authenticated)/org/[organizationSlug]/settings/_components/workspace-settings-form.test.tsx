@@ -25,8 +25,6 @@ const mocks = vi.hoisted(() => ({
   storeActiveOrganizationSlugAction: vi.fn(),
   replace: vi.fn(),
   refresh: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -40,9 +38,6 @@ vi.mock("./workspace-settings-actions", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
-}));
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
 import { WorkspaceSettingsForm } from "./workspace-settings-form";
@@ -89,7 +84,7 @@ describe("WorkspaceSettingsForm", () => {
       mocks.storeActiveOrganizationSlugAction.mock.invocationCallOrder[0]!,
     );
     expect(mocks.refresh).toHaveBeenCalled();
-    expect(mocks.toastSuccess).toHaveBeenCalled();
+    expect(document.querySelector("[data-slot=done-mark]")).toHaveTextContent("Saved");
   });
 
   it("still redirects when the cookie write fails", async () => {
@@ -108,7 +103,7 @@ describe("WorkspaceSettingsForm", () => {
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledWith("/org/acme-localization/settings"),
     );
-    expect(mocks.toastError).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it.each([
@@ -130,9 +125,7 @@ describe("WorkspaceSettingsForm", () => {
     await userEvent.type(screen.getByLabelText(label), value);
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(expect.stringMatching(reason)),
-    );
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(reason));
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
@@ -152,7 +145,7 @@ describe("WorkspaceSettingsForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Workspace slug already exists"),
+      expect(screen.getByRole("alert")).toHaveTextContent("Workspace slug already exists"),
     );
     expect(mocks.replace).not.toHaveBeenCalled();
   });

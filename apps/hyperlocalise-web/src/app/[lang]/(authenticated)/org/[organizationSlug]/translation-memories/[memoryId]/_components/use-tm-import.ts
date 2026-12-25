@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -40,10 +41,13 @@ export function useTmImport({
   organizationSlug,
   memoryId,
   onQueued,
+  failure,
 }: {
   organizationSlug: string;
   memoryId: string;
   onQueued?: () => void;
+  /** Shows a failure next to the button. Without it, a toast says it. */
+  failure?: FailureNoticeState;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -51,7 +55,17 @@ export function useTmImport({
   const { client: goSvcClient } = useGoSvcClient();
 
   return useMutation({
-    mutationFn: async ({ file, options }: { file: File; options?: TmImportOptions }) => {
+    onMutate: failure?.clear,
+    mutationFn: async ({
+      file,
+      options,
+      newMemory,
+    }: {
+      file: File;
+      options?: TmImportOptions;
+      /** The memory was made for an earlier import, so cancelling this one may delete it too. */
+      newMemory?: boolean;
+    }) => {
       const format = memoryImportFormatFromFilename(file.name);
       if (!format) {
         throw new Error(intl.formatMessage(messages.unsupportedImportFormat));
@@ -84,6 +98,7 @@ export function useTmImport({
           sourceFilename: file.name,
           contentType: file.type || "application/octet-stream",
           byteSize: uploadBytes.byteLength,
+          ...(newMemory ? { newMemory } : {}),
         });
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.importFailed)), {
@@ -139,6 +154,9 @@ export function useTmImport({
         `/org/${organizationSlug}/translation-memories/${memoryId}/imports/${queued.attemptId}`,
       );
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => {
+      if (failure) failure.show(intl.formatMessage(messages.importFailed), error);
+      else toast.error(error.message);
+    },
   });
 }

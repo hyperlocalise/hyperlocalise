@@ -198,8 +198,8 @@ export const overviewStateMessages = defineMessages({
     description: "Overview section with late or failed work",
   },
   attentionError: {
-    defaultMessage: "Late and failed work could not be loaded.",
-    id: "VIaks1/dIX",
+    defaultMessage: "Couldn't load late and failed work.",
+    id: "cACgMfNA09",
     description: "Error in the Needs your attention section",
   },
   contentSyncFailed: {
@@ -262,36 +262,6 @@ export const overviewStateMessages = defineMessages({
     id: "VRZIq0yjxp",
     description: "Accessible name of a row's button: the button text, then what it acts on",
   },
-  overdue: {
-    defaultMessage: "Overdue",
-    id: "6se122Pml5",
-    description: "Due less than a day ago",
-  },
-  daysOverdue: {
-    defaultMessage: "{count, plural, one {# day overdue} other {# days overdue}}",
-    id: "C66FPjnXHZ",
-    description: "How late a job is",
-  },
-  dueToday: {
-    defaultMessage: "Due today",
-    id: "PCA57b0Sj8",
-    description: "Deadline of a job",
-  },
-  dueTodayAt: {
-    defaultMessage: "Due today, {time}",
-    id: "tQUN6+zRkz",
-    description: "Deadline of a job with its time",
-  },
-  dueTomorrow: {
-    defaultMessage: "Due tomorrow",
-    id: "EiIJBwkW3m",
-    description: "Deadline of a job",
-  },
-  dueOn: {
-    defaultMessage: "Due {date}",
-    id: "Fjqxx9M7Dm",
-    description: "Deadline of a job; date is a weekday or a calendar date",
-  },
   assignedLabel: {
     defaultMessage: "Assigned to you",
     id: "oh7PtEZPgq",
@@ -303,8 +273,8 @@ export const overviewStateMessages = defineMessages({
     description: "Link to the My Jobs page",
   },
   assignmentsError: {
-    defaultMessage: "Your assignments could not be loaded.",
-    id: "ZjXS8Ooshq",
+    defaultMessage: "Couldn't load your assignments.",
+    id: "OOT4iEH3ik",
     description: "Error in the Assigned to you section",
   },
   assignmentsCapped: {
@@ -314,19 +284,14 @@ export const overviewStateMessages = defineMessages({
     description: "Notice under a very long list of assignments that was cut off",
   },
   assignmentsOutdated: {
-    defaultMessage: "Your assignments could not be updated, so this list may be out of date.",
-    id: "bGwTxDOAtu",
+    defaultMessage: "Couldn't update your assignments, so this list may be out of date.",
+    id: "K+1M7EY7uy",
     description: "Notice under assignments that loaded earlier, when the latest refresh failed",
   },
   assignmentsPartial: {
-    defaultMessage: "Some of your assignments could not be loaded.",
-    id: "lc53wKkIgv",
+    defaultMessage: "Couldn't load some of your assignments.",
+    id: "oCjy6xWvsG",
     description: "Notice under the assignments that did load",
-  },
-  localeRoute: {
-    defaultMessage: "{source} → {target}",
-    id: "koanodXDNj",
-    description: "Language pair of an assignment",
   },
   wordsLeft: {
     defaultMessage: "{count, plural, one {# word left} other {# words left}}",

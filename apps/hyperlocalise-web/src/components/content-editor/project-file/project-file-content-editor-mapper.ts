@@ -15,17 +15,17 @@ import type {
   ProjectFileContentEditorQueueFile,
   ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
-import { recoverMarkdownMarkupTokens } from "@/components/content-editor/message-format/content-editor-markdown-markup";
+import { recoverMarkdownMarkupTokens } from "@/packages/strings/showing-messages/markdown-markup";
 import { isMarkdownCalloutFenceEntry } from "@/lib/markdown/markdown-callout-fence";
 import {
   analyzeCatMessageFormat,
   compareCatMessageFormats,
-} from "@/components/content-editor/message-format/content-editor-message-format";
-import type { ContentEditorMessageParityIssue } from "@/components/content-editor/message-format/content-editor-message-format";
+} from "@/packages/strings/showing-messages/message-format";
+import type { ContentEditorMessageParityIssue } from "@/packages/strings/showing-messages/message-format";
 import {
   localizeCatMessageParityIssue,
   type ContentEditorFormatMessageIntl,
-} from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+} from "@/packages/strings/showing-messages/message-format-i18n";
 import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
 import type {
   ContentEditorFileContext,
@@ -325,6 +325,7 @@ function queueSegmentFor(
     ...(segment.isHidden ? { isHidden: true } : {}),
     ...(segment.isLocked ? { isLocked: true } : {}),
     ...(segment.outsideTask ? { outsideTask: true } : {}),
+    ...(segment.sourceReviewPending ? { sourceReviewPending: true } : {}),
     ...(segment.sourceTextEditable ? { sourceTextEditable: true } : {}),
     ...(segment.sourcePath ? { sourcePath: segment.sourcePath } : {}),
     ...(segment.messageFormat ? { messageFormat: segment.messageFormat } : {}),

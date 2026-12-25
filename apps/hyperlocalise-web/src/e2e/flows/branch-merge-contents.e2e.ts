@@ -37,7 +37,7 @@ import {
   saveFileSetting,
 } from "../helpers/file-settings";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { expectToast, openJobPage } from "../helpers/job-page-fixture";
+import { openJobPage } from "../helpers/job-page-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
 import {
   confirmMerge,
@@ -60,6 +60,7 @@ import {
 import { uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 420_000;
 const PAGE_TIMEOUT_MS = 30_000;
@@ -169,7 +170,10 @@ describe("what merging a version branch carries to its parent", () => {
 
       const settings = await openFileSetting(page, project, file, "placeholderFormat", BRANCH);
       await settings
-        .getByLabel(uiText(projectFileMessageFormatDialogMessages.formatLabel), { exact: true })
+        .getByRole("combobox", {
+          name: uiText(projectFileMessageFormatDialogMessages.formatLabel),
+          exact: true,
+        })
         .click();
       await page
         .getByRole("option", {
@@ -363,7 +367,7 @@ describe("what merging a version branch carries to its parent", () => {
       });
       await submitMerge(page, dialog, mergeUseBase);
       // go-svc's own words, which the page shows as they come.
-      await expectToast(page, "Merge or delete child branches first.");
+      await expectFailure(page, "Merge or delete child branches first.");
       expect(await readBranchStatus(projectId, BRANCH)).toBe("active");
       expect(await readStrings(projectId, BRANCH)).toEqual(BASE);
 

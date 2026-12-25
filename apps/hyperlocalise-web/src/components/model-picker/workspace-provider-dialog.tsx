@@ -26,7 +26,7 @@ import {
   ownKeyMachineTranslationEngines,
   type OwnKeyMachineTranslationProvider,
 } from "@/lib/providers/shared/model-preferences";
-import { ProviderDialog } from "@/packages/choosing-models/provider-dialog";
+import { ProviderDialog } from "@/packages/ai/choosing-models/provider-dialog";
 
 import { modelMessages as m } from "./model-picker.messages";
 import type { ModelSettings } from "./use-model-settings";

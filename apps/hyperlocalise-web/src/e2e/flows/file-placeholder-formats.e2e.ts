@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { projectFileMessageFormatDialogMessages as formatMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-message-format-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
 import { projectPlaceholderPatternsSettingsMessages as projectPatternMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-placeholder-patterns-settings.messages";
@@ -25,6 +26,7 @@ import {
   MAX_PLACEHOLDER_PATTERNS,
 } from "@/lib/i18n/placeholder-patterns";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import {
@@ -112,7 +114,9 @@ async function chooseFormat(
   dialog: Locator,
   format: typeof formatMessages.formatIcu | typeof formatMessages.formatI18next,
 ) {
-  await dialog.getByLabel(uiText(formatMessages.formatLabel), { exact: true }).click();
+  await dialog
+    .getByRole("combobox", { name: uiText(formatMessages.formatLabel), exact: true })
+    .click();
   await dialog
     .page()
     .getByRole("option", { name: uiText(format), exact: true })
@@ -158,11 +162,7 @@ function saveProjectPatternsButton(page: Page) {
 async function saveProjectPatterns(page: Page, field: Locator, patterns: string[]) {
   await field.fill(patterns.join("\n"));
   await saveProjectPatternsButton(page).click();
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(projectPatternMessages.saved) })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 describe("the placeholder format of a file", () => {

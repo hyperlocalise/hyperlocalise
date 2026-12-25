@@ -16,33 +16,33 @@ import { defineMessages } from "react-intl";
 
 export const translationMemoryDetailPageContentMessages = defineMessages({
   loadMemoryFailed: {
-    defaultMessage: "Unable to load memory",
-    id: "bM4e1lioLc",
+    defaultMessage: "Couldn't load the memory",
+    id: "CWNkfE3fWy",
     description: "Fallback error when a translation memory fails to load",
   },
   loadEntriesFailed: {
-    defaultMessage: "Unable to load entries",
-    id: "62pAZqbZzL",
+    defaultMessage: "Couldn't load entries",
+    id: "QIvDOo+Klz",
     description: "Fallback error when translation memory entries fail to load",
   },
   loadProjectsFailed: {
-    defaultMessage: "Unable to load projects",
-    id: "CdzuFVCOvh",
+    defaultMessage: "Couldn't load projects",
+    id: "WkKjyM6mgm",
     description: "Fallback error when projects fail to load on the translation memory detail page",
   },
   saveEntryFailed: {
-    defaultMessage: "Unable to save entry",
-    id: "sMpopGaY+v",
+    defaultMessage: "Couldn't save the entry",
+    id: "Wi6SeT45At",
     description: "Fallback error when saving a translation memory entry fails",
   },
   deleteEntryFailed: {
-    defaultMessage: "Unable to delete entry",
-    id: "qJTopaPNOi",
+    defaultMessage: "Couldn't delete the entry",
+    id: "mXJe8q33ZW",
     description: "Fallback error when deleting a translation memory entry fails",
   },
   importEntriesFailed: {
-    defaultMessage: "Unable to import entries",
-    id: "6mapr/tpq/",
+    defaultMessage: "Couldn't import entries",
+    id: "0wFY2uJf7S",
     description: "Fallback error when importing translation memory entries fails",
   },
   entryUpdated: {
@@ -50,15 +50,10 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "xo9RGrjKoZ",
     description: "Toast after a translation memory entry is updated successfully",
   },
-  entryAdded: {
-    defaultMessage: "Entry added",
-    id: "gjDGAMSpNL",
-    description: "Toast after a translation memory entry is added successfully",
-  },
-  entryDeleted: {
-    defaultMessage: "Entry deleted",
-    id: "m1KcvYGLt0",
-    description: "Toast after a translation memory entry is deleted successfully",
+  memoryDeleted: {
+    defaultMessage: "Translation memory deleted",
+    id: "DmZZZy/GYL",
+    description: "Toast after a translation memory is deleted from its own page, which then closes",
   },
   entriesImported: {
     defaultMessage: "Imported {count, plural, one {# entry} other {# entries}}",
@@ -181,11 +176,6 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     defaultMessage: "Add entry",
     id: "Zb2NG5FzSq",
     description: "Button to add a new translation memory entry",
-  },
-  cancelAddEntry: {
-    defaultMessage: "Cancel",
-    id: "5jk6z2ASrH",
-    description: "Button to close the add translation memory entry dialog",
   },
   addEntryDialogTitle: {
     defaultMessage: "Add entry",

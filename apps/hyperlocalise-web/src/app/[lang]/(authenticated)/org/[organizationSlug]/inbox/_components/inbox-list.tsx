@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ChatCircleIcon, ChecksIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
+import { ChatCircleIcon, ChecksIcon } from "@phosphor-icons/react";
+import { DueDate } from "@/components/ui/due-date";
+import { ChatIcon, InboxIcon, UrgentIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { IconTile } from "@/components/ui/icon-tile";
 import { createElement, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -32,16 +34,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -50,6 +42,12 @@ import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages"
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  ViewToolbarActiveFilters,
+  ViewToolbarFilterMenu,
+  type ViewToolbarFilterCategory,
+} from "@/components/ui/view-toolbar";
+import { activeFiltersOf } from "@/components/ui/view-toolbar-filter-values";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Text, TypographyMuted, TypographySmall } from "@/components/ui/typography";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
@@ -58,6 +56,7 @@ import { cn } from "@/lib/primitives/cn";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 import { RelativeTime } from "@/components/ui/relative-time";
 
+import { IssuePriorityIcon } from "../../_components/issue-detail/issue-priority-icon";
 import {
   getConversationListItemVisual,
   getNotificationListItemVisual,
@@ -77,7 +76,6 @@ import {
   type InboxListSection,
   type InboxListSectionId,
 } from "./inbox-list-grouping";
-import { getInboxJobDue } from "./inbox-job-due";
 import { InboxLocaleChip } from "./inbox-locale-chip";
 import {
   DEFAULT_INBOX_LIST_FILTERS,
@@ -206,10 +204,8 @@ const readFilterMessage = {
   read: inboxListMessages.filterReadRead,
 } as const;
 
-function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
+function inboxTypeFilterLabel(type: Exclude<InboxTypeFilter, "all">, intl: IntlShape): string {
   switch (type) {
-    case "all":
-      return intl.formatMessage(inboxListMessages.filterTypeAll);
     case "conversations":
       return intl.formatMessage(inboxListMessages.filterTypeConversations);
     case "notifications":
@@ -230,6 +226,8 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxListMessages.filterTypeQa);
     case "glossary":
       return intl.formatMessage(inboxListMessages.filterTypeGlossary);
+    case "guidelines":
+      return intl.formatMessage(inboxListMessages.filterTypeGuidelines);
     case "approvals":
       return intl.formatMessage(inboxListMessages.filterTypeApprovals);
     case "automations":
@@ -239,10 +237,11 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
   }
 }
 
-function inboxPriorityFilterLabel(priority: InboxPriorityFilter, intl: IntlShape): string {
+function inboxPriorityFilterLabel(
+  priority: Exclude<InboxPriorityFilter, "all">,
+  intl: IntlShape,
+): string {
   switch (priority) {
-    case "all":
-      return intl.formatMessage(inboxListMessages.filterPriorityAll);
     case "P0":
       return intl.formatMessage(inboxListMessages.filterPriorityP0);
     case "P1":
@@ -256,20 +255,80 @@ function inboxPriorityFilterLabel(priority: InboxPriorityFilter, intl: IntlShape
   }
 }
 
+type InboxFilterField = "conversations" | "notifications" | "priority";
+
+function inboxFilterCategories(intl: IntlShape): ViewToolbarFilterCategory<InboxFilterField>[] {
+  const typeOption = (type: Exclude<InboxTypeFilter, "all">) => ({
+    value: type,
+    label: inboxTypeFilterLabel(type, intl),
+  });
+  return [
+    {
+      id: "notifications",
+      label: intl.formatMessage(inboxListMessages.filterTypeGroupNotifications),
+      icon: <InboxIcon className="size-4" aria-hidden />,
+      choice: "one",
+      options: INBOX_NOTIFICATION_TYPE_FILTERS.map(typeOption),
+    },
+    {
+      id: "conversations",
+      label: intl.formatMessage(inboxListMessages.filterTypeGroupConversations),
+      icon: <ChatIcon className="size-4" aria-hidden />,
+      choice: "one",
+      options: INBOX_CONVERSATION_TYPE_FILTERS.map(typeOption),
+    },
+    {
+      id: "priority",
+      label: intl.formatMessage(inboxListMessages.filterPriority),
+      icon: <UrgentIcon className="size-4" aria-hidden />,
+      choice: "one",
+      options: INBOX_PRIORITY_FILTERS.flatMap((priority) =>
+        priority === "all"
+          ? []
+          : [
+              {
+                value: priority,
+                label: inboxPriorityFilterLabel(priority, intl),
+                icon: <IssuePriorityIcon priority={priority} size="sm" />,
+              },
+            ],
+      ),
+    },
+  ];
+}
+
 function InboxListFiltersToolbar({
   filters,
+  savedViews,
   viewSwitch,
   onFiltersChange,
   onMarkAllRead,
 }: {
   filters: InboxListFilters;
+  savedViews?: ReactNode;
   viewSwitch: ReactNode;
   onFiltersChange: (filters: InboxListFilters) => void;
   onMarkAllRead?: () => void;
 }) {
   const intl = useIntl();
-  const priorityActive = filters.priority !== "all";
-  const typeActive = filters.type !== "all";
+  const categories = inboxFilterCategories(intl);
+  const isConversationType = INBOX_CONVERSATION_TYPE_FILTERS.some((type) => type === filters.type);
+  const types = filters.type === "all" ? [] : [filters.type];
+  const selectedValues = {
+    conversations: isConversationType ? types : [],
+    notifications: isConversationType ? [] : types,
+    priority: filters.priority === "all" ? [] : [filters.priority],
+  };
+  const activeFilters = activeFiltersOf(categories, selectedValues);
+  // An item is a conversation or a notification, so choosing one kind replaces the other.
+  const setFilter = (field: InboxFilterField, value: string) =>
+    onFiltersChange(
+      field === "priority"
+        ? { ...filters, priority: value as InboxPriorityFilter }
+        : { ...filters, type: value as InboxTypeFilter },
+    );
+  const onToggleValue = (field: InboxFilterField, value: string) =>
+    setFilter(field, selectedValues[field][0] === value ? "all" : value);
 
   return (
     <Box
@@ -302,6 +361,7 @@ function InboxListFiltersToolbar({
           </Tooltip>
         ) : null}
       </Box>
+      {savedViews}
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Row
           role="group"
@@ -328,101 +388,24 @@ function InboxListFiltersToolbar({
             );
           })}
         </Row>
-        <Row
-          spacing="0.5u"
-          alignY="center"
-          wrap="wrap"
-          constrainChildren={false}
-          width="auto"
-          minWidth="0"
-        >
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  weight="regular"
-                  data-active={typeActive ? "" : undefined}
-                  aria-label={`${intl.formatMessage(inboxListMessages.filterTypeAria)}: ${inboxTypeFilterLabel(filters.type, intl)}`}
-                />
-              }
-            >
-              <FunnelSimpleIcon className="size-3" />
-              <Text tagName="span" maxWidth="6rem" lineClamp={1} size="inherit">
-                {inboxTypeFilterLabel(filters.type, intl)}
-              </Text>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" width="xs">
-              <DropdownMenuRadioGroup
-                value={filters.type}
-                onValueChange={(value) =>
-                  onFiltersChange({ ...filters, type: value as InboxTypeFilter })
-                }
-              >
-                <DropdownMenuRadioItem value="all">
-                  <FormattedMessage {...inboxListMessages.filterTypeAll} />
-                </DropdownMenuRadioItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>
-                    <FormattedMessage {...inboxListMessages.filterTypeGroupConversations} />
-                  </DropdownMenuLabel>
-                  {INBOX_CONVERSATION_TYPE_FILTERS.map((type) => (
-                    <DropdownMenuRadioItem key={type} value={type}>
-                      {inboxTypeFilterLabel(type, intl)}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>
-                    <FormattedMessage {...inboxListMessages.filterTypeGroupNotifications} />
-                  </DropdownMenuLabel>
-                  {INBOX_NOTIFICATION_TYPE_FILTERS.map((type) => (
-                    <DropdownMenuRadioItem key={type} value={type}>
-                      {inboxTypeFilterLabel(type, intl)}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuGroup>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="xs"
-                  weight="regular"
-                  data-active={priorityActive ? "" : undefined}
-                  aria-label={`${intl.formatMessage(inboxListMessages.filterPriorityAria)}: ${inboxPriorityFilterLabel(filters.priority, intl)}`}
-                />
-              }
-            >
-              <Text tagName="span" maxWidth="5rem" lineClamp={1} size="inherit">
-                {inboxPriorityFilterLabel(filters.priority, intl)}
-              </Text>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" width="2xs">
-              <DropdownMenuRadioGroup
-                value={filters.priority}
-                onValueChange={(value) =>
-                  onFiltersChange({ ...filters, priority: value as InboxPriorityFilter })
-                }
-              >
-                {INBOX_PRIORITY_FILTERS.map((priority) => (
-                  <DropdownMenuRadioItem key={priority} value={priority}>
-                    {inboxPriorityFilterLabel(priority, intl)}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </Row>
+        <Box pushToEnd>
+          <ViewToolbarFilterMenu<InboxFilterField>
+            categories={categories}
+            selectedValues={selectedValues}
+            onToggleValue={onToggleValue}
+            activeCount={activeFilters.length}
+          />
+        </Box>
       </Row>
+      <ViewToolbarActiveFilters<InboxFilterField>
+        filters={activeFilters}
+        categories={categories}
+        selectedValues={selectedValues}
+        onToggleValue={onToggleValue}
+        onRemove={(field) => setFilter(field, "all")}
+        onClearAll={() => onFiltersChange({ ...filters, priority: "all", type: "all" })}
+        variant="page"
+      />
     </Box>
   );
 }
@@ -525,6 +508,8 @@ export function notificationPreviewText(
       });
     case "run_failed":
       return intl.formatMessage(inboxBellMessages.runFailed);
+    case "guideline_source_failed":
+      return intl.formatMessage(inboxBellMessages.guidelineSourceFailed);
     default:
       if (isStringComment(notification)) {
         return notificationSecondaryText(
@@ -581,6 +566,7 @@ export const InboxList = memo(function InboxList({
   onMarkRead,
   onSelectItem,
   itemHref,
+  savedViews,
   selection,
   unreadNotificationCount,
 }: {
@@ -598,6 +584,8 @@ export const InboxList = memo(function InboxList({
   onMarkRead?: (notificationIds: string[]) => void;
   onSelectItem: (selection: InboxListItemSelection) => void;
   itemHref?: InboxItemHref;
+  /** The person's saved views, above the filters they hold. */
+  savedViews?: ReactNode;
   selection: InboxSelection;
   unreadNotificationCount: number;
 }) {
@@ -646,6 +634,7 @@ export const InboxList = memo(function InboxList({
     <section className="flex max-h-[40svh] min-h-0 shrink-0 flex-col overflow-hidden border-border lg:h-full lg:max-h-none lg:shrink lg:border-e">
       <InboxListFiltersToolbar
         filters={filters}
+        savedViews={savedViews}
         onFiltersChange={setFilters}
         onMarkAllRead={showMarkAllRead ? onMarkAllRead : undefined}
         viewSwitch={
@@ -1216,7 +1205,7 @@ const NotificationListItem = memo(function NotificationListItem({
   // Rows about the due date already say it in their subtitle.
   const due =
     notification.jobId && !isDueType(notification.type)
-      ? getInboxJobDue(notification.payload.dueAt, intl)
+      ? (notification.payload.dueAt ?? null)
       : null;
 
   const content = (
@@ -1245,7 +1234,11 @@ const NotificationListItem = memo(function NotificationListItem({
                 <InboxLocaleChip key={locale} locale={locale} />
               ))}
               {locales.length > 2 ? <InboxListChip>+{locales.length - 2}</InboxListChip> : null}
-              {due ? <InboxListChip tone={due.tone}>{due.label}</InboxListChip> : null}
+              {due ? (
+                <Text tagName="span" size="xsmall" tone="subtle">
+                  <DueDate value={due} showTooltip={false} />
+                </Text>
+              ) : null}
             </>
           ) : null
         }

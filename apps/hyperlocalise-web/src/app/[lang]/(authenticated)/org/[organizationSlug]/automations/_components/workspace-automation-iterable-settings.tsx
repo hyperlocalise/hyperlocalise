@@ -39,6 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Language } from "@/components/ui/language";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
@@ -171,7 +172,7 @@ export function WorkspaceAutomationIterableSettings({
                   value={locale}
                   label={formatLocaleOptionLabel(intl, locale)}
                 >
-                  {formatLocaleOptionLabel(intl, locale)}
+                  <Language locale={locale} />
                 </SelectItem>
               ))}
             </SelectContent>

@@ -15,6 +15,8 @@
 import {
   EdgeChangeset,
   MarkerType,
+  NodeToolbar,
+  Position,
   type Connection,
   type EdgeChange,
   type NodeChangeset,
@@ -32,9 +34,10 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { toast } from "sonner";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Canvas } from "@/components/ai-elements/canvas";
 import { Controls } from "@/components/ai-elements/controls";
 import { Panel } from "@/components/ai-elements/panel";
@@ -48,7 +51,10 @@ import type {
   VisualWorkflowRfNode,
 } from "@/lib/visual-workflows/schema/types";
 
-import { ShortcutHintAnchor, VisualWorkflowCanvasShortcutHints } from "../automation-shortcut-hint";
+import {
+  ShortcutHintAnchor,
+  VisualWorkflowCanvasShortcutHints,
+} from "@/packages/automations/editing-automations/automation-shortcut-hint";
 import { VisualWorkflowCompactNode } from "./nodes/visual-workflow-compact-node";
 import { visualWorkflowNodeSummaryMessages as summaryMessages } from "./nodes/visual-workflow-node-summary.messages";
 import { VisualWorkflowWiringContext } from "./visual-workflow-canvas-actions";
@@ -269,6 +275,7 @@ export function VisualWorkflowCanvas({
   onAddFirstStep,
   onLoadSample,
   onTestWorkflow,
+  testNotice,
   onDropCreate,
   onPaneAdd,
   onDropNodeType,
@@ -295,6 +302,8 @@ export function VisualWorkflowCanvas({
   onAddFirstStep: () => void;
   onLoadSample: () => void;
   onTestWorkflow: () => void;
+  /** Says that the test run failed or could not start, above the button. */
+  testNotice?: ReactNode;
   /** Drag from a pin onto empty canvas: open a picker at the cursor and spawn a connected step. */
   onDropCreate?: (input: {
     intent: VisualWorkflowAddIntent;
@@ -319,6 +328,14 @@ export function VisualWorkflowCanvas({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const reconnectingEdgeIdRef = useRef<string | null>(null);
   const lastConnectionErrorRef = useRef<string | null>(null);
+  const intl = useIntl();
+  const connectFailure = useFailureNotice();
+  // The step the refused line was dropped on, which the notice stands beside.
+  const [refusingNodeId, setRefusingNodeId] = useState<string | null>(null);
+  const showConnectFailure = (nodeId: string | undefined, reason: string) => {
+    setRefusingNodeId(nodeId ?? null);
+    connectFailure.show(intl.formatMessage(messages.connectFailed), reason);
+  };
   useEffect(() => {
     if (!viewCenterRef) {
       return;
@@ -442,6 +459,7 @@ export function VisualWorkflowCanvas({
           }
           onConnect={onConnect}
           onConnectStart={() => {
+            connectFailure.clear();
             lastConnectionErrorRef.current = null;
           }}
           onConnectEnd={(event, connectionState) => {
@@ -451,7 +469,7 @@ export function VisualWorkflowCanvas({
                 connectionState.isValid === false &&
                 lastConnectionErrorRef.current
               ) {
-                toast.error(lastConnectionErrorRef.current);
+                showConnectFailure(connectionState.toNode?.id, lastConnectionErrorRef.current);
               }
               lastConnectionErrorRef.current = null;
               return;
@@ -507,6 +525,7 @@ export function VisualWorkflowCanvas({
             if (stored) onReconnect(stored, connection);
           }}
           onReconnectStart={(_, edge) => {
+            connectFailure.clear();
             reconnectingEdgeIdRef.current = edge.id;
             lastConnectionErrorRef.current = null;
           }}
@@ -516,7 +535,7 @@ export function VisualWorkflowCanvas({
               connectionState.isValid === false &&
               lastConnectionErrorRef.current
             ) {
-              toast.error(lastConnectionErrorRef.current);
+              showConnectFailure(connectionState.toNode?.id, lastConnectionErrorRef.current);
             }
 
             reconnectingEdgeIdRef.current = null;
@@ -536,6 +555,13 @@ export function VisualWorkflowCanvas({
           }}
           proOptions={{ hideAttribution: true }}
         >
+          {connectFailure.notice && refusingNodeId ? (
+            <NodeToolbar nodeId={refusingNodeId} isVisible position={Position.Bottom}>
+              <Box maxWidth="step" background="canvas" borderRadius="medium">
+                {connectFailure.notice}
+              </Box>
+            </NodeToolbar>
+          ) : null}
           <Controls showInteractive={false} position="bottom-left" />
           <VisualWorkflowMiniMap />
           <Panel position="top-right" className="border-0 bg-transparent p-0 shadow-none">
@@ -564,37 +590,40 @@ export function VisualWorkflowCanvas({
           </Panel>
           <Panel
             position="bottom-center"
-            className="flex items-center gap-2 border-0 bg-transparent p-0 shadow-none"
+            // On a phone the notice takes the width it needs, and stays above the Add node button.
+            className="flex w-max max-w-[calc(100vw-2rem)] flex-col items-center gap-2 border-0 bg-transparent p-0 shadow-none max-sm:gap-16"
           >
-            <ShortcutHintAnchor shortcut="primary">
-              <Button
-                type="button"
-                onClick={onTestWorkflow}
-                pending={isRunning}
-                pendingLabel={<FormattedMessage {...messages.testingWorkflow} />}
-                disabled={nodes.length === 0}
-              >
-                <FormattedMessage {...messages.testWorkflow} />
-              </Button>
-            </ShortcutHintAnchor>
-            {testSettings}
+            {testNotice ? (
+              <Box maxWidth="step" background="canvas" borderRadius="medium">
+                {testNotice}
+              </Box>
+            ) : null}
+            <Row spacing="1u" alignY="center" width="auto">
+              <ShortcutHintAnchor shortcut="primary">
+                <Button
+                  type="button"
+                  onClick={onTestWorkflow}
+                  pending={isRunning}
+                  pendingLabel={<FormattedMessage {...messages.testingWorkflow} />}
+                  disabled={nodes.length === 0}
+                >
+                  <FormattedMessage {...messages.testWorkflow} />
+                </Button>
+              </ShortcutHintAnchor>
+              {testSettings}
+            </Row>
           </Panel>
         </Canvas>
       </VisualWorkflowWiringContext.Provider>
       <VisualWorkflowCanvasShortcutHints />
       {nodes.length === 0 ? (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-2">
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-2 *:pointer-events-auto">
           <ShortcutHintAnchor shortcut="addNode">
-            <Button type="button" className="pointer-events-auto" onClick={onAddFirstStep}>
+            <Button type="button" onClick={onAddFirstStep}>
               <FormattedMessage {...messages.addFirstStep} />
             </Button>
           </ShortcutHintAnchor>
-          <Button
-            type="button"
-            variant="outline"
-            className="pointer-events-auto"
-            onClick={onLoadSample}
-          >
+          <Button type="button" variant="outline" onClick={onLoadSample}>
             <FormattedMessage {...messages.loadSample} />
           </Button>
         </div>

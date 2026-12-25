@@ -149,7 +149,7 @@ describe("DashboardPageView section status", () => {
     );
 
     expect(screen.getByLabelText("Loading workspace overview")).toBeInTheDocument();
-    expect(screen.getByText("Workspace overview could not be loaded.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load the workspace overview.")).toBeInTheDocument();
     expect(screen.getByText(dashboardOverviewFixture.projects[0]!.name)).toBeInTheDocument();
     expect(screen.getByText(dashboardOverviewFixture.board[0]!.title)).toBeInTheDocument();
     expect(
@@ -187,7 +187,7 @@ describe("DashboardPageView section status", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByText("Workspace overview could not be loaded.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load the workspace overview.")).toBeInTheDocument();
     expect(screen.queryByRole("slider", { name: /Jobs by day:/ })).not.toBeInTheDocument();
     expect(screen.getByText(dashboardOverviewFixture.projects[0]!.name)).toBeInTheDocument();
   });
@@ -213,7 +213,7 @@ describe("DashboardPageView states", () => {
     expect(screen.getByText("3 items need your attention across 2 projects.")).toBeInTheDocument();
     const section = within(screen.getByRole("region", { name: "Needs your attention" }));
     expect(section.getByText("Sync blocked")).toBeInTheDocument();
-    expect(section.getByText("2 days overdue")).toBeInTheDocument();
+    expect(section.getByText(/^Overdue, /)).toBeInTheDocument();
     expect(section.getByText(/No assignee/)).toBeInTheDocument();
     expect(section.getByText(/Sofia Ruiz/)).toBeInTheDocument();
     expect(section.getByRole("link", { name: /^Assign: Checkout/ })).toHaveAttribute(
@@ -242,7 +242,7 @@ describe("DashboardPageView states", () => {
       },
     });
 
-    expect(screen.getByRole("alert")).toHaveTextContent("could not be loaded");
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load late and failed work");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(retryAttention).toHaveBeenCalledOnce();
     expect(screen.getByText(dashboardOverviewFixture.projects[0]!.name)).toBeInTheDocument();
@@ -283,7 +283,7 @@ describe("DashboardPageView states", () => {
     });
 
     expect(screen.queryByText(/You have/)).not.toBeInTheDocument();
-    expect(screen.getByText("Your assignments could not be loaded.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load your assignments.")).toBeInTheDocument();
     expect(screen.queryByText("Nothing is waiting for a reply.")).not.toBeInTheDocument();
   });
 

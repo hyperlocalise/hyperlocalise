@@ -11,6 +11,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { useState } from "react";
@@ -20,17 +21,26 @@ import { toast } from "sonner";
 
 import { invalidateContentEditorTargets } from "../project-file/live-sync/content-editor-live-registry";
 import { syncContentEditorQueuesAfterChange } from "@/components/content-editor/project-file/queue-sync/content-editor-queue-sync";
-import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
+import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
+import { TRANSLATION_ORIGIN_WRITERS } from "@/components/content-editor/shared/translation-origin-writer";
+import { JobsIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
-import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
+import type {
+  CatRevisionActorKind,
+  CatSegmentRevision,
+} from "@/lib/go-svc/go-svc-cat-revisions.types";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { WrittenBy } from "@/components/ui/written-by";
+import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 
 import { RevisionDiffText } from "./content-editor-revision-diff-text";
 import {
@@ -38,7 +48,7 @@ import {
   segmentRevisionsQueryKeyRoot,
 } from "./content-editor-segment-revisions-query-key";
 import { contentEditorSegmentRevisionsMessages as messages } from "./content-editor-segment-revisions.messages";
-import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, KeyIcon } from "@phosphor-icons/react";
 
 const REVISIONS_PAGE_SIZE = 20;
 const UNDO_OPERATION_PREFIX = "undo:";
@@ -49,17 +59,57 @@ type RevisionsScope = {
   projectId: string;
 };
 
-/** Who wrote a version, as shown on its badge. */
-export function revisionAuthorMessage(revision: {
-  actor: Pick<CatSegmentRevision["actor"], "kind">;
-  provenance: CatSegmentRevision["provenance"];
+/** Who saved a version or made a change. Who wrote the text is another question: see `WrittenBy`. */
+export function RevisionActor({
+  actor,
+  provenance,
+}: {
+  actor: { kind: CatRevisionActorKind; displayName: string; userId?: string | null };
+  provenance?: CatSegmentRevision["provenance"];
 }) {
-  if (revision.actor.kind === "agent" || revision.provenance === "agent") return messages.byAi;
-  if (revision.actor.kind === "user") return messages.byHuman;
-  if (revision.actor.kind === "api_key") return messages.byApiKey;
-  if (revision.provenance === "translation_job") return messages.byJob;
-  if (revision.provenance === "import") return messages.byImport;
-  return messages.bySystem;
+  const visual = () => {
+    switch (actor.kind) {
+      case "user":
+        return <PersonAvatar userId={actor.userId} name={actor.displayName} size="xs" />;
+      case "agent":
+        return <AgentAvatar size="xs" />;
+      case "api_key":
+        return <KeyIcon className="size-4 shrink-0" aria-hidden />;
+      case "system":
+        return <JobsIcon className="size-4 shrink-0" aria-hidden />;
+    }
+  };
+  return (
+    <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+      {visual()}
+      <Text tagName="span" weight="medium" size="inherit">
+        {actor.kind === "api_key" ? (
+          <FormattedMessage {...messages.byApiKey} values={{ name: actor.displayName }} />
+        ) : actor.kind === "system" && provenance === "translation_job" ? (
+          <FormattedMessage {...messages.byJob} />
+        ) : (
+          actor.displayName
+        )}
+      </Text>
+    </Row>
+  );
+}
+
+const VERSION_STATUSES: Record<string, { kind: StatusKind; label: MessageDescriptor }> = {
+  draft: { kind: "queued", label: multilingualMessages.statusDraft },
+  needs_review: { kind: "waiting", label: multilingualMessages.statusNeedsReview },
+  approved: { kind: "done", label: multilingualMessages.approved },
+  rejected: { kind: "failed", label: multilingualMessages.statusRejected },
+};
+
+/** The review status a version was saved with. */
+export function VersionStatus({ status }: { status: string }) {
+  const known = VERSION_STATUSES[status];
+  return known ? (
+    <StatusBadge status={known.kind}>
+      <FormattedMessage {...known.label} />
+    </StatusBadge>
+  ) : null;
 }
 
 function errorCode(error: unknown) {
@@ -121,23 +171,33 @@ export function SegmentRevisions({
     ]);
   };
 
-  const showError = (fallback: MessageDescriptor, error: unknown) => {
+  const restoreFailure = useFailureNotice();
+  const undoFailure = useFailureNotice();
+  const showError = (place: FailureNoticeState, title: MessageDescriptor, error: unknown) => {
     const code = errorCode(error);
     const message =
       code === "cat_revision_conflict"
         ? messages.restoreConflict
         : code === "cat_segment_locked"
           ? messages.restoreLocked
-          : code === "cat_operation_too_large"
-            ? messages.undoTooLarge
-            : fallback;
-    toast.error(intl.formatMessage(message));
+          : code === "source_review_pending"
+            ? messages.restoreSourceReview
+            : code === "cat_operation_too_large"
+              ? messages.undoTooLarge
+              : null;
+    place.show(intl.formatMessage(title), message ? intl.formatMessage(message) : undefined);
   };
 
   const items = revisions.data?.pages.flatMap((page) => page.revisions) ?? [];
   const currentId = items.find((revision) => revision.isCurrent)?.id;
 
+  const clearFailures = () => {
+    restoreFailure.clear();
+    undoFailure.clear();
+  };
+
   const restore = useMutation({
+    onMutate: clearFailures,
     mutationFn: (revisionId: string) =>
       scope.client.cat.restoreSegmentRevision(
         scope.organizationSlug,
@@ -147,21 +207,23 @@ export function SegmentRevisions({
         { sourcePath, targetLocale, expectedCurrentRevisionId: currentId },
       ),
     onSuccess: () => toast.success(intl.formatMessage(messages.restored)),
-    onError: (error) => showError(messages.restoreFailed, error),
+    onError: (error) => showError(restoreFailure, messages.restoreFailed, error),
     onSettled: () => refreshEditor({ segmentIds: [segmentId] }),
   });
 
   const undo = useMutation({
+    onMutate: clearFailures,
     mutationFn: (operationId: string) =>
       scope.client.cat.undoOperation(scope.organizationSlug, scope.projectId, operationId),
     onSuccess: (result) => {
-      const skipped = result.skippedChangedCount + result.skippedLockedCount;
+      const skipped =
+        result.skippedChangedCount + result.skippedLockedCount + result.skippedSourceReviewCount;
       toast.success(intl.formatMessage(messages.undoDone, { count: result.restoredCount }), {
         description:
           skipped > 0 ? intl.formatMessage(messages.undoSkipped, { count: skipped }) : undefined,
       });
     },
-    onError: (error) => showError(messages.undoFailed, error),
+    onError: (error) => showError(undoFailure, messages.undoFailed, error),
     onSettled: () => refreshEditor({}),
   });
 
@@ -213,29 +275,25 @@ export function SegmentRevisions({
                   constrainChildren={false}
                   textSize="xsmall"
                 >
-                  <Badge variant={revision.actor.kind === "user" ? "secondary" : "outline"}>
-                    <FormattedMessage {...revisionAuthorMessage(revision)} />
-                  </Badge>
-                  <Text tagName="span" weight="medium" size="inherit">
-                    {revision.actor.displayName}
-                  </Text>
-                  <Text tagName="span" tone="subtle" size="inherit">
-                    {formatTimestamp(revision.createdAt, intl)}
-                  </Text>
-                  <Text tagName="span" tone="subtle" size="inherit">
-                    {revision.status}
-                  </Text>
+                  {/* The agent's own text needs one unicorn, not two. */}
+                  {revision.actor.kind === "agent" && revision.origin === "machine" ? null : (
+                    <RevisionActor actor={revision.actor} provenance={revision.provenance} />
+                  )}
                   <Tooltip>
-                    <TooltipTrigger render={<Badge variant="outline" />}>
-                      <FormattedMessage {...translationOriginMessages[revision.origin]} />
+                    <TooltipTrigger render={<Text tagName="span" size="inherit" />}>
+                      <WrittenBy writer={TRANSLATION_ORIGIN_WRITERS[revision.origin]} />
                     </TooltipTrigger>
                     <TooltipContent>{intl.formatMessage(messages.originHint)}</TooltipContent>
                   </Tooltip>
+                  <VersionStatus status={revision.status} />
                   {revision.isCurrent ? (
-                    <Badge variant="success">
+                    <Badge variant="secondary">
                       <FormattedMessage {...messages.current} />
                     </Badge>
                   ) : null}
+                  <Text tagName="span" tone="subtle" size="inherit">
+                    {formatTimestamp(revision.createdAt, intl)}
+                  </Text>
                 </Row>
                 {revision.restoredFromRevisionId ? (
                   <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
@@ -277,6 +335,12 @@ export function SegmentRevisions({
                     </Button>
                   ) : null}
                 </Box>
+                {restore.variables === revision.id && restoreFailure.notice ? (
+                  <Box paddingTop="1u">{restoreFailure.notice}</Box>
+                ) : null}
+                {undo.variables === revision.operationId && undoFailure.notice ? (
+                  <Box paddingTop="1u">{undoFailure.notice}</Box>
+                ) : null}
               </Box>
             );
           })}

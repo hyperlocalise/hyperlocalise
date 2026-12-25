@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -22,6 +23,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -36,6 +38,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import type { MemoryInterchangeAttemptStatus } from "@/lib/go-svc/go-svc-client.types";
+
+import { TM_IMPORT_STATUS_KINDS } from "./tm-import-status-kind";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -47,6 +51,13 @@ import {
 } from "./tm-import-history-summary";
 
 const PAGE_SIZE = 20;
+
+const HISTORY_PARAM = "history";
+
+/** The address of a memory with its import and export history open. */
+export function tmImportHistoryHref(organizationSlug: string, memoryId: string) {
+  return `/org/${organizationSlug}/translation-memories/${memoryId}?${HISTORY_PARAM}=1`;
+}
 
 export const tmImportAttemptsQueryKey = (organizationSlug: string, memoryId: string) =>
   ["translation-memory-import-attempts", organizationSlug, memoryId] as const;
@@ -66,19 +77,11 @@ function ImportStatusBadge({ status }: { status: MemoryInterchangeAttemptStatus 
               : status === "partially_successful"
                 ? messages.partiallySuccessful
                 : messages.failed;
-  const variant =
-    status === "completed"
-      ? "success"
-      : status === "partially_successful"
-        ? "warning"
-        : status === "failed"
-          ? "destructive"
-          : "secondary";
 
   return (
-    <Badge variant={variant}>
+    <StatusBadge status={TM_IMPORT_STATUS_KINDS[status]}>
       <FormattedMessage {...message} />
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -104,6 +107,16 @@ export function TmImportHistory({
     }
     onOpenChange?.(nextOpen);
   };
+  const requested = useSearchParams()?.get(HISTORY_PARAM) === "1";
+  const openRequested = useEffectEvent(() => handleOpenChange(true));
+  useEffect(() => {
+    if (!requested) return;
+    // Taken out of the address, so a reload or Back does not open the history again.
+    const url = new URL(window.location.href);
+    url.searchParams.delete(HISTORY_PARAM);
+    window.history.replaceState(null, "", url.toString());
+    openRequested();
+  }, [requested]);
   const attemptsQuery = useInfiniteQuery({
     queryKey: tmImportAttemptsQueryKey(organizationSlug, memoryId),
     enabled: dialogOpen && !loading,

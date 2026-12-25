@@ -23,6 +23,7 @@ import type {
   ViewToolbarQuickFilter,
   ViewToolbarSelectOption,
   ViewToolbarToggleOption,
+  ViewToolbarViewEditor,
   ViewToolbarViewItem,
 } from "./view-toolbar";
 import { activeFiltersOf } from "./view-toolbar-filter-values";
@@ -57,7 +58,7 @@ export type ViewToolbarOrderingContribution =
 export type ViewToolbarExtension = {
   /** Unique within the store. Registering the same id again replaces the earlier one. */
   id: string;
-  /** Lower comes first. Single-owner slots (saving views, layout, grouping, ordering) go to the first extension that fills them. */
+  /** Lower comes first. Single-owner slots (new view, layout, grouping, ordering) go to the first extension that fills them. */
   order?: number;
 
   /* Views ------------------------------------------------------------------ */
@@ -65,8 +66,19 @@ export type ViewToolbarExtension = {
   /** The selected view among this extension's views, or null when none of them is. */
   selectedViewId?: () => string | null;
   onSelectView?: (viewId: string) => void;
-  /** New view: saves the current state under a name. */
-  onSaveView?: (name: string) => void;
+  /** Starts a new view, or null while that isn't possible. `unsaved` offers to save the filters. */
+  newView?: () => { onStart: () => void; unsaved: boolean } | null;
+  /** Set while the form for a new or an existing view is open. */
+  viewEditor?: () => ViewToolbarViewEditor | null;
+  onCloseViewEditor?: () => void;
+  /** Opens the form for one of this extension's saved views. */
+  onEditView?: (viewId: string) => void;
+  /** Saves the current state in one of this extension's views that is `changed`. */
+  onUpdateView?: (viewId: string) => void;
+  /** Says that one of this extension's saved views was just updated or deleted. */
+  viewResult?: () => ReactNode;
+  /** Loads this extension's saved views again. Null unless they didn't load. */
+  viewsRetry?: () => (() => void) | null;
   /** Customize view: renames one of this extension's saved views. */
   onRenameView?: (viewId: string, name: string) => void;
   /** Customize view: deletes one of this extension's saved views. */
@@ -177,13 +189,53 @@ export class ViewToolbarStore {
     this.viewOwner(viewId)?.onSelectView?.(viewId);
   }
 
-  get canSaveView(): boolean {
-    return this.extensions.some((extension) => extension.onSaveView);
+  /** The first extension that can start a new view does it. */
+  get newView(): { onStart: () => void; unsaved: boolean } | null {
+    return this.firstContribution((extension) => extension.newView?.());
   }
 
-  /** Saves through the first extension that saves views. */
-  saveView(name: string) {
-    this.extensions.find((extension) => extension.onSaveView)?.onSaveView?.(name);
+  get viewEditor(): ViewToolbarViewEditor | null {
+    return this.firstContribution((extension) => extension.viewEditor?.());
+  }
+
+  closeViewEditor() {
+    this.extensions.find((extension) => extension.viewEditor?.())?.onCloseViewEditor?.();
+  }
+
+  get canEditViews(): boolean {
+    return this.extensions.some((extension) => extension.onEditView);
+  }
+
+  canEditView(viewId: string): boolean {
+    return Boolean(this.viewOwner(viewId)?.onEditView);
+  }
+
+  editView(viewId: string) {
+    this.viewOwner(viewId)?.onEditView?.(viewId);
+  }
+
+  get canUpdateViews(): boolean {
+    return this.extensions.some((extension) => extension.onUpdateView);
+  }
+
+  updateView(viewId: string) {
+    this.viewOwner(viewId)?.onUpdateView?.(viewId);
+  }
+
+  get savedViewResult(): ReactNode {
+    for (const extension of this.extensions) {
+      const result = extension.viewResult?.();
+      if (result) return result;
+    }
+    return null;
+  }
+
+  get viewsFailedToLoad(): boolean {
+    return this.extensions.some((extension) => extension.viewsRetry?.());
+  }
+
+  retryViews() {
+    for (const extension of this.extensions) extension.viewsRetry?.()?.();
   }
 
   get canRenameViews(): boolean {

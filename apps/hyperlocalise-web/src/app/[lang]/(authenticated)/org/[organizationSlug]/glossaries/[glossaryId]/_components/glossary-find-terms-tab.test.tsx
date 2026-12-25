@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider, type UseQueryResult } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -161,13 +161,14 @@ describe("GlossaryFindTermsTab", () => {
     renderTab();
     await userEvent.click(await screen.findByRole("checkbox", { name: "Select dashboard" }));
     await userEvent.click(screen.getByRole("checkbox", { name: "Select workspace" }));
-    await userEvent.click(screen.getByRole("button", { name: "Add selected" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
 
     expect(await screen.findByText("1 term found")).toBeTruthy();
     expect(mocks.accept).toHaveBeenCalledWith("acme", "glossary-1", ["dashboard", "workspace"]);
-    expect(mocks.success).toHaveBeenCalledWith("Added 1 term to the glossary", {
-      description: "1 term was already in the glossary",
-    });
+    const bar = within(screen.getByRole("toolbar", { name: "Actions for selected rows" }));
+    expect(bar.getByText("Added 1 term to the glossary")).toBeTruthy();
+    expect(bar.getByText("1 term was already in the glossary")).toBeTruthy();
+    expect(mocks.success).not.toHaveBeenCalled();
   });
 
   it("keeps the terms selected when they could not be added", async () => {
@@ -177,10 +178,26 @@ describe("GlossaryFindTermsTab", () => {
     );
     renderTab();
     await userEvent.click(await screen.findByRole("checkbox", { name: "Select all terms" }));
-    await userEvent.click(screen.getByRole("button", { name: "Add selected" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add" }));
 
-    await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("Try later"));
-    expect(screen.getByText("2 terms selected")).toBeTruthy();
+    const failure = await screen.findByRole("alert");
+    expect(failure.textContent).toContain("Couldn't add these terms");
+    expect(failure.textContent).toContain("Try later");
+    expect(mocks.error).not.toHaveBeenCalled();
+    expect(screen.getByText("2 selected")).toBeTruthy();
+  });
+
+  it("says in its row why one term could not be ignored", async () => {
+    mocks.find.mockResolvedValue(found(["dashboard", "workspace"]));
+    mocks.ignore.mockRejectedValue(
+      new GoSvcClientError({ code: "service_unavailable", message: "Try later", status: 503 }),
+    );
+    renderTab();
+    await userEvent.click((await screen.findAllByRole("button", { name: /^Ignore/ }))[1]!);
+
+    const failure = await screen.findByRole("alert");
+    expect(failure.textContent).toContain("Couldn't ignore these terms");
+    expect(failure.closest("tr")?.textContent).toContain("workspace");
   });
 
   it("offers to undo an ignored term", async () => {
@@ -190,13 +207,13 @@ describe("GlossaryFindTermsTab", () => {
     renderTab();
     await userEvent.click(await screen.findByRole("button", { name: "Ignore dashboard" }));
 
-    await waitFor(() =>
-      expect(mocks.success).toHaveBeenCalledWith("Ignored 1 term", expect.anything()),
-    );
-    mocks.success.mock.lastCall?.[1].action.onClick();
+    const mark = await screen.findByText("Ignored");
+    expect(mark.closest("tr")?.textContent).toContain("dashboard");
+    await userEvent.click(screen.getByRole("button", { name: "Undo ignoring dashboard" }));
     await waitFor(() =>
       expect(mocks.restore).toHaveBeenCalledWith("acme", "glossary-1", ["dashboard"]),
     );
+    expect(await screen.findByText("Restored")).toBeTruthy();
   });
 
   it("tells a contributor that a manager reviews the terms", async () => {
@@ -205,11 +222,7 @@ describe("GlossaryFindTermsTab", () => {
     renderTab({ canReview: false });
     expect(await screen.findByText(/A glossary manager reviews/)).toBeTruthy();
     await userEvent.click(await screen.findByRole("button", { name: "Add dashboard" }));
-    await waitFor(() =>
-      expect(mocks.success).toHaveBeenCalledWith("Sent 1 term for review", {
-        description: undefined,
-      }),
-    );
+    expect(await screen.findByText("Sent for review")).toBeTruthy();
   });
 
   it("asks for a project when none is linked, and searches nothing", async () => {

@@ -153,7 +153,7 @@ describe("ReleasesActivityTab", () => {
     const user = userEvent.setup();
     renderTab();
     await user.click(await screen.findByRole("button", { name: "Load older activity" }));
-    expect(await screen.findByText("Could not load older activity.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load older activity.")).toBeTruthy();
     expect(screen.getByText("4 translations changed · 2 locales")).toBeTruthy();
     olderFails = false;
     await user.click(screen.getByRole("button", { name: "Load older activity" }));

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
@@ -126,9 +127,12 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
   const issues = store.readinessIssues(packsById(distributions));
   const isBlocked = issues.some((issue) => issue.blocking);
 
+  const failure = useFailureNotice();
   const save = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (activate: boolean) => {
-      const fallback = intl.formatMessage(sharedMessages.loadError);
+      // The notice's title already says that it failed.
+      const fallback = "";
       const created = await readHyperlabJson<{ experiment: HyperlabExperiment }>(
         await client.experiments.$post({ param: { organizationSlug }, json: store.payload }),
         fallback,
@@ -162,12 +166,9 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
       }
     },
     onSuccess: ({ experiment, outcome }) => {
+      // The experiment opens and shows its status. That it was not turned on needs a word.
       if (outcome === "needs_review") {
         toast.warning(intl.formatMessage(messages.draftNeedsReview));
-      } else {
-        toast.success(
-          intl.formatMessage(outcome === "active" ? messages.experimentOn : messages.draftSaved),
-        );
       }
       for (const queryKey of [
         hyperlabQueryKeys.experiments(organizationSlug),
@@ -178,7 +179,7 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
       }
       leaveTo(`/org/${organizationSlug}/hyperlab/experiments/${experiment.id}`);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.createExperimentFailed), error),
   });
 
   function submit(activate: boolean) {
@@ -262,6 +263,7 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
             />
           ) : null}
 
+          {failure.notice}
           <Row spacing="1u" align="spaceBetween" alignY="center">
             {previousStep ? (
               <Button type="button" variant="ghost" onClick={() => store.goTo(previousStep)}>

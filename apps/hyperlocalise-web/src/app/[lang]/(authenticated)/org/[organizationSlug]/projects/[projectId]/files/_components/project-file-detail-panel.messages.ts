@@ -42,18 +42,18 @@ export const projectFileDetailPanelMessages = defineMessages({
     description: "Loading state while project file details are fetched",
   },
   loadDetailsFailed: {
-    defaultMessage: "Failed to load file details.",
-    id: "XN1TGsoctn",
+    defaultMessage: "Couldn't load the file details.",
+    id: "vgead7P34j",
     description: "Fallback error when project file details fail to load",
   },
   loadDetailsFailedShort: {
-    defaultMessage: "Failed to load file details",
-    id: "HJp07FJaQu",
+    defaultMessage: "Couldn't load the file details",
+    id: "AaFcY3vqD6",
     description: "Fallback API error when project file details fail to load",
   },
   loadProjectFailed: {
-    defaultMessage: "Failed to load project",
-    id: "Vq0Rk5ZFcw",
+    defaultMessage: "Couldn't load the project",
+    id: "79ku9iTb8x",
     description: "Fallback API error when project settings fail to load for file details",
   },
   latestJob: {

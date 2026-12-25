@@ -110,8 +110,8 @@ export const contentEditorFindReplaceMessages = defineMessages({
   },
   skippedSummary: {
     defaultMessage:
-      "{count, plural, one {# string is} other {# strings are}} left alone: locked, hidden, approved, or the replace would break a placeholder, tag or ICU message, or go over a character limit.",
-    id: "xtQ7WSA62v",
+      "{count, plural, one {# string is} other {# strings are}} left alone: locked, hidden, approved, waiting for source review, or the replace would break a placeholder, tag or ICU message, or go over a character limit.",
+    id: "D/jKXbO0FY",
     description: "Why some matching strings would not be replaced",
   },
   truncated: {
@@ -155,6 +155,12 @@ export const contentEditorFindReplaceMessages = defineMessages({
     id: "4pwixp2rBQ",
     description:
       "Badge on a match a replace leaves alone because the translation is approved and the person cannot approve",
+  },
+  skipReasonSourceReview: {
+    defaultMessage: "Source to review",
+    id: "qu16O/bGkr",
+    description:
+      "Badge on a match a replace leaves alone because the string's source text waits for approval",
   },
   skipReasonQa: {
     defaultMessage: "Fails QA",
@@ -226,18 +232,18 @@ export const contentEditorFindReplaceMessages = defineMessages({
     description: "Error when the find text is not a valid regular expression",
   },
   findFailed: {
-    defaultMessage: "Could not find matches. Try again.",
-    id: "APHJ18OCAv",
+    defaultMessage: "Couldn't find matches. Try again.",
+    id: "GYepYikZS+",
     description: "Error when finding matches failed",
   },
   replaceFailed: {
-    defaultMessage: "Could not replace. Try again.",
-    id: "q5mtfHIu77",
+    defaultMessage: "Couldn't replace the text. Try again.",
+    id: "H2dy6mXqYO",
     description: "Error when a replace failed",
   },
   undoFailed: {
-    defaultMessage: "Could not undo the replace.",
-    id: "0hi9K0mMwn",
+    defaultMessage: "Couldn't undo the replace.",
+    id: "mbSTOS6R/F",
     description: "Error when undoing a replace failed",
   },
 });

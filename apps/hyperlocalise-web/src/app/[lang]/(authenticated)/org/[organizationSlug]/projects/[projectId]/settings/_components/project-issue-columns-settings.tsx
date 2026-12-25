@@ -12,45 +12,31 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { createElement, type FormEvent, useMemo, useState } from "react";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { createElement, useMemo, useState } from "react";
 import {
   CaretDownIcon,
   CaretUpIcon,
   EyeIcon,
   EyeSlashIcon,
-  FloppyDiskIcon,
+  PencilSimpleIcon,
   PlusIcon,
   TableIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
 import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
 import { TypographyP } from "@/components/ui/typography";
@@ -69,22 +55,14 @@ import {
   issueSheetColumnsQueryKey,
   useIssueSheetColumnsQuery,
 } from "../../../../_components/issue-detail/use-issue-sheet-columns-query";
+import { IssueSheetColumnTypeIcon } from "../../issue-sheet/_components/issue-sheet-column-type-icon";
+import { IssueSheetCreateColumnDialog } from "../../issue-sheet/_components/issue-sheet-create-column-dialog";
+import { ProjectIssueColumnEditDialog } from "./project-issue-column-edit-dialog";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 import { moveColumnIdInGroup } from "./project-issue-columns-order";
-import {
-  mergeSelectOptionsFromLabels,
-  optionsToCsv,
-  parseOptionLabelsCsv,
-  selectOptionsFromLabels,
-} from "./project-issue-columns-options";
 import { projectIssueColumnsSettingsMessages as messages } from "./project-issue-columns-settings.messages";
 
-const COLUMN_TYPE_VALUES = ["text", "long_text", "select", "user"] as const;
-
-function formString(formData: FormData, key: string, fallback = "") {
-  const value = formData.get(key);
-  return typeof value === "string" ? value : fallback;
-}
+const columnKey = (column: IssueSheetColumn) => column.id;
 
 function columnTypeLabel(intl: ReturnType<typeof useIntl>, type: string) {
   switch (type) {
@@ -115,9 +93,9 @@ export function ProjectIssueColumnsSettings({
   const { client: goSvcClient } = useGoSvcClient();
   const columnsQuery = useIssueSheetColumnsQuery({ organizationSlug, projectId });
   const [createOpen, setCreateOpen] = useState(false);
-  const [createIcon, setCreateIcon] = useState<string | null>(null);
-  const [renameColumn, setRenameColumn] = useState<IssueSheetColumn | null>(null);
-  const [optionsColumn, setOptionsColumn] = useState<IssueSheetColumn | null>(null);
+  // Counts how often it opened, so each time starts from what is saved.
+  const [edited, setEdited] = useState<{ column: IssueSheetColumn; opened: number } | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
   const [deleteColumn, setDeleteColumn] = useState<IssueSheetColumn | null>(null);
 
   const columns = useMemo(() => columnsQuery.data ?? [], [columnsQuery.data]);
@@ -139,14 +117,16 @@ export function ProjectIssueColumnsSettings({
     });
   }
 
+  const failure = useFailureNotice();
+  const done = useDoneMark();
+  const removedColumn = useRemovedRow(customColumns, columnKey);
   const patchColumn = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (input: {
       columnId: string;
       body: {
-        label?: string;
         hidden?: boolean;
         icon?: string | null;
-        config?: { options?: { id: string; label: string; color?: string }[] };
       };
     }) => {
       const toastError = intl.formatMessage(messages.toastError);
@@ -163,23 +143,16 @@ export function ProjectIssueColumnsSettings({
     },
     onSuccess: async (_data, variables) => {
       await invalidateColumns();
-      if (variables.body.hidden === true) {
-        toast.success(intl.formatMessage(messages.toastHidden));
-      } else if (variables.body.hidden === false) {
-        toast.success(intl.formatMessage(messages.toastShown));
-      } else {
-        toast.success(intl.formatMessage(messages.toastUpdated));
-      }
-      setRenameColumn(null);
-      setOptionsColumn(null);
+      done.show(intl.formatMessage(doneMarkMessages.saved), variables.columnId);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.toastError));
+      failure.show(intl.formatMessage(messages.toastError), error);
     },
   });
 
   const reorderColumns = useMutation({
-    mutationFn: async (columnIds: string[]) => {
+    onMutate: failure.clear,
+    mutationFn: async ({ columnIds }: { columnId: string; columnIds: string[] }) => {
       const toastError = intl.formatMessage(messages.toastError);
       try {
         return await goSvcClient.issueSheet.columns.reorder(organizationSlug, projectId, columnIds);
@@ -187,62 +160,28 @@ export function ProjectIssueColumnsSettings({
         throw new Error(goSvcErrorMessage(error, toastError), { cause: error });
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, { columnId }) => {
       await invalidateColumns();
-      toast.success(intl.formatMessage(messages.toastReordered));
+      done.show(intl.formatMessage(doneMarkMessages.saved), columnId);
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.toastError));
+      failure.show(intl.formatMessage(messages.toastError), error);
     },
   });
 
   const removeColumn = useMutation({
-    mutationFn: async (columnId: string) => {
+    mutationFn: async (column: IssueSheetColumn) => {
       const toastError = intl.formatMessage(messages.toastError);
       try {
-        await goSvcClient.issueSheet.columns.delete(organizationSlug, projectId, columnId);
+        await goSvcClient.issueSheet.columns.delete(organizationSlug, projectId, column.id);
       } catch (error) {
         throw new Error(goSvcErrorMessage(error, toastError), { cause: error });
       }
     },
-    onSuccess: async () => {
-      await invalidateColumns();
-      toast.success(intl.formatMessage(messages.toastDeleted));
+    onSuccess: async (_data, column) => {
       setDeleteColumn(null);
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.toastError));
-    },
-  });
-
-  const createColumn = useMutation({
-    mutationFn: async (formData: FormData) => {
-      const type = formString(formData, "type", "text");
-      const rawOptions = formString(formData, "options");
-      const toastError = intl.formatMessage(messages.toastError);
-      try {
-        return await goSvcClient.issueSheet.columns.create(organizationSlug, projectId, {
-          key: formString(formData, "key").trim(),
-          label: formString(formData, "label").trim(),
-          type,
-          icon: createIcon,
-          config:
-            type === "select"
-              ? { options: selectOptionsFromLabels(parseOptionLabelsCsv(rawOptions)) }
-              : {},
-        });
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, toastError), { cause: error });
-      }
-    },
-    onSuccess: async () => {
+      removedColumn.remove(column, intl.formatMessage(doneMarkMessages.removed));
       await invalidateColumns();
-      toast.success(intl.formatMessage(messages.toastCreated));
-      setCreateOpen(false);
-      setCreateIcon(null);
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.toastError));
     },
   });
 
@@ -256,21 +195,17 @@ export function ProjectIssueColumnsSettings({
     if (!next) {
       return;
     }
-    reorderColumns.mutate(next);
+    reorderColumns.mutate({ columnId: column.id, columnIds: next });
   }
 
-  const isBusy =
-    patchColumn.isPending ||
-    reorderColumns.isPending ||
-    removeColumn.isPending ||
-    createColumn.isPending;
+  const isBusy = patchColumn.isPending || reorderColumns.isPending || removeColumn.isPending;
 
   function renderColumnRow(column: IssueSheetColumn, group: IssueSheetColumn[]) {
     const groupIndex = group.findIndex((entry) => entry.id === column.id);
     const canMoveUp = groupIndex > 0;
     const canMoveDown = groupIndex >= 0 && groupIndex < group.length - 1;
     const deletable = canDeleteIssueSheetColumn(column);
-    const canEditOptions = deletable && column.type === "select";
+    const removedMark = removedColumn.markAt(column.id);
 
     return (
       <Box
@@ -287,7 +222,8 @@ export function ProjectIssueColumnsSettings({
             {deletable ? (
               <IssueColumnIconPicker
                 value={column.icon}
-                disabled={isBusy}
+                // A removed row keeps its icon, so the name stays where it was.
+                disabled={isBusy || removedMark !== null}
                 onChange={(icon) =>
                   patchColumn.mutate({
                     columnId: column.id,
@@ -308,86 +244,86 @@ export function ProjectIssueColumnsSettings({
                 <FormattedMessage {...messages.builtInBadge} />
               )}
             </Badge>
-            <Badge variant="secondary">{columnTypeLabel(intl, column.type)}</Badge>
+            <Badge variant="secondary">
+              <IssueSheetColumnTypeIcon type={column.type} />
+              {columnTypeLabel(intl, column.type)}
+            </Badge>
             {column.hidden ? (
               <Badge variant="outline">
                 <FormattedMessage {...messages.hide} />
               </Badge>
             ) : null}
+            {removedMark ?? done.markAt(column.id)}
           </Row>
           <TypographyP lineClamp={1} size="xsmall" tone="subtle">
             {column.key}
           </TypographyP>
         </Box>
-        <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            disabled={isBusy || !canMoveUp}
-            aria-label={intl.formatMessage(messages.moveUp)}
-            onClick={() => moveColumn(column, group, -1)}
-          >
-            <CaretUpIcon />
-          </Button>
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            disabled={isBusy || !canMoveDown}
-            aria-label={intl.formatMessage(messages.moveDown)}
-            onClick={() => moveColumn(column, group, 1)}
-          >
-            <CaretDownIcon />
-          </Button>
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            disabled={isBusy}
-            aria-label={intl.formatMessage(column.hidden ? messages.show : messages.hide)}
-            onClick={() =>
-              patchColumn.mutate({
-                columnId: column.id,
-                body: { hidden: !column.hidden },
-              })
-            }
-          >
-            {createElement(column.hidden ? EyeIcon : EyeSlashIcon, {})}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={isBusy}
-            onClick={() => setRenameColumn(column)}
-          >
-            <FormattedMessage {...messages.rename} />
-          </Button>
-          {canEditOptions ? (
+        {removedMark ? null : (
+          <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <Button
               type="button"
-              size="sm"
+              size="icon-sm"
               variant="ghost"
-              disabled={isBusy}
-              onClick={() => setOptionsColumn(column)}
+              disabled={isBusy || !canMoveUp}
+              aria-label={intl.formatMessage(messages.moveUp)}
+              onClick={() => moveColumn(column, group, -1)}
             >
-              <FormattedMessage {...messages.editOptions} />
+              <CaretUpIcon />
             </Button>
-          ) : null}
-          {deletable ? (
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              disabled={isBusy || !canMoveDown}
+              aria-label={intl.formatMessage(messages.moveDown)}
+              onClick={() => moveColumn(column, group, 1)}
+            >
+              <CaretDownIcon />
+            </Button>
             <Button
               type="button"
               size="icon-sm"
               variant="ghost"
               disabled={isBusy}
-              aria-label={intl.formatMessage(messages.delete)}
-              onClick={() => setDeleteColumn(column)}
+              aria-label={intl.formatMessage(column.hidden ? messages.show : messages.hide)}
+              onClick={() =>
+                patchColumn.mutate({
+                  columnId: column.id,
+                  body: { hidden: !column.hidden },
+                })
+              }
             >
-              <TrashIcon />
+              {createElement(column.hidden ? EyeIcon : EyeSlashIcon, {})}
             </Button>
-          ) : null}
-        </Row>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={isBusy}
+              aria-label={intl.formatMessage(messages.editColumn, { column: column.label })}
+              onClick={() => {
+                setEdited({ column, opened: (edited?.opened ?? 0) + 1 });
+                setEditOpen(true);
+              }}
+            >
+              <PencilSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.edit} />
+            </Button>
+            {deletable ? (
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                disabled={isBusy}
+                aria-label={intl.formatMessage(messages.delete)}
+                onClick={() => setDeleteColumn(column)}
+              >
+                <TrashIcon />
+              </Button>
+            ) : null}
+          </Row>
+        )}
       </Box>
     );
   }
@@ -409,10 +345,13 @@ export function ProjectIssueColumnsSettings({
         description={<FormattedMessage {...messages.description} />}
         actions={
           <Button type="button" size="sm" onClick={() => setCreateOpen(true)} disabled={isBusy}>
+            <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...messages.addColumn} />
           </Button>
         }
       />
+
+      {failure.notice}
 
       {columnsQuery.isLoading ? (
         <TypographyP size="small" tone="subtle">
@@ -474,7 +413,7 @@ export function ProjectIssueColumnsSettings({
             <TypographyP size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.customTitle} />
             </TypographyP>
-            {customColumns.length === 0 ? (
+            {removedColumn.rows.length === 0 ? (
               <Box paddingTop="1u">
                 <TypographyP size="small" tone="subtle">
                   <FormattedMessage {...messages.emptyCustom} />
@@ -483,7 +422,7 @@ export function ProjectIssueColumnsSettings({
             ) : (
               <Box paddingTop="0.5u">
                 <Rows tagName="ul" role="list" spacing="0" dividers>
-                  {customColumns.map((column) => renderColumnRow(column, customColumns))}
+                  {removedColumn.rows.map((column) => renderColumnRow(column, customColumns))}
                 </Rows>
               </Box>
             )}
@@ -491,234 +430,58 @@ export function ProjectIssueColumnsSettings({
         </Box>
       ) : null}
 
-      <Dialog
+      <IssueSheetCreateColumnDialog
         open={createOpen}
-        onOpenChange={(open) => {
-          setCreateOpen(open);
-          if (!open) {
-            setCreateIcon(null);
-          }
+        onOpenChange={setCreateOpen}
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        existingKeys={columns.map((column) => column.key)}
+        onCreated={async (columnId) => {
+          await invalidateColumns();
+          done.show(intl.formatMessage(doneMarkMessages.added), columnId);
         }}
-      >
-        <DialogContent>
-          <form
-            className="space-y-4"
-            onSubmit={(event: FormEvent<HTMLFormElement>) => {
-              event.preventDefault();
-              createColumn.mutate(new FormData(event.currentTarget));
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>
-                <FormattedMessage {...messages.createTitle} />
-              </DialogTitle>
-              <DialogDescription>
-                <FormattedMessage {...messages.description} />
-              </DialogDescription>
-            </DialogHeader>
-            <Row spacing="1.5u" alignY="start">
-              <Box
-                display="flex"
-                flexSize="fixed"
-                flexDirection="column"
-                alignY="start"
-                spacing="1u"
-              >
-                <FieldLabel>
-                  <FormattedMessage {...messages.iconField} />
-                </FieldLabel>
-                <IssueColumnIconPicker value={createIcon} onChange={setCreateIcon} />
-              </Box>
-              <Field density="compact" width="fill">
-                <FieldLabel htmlFor="issue-column-label">
-                  <FormattedMessage {...messages.labelField} />
-                </FieldLabel>
-                <Input id="issue-column-label" name="label" required />
-              </Field>
-            </Row>
-            <Field density="compact">
-              <FieldLabel htmlFor="issue-column-key">
-                <FormattedMessage {...messages.keyField} />
-              </FieldLabel>
-              <Input id="issue-column-key" name="key" required pattern="^[a-z][a-z0-9_]*$" />
-            </Field>
-            <Field density="compact">
-              <FieldLabel>
-                <FormattedMessage {...messages.typeField} />
-              </FieldLabel>
-              <Select
-                name="type"
-                defaultValue="text"
-                items={COLUMN_TYPE_VALUES.map((value) => ({
-                  value,
-                  label: columnTypeLabel(intl, value),
-                }))}
-              >
-                <SelectTrigger width="full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {COLUMN_TYPE_VALUES.map((value) => (
-                    <SelectItem key={value} value={value} label={columnTypeLabel(intl, value)}>
-                      {columnTypeLabel(intl, value)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field density="compact">
-              <FieldLabel htmlFor="issue-column-options">
-                <FormattedMessage {...messages.optionsField} />
-              </FieldLabel>
-              <Input id="issue-column-options" name="options" />
-            </Field>
-            <DialogFooter>
-              <Button
-                type="submit"
-                pending={createColumn.isPending}
-                pendingLabel={<FormattedMessage {...messages.creating} />}
-              >
-                <PlusIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.create} />
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      />
 
-      <Dialog
-        open={renameColumn !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setRenameColumn(null);
-          }
-        }}
-      >
-        <DialogContent>
-          <form
-            className="space-y-4"
-            onSubmit={(event: FormEvent<HTMLFormElement>) => {
-              event.preventDefault();
-              if (!renameColumn) {
-                return;
-              }
-              const formData = new FormData(event.currentTarget);
-              patchColumn.mutate({
-                columnId: renameColumn.id,
-                body: { label: formString(formData, "label").trim() },
-              });
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>
-                <FormattedMessage {...messages.renameTitle} />
-              </DialogTitle>
-            </DialogHeader>
-            <Field density="compact">
-              <FieldLabel htmlFor="rename-issue-column-label">
-                <FormattedMessage {...messages.labelField} />
-              </FieldLabel>
-              <Input
-                id="rename-issue-column-label"
-                name="label"
-                required
-                defaultValue={renameColumn?.label ?? ""}
-              />
-            </Field>
-            <DialogFooter>
-              <Button
-                type="submit"
-                pending={patchColumn.isPending}
-                pendingLabel={<FormattedMessage {...messages.saving} />}
-              >
-                <FloppyDiskIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.save} />
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {edited ? (
+        <ProjectIssueColumnEditDialog
+          key={edited.opened}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          column={edited.column}
+          onSaved={async () => {
+            await invalidateColumns();
+            done.show(intl.formatMessage(doneMarkMessages.saved), edited.column.id);
+          }}
+        />
+      ) : null}
 
-      <Dialog
-        open={optionsColumn !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setOptionsColumn(null);
-          }
-        }}
-      >
-        <DialogContent>
-          <form
-            className="space-y-4"
-            onSubmit={(event: FormEvent<HTMLFormElement>) => {
-              event.preventDefault();
-              if (!optionsColumn) {
-                return;
-              }
-              const formData = new FormData(event.currentTarget);
-              patchColumn.mutate({
-                columnId: optionsColumn.id,
-                body: {
-                  config: {
-                    options: mergeSelectOptionsFromLabels(
-                      optionsColumn.config.options ?? [],
-                      parseOptionLabelsCsv(formString(formData, "options")),
-                    ),
-                  },
-                },
-              });
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>
-                <FormattedMessage {...messages.editOptionsTitle} />
-              </DialogTitle>
-            </DialogHeader>
-            <Field density="compact">
-              <FieldLabel htmlFor="edit-issue-column-options">
-                <FormattedMessage {...messages.optionsField} />
-              </FieldLabel>
-              <Input
-                id="edit-issue-column-options"
-                name="options"
-                defaultValue={optionsColumn ? optionsToCsv(optionsColumn.config.options ?? []) : ""}
-              />
-            </Field>
-            <DialogFooter>
-              <Button
-                type="submit"
-                pending={patchColumn.isPending}
-                pendingLabel={<FormattedMessage {...messages.saving} />}
-              >
-                <FloppyDiskIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.save} />
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <ConfirmDialog
+      <DeleteDialog
         open={deleteColumn !== null}
         onOpenChange={(open) => {
           if (!open) {
             setDeleteColumn(null);
+            removeColumn.reset();
           }
         }}
-        title={<FormattedMessage {...messages.deleteTitle} />}
-        description={
-          deleteColumn
-            ? intl.formatMessage(messages.deleteDescription, { label: deleteColumn.label })
-            : null
+        title={
+          <FormattedMessage {...messages.deleteTitle} values={{ label: deleteColumn?.label }} />
         }
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
-        confirmLabel={<FormattedMessage {...messages.delete} />}
-        icon={TrashIcon}
-        destructive
+        description={<FormattedMessage {...messages.deleteDescription} />}
+        confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
         pending={removeColumn.isPending}
+        failure={
+          removeColumn.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.deleteFailed)}
+              reason={removeColumn.error.message}
+            />
+          ) : null
+        }
         onConfirm={() => {
           if (deleteColumn) {
-            removeColumn.mutate(deleteColumn.id);
+            removeColumn.mutate(deleteColumn);
           }
         }}
       />

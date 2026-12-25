@@ -14,7 +14,7 @@ import type { AiDisabledBy } from "@/lib/ai/ai-policy";
 import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
-import type { ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import type { QaCheckPolicy, QaCustomCheck } from "@/lib/qa/qa-policy";
 import type { QaScoringPolicy } from "@/lib/qa/qa-scoring";
 
@@ -571,6 +571,35 @@ export type MemoryRecord = {
   createdAt: string;
   updatedAt: string;
 } & GoSvcRecord;
+
+export type MemorySource = "native" | "external_tms";
+
+export type MemorySourceTotals = Record<MemorySource, number>;
+
+export type MemoryListQuery = GoSvcPageQuery & {
+  search?: string;
+  /** `all` also looks in the languages and projects of a memory. It is `name` when left out. */
+  searchIn?: "name" | "all";
+  /** With `searchIn: "all"`, the languages whose name was typed, at most 50. */
+  searchLocale?: readonly string[];
+  source?: MemorySource;
+  projectId?: string;
+  /** With `projectId`, also the memories synced from the TMS project it is linked to. */
+  linkedProject?: boolean;
+  provider?: string;
+  syncState?: string;
+  access?: "edit" | "view";
+  hasDrafts?: boolean;
+};
+
+export type MemoryLibraryTotals = {
+  memories: MemorySourceTotals;
+  /** Leaves out the memories whose TMS reports no count, which `uncountedMemories` counts. */
+  units: number;
+  uncountedMemories: number;
+  /** The projects that use at least one of the memories, each once. */
+  projects: number;
+};
 
 export type MemoryEntryListQuery = GoSvcPageQuery & {
   cursor?: string;
@@ -1333,6 +1362,8 @@ export type ProjectTemplateRecord = {
   teamId: string | null;
   automaticallyGroupIdenticalStrings: boolean;
   sourceTextEditable: boolean;
+  /** Older go-svc builds leave it out; treat that as off. */
+  sourceReviewRequired?: boolean;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
   /** Older go-svc builds leave it out; treat that as `any`. */
   deliveryRequirement?: ProjectDeliveryRequirement;
@@ -1402,6 +1433,16 @@ export type ProjectLocaleProgressRow = {
 
 export type ApprovedTranslationsOnSourceChange = "stay_approved" | "needs_review";
 
+/** The strings of a project whose source text waits for approval, on one branch. */
+export type ProjectSourceReview = {
+  required: boolean;
+  waitingCount: number;
+  /** Every string left to translate waits, so there is no translation to start. */
+  blocksTranslation: boolean;
+  /** Whether this person may approve source text. */
+  canReview: boolean;
+};
+
 /**
  * What a translation needs before it leaves the project. `any` leaves it to each way out; the
  * review values also ask for an approval, and for finished review tasks by different people.
@@ -1416,6 +1457,13 @@ export type ProjectContentEditorBehavior = {
   deliveryRequirement?: ProjectDeliveryRequirement;
   /** Whether source text may be edited in the platform, not only in the files. */
   sourceTextEditable: boolean;
+  /**
+   * Whether source text waits for approval before it is translated. Older go-svc builds leave it
+   * out; treat that as off.
+   */
+  sourceReviewRequired?: boolean;
+  /** Whether this person may approve source text. */
+  canReviewSource?: boolean;
   canManage: boolean;
   /** Whether this person may edit source text in the content editor now. */
   canEditSourceText: boolean;

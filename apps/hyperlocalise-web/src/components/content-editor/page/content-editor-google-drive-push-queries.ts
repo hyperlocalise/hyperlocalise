@@ -204,16 +204,6 @@ export function googleDriveFileTitleFromSourcePath(sourcePath: string): string {
   return sourcePath.split("/").pop() || sourcePath;
 }
 
-export function defaultSelectedGoogleDrivePushSourcePaths(
-  files: readonly ContentEditorGoogleDrivePushFile[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !files.some((file) => file.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorGoogleDrivePushFiles(input: {
   organizationSlug: string;
   automationId: string;
@@ -228,7 +218,7 @@ export async function fetchContentEditorGoogleDrivePushFiles(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Google Drive push files");
+    throw new Error("Couldn't load Google Drive push files");
   }
   const body = await response.json();
   return body.googleDrivePush?.files ?? [];

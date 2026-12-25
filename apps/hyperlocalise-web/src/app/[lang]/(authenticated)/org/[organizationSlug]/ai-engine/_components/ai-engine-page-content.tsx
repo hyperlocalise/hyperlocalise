@@ -12,16 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Rows } from "@/components/ui/layout/rows";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { IconTile } from "@/components/ui/icon-tile";
 import { engineNote } from "@/components/model-picker/engine-note";
 import { PageHeader } from "@/components/ui/page-header";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useIntl } from "react-intl";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
@@ -38,8 +40,8 @@ import {
   WorkspaceProviderDialog,
   type KeyProvider,
 } from "@/components/model-picker/workspace-provider-dialog";
-import { providerDialogMessages } from "@/packages/choosing-models/provider-dialog.messages";
-import { ProviderLogo } from "@/packages/choosing-models/provider-logo";
+import { providerDialogMessages } from "@/packages/ai/choosing-models/provider-dialog.messages";
+import { ProviderLogo } from "@/packages/ai/choosing-models/provider-logo";
 import { modelMessages as m } from "@/components/model-picker/model-picker.messages";
 import { apiClient } from "@/lib/api-client-instance";
 import {
@@ -76,7 +78,10 @@ export function AiEnginePageContent({
   const [openPicker, setOpenPicker] = useState<ModelCapability>();
   const query = useModelSettings(organizationSlug, canManageAiEngine);
   const settings = query.data;
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const save = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (json: ModelPreferenceUpdate) => {
       const res = await apiClient.api.orgs[":organizationSlug"]["provider-credential"].models.$put({
         param: { organizationSlug },
@@ -85,14 +90,14 @@ export function AiEnginePageContent({
       if (!res.ok) throw new Error("model_save_failed");
       return (await res.json()).preferences;
     },
-    onSuccess: (preferences) => {
+    onSuccess: (preferences, { capability }) => {
       client.setQueryData(["provider-credential", organizationSlug, "models"], {
         ...settings,
         preferences,
       });
-      toast.success(t(m.saved));
+      done.show(t(doneMarkMessages.saved), capability);
     },
-    onError: () => toast.error(t(m.saveFailed)),
+    onError: () => failure.show(t(m.saveFailed), t(m.saveFailedFix)),
     onSettled: () =>
       client.invalidateQueries({ queryKey: ["provider-credential", organizationSlug] }),
   });
@@ -120,34 +125,39 @@ export function AiEnginePageContent({
         <>
           <SettingsSection title={t(providerDialogMessages.preferences)}>
             {capabilities.map((capability) => (
-              <SettingsItem
-                key={capability}
-                label={t(m[capability])}
-                description={
-                  capability === "translation" &&
-                  isMachineTranslationChoice(settings.preferences.translation)
-                    ? `${t(m.translationHint)} ${engineNote(t, [settings.preferences.translation])} ${t(m.laraEditorSuggestions)}`
-                    : t(m[`${capability}Hint`])
-                }
-                className="max-sm:flex-col max-sm:items-stretch max-sm:gap-3"
-              >
-                <WorkspaceModelPicker
-                  organizationSlug={organizationSlug}
-                  settings={settings}
-                  machineTranslation={capability === "translation"}
+              <Fragment key={capability}>
+                <SettingsItem
                   label={t(m[capability])}
-                  value={settings.preferences[capability]}
-                  disabled={!settings.canManage || save.isPending}
-                  open={openPicker === capability}
-                  onOpenChange={(open) => setOpenPicker(open ? capability : undefined)}
-                  onChange={(choice) => {
-                    if (!choice) return;
-                    if (capability === "translation") save.mutate({ capability, choice });
-                    else if (!isMachineTranslationChoice(choice))
-                      save.mutate({ capability, choice });
-                  }}
-                />
-              </SettingsItem>
+                  done={done.markAt(capability)}
+                  description={
+                    capability === "translation" &&
+                    isMachineTranslationChoice(settings.preferences.translation)
+                      ? `${t(m.translationHint)} ${engineNote(t, [settings.preferences.translation])} ${t(m.laraEditorSuggestions)}`
+                      : t(m[`${capability}Hint`])
+                  }
+                  className="max-sm:flex-col max-sm:items-stretch max-sm:gap-3"
+                >
+                  <WorkspaceModelPicker
+                    organizationSlug={organizationSlug}
+                    settings={settings}
+                    machineTranslation={capability === "translation"}
+                    label={t(m[capability])}
+                    value={settings.preferences[capability]}
+                    disabled={!settings.canManage || save.isPending}
+                    open={openPicker === capability}
+                    onOpenChange={(open) => setOpenPicker(open ? capability : undefined)}
+                    onChange={(choice) => {
+                      if (!choice) return;
+                      if (capability === "translation") save.mutate({ capability, choice });
+                      else if (!isMachineTranslationChoice(choice))
+                        save.mutate({ capability, choice });
+                    }}
+                  />
+                </SettingsItem>
+                {save.variables?.capability === capability && failure.notice ? (
+                  <Box paddingBottom="2u">{failure.notice}</Box>
+                ) : null}
+              </Fragment>
             ))}
           </SettingsSection>
           <SettingsSection
@@ -194,9 +204,9 @@ export function AiEnginePageContent({
                         </Text>
                       </Text>
                       <Box hideBelow="small">
-                        <Badge intent={connection ? "success" : "neutral"} appearance="muted">
+                        <StatusBadge status={connection ? "done" : "queued"}>
                           {t(connection ? m.connected : m.notConnected)}
-                        </Badge>
+                        </StatusBadge>
                       </Box>
                       {settings.canManage && (
                         <Button

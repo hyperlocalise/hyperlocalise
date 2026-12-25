@@ -17,12 +17,15 @@ import { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { useSearchParams } from "next/navigation";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api-client-instance";
-import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -36,27 +39,24 @@ import {
 } from "@/lib/memory/interchange-formats";
 
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
+import { useTmsLiveProjects } from "../../_hooks/use-tms-live-projects";
 
 import { CreateMemoryDialog } from "./create-memory-dialog";
 import { DeleteMemoryDialog } from "./delete-memory-dialog";
 import { MemoryDetailsDialog } from "./memory-details-dialog";
-import {
-  buildProjectIdByExternalKey,
-  filterMemoryListRows,
-  mapLiveTmsProviderMemoryToListRow,
-  mapMemoryToListRow,
-  providerLabel,
-  type ApiMemory,
-} from "./memory-list";
+import { providerLabel } from "./memory-list";
 import { readMemoryAddressFilters } from "./memory-list-url-state";
-import type { TmsProviderLiveTranslationMemory } from "@/lib/providers/jobs/tms-provider-live";
 import type { MemoryCreateForm } from "../store/translation-memories-page-store";
 import {
   TranslationMemoriesPageStoreProvider,
   useTranslationMemoriesPageStore,
 } from "../store/translation-memories-store-context";
-import { TranslationMemoriesPageView, MEMORIES_PAGE_SIZE } from "./translation-memories-page-view";
+import { TranslationMemoriesPageView } from "./translation-memories-page-view";
 import { translationMemoriesPageContentMessages } from "./translation-memories-page-content.messages";
+import { useMemoryLibrary } from "./use-memory-library";
+
+/** The same list on every render while the projects load. */
+const NO_PROJECTS: never[] = [];
 
 class CreateMemoryImportError extends Error {
   memoryId: string;
@@ -68,11 +68,6 @@ class CreateMemoryImportError extends Error {
   }
 }
 
-const workspaceMemoriesQueryKey = (
-  organizationSlug: string,
-  source: "native" | "external_tms",
-  projectFilter: string,
-) => ["translation-memories", organizationSlug, source, projectFilter] as const;
 const projectsQueryKey = (organizationSlug: string) => [
   "translation-memory-projects",
   organizationSlug,
@@ -82,37 +77,7 @@ const credentialsQueryKey = (organizationSlug: string) => [
   organizationSlug,
 ];
 
-async function fetchWorkspaceMemories(
-  goSvcClient: GoSvcClient,
-  organizationSlug: string,
-  intl: ReturnType<typeof useIntl>,
-  page: number,
-  source: "native" | "external_tms",
-  projectFilter: string,
-) {
-  try {
-    const body = await goSvcClient.memory.list(organizationSlug, {
-      limit: MEMORIES_PAGE_SIZE,
-      offset: (page - 1) * MEMORIES_PAGE_SIZE,
-      source,
-      ...(projectFilter !== "all" ? { projectId: projectFilter } : {}),
-    });
-    return {
-      memories: body.memories as ApiMemory[],
-      total: body.total,
-    };
-  } catch (error) {
-    throw new Error(
-      goSvcErrorMessage(
-        error,
-        intl.formatMessage(translationMemoriesPageContentMessages.loadMemoriesFailed, {
-          status: error instanceof GoSvcClientError ? error.status : 0,
-        }),
-      ),
-      { cause: error },
-    );
-  }
-}
+const memoryKey = (memory: { id: string }) => memory.id;
 
 export function TranslationMemoriesPageContent({
   organizationSlug,
@@ -150,22 +115,16 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const pageStore = useTranslationMemoriesPageStore();
-  const { data: activeTmsProvider } = useActiveTmsProvider(organizationSlug);
-  const useLiveProviderMemories = Boolean(activeTmsProvider);
+  const activeTmsProviderQuery = useActiveTmsProvider(organizationSlug);
+  const liveProviderKind = activeTmsProviderQuery.data?.providerKind ?? null;
+  const useLiveProviderMemories = liveProviderKind !== null;
   const allowCreateMemories = canCreateMemories;
   useOpenCreateFromUrl(() => pageStore.openCreateDialog(), { ready: allowCreateMemories });
-  const searchQuery = pageStore.searchQuery;
-  const sourceFilter = pageStore.sourceFilter;
-  const providerFilter = pageStore.providerFilter;
-  const syncFilter = pageStore.effectiveSyncFilter(useLiveProviderMemories);
-  const projectFilter = pageStore.projectFilter;
-  const selectedExternalProjectId = pageStore.selectedExternalProjectId;
   const createForm = pageStore.createForm;
   const createErrors = pageStore.createErrors;
 
   const projectsQuery = useQuery({
     queryKey: projectsQueryKey(organizationSlug),
-    enabled: !useLiveProviderMemories,
     queryFn: async () => {
       try {
         const body = await goSvcClient.project.list(organizationSlug);
@@ -205,80 +164,19 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     },
   });
 
-  const nativeMemoriesQuery = useInfiniteQuery({
-    queryKey: workspaceMemoriesQueryKey(organizationSlug, "native", projectFilter),
-    initialPageParam: 1,
-    enabled: sourceFilter !== "external_tms",
-    queryFn: ({ pageParam }) =>
-      fetchWorkspaceMemories(
-        goSvcClient,
-        organizationSlug,
-        intl,
-        pageParam,
-        "native",
-        projectFilter,
-      ),
-    getNextPageParam: (lastPage, pages) => {
-      const loaded = pages.reduce((count, page) => count + page.memories.length, 0);
-      return loaded < lastPage.total ? pages.length + 1 : undefined;
-    },
+  const library = useMemoryLibrary({
+    organizationSlug,
+    filters: pageStore.filters,
+    projects: projectsQuery.data ?? NO_PROJECTS,
+    liveProvider: liveProviderKind,
+    ready: !activeTmsProviderQuery.isLoading,
   });
 
-  const persistedExternalMemoriesQuery = useInfiniteQuery({
-    queryKey: workspaceMemoriesQueryKey(organizationSlug, "external_tms", projectFilter),
-    initialPageParam: 1,
-    enabled: !useLiveProviderMemories && sourceFilter !== "native",
-    queryFn: ({ pageParam }) =>
-      fetchWorkspaceMemories(
-        goSvcClient,
-        organizationSlug,
-        intl,
-        pageParam,
-        "external_tms",
-        projectFilter,
-      ),
-    getNextPageParam: (lastPage, pages) => {
-      const loaded = pages.reduce((count, page) => count + page.memories.length, 0);
-      return loaded < lastPage.total ? pages.length + 1 : undefined;
-    },
-  });
-
-  const liveMemoriesQuery = useQuery({
-    queryKey: [
-      "translation-memories",
-      organizationSlug,
-      "live",
-      selectedExternalProjectId,
-      activeTmsProvider?.providerKind,
-    ],
-    enabled: useLiveProviderMemories && Boolean(selectedExternalProjectId),
-    queryFn: async () => {
-      const body = await goSvcClient.tms
-        .listTranslationMemories<TmsProviderLiveTranslationMemory>(
-          organizationSlug,
-          selectedExternalProjectId,
-        )
-        .catch((error: unknown) => {
-          throw new Error(
-            goSvcErrorMessage(
-              error,
-              intl.formatMessage(
-                translationMemoriesPageContentMessages.loadProviderMemoriesFailed,
-                {
-                  status: error instanceof GoSvcClientError ? error.status : 0,
-                },
-              ),
-            ),
-            { cause: error },
-          );
-        });
-      return body.translationMemories.map((memory) =>
-        mapLiveTmsProviderMemoryToListRow(memory, activeTmsProvider!.providerKind, intl),
-      );
-    },
-  });
-
+  const createFailure = useFailureNotice();
+  const savedMark = useDoneMark();
+  const deletedRow = useRemovedRow(library.memories, memoryKey);
   const createMemory = useMutation({
+    onMutate: createFailure.clear,
     mutationFn: async (values: MemoryCreateForm) => {
       const file = values.importFile;
       if (!file) {
@@ -429,9 +327,6 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     onSuccess: async ({ memoryId, importAttemptId }) => {
       await queryClient.invalidateQueries({ queryKey: ["translation-memories", organizationSlug] });
       pageStore.resetImportDialog();
-      toast.success(
-        intl.formatMessage(translationMemoriesPageContentMessages.memoryCreatedAndImported),
-      );
       router.push(
         `/org/${organizationSlug}/translation-memories/${memoryId}/imports/${importAttemptId}`,
       );
@@ -448,104 +343,9 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         router.push(`/org/${organizationSlug}/translation-memories/${error.memoryId}`);
         return;
       }
-      toast.error(error.message);
+      createFailure.show(error.message);
     },
   });
-
-  const projectIdByExternalKey = useMemo(
-    () => buildProjectIdByExternalKey(projectsQuery.data ?? []),
-    [projectsQuery.data],
-  );
-
-  const listFilters = useMemo(
-    () => pageStore.listFilters(useLiveProviderMemories),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- listFilters reads these from the store
-    [pageStore, providerFilter, searchQuery, sourceFilter, syncFilter, useLiveProviderMemories],
-  );
-
-  const nativeMemoryRows = useMemo(
-    () =>
-      (nativeMemoriesQuery.data?.pages ?? []).flatMap((page) =>
-        page.memories.map((memory) => mapMemoryToListRow(memory, projectIdByExternalKey, intl)),
-      ),
-    [intl, nativeMemoriesQuery.data?.pages, projectIdByExternalKey],
-  );
-  const persistedExternalMemoryRows = useMemo(
-    () =>
-      (persistedExternalMemoriesQuery.data?.pages ?? []).flatMap((page) =>
-        page.memories.map((memory) => mapMemoryToListRow(memory, projectIdByExternalKey, intl)),
-      ),
-    [intl, persistedExternalMemoriesQuery.data?.pages, projectIdByExternalKey],
-  );
-  const loadedMemories = useMemo(
-    () => [...nativeMemoryRows, ...persistedExternalMemoryRows, ...(liveMemoriesQuery.data ?? [])],
-    [liveMemoriesQuery.data, nativeMemoryRows, persistedExternalMemoryRows],
-  );
-  const providerKinds = useMemo(() => {
-    const kinds = new Set<string>();
-    for (const memory of loadedMemories) {
-      if (memory.externalProviderKind) {
-        kinds.add(memory.externalProviderKind);
-      }
-    }
-    return [...kinds].sort((left, right) =>
-      providerLabel(left).localeCompare(providerLabel(right)),
-    );
-  }, [loadedMemories]);
-  const hasExternalMemories = loadedMemories.some((memory) => memory.source === "external_tms");
-
-  const nativeMemories = useMemo(
-    () => filterMemoryListRows(nativeMemoryRows, listFilters),
-    [listFilters, nativeMemoryRows],
-  );
-  const persistedExternalMemories = useMemo(
-    () => filterMemoryListRows(persistedExternalMemoryRows, listFilters),
-    [listFilters, persistedExternalMemoryRows],
-  );
-  const liveExternalMemories = useMemo(
-    () => filterMemoryListRows(liveMemoriesQuery.data ?? [], listFilters),
-    [listFilters, liveMemoriesQuery.data],
-  );
-  const externalMemories = useLiveProviderMemories
-    ? liveExternalMemories
-    : persistedExternalMemories;
-
-  const nativeTotal = searchQuery.trim()
-    ? nativeMemories.length
-    : (nativeMemoriesQuery.data?.pages[0]?.total ?? nativeMemories.length);
-  const externalTotal = useLiveProviderMemories
-    ? liveExternalMemories.length
-    : searchQuery.trim()
-      ? persistedExternalMemories.length
-      : (persistedExternalMemoriesQuery.data?.pages[0]?.total ?? persistedExternalMemories.length);
-  const nativeQueryState = {
-    isLoading: nativeMemoriesQuery.isLoading,
-    isError: nativeMemoriesQuery.isError,
-    isSuccess: nativeMemoriesQuery.isSuccess,
-    error: nativeMemoriesQuery.error,
-    refetch: () => {
-      void nativeMemoriesQuery.refetch();
-    },
-  };
-  const externalQueryState = useLiveProviderMemories
-    ? {
-        isLoading: Boolean(selectedExternalProjectId) && liveMemoriesQuery.isLoading,
-        isError: liveMemoriesQuery.isError,
-        isSuccess: !selectedExternalProjectId || liveMemoriesQuery.isSuccess,
-        error: liveMemoriesQuery.error,
-        refetch: () => {
-          void liveMemoriesQuery.refetch();
-        },
-      }
-    : {
-        isLoading: persistedExternalMemoriesQuery.isLoading,
-        isError: persistedExternalMemoriesQuery.isError,
-        isSuccess: persistedExternalMemoriesQuery.isSuccess,
-        error: persistedExternalMemoriesQuery.error,
-        refetch: () => {
-          void persistedExternalMemoriesQuery.refetch();
-        },
-      };
 
   const filterProjects = useMemo(
     () =>
@@ -555,18 +355,17 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     [projectsQuery.data],
   );
 
-  const serverNativeTotal = nativeMemoriesQuery.data?.pages[0]?.total ?? 0;
-  const serverExternalTotal = persistedExternalMemoriesQuery.data?.pages[0]?.total ?? 0;
-  const hasLoadedMemories =
-    loadedMemories.length > 0 ||
-    (projectFilter !== "all" && (serverNativeTotal > 0 || serverExternalTotal > 0));
-
-  const listsReady =
-    (sourceFilter === "external_tms" || nativeQueryState.isSuccess) &&
-    (sourceFilter === "native" || externalQueryState.isSuccess);
-  const hasActiveFilters = pageStore.hasActiveFilters(useLiveProviderMemories);
-  const showNoFilterMatches =
-    listsReady && nativeMemories.length + externalMemories.length === 0 && hasActiveFilters;
+  const tmsProjectsQuery = useTmsLiveProjects(organizationSlug, {
+    enabled: useLiveProviderMemories,
+  });
+  const tmsProjects = useLiveProviderMemories
+    ? {
+        options: (tmsProjectsQuery.data ?? []).flatMap(({ isActive, externalProjectId, name }) =>
+          isActive !== false && externalProjectId ? [{ id: externalProjectId, name }] : [],
+        ),
+        loading: tmsProjectsQuery.isLoading,
+      }
+    : null;
 
   useEffect(() => {
     pageStore.resetProjectSelection();
@@ -575,9 +374,20 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const connectedCredentials = (credentialsQuery.data ?? []).filter(
     (credential) => credential.validationStatus === "connected",
   );
-  const hasConnectedProvider = useLiveProviderMemories
-    ? Boolean(activeTmsProvider)
-    : credentialsQuery.isSuccess && connectedCredentials.length > 0;
+  const hasConnectedProvider =
+    useLiveProviderMemories || (credentialsQuery.isSuccess && connectedCredentials.length > 0);
+
+  // A provider stays on offer while the filters hide its memories, or when it is the filter itself.
+  const { providerFilter } = pageStore.filters;
+  const providerKinds = liveProviderKind
+    ? [liveProviderKind]
+    : [
+        ...new Set([
+          ...connectedCredentials.map((credential) => credential.providerKind),
+          ...library.memories.flatMap((memory) => memory.externalProviderKind ?? []),
+          ...(providerFilter === "all" ? [] : [providerFilter]),
+        ]),
+      ].toSorted((left, right) => providerLabel(left).localeCompare(providerLabel(right)));
 
   function submitCreateMemory() {
     const errors: { name?: string; importFile?: string } = {};
@@ -607,59 +417,36 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     <>
       <TranslationMemoriesPageView
         organizationSlug={organizationSlug}
-        nativeMemories={nativeMemories}
-        externalMemories={externalMemories}
-        nativeTotal={nativeTotal}
-        externalTotal={externalTotal}
-        nativeQuery={nativeQueryState}
-        externalQuery={externalQueryState}
+        memories={deletedRow.rows}
+        markAt={(memoryId) => deletedRow.markAt(memoryId) ?? savedMark.markAt(memoryId)}
+        isDeleted={(memoryId) => deletedRow.markAt(memoryId) !== null}
+        query={library.query}
+        hasMore={library.hasMore}
+        isLoadingMore={library.isLoadingMore}
+        onLoadMore={library.loadMore}
+        sourceCounts={library.sourceCounts}
+        totals={library.totals}
+        filters={pageStore.filters}
+        onFiltersChange={(changes) => pageStore.changeFilters(changes)}
+        onClearFilters={() => pageStore.clearFilters()}
+        hasActiveFilters={pageStore.hasActiveFilters(useLiveProviderMemories)}
+        projects={filterProjects}
+        tmsProjects={tmsProjects}
+        providerKinds={providerKinds}
         allowCreateMemories={allowCreateMemories}
         hasConnectedProvider={hasConnectedProvider}
-        useLiveProviderMemories={useLiveProviderMemories}
-        connectedProviderKinds={
-          useLiveProviderMemories && activeTmsProvider
-            ? [activeTmsProvider.providerKind]
-            : [...new Set(connectedCredentials.map((credential) => credential.providerKind))]
-        }
-        selectedExternalProjectId={selectedExternalProjectId}
-        onSelectedExternalProjectIdChange={(value) => pageStore.setSelectedExternalProjectId(value)}
-        searchQuery={searchQuery}
-        onSearchQueryChange={(value) => pageStore.setSearchQuery(value)}
-        sourceFilter={sourceFilter}
-        onSourceFilterChange={(value) => pageStore.setSourceFilter(value)}
-        projectFilter={projectFilter}
-        onProjectFilterChange={(value) => pageStore.setProjectFilter(value)}
-        projects={filterProjects}
-        providerFilter={providerFilter}
-        onProviderFilterChange={(value) => pageStore.setProviderFilter(value)}
-        syncFilter={syncFilter}
-        onSyncFilterChange={(value) => pageStore.setSyncFilter(value)}
-        providerKinds={providerKinds}
-        hasExternalMemories={hasExternalMemories}
-        hasMemories={hasLoadedMemories}
-        showNoFilterMatches={showNoFilterMatches}
-        hasActiveFilters={hasActiveFilters}
-        onClearFilters={() => pageStore.clearFilters()}
-        nativeHasMore={Boolean(nativeMemoriesQuery.hasNextPage)}
-        nativeIsLoadingMore={nativeMemoriesQuery.isFetchingNextPage}
-        onNativeLoadMore={() => {
-          void nativeMemoriesQuery.fetchNextPage();
-        }}
-        externalHasMore={
-          useLiveProviderMemories ? false : Boolean(persistedExternalMemoriesQuery.hasNextPage)
-        }
-        externalIsLoadingMore={persistedExternalMemoriesQuery.isFetchingNextPage}
-        onExternalLoadMore={() => {
-          void persistedExternalMemoriesQuery.fetchNextPage();
-        }}
+        liveProviderKind={liveProviderKind}
+        needsTmsProject={library.needsTmsProject}
         importDialogOpen={pageStore.importDialogOpen}
         onImportDialogOpenChange={(open) => {
+          createFailure.clear();
           if (open) pageStore.openImportDialog();
           else pageStore.closeDialog("import");
         }}
         createForm={createForm}
         onCreateFormChange={(form) => pageStore.setCreateForm(form)}
         createErrors={createErrors}
+        createFailure={createFailure.notice}
         isCreating={createMemory.isPending}
         onSubmitCreateMemory={submitCreateMemory}
         onCreateMemory={() => pageStore.openCreateDialog()}
@@ -694,11 +481,16 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
       <MemoryDetailsDialog
         organizationSlug={organizationSlug}
         memory={pageStore.editingMemory}
+        onSaved={(memoryId) => savedMark.show(intl.formatMessage(doneMarkMessages.saved), memoryId)}
         onClose={() => pageStore.closeDialog("edit")}
       />
       <DeleteMemoryDialog
         organizationSlug={organizationSlug}
         memory={pageStore.deletingMemory}
+        onDeleted={(memoryId) => {
+          const memory = library.memories.find(({ id }) => id === memoryId);
+          if (memory) deletedRow.remove(memory, intl.formatMessage(doneMarkMessages.deleted));
+        }}
         onClose={() => pageStore.closeDialog("delete")}
       />
     </>

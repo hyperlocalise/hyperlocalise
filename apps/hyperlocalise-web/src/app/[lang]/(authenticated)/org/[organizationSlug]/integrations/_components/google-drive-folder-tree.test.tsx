@@ -28,7 +28,6 @@ const mocks = vi.hoisted(() => ({
   session: { loading: false },
   listDrives: vi.fn(),
   listChildren: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -37,8 +36,6 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => {
   };
   return { useGoSvcClient: () => ({ client, loading: mocks.session.loading }) };
 });
-
-vi.mock("sonner", () => ({ toast: { error: mocks.toastError } }));
 
 function renderTree(props: Partial<ComponentProps<typeof GoogleDriveFolderTree>> = {}) {
   const queryClient = new QueryClient({
@@ -156,7 +153,7 @@ describe("GoogleDriveFolderTree", () => {
     expect(await screen.findByText("Google Drive said no.")).toBeInTheDocument();
   });
 
-  it("keeps the folder closed and shows a toast when its items do not load", async () => {
+  it("keeps the folder closed and says so when its items do not load", async () => {
     mocks.listChildren.mockRejectedValue(
       new GoSvcClientError({ code: "network_error", message: "Unable to reach go-svc" }),
     );
@@ -164,7 +161,7 @@ describe("GoogleDriveFolderTree", () => {
     renderTree();
     await user.click(await screen.findByRole("button", { name: "Expand My Drive" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Could not load Google Drive folders."),
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load Google Drive folders"),
     );
     expect(screen.getByRole("button", { name: "Expand My Drive" })).toBeInTheDocument();
   });

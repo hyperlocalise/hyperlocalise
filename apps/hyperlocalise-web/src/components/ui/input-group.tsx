@@ -17,7 +17,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
-import { CONTROL_ICONS, CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
+import { CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
 import { Input } from "@/components/ui/input";
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,9 +34,11 @@ const VARIANTS = {
   plain: "",
 } as const;
 
-/** Every width but `full` applies from the `sm` breakpoint: on a phone the field takes the row. */
+/** Every width but `full` and `code` applies from the `sm` breakpoint: on a phone the field takes the row. */
 const WIDTHS = {
   full: "w-full",
+  // For a few letters or digits, so it stays short on a phone too.
+  code: "w-20",
   small: "w-full sm:w-52",
   medium: "w-full sm:w-64",
   large: "w-full sm:w-80",
@@ -146,28 +148,14 @@ function InputGroupAddon({
   );
 }
 
-// The addon sizes predate Button's size menu. In particular, addon sm
-// has always used Button's 36px height and an icon-xs addon has a 16px glyph.
+/** Sizes of a button in an addon. Icons stay 16px, like the icons of the group. */
 const INPUT_GROUP_BUTTON_SIZES = {
-  xs: {
-    buttonSize: "default",
-    className: cn(
-      CONTROL_SIZES.xs.height,
-      CONTROL_SIZES.xs.gap,
-      "px-1.5 [&>svg:not([class*='size-'])]:size-3.5",
-    ),
-  },
-  sm: { buttonSize: "default", className: "gap-2" },
-  compact: { buttonSize: "compact", className: "" },
-  "icon-xs": {
-    buttonSize: "icon-xs",
-    className: cn(CONTROL_SIZES.xs.square, CONTROL_ICONS.default, "p-0 has-[>svg]:p-0"),
-  },
-  "icon-compact": { buttonSize: "icon-compact", className: "" },
-  "icon-sm": {
-    buttonSize: "icon-sm",
-    className: cn(CONTROL_SIZES.sm.square, "p-0 has-[>svg]:p-0"),
-  },
+  xs: "xs",
+  sm: "default",
+  compact: "compact",
+  "icon-xs": "icon-xs",
+  "icon-compact": "icon-compact",
+  "icon-sm": "icon-sm",
 } as const;
 
 function InputGroupButton({
@@ -179,15 +167,14 @@ function InputGroupButton({
   size?: keyof typeof INPUT_GROUP_BUTTON_SIZES | null;
   type?: "button" | "submit" | "reset";
 }) {
-  const sizing = INPUT_GROUP_BUTTON_SIZES[size ?? "sm"];
   return (
     <Button
       {...withoutLayoutOverrides(props)}
       type={type}
       data-size={size}
       variant={variant}
-      size={sizing.buttonSize}
-      className={cn("flex rounded-lg shadow-none", sizing.className)}
+      size={INPUT_GROUP_BUTTON_SIZES[size ?? "sm"]}
+      iconSize={size === "icon-xs" ? "medium" : undefined}
     />
   );
 }

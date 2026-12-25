@@ -16,7 +16,9 @@ import * as XLSX from "xlsx";
 
 import { costEstimateTabMessages } from "@/components/reports/cost-estimate-tab.messages";
 import { quoteDialogMessages } from "@/components/reports/quote-dialog.messages";
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { reportsPageMessages } from "@/components/reports/reports-page.messages";
+import { wordCountsTabMessages } from "@/components/reports/word-counts-tab.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginWithRole, openDialog, useE2eBrowser } from "../fixtures/browser";
@@ -34,6 +36,7 @@ import {
   utcDay,
   utcTime,
 } from "../helpers/reporting-fixture";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import { uiText } from "../helpers/ui-text";
 
 /**
@@ -150,7 +153,7 @@ describe.skipIf(!REPORTS_ENABLED)("report filters and quotes", () => {
       const header = rows.find((row) => row[0] === "Language")!;
       const line = rows.find((row) => row[0] === FRENCH)!;
       expect(line[header.indexOf("Units")]).toBe(17);
-      await dialog.getByRole("button", { name: uiText(quoteDialogMessages.cancel) }).click();
+      await dialog.getByRole("button", { name: uiText(formDialogMessages.cancel) }).click();
       await dialog.waitFor({ state: "hidden" });
 
       // Back on the estimate later, it is read again behind the figures loaded before.
@@ -192,6 +195,38 @@ describe.skipIf(!REPORTS_ENABLED)("report filters and quotes", () => {
       await chooseProject(page, shop.projectName);
       await expect.poll(() => searchParam(page, "project"), SHOWN).toBe(shop.projectId);
       expect(searchParam(page, "language")).toBe(FRENCH);
+    },
+    TIMEOUT,
+  );
+
+  // @journey report.filter.save
+  it(
+    "saves a report with its dates and filters as a view, and opens it from another report",
+    async () => {
+      const { page, shop } = await openWorkspace();
+      await openReport(page, shop.organizationSlug, "words", { range: "90", language: FRENCH });
+      await chooseProject(page, shop.projectName);
+      await expect.poll(() => searchParam(page, "project"), SHOWN).toBe(shop.projectId);
+
+      await saveViewButton(page).click();
+      const newView = viewForm(page);
+      await newView.name.fill("French shop");
+      await pickViewIcon(page, { icon: "translate", color: "Periwinkle" });
+      await newView.create.click();
+      await savedView(page, "French shop", { open: true }).waitFor(VISIBLE);
+
+      await openReport(page, shop.organizationSlug, "time", { range: "7", language: GERMAN });
+      await savedView(page, "French shop", { open: false }).click();
+      await savedView(page, "French shop", { open: true }).waitFor(VISIBLE);
+      expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({
+        tab: "words",
+        range: "90",
+        project: shop.projectId,
+        language: FRENCH,
+      });
+      await page
+        .getByRole("table", { name: uiText(wordCountsTabMessages.tableLabel) })
+        .waitFor(VISIBLE);
     },
     TIMEOUT,
   );

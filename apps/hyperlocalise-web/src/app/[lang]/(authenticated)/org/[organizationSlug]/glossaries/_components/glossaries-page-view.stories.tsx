@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, within } from "storybook/test";
+import { useState } from "react";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 import {
   createEmptyGlossaryFormFixture,
@@ -244,25 +245,73 @@ const createDialogProjects = [
   { id: "project-native-2", name: "Marketing site", sourceLocale: "en-US" },
 ];
 
+/** Keeps what is chosen, as the page does. */
+const withCreateForm: Story["render"] = function CreateForm(args) {
+  const [form, setForm] = useState(args.createForm);
+  return <GlossariesPageView {...args} createForm={form} onCreateFormChange={setForm} />;
+};
+
 export const CreateDialogOpen: Story = {
   args: {
     createDialogOpen: true,
     projects: createDialogProjects,
   },
-  play: async ({ canvasElement, userEvent }) => {
+  render: withCreateForm,
+  play: async ({ args, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await expect(await body.findByRole("dialog", { name: "Create glossary" })).toBeInTheDocument();
-    await expect(body.queryByRole("combobox", { name: "Control" })).not.toBeInTheDocument();
+    const dialog = within(await body.findByRole("dialog", { name: "Create glossary" }));
+    const name = dialog.getByRole("textbox", { name: "Name" });
+    await waitFor(() => expect(name).toHaveFocus());
+
+    await userEvent.click(dialog.getByRole("button", { name: "Projects: Assign to projects" }));
+    await userEvent.click(await body.findByRole("option", { name: "Product app" }));
+    // The list stays open, so several can be chosen.
+    await userEvent.click(body.getByRole("option", { name: "Marketing site" }));
+    await userEvent.keyboard("{Escape}");
     await expect(
-      await body.findByText(
-        "Optional. You can attach projects from the glossary detail page later.",
-      ),
+      dialog.getByRole("button", { name: "Projects: Product app, Marketing site" }),
     ).toBeInTheDocument();
+
+    // No project is written in German, so both go.
+    await userEvent.click(dialog.getByRole("button", { name: /^Source locale:/ }));
+    await userEvent.type(await body.findByPlaceholderText("Search locales"), "de-DE{Enter}");
     await userEvent.click(
-      await body.findByRole("button", { name: /^Assign glossary to the following projects:/ }),
+      await dialog.findByRole("button", { name: "Projects: Assign to projects" }),
     );
-    await expect(await body.findByText("Product app")).toBeInTheDocument();
-    await expect(await body.findByText("Marketing site")).toBeInTheDocument();
+    await expect(await body.findByText("No projects use this source locale.")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.type(name, "Product terms{Enter}");
+    await expect(args.onSubmitCreateGlossary).toHaveBeenCalledOnce();
+  },
+};
+
+/** Long names, many projects and a name that is taken. */
+export const CreateDialogWorstCase: Story = {
+  args: {
+    createDialogOpen: true,
+    projects: Array.from({ length: 41 }, (_, index) => ({
+      id: `project-${index}`,
+      name: index === 0 ? "Benachrichtigungseinstellungen und Datenschutz" : `Campaign ${index}`,
+      sourceLocale: "zh-Hant-HK",
+    })),
+    createErrors: { name: "A glossary with this name already exists." },
+    createForm: {
+      name: "Approved regulatory and medical device terminology for all European markets, 2026 revision (legal signed off)",
+      description:
+        "Terms agreed with the regulatory team in Munich. Use these before any other glossary.\nAsk Aleksandra Wiśniewska-Kowalczyk before you change an approved term, because the printed leaflets use the same list.",
+      sourceLocale: "zh-Hant-HK",
+      projectIds: Array.from({ length: 41 }, (_, index) => `project-${index}`),
+    },
+  },
+  render: withCreateForm,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = within(await body.findByRole("dialog", { name: "Create glossary" }));
+    const name = dialog.getByRole("textbox", { name: "Name" });
+    await expect(name).toHaveAccessibleDescription("A glossary with this name already exists.");
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(dialog.getByText("+39")).toBeVisible());
   },
 };
 
@@ -281,7 +330,7 @@ export const LoadError: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Could not load this group.")).toBeInTheDocument();
+    await expect(canvas.getByText("Couldn't load this group.")).toBeInTheDocument();
     await expect(canvas.getByText("The native glossaries API returned a 500.")).toBeInTheDocument();
   },
 };

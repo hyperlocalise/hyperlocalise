@@ -13,12 +13,13 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react/ssr";
 import * as SDK from "@ui-sdk/react/button";
 import { renderElement } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { CONTROL_ICONS, CONTROL_SIZES } from "@/components/ui/control-size";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { SpinnerIcon } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -29,7 +30,7 @@ function buttonSize(size: keyof typeof CONTROL_SIZES, classes: string) {
 }
 
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-feedback ease-out-quint outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 " +
+  "group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-feedback ease-out-quint outline-none select-none touch-manipulation focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&[draggable=true]]:cursor-grab [&[draggable=true]]:active:cursor-grabbing " +
     CONTROL_ICONS.default,
   {
     variants: {
@@ -45,10 +46,10 @@ const buttonVariants = cva(
           "justify-between border-input bg-input/30 text-start font-normal hover:bg-input/50 aria-expanded:bg-accent",
         /** Lies on top of a canvas or of text, so nothing shows through it. */
         floating:
-          "border-border bg-background shadow-resting hover:bg-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:bg-accent",
+          "border-border bg-background text-foreground shadow-resting hover:bg-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:bg-accent",
         // Toolbar toggles and round icon buttons. Pressed (aria-pressed / data-pressed) or open
         // fills with accent; `data-active` marks a control whose filter is applied.
-        pill: "rounded-full border-border bg-background text-muted-foreground hover:bg-accent-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-foreground data-pressed:border-transparent data-pressed:bg-accent data-pressed:text-foreground data-active:border-primary-border data-active:bg-primary-muted data-active:text-primary",
+        pill: "rounded-full border-border bg-background text-muted-foreground hover:bg-accent-muted hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground not-data-active:aria-pressed:border-transparent not-data-active:aria-pressed:bg-accent not-data-active:aria-pressed:text-foreground data-pressed:border-transparent data-pressed:bg-accent data-pressed:text-foreground data-active:border-primary-border data-active:bg-primary-muted data-active:text-primary",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
@@ -59,6 +60,8 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive-muted text-destructive hover:border-destructive-border hover:bg-destructive-muted-hover focus-visible:border-destructive/40 focus-visible:ring-destructive/20 aria-pressed:ring-1 aria-pressed:ring-current dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        /** The one call to action on a marketing page with a dark blue background. */
+        gold: "bg-[#ebc36a] text-[#172541] hover:bg-[#f2db9b]",
       },
       size: {
         default: buttonSize(
@@ -149,6 +152,45 @@ const buttonVariants = cva(
       flushStart: {
         true: "",
       },
+      /**
+       * Lies in the top end corner of its parent, which must be positioned. The value is the distance
+       * from the edges, and `outside` sticks out over them.
+       */
+      corner: {
+        outside: "absolute -end-2 -top-2",
+        flush: "absolute end-0 top-0",
+        near: "absolute end-1.5 top-1.5",
+        /** Level with the small title of a dialog with a compact header. */
+        snug: "absolute end-2.5 top-2.5",
+        inset: "absolute end-4 top-4",
+      },
+      /**
+       * Hidden until the pointer or the keyboard is on it, or the pointer is on the nearest parent
+       * with the class `group`. Always shown on touch screens. For an extra action that repeats.
+       */
+      revealOnHover: {
+        true: "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100",
+      },
+      /**
+       * What is behind it, when that isn't the page. `dark` is a picture or a color that stays dark in
+       * both themes. `neutral` is a bar with `bg-neutral-solid`.
+       */
+      surface: {
+        dark: "",
+        neutral: "",
+      },
+      /** `plain` is for a value that can't be changed, which must stay easy to read. */
+      disabledLook: {
+        dimmed: "",
+        plain: "disabled:opacity-100 data-disabled:opacity-100",
+        /** Keeps its place, so nothing around it moves. */
+        hidden: "disabled:opacity-0 data-disabled:opacity-0",
+      },
+      /** For an icon whose size doesn't follow the button's. */
+      iconSize: {
+        medium: "[&_svg:not([class*='size-'])]:size-4",
+        large: "[&_svg:not([class*='size-'])]:size-4.5",
+      },
     },
     compoundVariants: [
       { height: "content", size: ["xs", "compact"], class: "min-h-7 py-1" },
@@ -161,6 +203,35 @@ const buttonVariants = cva(
         class:
           "border-warning-border bg-warning-muted hover:bg-warning-muted-hover aria-pressed:ring-1 aria-pressed:ring-current",
       },
+      // An icon button in a line of text keeps its size, and the line keeps its height.
+      { height: "line", size: "icon-compact", class: "h-7 py-0" },
+      // Buttons that share a footer push apart only where they sit in one row.
+      { width: "full-on-mobile", selfAlign: "start", class: "me-0 sm:me-auto" },
+      { width: "full-on-mobile", selfAlign: "end", class: "ms-0 sm:ms-auto" },
+      { surface: "dark", variant: "default", class: "bg-white text-ink hover:bg-white/90" },
+      {
+        surface: "dark",
+        variant: "outline",
+        class:
+          "border-white/40 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:text-white",
+      },
+      {
+        surface: "dark",
+        variant: "ghost",
+        class: "text-white hover:bg-white/10 hover:text-white",
+      },
+      {
+        surface: "neutral",
+        variant: "ghost",
+        class:
+          "text-inherit hover:bg-neutral-solid-hover hover:text-inherit aria-expanded:bg-neutral-solid-hover aria-expanded:text-inherit",
+      },
+      {
+        surface: "neutral",
+        tone: "critical",
+        class: "text-destructive-border hover:text-destructive-border",
+      },
+      { surface: "neutral", variant: "link", class: "text-inherit" },
       // Each margin takes back the size's padding and its 1px border.
       {
         flushStart: true,
@@ -194,6 +265,7 @@ const buttonVariants = cva(
           "ghost",
           "quiet",
           "destructive",
+          "gold",
         ],
         class: "motion-safe:active:not-aria-[haspopup]:scale-[0.97]",
       },
@@ -236,13 +308,11 @@ function hoverableWhenDisabled(classes: string) {
   );
 }
 
-type ButtonProps = Omit<
-  React.ComponentProps<typeof SDK.Button>,
-  "children" | "className" | "onClick" | "pendingAnnouncement"
+type ButtonProps = WithoutStyling<
+  Omit<React.ComponentProps<typeof SDK.Button>, "children" | "onClick" | "pendingAnnouncement">
 > &
   VariantProps<typeof buttonVariants> & {
     children?: React.ReactNode;
-    className?: string;
     "data-slot"?: string;
     onClick?: React.MouseEventHandler<HTMLButtonElement>;
     /**
@@ -256,6 +326,12 @@ type ButtonProps = Omit<
      * also needs `OperationProgress` next to the button.
      */
     pendingLabel?: React.ReactNode;
+    /**
+     * What just worked, such as "Saved". Takes the place of the label with a tick and keeps the
+     * width, also while disabled. Get it from `useDoneMark`, which takes it away again and tells
+     * screen readers. The button keeps its name.
+     */
+    done?: React.ReactNode;
     /**
      * Why the action isn't available, as a short sentence. While it has text, the button is disabled,
      * stays in the tab order and shows the text on hover, focus and press. Pass `undefined` once the
@@ -290,7 +366,6 @@ function Button(props: ButtonProps) {
 }
 
 function ButtonRoot({
-  className,
   variant = "default",
   size = "default",
   width,
@@ -303,10 +378,16 @@ function ButtonRoot({
   font,
   underline,
   flushStart,
+  corner,
+  revealOnHover,
+  surface,
+  disabledLook,
+  iconSize,
   "data-slot": slot = "button",
   onClick,
   pending = false,
   pendingLabel,
+  done,
   disabled,
   focusableWhenDisabled,
   render,
@@ -328,19 +409,23 @@ function ButtonRoot({
     font,
     underline,
     flushStart,
-    className,
+    corner,
+    revealOnHover,
+    surface,
+    disabledLook,
+    iconSize,
   });
 
   return (
     <SDK.Button
-      {...props}
+      {...withoutLayoutOverrides(props)}
       {...(inert && NO_PRESS)}
       {...(pending && { "aria-busy": true })}
       disabled={inert}
       focusableWhenDisabled={pending || focusableWhenDisabled}
       className={cn(
         disabled && !pending && focusableWhenDisabled ? hoverableWhenDisabled(classes) : classes,
-        pending && "data-disabled:opacity-100",
+        (pending || done) && "disabled:opacity-100 data-disabled:opacity-100",
       )}
       // ui-sdk blocks presses until a returned Promise settles. Callers show their own busy
       // state, and some buttons are meant to be pressed again meanwhile, so it isn't passed on.
@@ -394,6 +479,8 @@ function ButtonRoot({
         <PendingContent size={size} label={pendingLabel}>
           {children}
         </PendingContent>
+      ) : done !== undefined ? (
+        <DoneContent label={done}>{children}</DoneContent>
       ) : (
         children
       )}
@@ -467,47 +554,84 @@ function PendingContent({
   );
 }
 
+/** Same as `--duration-exit`. */
+const DONE_LEAVE_MS = 120;
+
+function DoneContent({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+  // Kept a moment after `label` goes, so it can fade while the button's own label comes back.
+  const [shown, setShown] = React.useState(label);
+  if (label && label !== shown) setShown(label);
+  const leaving = !label && Boolean(shown);
+
+  React.useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setShown(null), DONE_LEAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
+
+  if (!label && !shown) return children;
+
+  // The label is hidden, not removed: it still sets the button's width and its name.
+  return (
+    <span className="grid min-w-0 place-items-center gap-[inherit] *:col-start-1 *:row-start-1">
+      <span
+        className={cn(
+          "inline-flex min-w-0 items-center gap-[inherit]",
+          leaving ? "animate-in duration-exit ease-out-quint fade-in-0" : "opacity-0",
+        )}
+      >
+        {children}
+      </span>
+      <span
+        aria-hidden
+        data-slot={leaving ? "button-done-leaving" : "button-done"}
+        // "Saved" is a little longer than "Save", so it may use some of the padding.
+        className={cn(
+          "-mx-1.5 inline-flex items-center gap-[inherit] whitespace-nowrap ease-out-quint",
+          leaving
+            ? "animate-out fill-mode-forwards duration-exit fade-out-0"
+            : "animate-in duration-enter fade-in-0 motion-safe:zoom-in-95",
+        )}
+      >
+        <CheckIcon weight="bold" />
+        {shown}
+      </span>
+    </span>
+  );
+}
+
 /** Trailing caret for a button that opens a menu. Flips while the menu is open. */
-function ButtonChevron({ className, ...props }: React.ComponentProps<typeof CaretDownIcon>) {
+function ButtonChevron(props: WithoutStyling<React.ComponentProps<typeof CaretDownIcon>>) {
   return (
     <CaretDownIcon
       aria-hidden
       data-icon="inline-end"
       data-slot="button-chevron"
-      className={cn(
-        "opacity-60 transition-transform group-aria-expanded/button:rotate-180",
-        className,
-      )}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className="opacity-60 transition-transform group-aria-expanded/button:rotate-180"
     />
   );
 }
 
 /** Dot in the top corner of an icon button, e.g. when filters are set. */
-function ButtonIndicator({ className, ...props }: React.ComponentProps<"span">) {
+function ButtonIndicator(props: WithoutStyling<React.ComponentProps<"span">>) {
   return (
     <span
       aria-hidden
       data-slot="button-indicator"
-      className={cn(
-        "absolute end-0.5 top-0.5 size-2 rounded-full bg-primary-solid ring-2 ring-background",
-        className,
-      )}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className="absolute end-0.5 top-0.5 size-2 rounded-full bg-primary-solid ring-2 ring-background"
     />
   );
 }
 
 /** Count chip at the end of a pill toggle. */
-function ButtonCount({ className, ...props }: React.ComponentProps<"span">) {
+function ButtonCount(props: WithoutStyling<React.ComponentProps<"span">>) {
   return (
     <span
       data-slot="button-count"
-      className={cn(
-        "-me-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-background px-1.5 font-mono text-2xs text-muted-foreground tabular-nums",
-        className,
-      )}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className="-me-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-background px-1.5 font-mono text-2xs text-muted-foreground tabular-nums"
     />
   );
 }

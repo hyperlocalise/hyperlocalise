@@ -71,8 +71,8 @@ export const glossaryInterchangeHistoryMessages = defineMessages({
     description: "Empty glossary interchange history message",
   },
   error: {
-    id: "1WHEF2Z8lT",
-    defaultMessage: "History could not be loaded.",
+    id: "JRK6+v2GZ2",
+    defaultMessage: "Couldn't load history.",
     description: "Glossary interchange history load error",
   },
   loadMore: {
@@ -161,8 +161,8 @@ export const glossaryInterchangeHistoryMessages = defineMessages({
     description: "Download replace import backup",
   },
   downloadFailed: {
-    id: "E9OGLGhC//",
-    defaultMessage: "Download failed.",
+    defaultMessage: "Couldn't download the file",
+    id: "W3n5pBMKdb",
     description: "Glossary interchange download error",
   },
 });

@@ -22,9 +22,9 @@ export const deleteMemoryDialogMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "This permanently deletes {count, plural, =0 {the memory, which has no entries} one {the memory and its # entry} other {the memory and its # entries}}. This can't be undone.",
-    id: "FBaxPR3jcQ",
-    description: "Body of the dialog that confirms deleting a translation memory",
+      "{count, plural, =0 {It has no entries.} one {Its # entry is deleted too.} other {Its # entries are deleted too.}}",
+    id: "VLYUGzOXmG",
+    description: "What deleting a translation memory takes with it, in the dialog that asks before",
   },
   affectedProjects: {
     defaultMessage:
@@ -45,18 +45,6 @@ export const deleteMemoryDialogMessages = defineMessages({
     description:
       "Shown in the dialog that deletes a translation memory when no project is attached to it",
   },
-  projectsFailed: {
-    defaultMessage: "The projects that use this memory didn't load",
-    id: "vA2Rbn527n",
-    description:
-      "Error in the dialog that deletes a translation memory. It cannot be deleted until its projects are shown",
-  },
-  projectsLoading: {
-    defaultMessage: "Loading the projects that use this memory",
-    id: "ULUlU+47Yi",
-    description:
-      "Screen reader label while the dialog that deletes a translation memory loads its projects",
-  },
   exportHint: {
     defaultMessage: "Want a copy? Export it before you delete it.",
     id: "nJrwOIdAwj",
@@ -69,35 +57,14 @@ export const deleteMemoryDialogMessages = defineMessages({
     description:
       "Link in the delete translation memory dialog that opens the export instead of deleting",
   },
-  confirmNameLabel: {
-    defaultMessage: "Type {memoryName} to confirm",
-    id: "Igd4z25Una",
-    description:
-      "Label of the field where the name of a translation memory is typed to allow its deletion",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "JxDIcADEGb",
-    description: "Button that closes the delete translation memory dialog without deleting",
-  },
   confirm: {
     defaultMessage: "Delete memory",
     id: "6sDobY6Zph",
     description: "Button that permanently deletes a translation memory",
   },
-  deleting: {
-    defaultMessage: "Deleting...",
-    id: "M/cBz27kEF",
-    description: "Button label while a translation memory is deleted",
-  },
-  deleted: {
-    defaultMessage: "Translation memory deleted",
-    id: "dTpPiEXj9E",
-    description: "Toast after a translation memory is deleted",
-  },
   deleteFailed: {
-    defaultMessage: "Unable to delete translation memory",
-    id: "NgR2pR+0+a",
+    defaultMessage: "Couldn't delete the translation memory",
+    id: "LWBhGR/1Oj",
     description: "Fallback error when deleting a translation memory fails",
   },
 });

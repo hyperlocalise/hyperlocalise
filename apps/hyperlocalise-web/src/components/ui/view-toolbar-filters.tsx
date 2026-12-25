@@ -55,7 +55,7 @@ import type {
 } from "./view-toolbar";
 import { matchFilterQuery } from "./view-toolbar-filter-search";
 import { viewToolbarMessages } from "./view-toolbar.messages";
-import { VIEW_TOOLBAR_TRIGGER_CLASS, ViewToolbarTooltipBody } from "./view-toolbar-trigger";
+import { ViewToolbarTooltipBody } from "./view-toolbar-trigger";
 import { ViewToolbarFilterMenuUiStore } from "./view-toolbar-ui-store";
 
 type SelectedValues<TField extends string> = Readonly<Partial<Record<TField, readonly string[]>>>;
@@ -679,7 +679,8 @@ export const ViewToolbarFilterMenu = observer(function ViewToolbarFilterMenu<
                   aria-label={activeCount > 0 ? undefined : filterLabel}
                   data-active={activeCount > 0 ? "" : undefined}
                   onClick={() => ui.markOpenedByPointer()}
-                  className={cn(VIEW_TOOLBAR_TRIGGER_CLASS, activeCount > 0 && "gap-1.5 px-2.5")}
+                  shape="pill"
+                  iconSize="large"
                 />
               }
             />

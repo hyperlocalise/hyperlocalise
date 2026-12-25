@@ -26,8 +26,8 @@ export const zendeskPushUiMessages = defineMessages({
     description: "Toast after a Zendesk push automation run is queued",
   },
   pushFailed: {
-    defaultMessage: "Could not queue Zendesk push",
-    id: "5B6u1eQzpv",
+    defaultMessage: "Couldn't start the Zendesk push",
+    id: "F5XZ9FWtpm",
     description: "Toast when queuing a Zendesk push automation run fails",
   },
   selectDocumentsTitle: {
@@ -41,30 +41,10 @@ export const zendeskPushUiMessages = defineMessages({
     id: "ygsUMW3nex",
     description: "Description of the Zendesk article picker dialog",
   },
-  automationLabel: {
-    defaultMessage: "Automation",
-    id: "fPxGTZDFqB",
-    description: "Label for choosing which Zendesk automation to push with",
-  },
-  searchDocumentsPlaceholder: {
-    defaultMessage: "Search articles",
-    id: "iuyrNO2N+1",
-    description: "Placeholder for filtering imported Zendesk articles",
-  },
   searchDocumentsLabel: {
     defaultMessage: "Search articles",
     id: "CyEh0XaqfL",
     description: "Accessible label for the Zendesk article search field",
-  },
-  selectAllDocuments: {
-    defaultMessage: "Select all",
-    id: "Zz6K2yM/Wl",
-    description: "Select every imported Zendesk article in the push dialog",
-  },
-  clearDocumentSelection: {
-    defaultMessage: "Clear",
-    id: "Qe5K9Wp2wx",
-    description: "Clear the Zendesk article selection",
   },
   loadingDocuments: {
     defaultMessage: "Loading articles",
@@ -72,8 +52,8 @@ export const zendeskPushUiMessages = defineMessages({
     description: "Shown while imported Zendesk articles load",
   },
   loadDocumentsError: {
-    defaultMessage: "Could not load articles",
-    id: "ZsbNrZSWfo",
+    defaultMessage: "Couldn't load articles",
+    id: "afZRt28pL3",
     description: "Error when imported Zendesk articles fail to load",
   },
   noDocuments: {
@@ -85,16 +65,6 @@ export const zendeskPushUiMessages = defineMessages({
     defaultMessage: "No matching articles",
     id: "qK3w0ogzWz",
     description: "Empty state when article search matches nothing",
-  },
-  lastPushFailed: {
-    defaultMessage: "Last push failed",
-    id: "up1vZRzlH6",
-    description: "Hint that the previous Zendesk push for this article failed",
-  },
-  cancelDocumentSelection: {
-    defaultMessage: "Cancel",
-    id: "EBMuI4ZihM",
-    description: "Cancel the Zendesk article picker",
   },
   pushSelectedDocuments: {
     defaultMessage: "Push {count, plural, one {# item} other {# items}}",

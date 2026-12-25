@@ -80,7 +80,7 @@ describe("ProjectRepositoriesPanel", () => {
     await waitFor(() => expect(add).toBeEnabled());
     await userEvent.click(add);
 
-    expect(await screen.findByText(/Repositories couldn't be loaded/)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't load repositories/)).toBeInTheDocument();
   });
 
   it("waits for the access token", async () => {

@@ -112,18 +112,19 @@ export const chatDockMessages = defineMessages({
     description: "Accessible label for a streaming chat tab indicator",
   },
   maxStreams: {
-    id: "1qSJUG0ezo",
-    defaultMessage: "You can run up to {count, plural, one {# chat} other {# chats}} at once.",
+    id: "tTe42MEa85",
+    defaultMessage:
+      "Couldn't start the reply. You can run up to {count, plural, one {# chat} other {# chats}} at once.",
     description: "Toast when the concurrent stream limit is reached",
   },
   createFailed: {
-    id: "C0+hlj1Es4",
-    defaultMessage: "Could not start this chat. Try again.",
+    id: "tDYfkIDhCw",
+    defaultMessage: "Couldn't start this chat. Try again.",
     description: "Error when creating a conversation from the chat dock fails",
   },
   sendFailed: {
-    id: "ZeUNHM/VrO",
-    defaultMessage: "Could not send your message. Try again.",
+    id: "0M/H5Y7300",
+    defaultMessage: "Couldn't send your message. Try again.",
     description: "Error when sending a chat dock reply fails",
   },
   conversationMissing: {
@@ -132,8 +133,8 @@ export const chatDockMessages = defineMessages({
     description: "Toast when a docked conversation returns 404",
   },
   panelErrorTitle: {
-    id: "trM5T+lG0s",
-    defaultMessage: "Chat could not be displayed",
+    id: "JUuGM9l9Sp",
+    defaultMessage: "Couldn't show the chat",
     description: "Title shown when the chat dock panel fails to render",
   },
   panelErrorDescription: {
@@ -152,13 +153,18 @@ export const chatDockMessages = defineMessages({
     description: "Button to collapse a failed chat dock panel",
   },
   stopFailed: {
-    id: "JBIPxSmVnF",
-    defaultMessage: "Could not stop the reply. Try again.",
+    id: "klecEyfYQE",
+    defaultMessage: "Couldn't stop the reply. Try again.",
     description: "Error when asking the agent to stop its current reply fails",
   },
   queuedSendFailed: {
-    id: "TuArP1icKe",
-    defaultMessage: "Could not send your queued message. It is still in the queue.",
+    id: "CehX75+jj7",
+    defaultMessage: "Couldn't send your queued message. It is still in the queue.",
     description: "Error when sending a message that was queued while the agent answered fails",
+  },
+  replyFailed: {
+    defaultMessage: "Couldn't finish the reply. Send your message again.",
+    id: "ZW4Mh9gFzu",
+    description: "Above the chat's message box, when the agent's reply stopped with an error",
   },
 });

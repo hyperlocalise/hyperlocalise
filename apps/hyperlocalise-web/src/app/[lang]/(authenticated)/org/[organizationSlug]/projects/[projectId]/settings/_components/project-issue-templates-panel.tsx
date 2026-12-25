@@ -17,8 +17,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { FileIcon } from "@phosphor-icons/react";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -91,6 +93,7 @@ export function ProjectIssueTemplatesPanel({
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const configQuery = useIssueSheetTemplateConfigQuery({ organizationSlug, projectId });
@@ -128,7 +131,9 @@ export function ProjectIssueTemplatesPanel({
     (configQuery.data?.assigneeByTemplate ?? []).map((binding) => [binding.templateKey, binding]),
   );
 
+  const done = useDoneMark();
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (): Promise<IssueSheetTemplateConfig> => {
       // Never re-send a binding that's still exactly the stale (no-longer-assignable) value the
       // picker displays as "unassigned" — the draft state keeps it around only so isStale can
@@ -160,11 +165,9 @@ export function ProjectIssueTemplatesPanel({
         issueSheetTemplateConfigQueryKey(organizationSlug, projectId),
         templateConfig,
       );
-      toast.success(intl.formatMessage(messages.saveSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveError));
-    },
+    onError: (error) => failure.show(intl.formatMessage(messages.saveError), error),
   });
 
   const heading = (
@@ -314,6 +317,7 @@ export function ProjectIssueTemplatesPanel({
           type="button"
           size="sm"
           pending={saveMutation.isPending}
+          done={done.labelAt()}
           pendingLabel={<FormattedMessage {...messages.saving} />}
           disabled={configQuery.isLoading || !isDirty}
           onClick={() => saveMutation.mutate()}
@@ -321,6 +325,7 @@ export function ProjectIssueTemplatesPanel({
           <FormattedMessage {...messages.saveButton} />
         </Button>
       </Box>
+      {failure.notice}
     </Box>
   );
 }

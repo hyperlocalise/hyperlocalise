@@ -70,14 +70,9 @@ export const glossaryProposalsMessages = defineMessages({
     id: "hZzXjiz4vD",
     description: "Button that closes a proposal form without sending it",
   },
-  sent: {
-    defaultMessage: "Term sent for review",
-    id: "QGyQEiEqNQ",
-    description: "Toast after a term was proposed",
-  },
   sendFailed: {
-    defaultMessage: "Unable to send this term",
-    id: "l4Z9PV3k7+",
+    defaultMessage: "Couldn't send this term",
+    id: "z5wtsP3kPa",
     description: "Toast when a proposed term could not be sent",
   },
   addsTerm: {
@@ -171,24 +166,14 @@ export const glossaryProposalsMessages = defineMessages({
     description: "Accessible label of the Reject button on one proposal",
   },
   approveSelected: {
-    defaultMessage: "Approve selected",
-    id: "j9c1gy0ly7",
+    defaultMessage: "Approve",
+    id: "rZoRo/fX0M",
     description: "Button that approves every selected proposal",
   },
   rejectSelected: {
-    defaultMessage: "Reject selected",
-    id: "MPp4zIdRup",
+    defaultMessage: "Reject",
+    id: "2bUnmv/GVa",
     description: "Button that rejects every selected proposal",
-  },
-  selected: {
-    defaultMessage: "{count, plural, one {# term selected} other {# terms selected}}",
-    id: "RigYrNxV6v",
-    description: "How many proposals are selected",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    id: "WPE7uWayFA",
-    description: "Button that unselects every proposal",
   },
   selectAll: {
     defaultMessage: "Select all proposals",
@@ -250,6 +235,16 @@ export const glossaryProposalsMessages = defineMessages({
     id: "l7rVKLU2ls",
     description: "Toast after proposals were rejected",
   },
+  approvedMark: {
+    defaultMessage: "Approved",
+    id: "vu5P3t6cHp",
+    description: "Shown for two seconds in the row of a proposed term after it was approved",
+  },
+  rejectedMark: {
+    defaultMessage: "Rejected",
+    id: "lPOZLXBDsC",
+    description: "Shown for two seconds in the row of a proposed term after it was rejected",
+  },
   skipped: {
     defaultMessage:
       "{count, plural, one {# term was already reviewed} other {# terms were already reviewed}}",
@@ -257,13 +252,13 @@ export const glossaryProposalsMessages = defineMessages({
     description: "Extra line in the toast when someone else reviewed some of the proposals first",
   },
   reviewFailed: {
-    defaultMessage: "Unable to save this decision",
-    id: "JHxQjZCXRI",
+    defaultMessage: "Couldn't save this decision",
+    id: "wpczUb8KaW",
     description: "Toast when proposals could not be approved or rejected",
   },
   loadFailed: {
-    defaultMessage: "Unable to load proposals",
-    id: "Z+jhaKvNNQ",
+    defaultMessage: "Couldn't load proposals",
+    id: "FOpJoxun7B",
     description: "Error when the proposals could not be loaded",
   },
   emptyTitle: {

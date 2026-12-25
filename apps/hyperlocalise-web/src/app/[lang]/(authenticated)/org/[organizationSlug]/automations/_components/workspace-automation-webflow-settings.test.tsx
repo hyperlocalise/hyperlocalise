@@ -160,8 +160,8 @@ describe("WorkspaceAutomationWebflowSettings", () => {
   it("shows an error when the site does not load", async () => {
     mocks.discover.mockRejectedValue(new Error("boom"));
     renderSettings();
-    expect(await screen.findByText("Failed to load Webflow collections.")).toBeInTheDocument();
-    expect(screen.getByText("Failed to load the site primary locale.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load Webflow collections.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load the site primary locale.")).toBeInTheDocument();
   });
 
   it("asks for a connection first, and shows field errors", () => {

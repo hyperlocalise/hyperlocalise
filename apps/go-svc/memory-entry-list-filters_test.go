@@ -295,6 +295,8 @@ func TestListMemoryEntriesScripted(t *testing.T) {
 		pool := &scriptPool{steps: []dbStep{
 			{op: opQuery, table: [][]any{listRow(), listRow(), listRow()}},
 			{op: opQueryRow, scan: []any{7}},
+			{op: opQueryRow, scan: []any{nil, nil}},
+			{op: opQuery},
 		}}
 		api := &memoryAPI{pool: pool}
 		value, status, err := api.listMemoryEntries(request("limit=2"), memoryUnitNative())
@@ -320,6 +322,8 @@ func TestListMemoryEntriesScripted(t *testing.T) {
 		pool := &scriptPool{steps: []dbStep{
 			{op: opQuery, table: [][]any{listRow()}},
 			{op: opQueryRow, scan: []any{1}},
+			{op: opQueryRow, scan: []any{nil, nil}},
+			{op: opQuery},
 		}}
 		api := &memoryAPI{pool: pool}
 		value, _, err := api.listMemoryEntries(request("limit=500&offset=10&sortDir=asc&cursor="+cursor), memoryUnitNative())

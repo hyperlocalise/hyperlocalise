@@ -130,7 +130,10 @@ export const ChatDockBridge = observer(function ChatDockBridge({
       } catch (error) {
         console.error(error);
         chatDock.requeueMessageFirst(conversationId, next);
-        toast.error(intlRef.current.formatMessage(chatDockMessages.queuedSendFailed));
+        const message = intlRef.current.formatMessage(chatDockMessages.queuedSendFailed);
+        chatDock.setLastError(conversationId, message);
+        // The dock shows it above the message box. A closed dock or another chat can't.
+        if (!chatDock.panelOpen || chatDock.activeTabId !== conversationId) toast.error(message);
       }
     });
 

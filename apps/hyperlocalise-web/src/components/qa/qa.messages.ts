@@ -70,9 +70,9 @@ export const qaMessages = defineMessages({
     id: "mvMvqeOkdF",
   },
   loadError: {
-    defaultMessage: "Could not load QA results. Try again to see the current state.",
+    defaultMessage: "Couldn't load QA results. Try again to see the current state.",
     description: "QA review: loadError",
-    id: "4m5zS2dQni",
+    id: "RFuj5DfS0r",
   },
   scanFailed: {
     defaultMessage: "QA scan failed",
@@ -80,9 +80,9 @@ export const qaMessages = defineMessages({
     id: "GhoCtaHiLJ",
   },
   failureQueue: {
-    defaultMessage: "The scan could not start.",
+    defaultMessage: "Couldn't start the scan.",
     description: "QA scan could not be queued",
-    id: "xA3NbKiPOV",
+    id: "5IQawBSifX",
   },
   failureStale: {
     defaultMessage: "The scan stopped responding before it finished.",
@@ -95,9 +95,9 @@ export const qaMessages = defineMessages({
     id: "dhHPq13vex",
   },
   failureFinalization: {
-    defaultMessage: "The checks finished, but the report could not be saved.",
+    defaultMessage: "The checks finished, but the report couldn't be saved.",
     description: "QA report finalization failed",
-    id: "PS2MuzEKTM",
+    id: "YPGVdlMr20",
   },
   failureUnknown: {
     defaultMessage: "The scan stopped unexpectedly.",
@@ -217,9 +217,9 @@ export const qaMessages = defineMessages({
     id: "aBXnMf7EaK",
   },
   stopScanError: {
-    defaultMessage: "Could not stop the scan. Try again.",
+    defaultMessage: "Couldn't stop the scan. Try again.",
     description: "QA error when stopping a scan fails",
-    id: "/vSQgiP/E0",
+    id: "SJDPLbVLOm",
   },
   running: {
     defaultMessage: "Checking translations\u2026 Results will refresh when the scan finishes.",
@@ -276,9 +276,9 @@ export const qaMessages = defineMessages({
   },
   cancel: { defaultMessage: "Cancel", description: "QA review: cancel", id: "HiDbEs7qe/" },
   reviewError: {
-    defaultMessage: "Could not update this finding. Please retry.",
+    defaultMessage: "Couldn't update this finding. Try again.",
     description: "QA review: reviewError",
-    id: "toROT17dSP",
+    id: "9CQje+0A6h",
   },
   snapshot: {
     defaultMessage:
@@ -386,9 +386,9 @@ export const qaMessages = defineMessages({
     id: "ng0CwrjdqN",
   },
   scheduleError: {
-    defaultMessage: "Could not update the schedule. Retry the change.",
+    defaultMessage: "Couldn't update the schedule. Try again.",
     description: "QA review: scheduleError",
-    id: "TafKpm43IW",
+    id: "lKWIncOb9w",
   },
   not_localized: {
     defaultMessage: "Missing translation",
@@ -494,9 +494,9 @@ export const qaMessages = defineMessages({
   },
   uncheckedSegments: {
     defaultMessage:
-      "{count, plural, one {# string} other {# strings}} couldn\u2019t be checked in this scan. Their older findings stay open, and the next scan checks them again.",
+      "Couldn't check {count, plural, one {# string} other {# strings}} in this scan. Their older findings stay open, and the next scan checks them again.",
     description: "QA run notice when some segments could not be checked",
-    id: "H4CR8uS6e+",
+    id: "pkV7QtX3hm",
   },
   carryIncomplete: {
     defaultMessage:
@@ -506,10 +506,9 @@ export const qaMessages = defineMessages({
     id: "dZDkxNottH",
   },
   scoreUnavailable: {
-    defaultMessage:
-      "The quality score couldn\u2019t be calculated for this scan. Findings are complete.",
+    defaultMessage: "Couldn't calculate the quality score for this scan. Findings are complete.",
     description: "QA run notice when the MQM quality score could not be calculated",
-    id: "psvLPbpkVs",
+    id: "kUk5BDDWgn",
   },
   qualityEstimateIncomplete: {
     defaultMessage:
@@ -518,9 +517,9 @@ export const qaMessages = defineMessages({
     id: "eyp3u/Dcme",
   },
   explainError: {
-    defaultMessage: "Could not explain this finding. Please retry.",
+    defaultMessage: "Couldn't explain this finding. Try again.",
     description: "QA finding card error when on-demand guideline reasoning fails",
-    id: "HvCdgmY78G",
+    id: "t9ddyEv5NV",
   },
   guidelineCheckHalted: {
     defaultMessage:
@@ -528,15 +527,10 @@ export const qaMessages = defineMessages({
     description: "QA run notice when guideline checks halted mid-scan",
     id: "WaSnm7wizj",
   },
-  policySaved: {
-    defaultMessage: "Check settings saved. Run a new scan to apply them to existing translations.",
-    description: "QA policy saved",
-    id: "cJkL1hLn1z",
-  },
   policyError: {
-    defaultMessage: "Could not save check settings. Retry the change.",
+    defaultMessage: "Couldn't save the check settings. Try again.",
     description: "QA policy save error",
-    id: "m4ICmbhsyP",
+    id: "MnuzZhG9QB",
   },
   warningBehavior: {
     defaultMessage: "Warning: show the issue and allow saving.",
@@ -587,16 +581,6 @@ export const qaMessages = defineMessages({
     defaultMessage: "Select all open ({count})",
     description: "QA checkbox label to select every loaded open finding",
     id: "pJZlD9A8hJ",
-  },
-  selectedCount: {
-    defaultMessage: "{count} selected",
-    description: "QA count of selected findings in the bulk action bar",
-    id: "1E60Au5VY0",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    description: "QA action to deselect every finding",
-    id: "epgqMIB5N1",
   },
   ignoreBecause: {
     defaultMessage: "Ignore because",

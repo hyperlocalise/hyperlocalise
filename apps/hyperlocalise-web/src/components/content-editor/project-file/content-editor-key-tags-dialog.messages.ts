@@ -52,8 +52,8 @@ export const contentEditorKeyTagsDialogMessages = defineMessages({
     description: "Label beside a count of strings and a bar while tags are saved on many strings",
   },
   saveFailed: {
-    defaultMessage: "The tags could not be saved.",
-    id: "uPi6FOf1vh",
+    defaultMessage: "Couldn't save the tags.",
+    id: "A9uMpAtk1N",
     description: "Error when saving tags on the ticked strings fails",
   },
   save: {

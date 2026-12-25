@@ -18,12 +18,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { githubIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-integration-row.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
-import { toast } from "../helpers/bilingual-files";
+import { waitForDone } from "../helpers/done-mark";
 import {
   approveTranslation,
   editorRow,
@@ -56,7 +57,7 @@ import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { localIds } from "../helpers/library-fixture";
 import { openIntegrations } from "../helpers/pipes-fixture";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const TEST_TIMEOUT_MS = 900_000;
@@ -293,10 +294,7 @@ describe("GitHub sync", () => {
       await row
         .getByRole("button", { name: uiText(githubIntegrationRowMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
-      await toast(page, uiPattern(githubIntegrationRowMessages.disconnectedToast)).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await waitForDone(page, doneMarkMessages.disconnected);
       await connect.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await expect(
         db

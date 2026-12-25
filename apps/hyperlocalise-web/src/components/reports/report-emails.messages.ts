@@ -98,9 +98,10 @@ export const reportEmailsMessages = defineMessages({
     description: "Button that closes the dialog of report emails",
   },
   scheduled: {
-    id: "XQ97fk93me",
-    defaultMessage: "Email scheduled. The next one comes {date}.",
-    description: "Toast after a report email is scheduled or changed; date has the day and time",
+    defaultMessage: "Scheduled for {date}",
+    id: "BrtkVHrE23",
+    description:
+      "Shown for two seconds beside the button that schedules report emails, after a schedule was saved; date has the day and time of the next email",
   },
   listTitle: {
     id: "g2EomyE+tS",
@@ -159,13 +160,14 @@ export const reportEmailsMessages = defineMessages({
       "Accessible name of the button that stops a report email; schedule is its name and how often it comes",
   },
   stopped: {
-    id: "1OJTCdmgHH",
-    defaultMessage: "Email stopped",
-    description: "Toast after a scheduled report email is stopped",
+    defaultMessage: "Stopped",
+    id: "IODRSSGs5a",
+    description:
+      "Shown for two seconds in the row of a scheduled report email after it was stopped",
   },
   failed: {
-    id: "kdhRHMBQed",
-    defaultMessage: "The last one could not be sent.",
+    id: "hOFD7occvF",
+    defaultMessage: "The last one couldn't be sent.",
     description: "Problem shown on a scheduled report email whose last email was not sent",
   },
   failedProject: {
@@ -174,8 +176,8 @@ export const reportEmailsMessages = defineMessages({
     description: "Problem shown on a scheduled report email whose project was deleted",
   },
   failedAddress: {
-    id: "2NQ6AyFrOH",
-    defaultMessage: "The last one could not be sent to your email address.",
+    id: "qd1wh4F+lu",
+    defaultMessage: "The last one couldn't be sent to your email address.",
     description: "Problem shown on a scheduled report email that the email service refused to send",
   },
 });

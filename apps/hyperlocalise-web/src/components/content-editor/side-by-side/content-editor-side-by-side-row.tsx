@@ -23,12 +23,14 @@ import {
   TranslateIcon,
   VideoIcon,
 } from "@phosphor-icons/react";
+import { useContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
+import { ContentEditorStringFailure } from "@/components/content-editor/failures/content-editor-failure-notices";
+import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { observer } from "mobx-react-lite";
-import { toast } from "sonner";
 import { useMemo, useState, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -70,11 +72,12 @@ import { ContentEditorImagePreview } from "@/components/content-editor/editor/co
 import { ContentEditorVideoPreview } from "@/components/content-editor/editor/content-editor-video-preview";
 import {
   ContentEditorIcuStructureSummary,
-  ContentEditorMessagePreview,
   ContentEditorTargetEditor,
 } from "@/components/content-editor/editor/content-editor-target-editor";
-import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
-import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
+import { useTranslationsToCompare } from "@/components/content-editor/segment/use-translations-to-compare";
+import { analyzeCatMessageFormat } from "@/packages/strings/showing-messages/message-format";
+import { parsePluralMessage } from "@/packages/strings/showing-messages/plural-forms";
 import {
   ContentEditorPluralSourceForms,
   PLURAL_FORM_FIELD_ATTRIBUTE,
@@ -88,11 +91,16 @@ import {
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import {
+  ContentEditorApproveSourceButton,
+  ContentEditorSourceReviewBadge,
+  useContentEditorSourceReview,
+} from "@/components/content-editor/segment/content-editor-source-review";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
 import {
   getSegmentStatusMessage,
-  QueueStatusDot,
+  SegmentStatusMark,
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
 } from "@/components/content-editor/segment/content-editor-segment-status";
@@ -112,6 +120,7 @@ import {
   contentEditorHiddenStringMessages,
   contentEditorLockedStringMessages,
   contentEditorOutsideTaskMessages,
+  contentEditorSourceReviewMessages,
   contentEditorSideBySidePanelMessages,
   contentEditorSourceChangedMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
@@ -128,7 +137,7 @@ import { ContentEditorTranslationChangesSection } from "@/components/content-edi
 import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
 import { glossarySourceTermsToHighlight } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
-import { ContentEditorTmMatchPercent } from "@/components/content-editor/intelligence/content-editor-tm-match-list";
+import { MatchScore } from "@/components/ui/match-score";
 import { bestInlineTmMatch } from "@/components/content-editor/intelligence/tm-match-quality";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
@@ -158,6 +167,8 @@ import { ContentEditorSideBySideQaStatus } from "./content-editor-side-by-side-q
 // Compact rows drop the box and the footer and show plain cells between column rules.
 /** Media in a row you are not editing: one height while loading, empty or loaded. */
 const LIST_MEDIA_FRAME_CLASS_NAME = "h-40";
+/** One array, so that rows without checks do not draw again for a new one. */
+const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 const CELL_BOX_CLASS_NAME = "rounded-lg border border-border bg-background px-3 py-1.5";
 /**
  * Marks a button that only opens the row. Shift- and Cmd-clicks on it select the row instead,
@@ -253,7 +264,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   intelligence = null,
   aiRecommendationError,
   aiRecommendationCreditExhausted = false,
-  formatChecks = [],
+  formatChecks: allFormatChecks = NO_FORMAT_CHECKS,
   primaryActionLabel,
   segmentShareUrl = null,
   onFocus,
@@ -342,6 +353,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       ? { ...rowSegment, key: rowSegment.pluralBase, status: leastCompleteStatus(pluralForms) }
       : rowSegment;
   const intl = useIntl();
+  const translationsToCompare = useTranslationsToCompare(segment);
   const isMac = useIsMac();
   const upgradeHref = useAiFeaturesUpgradeHref();
   const workspace = useOptionalCatWorkspace();
@@ -449,6 +461,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     isFocused && canEditTarget && !isAssetSegment && onUseTmMatch
       ? bestInlineTmMatch(intelligence?.translationMemoryMatches)
       : undefined;
+  // A failed save has its own notice under the translation. A closed Compact row has no room for
+  // it, so its QA mark turns red instead.
+  const showsFailure = !isCompact || isFocused;
+  const formatChecks = useMemo(
+    () => (showsFailure ? withoutSaveFailureChecks(allFormatChecks) : allFormatChecks),
+    [allFormatChecks, showsFailure],
+  );
   const qaIssues = useMemo(() => actionableFormatChecks(formatChecks), [formatChecks]);
   const firstQaIssue = isFormatChecksLoading ? undefined : qaIssues[0];
   const highlightWholeTerm = replacesQaTermAsWholeWord(firstQaIssue);
@@ -472,6 +491,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const showFloatingQaChecking =
     isFocused && !isCompact && !isAssetSegment && isFormatChecksLoading && !showInlineQa;
   const segmentEditing = useContentEditorSegmentEditing();
+  const sourceReview = useContentEditorSourceReview();
+  const canApproveSource = Boolean(sourceReview && segment.sourceReviewPending);
   useContentEditorSegmentEditHotkeys(isFocused ? segment : null);
   const showStringMenu =
     isFocused &&
@@ -497,6 +518,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
       {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
       {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
+      {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
       {segment.sourceOutdated ? <ContentEditorSourceChangedBadge /> : null}
     </Row>
   );
@@ -505,7 +527,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       <TooltipTrigger
         render={<span className="flex h-(--editor-line-height) items-center justify-center" />}
       >
-        <QueueStatusDot status={segment.status} />
+        <SegmentStatusMark status={segment.status} />
       </TooltipTrigger>
       {/* Plain text: a dark tooltip around coloured pills reads as noise. */}
       <TooltipContent>
@@ -515,6 +537,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           segment.isHidden ? contentEditorHiddenStringMessages.hidden : null,
           segment.isLocked ? contentEditorLockedStringMessages.locked : null,
           segment.outsideTask && !segment.isLocked ? contentEditorOutsideTaskMessages.badge : null,
+          segment.sourceReviewPending ? contentEditorSourceReviewMessages.badge : null,
           segment.sourceOutdated ? contentEditorSourceChangedMessages.badge : null,
         ]
           .filter((message) => message !== null)
@@ -732,6 +755,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const toolbarLockToggle =
     showToolbarLockToggle && onToggleLocked ? (
       <ContentEditorSegmentLockToggle
+        segmentId={segment.id}
         isLocked={Boolean(segment.isLocked)}
         onToggle={onToggleLocked}
         disabled={isActionBlocked}
@@ -791,22 +815,28 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </DropdownMenuItem>
       ) : null
     ) : null;
+  const stringFailure = showsFailure ? (
+    <ContentEditorStringFailure
+      segmentId={segment.id}
+      targetLocale={segment.targetLocale}
+      formatChecks={allFormatChecks}
+      isFloating={isCompact}
+    />
+  ) : null;
+  const failures = useContentEditorFailures();
   const toggleLockedFromMenu = async () => {
     if (!onToggleLocked) {
       return;
     }
-    const wasLocked = Boolean(segment.isLocked);
-    try {
-      await onToggleLocked();
-    } catch {
-      toast.error(
-        intl.formatMessage(
-          wasLocked
-            ? contentEditorLockedStringMessages.unlockFailed
-            : contentEditorLockedStringMessages.lockFailed,
-        ),
-      );
-    }
+    await failures.attempt(
+      segment.id,
+      intl.formatMessage(
+        segment.isLocked
+          ? contentEditorLockedStringMessages.unlockFailed
+          : contentEditorLockedStringMessages.lockFailed,
+      ),
+      onToggleLocked,
+    );
   };
   const compactMenuItems = (
     <>
@@ -835,6 +865,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </DropdownMenuItem>
       ) : null}
       {compactAiItem}
+      {canApproveSource ? (
+        <DropdownMenuItem
+          disabled={isActionBlocked || sourceReview?.isPending}
+          onClick={() => void sourceReview?.approve([segment.id])}
+        >
+          <CheckIcon className="size-4" aria-hidden />
+          <FormattedMessage {...contentEditorSourceReviewMessages.approve} />
+        </DropdownMenuItem>
+      ) : null}
       {showToolbarLockToggle && onToggleLocked ? (
         <DropdownMenuItem disabled={isActionBlocked} onClick={() => void toggleLockedFromMenu()}>
           {segment.isLocked ? (
@@ -852,17 +891,21 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     </>
   );
   const hasCompactMenuItems =
+    canApproveSource ||
     showCopyClearActions ||
     (showReviewActions && Boolean(onSaveDraft)) ||
     showToolbarLockToggle ||
     Boolean(compactAiItem);
   const lockedReason = segment.isLocked
     ? contentEditorLockedStringMessages.lockedBanner
-    : contentEditorOutsideTaskMessages.banner;
+    : segment.sourceReviewPending
+      ? contentEditorSourceReviewMessages.banner
+      : contentEditorOutsideTaskMessages.banner;
   const compactLock = !isLockedTextTarget ? null : segment.isLocked &&
     showLockToggle &&
     onToggleLocked ? (
     <ContentEditorSegmentLockToggle
+      segmentId={segment.id}
       size="icon-2xs"
       isLocked
       onToggle={onToggleLocked}
@@ -891,6 +934,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       data-slot="cell-actions"
       className="flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
     >
+      <ContentEditorApproveSourceButton segment={segment} />
       {compactLock}
       {showReviewActions && onApprove ? (
         <Tooltip>
@@ -976,11 +1020,16 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             message={segment.targetText}
             placeholderPatterns={segment.placeholderPatterns}
             companionMessage={segment.sourceText}
+            source={segment.sourceText}
           />
         </Text>
       ) : (
         <Text size={isCompact ? "editor" : "small"} tone="subtle">
-          <FormattedMessage {...contentEditorSideBySidePanelMessages.noTranslation} />
+          <FormattedMessage
+            {...(isCompact && segment.sourceReviewPending
+              ? contentEditorSourceReviewMessages.badge
+              : contentEditorSideBySidePanelMessages.noTranslation)}
+          />
         </Text>
       )}
     </div>
@@ -999,12 +1048,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
           {segment.isLocked && showLockToggle && onToggleLocked ? (
             <ContentEditorSegmentLockToggle
+              segmentId={segment.id}
               isLocked
               showLabel
               onToggle={onToggleLocked}
               disabled={isActionBlocked}
             />
           ) : null}
+          <ContentEditorApproveSourceButton segment={segment} />
           {secondaryActions}
         </Row>
       </Row>
@@ -1081,7 +1132,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         >
           {tmMatchPercent === undefined ? null : (
             // Fits the compact line box, so the one-line row keeps its height.
-            <ContentEditorTmMatchPercent matchPercent={tmMatchPercent} size="xs" />
+            <MatchScore percent={tmMatchPercent} size="xs" />
           )}
         </div>
       ) : null}
@@ -1160,6 +1211,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         message={segment.sourceText}
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.targetText}
+                        translations={translationsToCompare}
                         highlightTokens={glossarySourceTerms}
                         highlightStatus="glossary"
                         highlightWholeTerm
@@ -1194,6 +1246,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       message={segment.sourceText}
                       placeholderPatterns={segment.placeholderPatterns}
                       companionMessage={segment.targetText}
+                      translations={translationsToCompare}
                       highlightTokens={glossarySourceTerms}
                       highlightStatus="glossary"
                       highlightWholeTerm
@@ -1588,6 +1641,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         message={segment.targetText}
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.sourceText}
+                        source={segment.sourceText}
                         highlightTokens={highlightTokens}
                         highlightStatus={highlightStatus}
                         highlightWholeTerm={highlightWholeTerm}
@@ -1599,11 +1653,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     <Row spacing="1u" alignY="center">
                       <TranslateIcon className="size-4" aria-hidden />
                       <Text size="editor" tone="subtle">
-                        <FormattedMessage
-                          defaultMessage="Click to translate"
-                          id="G3IbmWT2r1"
-                          description="Placeholder when a side-by-side row has no translation yet"
-                        />
+                        {segment.sourceReviewPending ? (
+                          <FormattedMessage {...contentEditorSourceReviewMessages.badge} />
+                        ) : (
+                          <FormattedMessage
+                            defaultMessage="Click to translate"
+                            id="G3IbmWT2r1"
+                            description="Placeholder when a side-by-side row has no translation yet"
+                          />
+                        )}
                       </Text>
                     </Row>
                   </div>
@@ -1616,11 +1674,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             ) : (
               collapsedQaStatus
             )}
+            {isCompact ? null : stringFailure}
           </Column>
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
           {showCollapsedQaStatus && !pluralFooterActions && !showQaBelow ? collapsedQaStatus : null}
         </Row>
         {rowToolbar}
+        {isCompact ? stringFailure : null}
         {isDirty ? (
           <span
             className="absolute end-1 bottom-1 size-1.5 rounded-full bg-category-3-solid"

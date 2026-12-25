@@ -18,6 +18,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { hyperlabExperimentMessages as experimentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-experiment.messages";
 import { hyperlabLibraryMessages as libraryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-library.messages";
 import { hyperlabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab.messages";
@@ -35,7 +36,9 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { signInMember } from "../helpers/content-editor-fixture";
+import { expectAsksBeforeLeaving } from "../helpers/leave-guard";
 import { orgRequest } from "../helpers/members";
 import {
   changeTranslation,
@@ -118,6 +121,37 @@ describe("Releases: experiments", () => {
       const row = experimentRow(page, "New button");
       await row.waitFor();
       expect(await row.getByText(uiText(overviewMessages.usesThisProject)).count()).toBe(0);
+    },
+  );
+
+  // @journey deliver.experiment.leave
+  it(
+    "asks before a new experiment is left without saving it",
+    { timeout: TEST_TIMEOUT },
+    async () => {
+      const page = getE2ePage();
+      const { identity, authorization } = await signInWithHyperlab(page);
+      const slug = identity.organizationSlug;
+      await openHyperlab(page, slug, "experiments/new", "page-hyperlab-experiment-new");
+      const name = page.getByRole("textbox", {
+        name: uiText(hyperlabMessages.experimentNameLabel),
+        exact: true,
+      });
+      await name.fill("Half finished");
+      await expectAsksBeforeLeaving(
+        page,
+        page
+          .getByRole("link", {
+            name: uiText(hyperlabMessages.experimentsTitle),
+            exact: true,
+            disabled: false,
+          })
+          .first(),
+        async () => expect(await name.inputValue()).toBe("Half finished"),
+      );
+      await page.getByTestId("page-hyperlab-experiments").waitFor();
+      const saved = await orgRequest(authorization, slug, "GET", "/hyperlab/experiments");
+      expect(saved).toMatchObject({ status: 200, body: { experiments: [] } });
     },
   );
 
@@ -322,7 +356,7 @@ describe("Releases: shared audiences", () => {
       expect(await readCountry()).toBe("JP");
 
       await confirm.getByRole("button", { name: uiText(libraryMessages.confirmButton) }).click();
-      await page.getByText(uiText(libraryMessages.audienceSaved)).first().waitFor();
+      await waitForDone(page, doneMarkMessages.saved);
       expect(await readCountry()).toBe("FR");
     },
   );

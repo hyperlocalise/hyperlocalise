@@ -27,6 +27,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { writerMessage } from "@/components/ui/written-by";
 import {
   Table,
   TableBody,
@@ -52,6 +53,7 @@ import { chartDayLabel, spansYears } from "./report-chart";
 import { ReportSection, ReportSectionState, DownloadCsvButton } from "./report-section";
 import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import { Sparkline } from "@/components/ui/sparkline";
+import { Language } from "@/components/ui/language";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import { useReportCsv, useActivityReport, useStepTimes } from "./reports-queries";
 import { stepTimesQuery, type SectionInput } from "./reports-section-queries";
@@ -177,13 +179,14 @@ function FinishedWordsChart({
   const intl = useIntl();
   const weekly = data.period.interval === "week";
   const withYear = spansYears(data.period);
+  // The colors are those of `WrittenBy`.
   // Where the finished text came from, bottom to top of each bar; "unknown" only shows when it occurs.
   const config = {
-    memory: { label: intl.formatMessage(messages.fromMemory), color: "var(--chart-2)" },
-    ai: { label: intl.formatMessage(messages.fromAi), color: "var(--chart-4)" },
-    import: { label: intl.formatMessage(messages.fromImport), color: "var(--chart-5)" },
-    person: { label: intl.formatMessage(messages.people), color: "var(--chart-1)" },
-    unknown: { label: intl.formatMessage(messages.fromUnknown), color: "var(--chart-3)" },
+    memory: { label: intl.formatMessage(writerMessage("memory")), color: "var(--chart-3)" },
+    ai: { label: intl.formatMessage(writerMessage("ai")), color: "var(--chart-4)" },
+    import: { label: intl.formatMessage(writerMessage("import")), color: "var(--chart-5)" },
+    person: { label: intl.formatMessage(writerMessage("person")), color: "var(--chart-1)" },
+    unknown: { label: intl.formatMessage(messages.fromUnknown), color: "var(--chart-band-new)" },
   } satisfies ChartConfig;
   const rows = data.series.map((point) => ({
     ...point,
@@ -309,13 +312,13 @@ function FinishedByLanguage({ data }: { data: ActivityData }) {
             <Grid
               tagName="li"
               key={row.targetLocale}
-              columns={["4.5rem", "fill", "auto"]}
+              columns={["6.5rem", "fill", "auto"]}
               spacing="1.5u"
               alignY="center"
               textSize="small"
             >
-              <Text tagName="span" tone="subtle" size="inherit">
-                {row.targetLocale}
+              <Text tagName="span" size="inherit">
+                <Language locale={row.targetLocale} show="code" />
               </Text>
               <span aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
                 <span

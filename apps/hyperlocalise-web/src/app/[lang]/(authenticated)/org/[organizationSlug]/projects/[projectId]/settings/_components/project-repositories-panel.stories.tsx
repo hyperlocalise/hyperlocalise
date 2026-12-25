@@ -32,6 +32,15 @@ function repositoriesHandlers(input: { repositories?: typeof linked; bitbucketFa
         },
       }),
     ),
+    http.put("/api/orgs/:organizationSlug/projects/:projectId/repositories", async ({ request }) =>
+      HttpResponse.json({
+        projectRepositories: {
+          source: "project",
+          editable: true,
+          repositories: ((await request.json()) as { repositories: typeof linked }).repositories,
+        },
+      }),
+    ),
     http.get("/api/orgs/:organizationSlug/github-installation/repositories", () =>
       HttpResponse.json({ error: "unavailable" }, { status: 503 }),
     ),
@@ -78,6 +87,19 @@ export const Linked: Story = {
   },
 };
 
+/** Save only shows while something changed. It stays a moment longer to say "Saved". */
+export const Saved: Story = {
+  parameters: { msw: { handlers: repositoriesHandlers({ repositories: linked }) } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Move acme/ios up" }));
+    const save = canvas.getByRole("button", { name: /^Save/ });
+    await userEvent.click(save);
+    await waitFor(() => expect(save).toHaveTextContent("Saved"));
+    await expect(canvas.queryByRole("button", { name: /^Discard/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(save).not.toBeInTheDocument(), { timeout: 4000 });
+  },
+};
+
 export const ReadOnly: Story = {
   args: { canManage: false },
   parameters: { msw: { handlers: repositoriesHandlers({ repositories: linked }) } },
@@ -94,7 +116,7 @@ export const RepositoriesUnavailable: Story = {
     // It opens once the project's own repositories have loaded.
     await waitFor(() => expect(add).toBeEnabled());
     await userEvent.click(add);
-    const message = await screen.findByText(/Repositories couldn't be loaded/);
+    const message = await screen.findByText(/Couldn't load repositories/);
     await waitFor(() => expect(message).toBeVisible());
   },
 };

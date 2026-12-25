@@ -16,7 +16,7 @@
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { QueueStatusDot } from "@/components/content-editor/segment/content-editor-segment-status";
+import { SegmentStatusMark } from "@/components/content-editor/segment/content-editor-segment-status";
 import { cn } from "@/lib/primitives/cn";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -72,8 +72,8 @@ function TranslatableNode({
       )}
     >
       {needsAttention || isSelected ? (
-        <span className="pointer-events-none absolute -top-1 -end-1 z-10 opacity-90">
-          <QueueStatusDot status={segment.status} />
+        <span className="pointer-events-none absolute -top-1 -end-1 z-10 rounded-full bg-background">
+          <SegmentStatusMark status={segment.status} />
         </span>
       ) : null}
       {children}

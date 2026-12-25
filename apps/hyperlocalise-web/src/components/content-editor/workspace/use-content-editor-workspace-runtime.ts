@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { mergePluralSuggestion } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { useContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
+import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -144,14 +145,16 @@ export function useContentEditorWorkspaceRuntime({
     [store],
   );
 
+  const failures = useContentEditorFailures();
   const reviewPorts = useMemo<ContentEditorReviewControllerPorts>(
     () => ({
       intl,
       services: serviceOverrides,
       review: reviewOverrides,
+      failures,
       loadConcordance: (segmentId) => intelligenceController.loadConcordance(segmentId),
     }),
-    [intelligenceController, intl, reviewOverrides, serviceOverrides],
+    [failures, intelligenceController, intl, reviewOverrides, serviceOverrides],
   );
   const reviewController = useMemo(
     () => new ContentEditorReviewController(store, reviewPorts),
@@ -449,6 +452,10 @@ export function useContentEditorWorkspaceRuntime({
   const handleBulkUnhide = useCallback(() => reviewController.bulkUnhide(), [reviewController]);
   const handleBulkLock = useCallback(() => reviewController.bulkLock(), [reviewController]);
   const handleBulkUnlock = useCallback(() => reviewController.bulkUnlock(), [reviewController]);
+  const handleBulkApproveSource = useCallback(
+    () => reviewController.bulkApproveSource(),
+    [reviewController],
+  );
   const handleSetLocked = useCallback(
     (segmentIds: string[], isLocked: boolean) => reviewController.setLocked(segmentIds, isLocked),
     [reviewController],
@@ -485,6 +492,7 @@ export function useContentEditorWorkspaceRuntime({
     handleBulkUnhide,
     handleBulkLock,
     handleBulkUnlock,
+    handleBulkApproveSource,
     handleSetLocked,
     resolvedBuildSegmentShareUrl,
     canLookupContext,

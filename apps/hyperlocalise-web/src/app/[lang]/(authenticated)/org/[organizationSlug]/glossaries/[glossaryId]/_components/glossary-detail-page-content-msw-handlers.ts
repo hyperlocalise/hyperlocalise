@@ -12,6 +12,7 @@
  */
 import { delay, http, HttpResponse } from "msw";
 
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
 import type {
   GlossaryConceptRecord,
   GlossaryHistoryEventRecord,
@@ -59,6 +60,7 @@ export function createGlossaryDetailMswHandlers({
   onRestore,
   onConceptUpdate,
   onTermDelete,
+  savedViews = [],
 }: {
   glossary: GlossaryRecord;
   concepts: GlossaryConceptRecord[];
@@ -81,6 +83,7 @@ export function createGlossaryDetailMswHandlers({
   onRestore?: (eventId: string) => void;
   onConceptUpdate?: (termIds: string[]) => void;
   onTermDelete?: (termId: string) => void;
+  savedViews?: SavedViewRecord[];
 }) {
   let currentGlossary = glossary;
   let currentConcepts = concepts;
@@ -117,6 +120,7 @@ export function createGlossaryDetailMswHandlers({
     });
 
   return [
+    http.get("*/v1/orgs/:organizationSlug/saved-views", () => HttpResponse.json({ savedViews })),
     http.get(termsUrl, ({ request }) => {
       const minimum = Number(new URL(request.url).searchParams.get("minOccurrences") ?? 3);
       const candidates = termCandidates.filter(

@@ -12,13 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { RemovableChip } from "@/components/ui/removable-chip";
 import { Rows } from "@/components/ui/layout/rows";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +46,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { List, ListItem } from "@/components/ui/list";
+import { Language, LanguageFlag } from "@/components/ui/language";
 
 import { projectPriorityLabel } from "./glossary-projects-dialog";
 import { glossaryProjectsDialogMessages as projectMessages } from "./glossary-projects-dialog.messages";
@@ -67,17 +70,25 @@ export function GlossarySettingsTab({
   onManageProjects: () => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  /** Marks the settings that were just saved, by their key. */
+  const saved = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
 
   const update = useMutation({
+    onMutate: failure.clear,
     mutationFn: (body: GlossaryUpdateBody) =>
       goSvcClient.glossary.update(organizationSlug, glossary.id, body),
-    onSuccess: () => toast.success(intl.formatMessage(messages.saved)),
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.saveFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
     // Awaited, so a switch shows its new value until the saved one has loaded.
-    onSettled: () => invalidateGlossaryContents(queryClient, organizationSlug, glossary.id),
+    onSettled: async (_, error, body) => {
+      await invalidateGlossaryContents(queryClient, organizationSlug, glossary.id);
+      if (!error) saved.show(intl.formatMessage(doneMarkMessages.saved), Object.keys(body));
+    },
   });
   // Show the change while it saves; a failure falls back to the stored value.
   const settings = {
@@ -88,6 +99,9 @@ export function GlossarySettingsTab({
     ...(update.isPending ? update.variables : {}),
   };
   const disabled = !canManage || update.isPending;
+  /** The notice, in the place of the setting that was not saved. */
+  const failureOf = (setting: keyof GlossaryUpdateBody) =>
+    update.variables && setting in update.variables ? failure.notice : null;
   const languageName = (locale: string) => formatLocaleDisplayName(intl, locale);
 
   return (
@@ -108,6 +122,8 @@ export function GlossarySettingsTab({
             checked={settings.defaultIncludeWordForms}
             disabled={disabled}
             onChange={(defaultIncludeWordForms) => update.mutate({ defaultIncludeWordForms })}
+            mark={saved.markAt("defaultIncludeWordForms")}
+            failure={failureOf("defaultIncludeWordForms")}
           />
           <SettingSwitch
             label={messages.caseSensitive}
@@ -115,6 +131,8 @@ export function GlossarySettingsTab({
             checked={settings.defaultCaseSensitive}
             disabled={disabled}
             onChange={(defaultCaseSensitive) => update.mutate({ defaultCaseSensitive })}
+            mark={saved.markAt("defaultCaseSensitive")}
+            failure={failureOf("defaultCaseSensitive")}
           />
         </Section>
         <Separator />
@@ -133,6 +151,7 @@ export function GlossarySettingsTab({
                 key={locale}
                 tone="neutral"
                 disabled={disabled}
+                icon={<LanguageFlag locale={locale} />}
                 removeLabel={intl.formatMessage(messages.removeLanguage, {
                   language: languageName(locale),
                 })}
@@ -147,7 +166,7 @@ export function GlossarySettingsTab({
                     : undefined
                 }
               >
-                {languageName(locale)}
+                {formatLocaleDisplayName(intl, locale)}
               </RemovableChip>
             ))}
             {canManage ? (
@@ -168,7 +187,9 @@ export function GlossarySettingsTab({
                 }
               />
             ) : null}
+            {saved.markAt("requiredLocales")}
           </Row>
+          {failureOf("requiredLocales")}
           {missingRequiredLocaleCount > 0 ? (
             <Row
               tagName="p"
@@ -194,6 +215,8 @@ export function GlossarySettingsTab({
             checked={settings.allowProposals}
             disabled={disabled}
             onChange={(allowProposals) => update.mutate({ allowProposals })}
+            mark={saved.markAt("allowProposals")}
+            failure={failureOf("allowProposals")}
           />
         </Section>
         <Separator />
@@ -238,33 +261,43 @@ function SettingSwitch({
   checked,
   disabled,
   onChange,
+  mark,
+  failure,
 }: {
   label: MessageDescriptor;
   help: MessageDescriptor;
   checked: boolean;
   disabled: boolean;
   onChange: (checked: boolean) => void;
+  mark?: ReactNode;
+  failure?: ReactNode;
 }) {
   const id = useId();
   return (
-    <Row spacing="3u" alignX="spaceBetween" alignY="start" width="auto">
-      <Box display="grid" spacing="0.25u">
-        <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
-          <FormattedMessage {...label} />
-        </label>
-        <Text id={`${id}-help`} size="small" wrapStyle="pretty" tone="subtle">
-          <FormattedMessage {...help} />
-        </Text>
-      </Box>
-      <Switch
-        id={id}
-        aria-labelledby={`${id}-label`}
-        aria-describedby={`${id}-help`}
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={onChange}
-      />
-    </Row>
+    <Rows spacing="1u">
+      <Row spacing="3u" alignX="spaceBetween" alignY="start" width="auto">
+        <Box display="grid" spacing="0.25u">
+          <label id={`${id}-label`} htmlFor={id} className="text-sm font-medium">
+            <FormattedMessage {...label} />
+          </label>
+          <Text id={`${id}-help`} size="small" wrapStyle="pretty" tone="subtle">
+            <FormattedMessage {...help} />
+          </Text>
+        </Box>
+        <Row spacing="1u" alignY="center" width="auto">
+          {mark}
+          <Switch
+            id={id}
+            aria-labelledby={`${id}-label`}
+            aria-describedby={`${id}-help`}
+            checked={checked}
+            disabled={disabled}
+            onCheckedChange={onChange}
+          />
+        </Row>
+      </Row>
+      {failure}
+    </Rows>
   );
 }
 
@@ -301,7 +334,6 @@ function AddLanguageMenu({
                 })}
               >
                 {(locale) => {
-                  const name = formatLocaleDisplayName(intl, locale);
                   return (
                     <CommandItem
                       key={locale}
@@ -311,12 +343,7 @@ function AddLanguageMenu({
                         onAdd(locale);
                       }}
                     >
-                      <Text tagName="span" lineClamp={1} size="inherit">
-                        {name}
-                      </Text>
-                      <Box tagName="span" pushToEnd textSize="xsmall" textTone="subtle">
-                        {locale}
-                      </Box>
+                      <Language locale={locale} />
                     </CommandItem>
                   );
                 }}

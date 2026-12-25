@@ -87,7 +87,9 @@ describe("ProjectDialog", () => {
   it("closes once the user confirms that a changed language can be lost", async () => {
     const user = userEvent.setup();
     const onOpenChange = renderDialog();
-    await user.click(await screen.findByRole("button", { name: "German (Germany) (de-DE)" }));
+    await user.click(await screen.findByRole("button", { name: /^Target locales:/ }));
+    await user.click(await screen.findByRole("option", { name: /de-DE$/ }));
+    await user.keyboard("{Escape}");
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onOpenChange).not.toHaveBeenCalled();
@@ -121,13 +123,17 @@ describe("ProjectDialog", () => {
         } as ProjectTemplateRecord,
       ],
     });
-    const picker = await screen.findByRole("combobox", { name: "Start from" });
+    const picker = await screen.findByRole("button", { name: /^Start from:/ });
     expect(picker).toHaveTextContent("Blank project");
 
     await user.click(picker);
-    await user.click(await screen.findByRole("option", { name: "App UI strings" }));
+    await user.click(await screen.findByRole("option", { name: /App UI strings/ }));
 
     await waitFor(() => expect(picker).toHaveTextContent("App UI strings"));
+    // Its languages come with it.
+    expect(screen.getByRole("button", { name: /^Target locales:/ })).toHaveAccessibleName(
+      "Target locales: Italian (Italy)",
+    );
   });
 
   const copyValues: ProjectFormValues = {
@@ -147,12 +153,12 @@ describe("ProjectDialog", () => {
       templates: [{ id: "template", name: "App UI strings" } as ProjectTemplateRecord],
     });
     expect(await screen.findByRole("textbox", { name: "Name" })).toHaveValue("Checkout (copy)");
-    expect(screen.queryByRole("combobox", { name: "Start from" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Start from:/ })).not.toBeInTheDocument();
 
     await user.click(
       screen.getByRole("checkbox", { name: "Share the copy with the same teams and people" }),
     );
-    await user.click(screen.getByRole("button", { name: "Save project" }));
+    await user.click(screen.getByRole("button", { name: "Create project" }));
 
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ ...copyValues, copyAccess: false });
   });
@@ -163,14 +169,24 @@ describe("ProjectDialog", () => {
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
+  it("asks for a name and a target locale", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderDialog({ values: { ...initialValues, targetLocales: [] }, onSubmit });
+    await user.click(await screen.findByRole("button", { name: "Create project" }));
+    expect(screen.getByText("Project name is required.")).toBeInTheDocument();
+    expect(screen.getByText("Select at least one valid target locale.")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("sends the end of the day a project is due", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
     renderDialog({ values: { ...initialValues, name: "Launch" }, onSubmit });
-    const due = await screen.findByRole("textbox", { name: "Due date (optional)" });
-    await user.type(due, "2031-03-15");
-    await user.tab();
-    await user.click(screen.getByRole("button", { name: "Save project" }));
+    await user.click(await screen.findByRole("button", { name: "Due date" }));
+    await user.type(await screen.findByRole("textbox", { name: "Due date" }), "2031-03-15{Enter}");
+    expect(screen.getByRole("button", { name: /^Due date/ })).toHaveTextContent("Mar 15, 2031");
+    await user.click(screen.getByRole("button", { name: "Create project" }));
 
     expect(onSubmit).toHaveBeenCalledOnce();
     const { dueAt } = onSubmit.mock.calls[0]![0] as ProjectFormValues;

@@ -35,6 +35,11 @@ export const fileDropAreaMessages = defineMessages({
     id: "s//6EFebd7",
     description: "Button that opens the file picker for several files",
   },
+  chooseFolder: {
+    defaultMessage: "Choose folder",
+    id: "u5IAh7M8S8",
+    description: "Button that opens the file picker for a folder and adds every file in it",
+  },
   unsupportedType: {
     defaultMessage: "{name} isn’t a supported file type.",
     id: "ryph7hxoVt",
@@ -57,8 +62,8 @@ export const fileDropAreaMessages = defineMessages({
     description: "Error when more files were dropped than can be added",
   },
   notAdded: {
-    defaultMessage: "{name} couldn’t be added.",
-    id: "fWueyKFgA4",
+    defaultMessage: "Couldn't add {name}.",
+    id: "zp2Z1KeHWZ",
     description: "Error when a chosen or dropped file was refused for another reason",
   },
   added: {

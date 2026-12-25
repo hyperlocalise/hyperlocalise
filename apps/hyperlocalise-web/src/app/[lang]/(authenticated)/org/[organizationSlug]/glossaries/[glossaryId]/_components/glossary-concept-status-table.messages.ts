@@ -176,16 +176,6 @@ export const glossaryConceptStatusTableMessages = defineMessages({
     id: "f76OkKqf1/",
     description: "Concepts table footer note on how QA treats deprecated and forbidden terms",
   },
-  selectedCount: {
-    defaultMessage: "{count} selected",
-    id: "iWd2RkacWX",
-    description: "Bulk action bar: number of selected concepts",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    id: "Q7pRyhOMto",
-    description: "Bulk action bar button that unselects every concept",
-  },
   changeStatus: {
     defaultMessage: "Change status",
     id: "QUi5gUXp2z",
@@ -220,8 +210,8 @@ export const glossaryConceptStatusTableMessages = defineMessages({
   },
   changeStatusFailed: {
     defaultMessage:
-      "{count, plural, one {Could not update # term} other {Could not update # terms}} in {language}. The concepts are still selected.",
-    id: "gCA3vQfDd+",
+      "{count, plural, one {Couldn't update # term} other {Couldn't update # terms}} in {language}. The concepts are still selected.",
+    id: "riDtt71DmG",
     description: "Toast when no term's status could be changed in a bulk change",
   },
   statusPartlyChanged: {
@@ -248,30 +238,25 @@ export const glossaryConceptStatusTableMessages = defineMessages({
   },
   deleteDialogDescription: {
     defaultMessage:
-      "This removes every term in every language for these concepts from {glossaryName}. Projects that use this glossary stop matching them right away.",
-    id: "pZu82F9k7V",
+      "{count, plural, one {Its terms} other {Their terms}} in every language are deleted from {glossaryName} too, and projects that use this glossary stop matching them.",
+    id: "mU9SGj4clP",
     description: "Description of the dialog that confirms deleting selected concepts",
   },
   deleteDialogTermCount: {
-    defaultMessage: "{count, plural, one {# term} other {# terms}}",
-    id: "0spCOYcsym",
-    description: "Number of terms a concept listed in the delete dialog has",
+    defaultMessage: "{count, plural, one {# term is deleted} other {# terms are deleted}}",
+    id: "8s22MEBbWc",
+    description: "Heading in the delete dialog, above the list of the selected concepts",
   },
-  deleteDialogMore: {
-    defaultMessage: "And {count} more: {names}",
-    id: "zSFHODD+BV",
-    description: "Last line of the delete dialog list naming the concepts not listed above",
+  deleteDialogConcept: {
+    defaultMessage: "{name} · {count, plural, one {# term} other {# terms}}",
+    id: "elGEAjzszP",
+    description: "One concept listed in the delete dialog, with the number of its terms",
   },
   deleteDialogWarning: {
     defaultMessage:
-      "This can't be undone. Export the glossary first if you might need these terms again.",
-    id: "0QOUEdJ4Vp",
+      "You can't undo this. Export the glossary first if you might need these terms again.",
+    id: "33+7UV7PUd",
     description: "Warning in the dialog that confirms deleting selected concepts",
-  },
-  deleteDialogCancel: {
-    defaultMessage: "Cancel",
-    id: "DZD1BC4r3i",
-    description: "Button that closes the delete concepts dialog",
   },
   deleteDialogConfirm: {
     defaultMessage: "{count, plural, one {Delete # concept} other {Delete # concepts}}",
@@ -285,8 +270,8 @@ export const glossaryConceptStatusTableMessages = defineMessages({
   },
   deleteFailed: {
     defaultMessage:
-      "{count, plural, one {Could not delete # concept. It is still selected.} other {Could not delete # concepts. They are still selected.}}",
-    id: "7H5KgV/Z5l",
+      "{count, plural, one {Couldn't delete # concept. It is still selected.} other {Couldn't delete # concepts. They are still selected.}}",
+    id: "PS/c+04pC2",
     description: "Toast when none of the selected concepts could be deleted",
   },
   partlyDeleted: {

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import {
@@ -23,6 +24,7 @@ import { qaOrganizationSlug, qaWebsiteProjectId } from "@/components/qa/qa.fixtu
 import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entities";
 import {
   createQaMswHandlers,
+  createQaProjectStalledMswHandlers,
   qaDemoMswHandlers,
   qaWorstCaseMswHandlers,
   qaProjectCleanMswHandlers,
@@ -257,7 +259,7 @@ export const LoadError: Story = {
     await waitFor(
       () =>
         expect(
-          canvas.getByText("Could not load QA results. Try again to see the current state."),
+          canvas.getByText("Couldn't load QA results. Try again to see the current state."),
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
@@ -275,7 +277,7 @@ export const FindingsError: Story = {
     await waitFor(
       () =>
         expect(
-          canvas.getByText("Could not load QA results. Try again to see the current state."),
+          canvas.getByText("Couldn't load QA results. Try again to see the current state."),
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
@@ -357,25 +359,14 @@ export const Settings: Story = {
     await expect(
       dialog.getByText(/checks the translation against the project.s uploaded guidelines/),
     ).toBeInTheDocument();
-    await expect(
-      dialog.getByText("Blocking: the translator confirms before saving or approving."),
-    ).toBeInTheDocument();
-    const guidelines = within(dialog.getByRole("group", { name: "Level for Guidelines" }));
-    await expect(guidelines.getByRole("button", { name: "Off" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const guidelines = dialog.getByRole("combobox", { name: "Level for Guidelines" });
+    await expect(guidelines).toHaveTextContent("Off");
     await expect(dialog.getByRole("button", { name: "Save changes" })).toBeDisabled();
-    await userEvent.click(
-      within(dialog.getByRole("group", { name: "Level for Numbers" })).getByRole("button", {
-        name: "Warning",
-      }),
-    );
-    await userEvent.click(guidelines.getByRole("button", { name: "Blocking" }));
-    await expect(guidelines.getByRole("button", { name: "Blocking" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await userEvent.click(dialog.getByRole("combobox", { name: "Level for Numbers" }));
+    await userEvent.click(await screen.findByRole("option", { name: /^Warning/ }));
+    await userEvent.click(guidelines);
+    await userEvent.click(await screen.findByRole("option", { name: /^Blocking/ }));
+    await expect(guidelines).toHaveTextContent("Blocking");
     await expect(dialog.getByText("2 unsaved changes")).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
@@ -389,11 +380,18 @@ export const SettingsMustFix: Story = {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await userEvent.click(await canvas.findByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
-    const dismissible = await dialog.findAllByRole("checkbox", { name: "Translators can dismiss" });
-    // Checks that ship as must fix show the badge already, so count them.
-    const before = dialog.queryAllByText("Must fix").length;
-    await userEvent.click(dismissible[0]!);
-    await waitFor(() => expect(dialog.getAllByText("Must fix")).toHaveLength(before + 1));
+    const level = await dialog.findByRole("combobox", { name: "Level for Placeholder mismatch" });
+    await expect(level).toHaveTextContent("Blocking");
+    await userEvent.click(level);
+    await userEvent.click(await screen.findByRole("option", { name: /^Must fix/ }));
+    await expect(level).toHaveTextContent("Must fix");
+    await expect(dialog.getByRole("group", { name: "Levels" })).toHaveTextContent("2 Must fix");
+    // One language can have a level of its own.
+    const row = within(dialog.getByRole("group", { name: "Placeholder mismatch" }));
+    await userEvent.click(row.getByRole("button", { name: "Per language" }));
+    await userEvent.click(await screen.findByRole("combobox", { name: "Japanese (Japan)" }));
+    await userEvent.click(await screen.findByRole("option", { name: /^Warning/ }));
+    await expect(await screen.findByText("1 language differs")).toBeInTheDocument();
   },
 };
 
@@ -415,7 +413,8 @@ export const SettingsCustomChecks: Story = {
     await userEvent.click(dialog.getByRole("button", { name: "Add check" }));
     await expect(dialog.getByText("Must not contain “Globex”.")).toBeInTheDocument();
     await add("Keep the product name", "(");
-    await userEvent.click(dialog.getByRole("radio", { name: "Must contain" }));
+    await userEvent.click(dialog.getByRole("combobox", { name: "Translation" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Must contain" }));
     await userEvent.click(dialog.getByRole("checkbox", { name: "Regular expression" }));
     await expect(
       await dialog.findByText(/This is not a valid regular expression/),
@@ -425,10 +424,7 @@ export const SettingsCustomChecks: Story = {
     const text = dialog.getByRole("textbox", { name: "Text" });
     await userEvent.clear(text);
     await userEvent.type(text, "Acme Cloud");
-    await userEvent.type(
-      dialog.getByRole("textbox", { name: "Only when the source contains (optional)" }),
-      "Acme Cloud",
-    );
+    await userEvent.type(dialog.getByRole("textbox", { name: "Source contains" }), "Acme Cloud");
   },
 };
 
@@ -437,12 +433,15 @@ export const SettingsScoreAndSchedule: Story = {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
+    await expect(dialog.getByRole("combobox", { name: "Scan" })).toHaveTextContent("Every day");
     await userEvent.click(dialog.getByRole("tab", { name: "Quality score" }));
-    await userEvent.click(dialog.getByRole("switch", { name: "Score scans" }));
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Score each scan" }));
     await expect(await dialog.findByText(/score 98.6, which passes at 95/)).toBeInTheDocument();
-    await userEvent.click(dialog.getByRole("tab", { name: "Schedule" }));
-    await expect(dialog.getByRole("switch", { name: "Daily scan" })).toBeChecked();
-    await expect(dialog.getByText(/Scan this project once a day/)).toBeInTheDocument();
+    const threshold = dialog.getByRole("textbox", { name: "Pass threshold" });
+    await userEvent.clear(threshold);
+    await userEvent.type(threshold, "99.5");
+    await expect(threshold).toHaveValue("99.5");
+    await expect(dialog.getByText(/score 98.6, which fails at 99.5/)).toBeInTheDocument();
   },
 };
 
@@ -452,15 +451,16 @@ export const SettingsDiscardOnCancel: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     let dialog = within(await body.findByRole("dialog"));
-    await userEvent.click(dialog.getByRole("tab", { name: "Schedule" }));
-    await userEvent.click(dialog.getByRole("switch", { name: "Daily scan" }));
-    await expect(dialog.getByRole("switch", { name: "Daily scan" })).not.toBeChecked();
+    await userEvent.click(dialog.getByRole("combobox", { name: "Scan" }));
+    await userEvent.click(await screen.findByRole("option", { name: "When someone runs it" }));
+    await expect(dialog.getByRole("combobox", { name: "Scan" })).toHaveTextContent(
+      "When someone runs it",
+    );
     await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     dialog = within(await body.findByRole("dialog"));
-    await userEvent.click(dialog.getByRole("tab", { name: "Schedule" }));
-    await expect(dialog.getByRole("switch", { name: "Daily scan" })).toBeChecked();
+    await expect(dialog.getByRole("combobox", { name: "Scan" })).toHaveTextContent("Every day");
   },
 };
 
@@ -476,10 +476,7 @@ export const SettingsLocked: Story = {
     await expect(canvas.queryByRole("button", { name: "Run QA check" })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
-    await userEvent.click(dialog.getByRole("tab", { name: "Schedule" }));
-    await expect(dialog.getByRole("switch", { name: "Daily scan" })).toHaveAttribute(
-      "data-disabled",
-    );
+    await expect(dialog.getByRole("combobox", { name: "Scan" })).toBeDisabled();
     await expect(
       dialog.getByText("You don't have permission to change these settings."),
     ).toBeInTheDocument();
@@ -498,11 +495,11 @@ export const SettingsError: Story = {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
-    await userEvent.click(dialog.getByRole("tab", { name: "Schedule" }));
-    await userEvent.click(dialog.getByRole("switch", { name: "Daily scan" }));
+    await userEvent.click(dialog.getByRole("combobox", { name: "Scan" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Every day" }));
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
     await expect(
-      await dialog.findByText("Could not save check settings. Retry the change."),
+      await dialog.findByText("Couldn't save the check settings. Try again."),
     ).toBeInTheDocument();
   },
 };
@@ -525,6 +522,28 @@ export const RunScan: Story = {
   },
 };
 
+export const StopError: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("*/qa-reports/:runId/stop", () =>
+          HttpResponse.json({ error: "internal_error", message: "Internal" }, { status: 500 }),
+        ),
+        // This story needs its own copy, because "Stalled" stops the shared scan.
+        ...createQaProjectStalledMswHandlers(),
+      ],
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Stop scan" }));
+    const question = within(
+      await within(canvasElement.ownerDocument.body).findByRole("alertdialog"),
+    );
+    await userEvent.click(question.getByRole("button", { name: "Stop scan" }));
+    await expect(await canvas.findByText(/Couldn't stop the scan/)).toBeInTheDocument();
+  },
+};
+
 export const RunError: Story = {
   parameters: {
     msw: {
@@ -534,7 +553,7 @@ export const RunError: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: "Run QA check" })).toBeEnabled();
     await userEvent.click(canvas.getByRole("button", { name: "Run QA check" }));
-    await expect(await canvas.findByText("Could not start the QA scan.")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't start the QA scan")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };

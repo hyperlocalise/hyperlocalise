@@ -14,11 +14,11 @@ import {
   extractInternalMarkupSpans,
   formatInternalMarkupForDisplay,
   hasInternalMarkup,
-} from "@/components/content-editor/message-format/content-editor-internal-markup";
+} from "@/packages/strings/showing-messages/internal-markup";
 import {
   collectStandardMarkdownDelimiters,
   formatMarkdownMarkupForDisplay,
-} from "@/components/content-editor/message-format/content-editor-markdown-markup";
+} from "@/packages/strings/showing-messages/markdown-markup";
 
 type Literal = { start: number; end: number; literal: string };
 

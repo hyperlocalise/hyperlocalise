@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { FigmaConnectionPanel } from "./figma-connection-panel";
 import { integrationsOrganizationSlug } from "./integrations.fixture";
@@ -140,5 +140,16 @@ export const LoadFailed: Story = {
         ),
       ],
     },
+  },
+};
+
+/** Asks first, because the key must be entered again. */
+export const Disconnect: Story = {
+  parameters: { msw: { handlers: figmaHandlers({ connections: [connection] }) } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect Design team" }));
+    const question = await screen.findByRole("alertdialog", { name: "Disconnect Design team?" });
+    await expect(within(question).getByRole("button", { name: "Disconnect Figma" })).toBeEnabled();
   },
 };

@@ -17,17 +17,19 @@ import { useCallback, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import {
   extractMentionIdsFromMarkdown,
   type ParsedMarkdownMention,
-} from "@/packages/editing-markdown/mention-links";
+} from "@/packages/documents/editing-markdown/mention-links";
 import { organizationImages } from "@/lib/files/organization-images";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 
+import { useIssueCommentDraft } from "./issue-comment-draft";
 import { issueCommentMessages as messages } from "./issue-comment.messages";
 import { useIssueDetailGuardedNavigate } from "./issue-detail-navigation-guard";
 import { useIssueDetailLinkScope } from "./issue-detail-link-scope";
@@ -76,9 +78,18 @@ export function IssueCommentComposer({
   const { user } = useAuth();
   const navigateGuarded = useIssueDetailGuardedNavigate();
   const detailScope = useIssueDetailLinkScope();
-  const [value, setValue] = useState("");
+  const {
+    text: value,
+    setText: setValue,
+    restored,
+  } = useIssueCommentDraft({
+    userId: user?.id,
+    issueId,
+    parentId,
+  });
   const [editorKey, setEditorKey] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const posted = useDoneMark();
 
   const displayName =
     [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
@@ -124,10 +135,11 @@ export function IssueCommentComposer({
       });
       setValue("");
       setEditorKey((key) => key + 1);
+      posted.show(intl.formatMessage(messages.posted));
     } finally {
       setIsSubmitting(false);
     }
-  }, [disabled, isSubmitting, onSubmit, parentId, value]);
+  }, [disabled, intl, isSubmitting, onSubmit, parentId, posted, setValue, value]);
 
   const placeholder = replyToName
     ? intl.formatMessage(messages.replyPlaceholder, { name: replyToName })
@@ -146,7 +158,7 @@ export function IssueCommentComposer({
         </Avatar>
         <Box minWidth="0" flexSize="grow">
           <MarkdownEditor
-            key={editorKey}
+            key={`${restored}:${editorKey}`}
             value={value}
             onChange={setValue}
             disabled={disabled || isSubmitting}
@@ -158,6 +170,7 @@ export function IssueCommentComposer({
           />
         </Box>
         <Box display="flex" flexSize="fixed" alignY="center" spacing="0.25u">
+          {posted.markAt()}
           {onCancel ? (
             <Button
               type="button"
@@ -196,7 +209,7 @@ export function IssueCommentComposer({
     >
       <div className="px-3.5 pt-3 pb-1.5">
         <MarkdownEditor
-          key={editorKey}
+          key={`${restored}:${editorKey}`}
           value={value}
           onChange={setValue}
           disabled={disabled || isSubmitting}
@@ -215,6 +228,7 @@ export function IssueCommentComposer({
         paddingX="1.5u"
         paddingBottom="1u"
       >
+        {posted.markAt()}
         {onCancel ? (
           <Button
             type="button"

@@ -22,7 +22,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { automationAssistantMessages as assistantMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-assistant.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { automationUndoMessages as undoMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-undo.messages";
+import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
 import { workspaceAutomationTriggerMessages as triggerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-trigger-settings.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
@@ -32,6 +32,7 @@ import { automationTimeZoneSelectMessages as timeZoneMessages } from "@/componen
 import { formatAutomationTimeZoneLabel } from "@/lib/agents/automation-time-zones";
 import { getWorkspaceAutomationSkill } from "@/lib/agents/workspace-automation-skills";
 import { db, schema } from "@/lib/database/client";
+import { assistantUndoStepsMessages } from "@/packages/automations/editing-automations/assistant-undo-steps.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -353,8 +354,8 @@ describe("setting up an automation", () => {
         page.getByRole("button", { name: label, exact: true }).first();
       await inHistory(uiText(undoMessages.undo)).click();
       await page
-        .getByRole("alertdialog", { name: uiText(assistantMessages.undoTitle) })
-        .getByRole("button", { name: uiText(assistantMessages.undoConfirm), exact: true })
+        .getByRole("alertdialog", { name: uiText(assistantUndoStepsMessages.undoTitle) })
+        .getByRole("button", { name: uiText(assistantUndoStepsMessages.undoConfirm), exact: true })
         .click();
       await expect.poll(() => nameField(page).inputValue()).toBe("Untitled");
       await formButton(page, uiText(triggerMessages.manual)).waitFor({ state: "visible" });

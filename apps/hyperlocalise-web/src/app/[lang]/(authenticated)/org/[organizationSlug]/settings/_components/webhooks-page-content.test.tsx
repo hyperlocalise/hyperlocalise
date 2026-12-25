@@ -34,7 +34,6 @@ const mocks = vi.hoisted(() => ({
   redeliver: vi.fn(),
   sendTest: vi.fn(),
   projects: vi.fn(),
-  toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
 
@@ -66,7 +65,7 @@ vi.mock("@/lib/api-client-instance", () => ({
   },
 }));
 
-vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }));
+vi.mock("sonner", () => ({ toast: { error: mocks.toastError } }));
 
 const [endpoint] = webhookEndpointsFixture;
 const endpointId = endpoint!.id;
@@ -136,7 +135,7 @@ describe("WebhooksSettingsPageContent", () => {
   it("says when endpoints do not load", async () => {
     mocks.list.mockRejectedValue(new Error("boom"));
     renderPage();
-    expect(await screen.findByText("Could not load webhook endpoints.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load webhook endpoints.")).toBeInTheDocument();
   });
 
   it("creates an endpoint and shows its secret once", async () => {
@@ -196,7 +195,7 @@ describe("WebhooksSettingsPageContent", () => {
     renderPage();
     await user.click((await endpointRow()).getByRole("button", { name: "Disable endpoint" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Something went wrong. Try again."),
+      expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong. Try again."),
     );
   });
 
@@ -214,10 +213,16 @@ describe("WebhooksSettingsPageContent", () => {
     renderPage();
     await user.click((await endpointRow()).getByRole("button", { name: "Delete endpoint" }));
     expect(mocks.remove).not.toHaveBeenCalled();
-    const dialog = within(await screen.findByRole("dialog", { name: "Delete this endpoint?" }));
+    const dialog = within(
+      await screen.findByRole("alertdialog", { name: "Delete this endpoint?" }),
+    );
     await user.click(dialog.getByRole("button", { name: "Delete endpoint" }));
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("acme", endpointId));
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Endpoint deleted."));
+    await waitFor(() =>
+      expect(document.querySelector("[data-slot=done-mark]")).toHaveTextContent("Removed"),
+    );
+    // Nothing to press in a row that is gone.
+    expect((await endpointRow()).queryAllByRole("button")).toHaveLength(0);
   });
 
   it("sends a test event through the web app", async () => {
@@ -232,7 +237,9 @@ describe("WebhooksSettingsPageContent", () => {
         param: { organizationSlug: "acme", endpointId },
       }),
     );
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Test event delivered."));
+    await waitFor(() =>
+      expect(document.querySelector("[data-ui-sdk-announcer]")).toHaveTextContent("Delivered"),
+    );
   });
 
   it("reports a test event that did not arrive", async () => {
@@ -243,7 +250,9 @@ describe("WebhooksSettingsPageContent", () => {
     renderPage();
     await user.click((await endpointRow()).getByRole("button", { name: "Send test" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Test event failed: http_500"),
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't deliver the test eventReason: http_500",
+      ),
     );
   });
 

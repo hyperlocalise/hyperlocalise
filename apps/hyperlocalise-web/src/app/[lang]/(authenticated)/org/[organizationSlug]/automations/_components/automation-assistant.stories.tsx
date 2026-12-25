@@ -40,12 +40,15 @@ import {
   type ScriptedAssistantHold,
   type ScriptedAssistantPaceName,
 } from "./automation-assistant-scripted-api";
-import { useAssistantUndoSteps } from "./automation-assistant-undo-steps";
+import { useAssistantUndoSteps } from "@/packages/automations/editing-automations/assistant-undo-steps";
 import {
   automationEditorDisconnectedMswHandlers,
   automationEditorMswHandlers,
 } from "./automation-msw-handlers";
-import { AutomationUndoRedoButtons, useAutomationUndoNotice } from "./automation-undo-controls";
+import {
+  AutomationUndoRedoButtons,
+  useAutomationUndoNotice,
+} from "@/packages/automations/editing-automations/automation-undo-controls";
 import { WorkspaceAutomationEditor } from "./workspace-automation-form";
 
 const [SETUP_REQUEST, PULL_REQUEST_REQUEST, DAILY_REQUEST, EMAIL_REQUEST, , , SWITCH_ON_REQUEST] =
@@ -475,7 +478,7 @@ export const ReplyFailed: Story = {
     await sendRequest(panel, userEvent, SETUP_REQUEST);
     await expect(
       await panel.findByRole("alert", undefined, { timeout: TURN_TIMEOUT_MS }),
-    ).toHaveTextContent("The assistant could not reply. Try again.");
+    ).toHaveTextContent("The assistant couldn't reply. Try again.");
   },
 };
 

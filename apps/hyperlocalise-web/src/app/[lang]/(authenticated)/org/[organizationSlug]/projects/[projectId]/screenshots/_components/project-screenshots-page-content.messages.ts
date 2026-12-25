@@ -157,15 +157,10 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "j3m0A/s6cW",
     description: "Screenshot sort option: fewest strings bound first",
   },
-  filterLabel: {
-    defaultMessage: "Show",
-    id: "vHYE3GC6Xl",
-    description: "Accessible label of the screenshot binding filter",
-  },
-  filterAll: {
-    defaultMessage: "All screenshots",
-    id: "+H3qVflmJO",
-    description: "Screenshot filter option that shows every screenshot",
+  stringsLabel: {
+    defaultMessage: "Strings",
+    id: "8OK7QBTxoD",
+    description: "Screenshot filter field: whether a screenshot has strings linked to it",
   },
   filterUnbound: {
     defaultMessage: "No strings",
@@ -181,11 +176,6 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     defaultMessage: "Source",
     id: "rb9cFuKdPT",
     description: "Accessible label of the screenshot source filter",
-  },
-  sourceAll: {
-    defaultMessage: "All sources",
-    id: "8VdTJi4Xw1",
-    description: "Screenshot source filter option that shows every source",
   },
   sourceUpload: {
     defaultMessage: "Upload",
@@ -212,11 +202,6 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "SBX/yBFhJH",
     description: "Accessible label of the screenshot file filter",
   },
-  fileAll: {
-    defaultMessage: "All files",
-    id: "t0B2qLAB6q",
-    description: "Screenshot file filter option that shows every file",
-  },
   total: {
     defaultMessage: "{count, plural, one {# screenshot} other {# screenshots}}",
     id: "GVkpKa5i6Z",
@@ -231,16 +216,6 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     defaultMessage: "Select {name}",
     id: "bhzcM1bpb0",
     description: "Accessible label of the checkbox on a screenshot card",
-  },
-  selected: {
-    defaultMessage: "{count, plural, one {# selected} other {# selected}}",
-    id: "Ng/9pEe4bn",
-    description: "Number of selected screenshots",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    id: "aj3XtMjue3",
-    description: "Button that clears the screenshot selection",
   },
   matchSelected: {
     defaultMessage: "Match strings",
@@ -317,6 +292,17 @@ export const projectScreenshotsPageContentMessages = defineMessages({
       "{count, plural, one {Matched # string to {name}} other {Matched # strings to {name}}}",
     id: "lmbmG1Logy",
     description: "Toast after an automatic string match finishes",
+  },
+  cardMatched: {
+    defaultMessage:
+      "{count, plural, =0 {No match found} one {Matched # string} other {Matched # strings}}",
+    id: "Bu2vevWMJT",
+    description: "On a screenshot's card after its strings were matched",
+  },
+  cardMatchFailed: {
+    defaultMessage: "Couldn't match strings",
+    id: "vu7rMUNy9I",
+    description: "On a screenshot's card after matching its strings failed. Short, one line.",
   },
   matchFailed: {
     defaultMessage: "Couldn't match strings to {name}.",
@@ -414,14 +400,20 @@ export const projectScreenshotsPageContentMessages = defineMessages({
   },
   deleteDescription: {
     defaultMessage:
-      "{bindings, plural, =0 {No strings are bound to them. This can't be undone.} one {# string binding will be removed with them. This can't be undone.} other {# string bindings will be removed with them. This can't be undone.}}",
-    id: "ITSHdzCuy2",
+      "{bindings, plural, =0 {No strings are linked to them.} one {# string loses its link to them. The string itself stays.} other {# links to strings go with them. The strings themselves stay.}}",
+    id: "d2f8m0iNsJ",
     description:
       "Body of the delete screenshots confirmation, saying how many string bindings go with them",
   },
+  deleteList: {
+    defaultMessage:
+      "{count, plural, one {This screenshot is deleted} other {These screenshots are deleted}}",
+    id: "tIKVvCPrLj",
+    description: "Above the names of the screenshots, in the question before deleting them",
+  },
   deleteConfirm: {
-    defaultMessage: "Delete",
-    id: "ozbZNHi2Qb",
+    defaultMessage: "{count, plural, one {Delete # screenshot} other {Delete # screenshots}}",
+    id: "R7PxL8dFFn",
     description: "Button that confirms deleting screenshots",
   },
   deleteFinished: {
@@ -627,8 +619,9 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     description: "Heading for screenshot upload status",
   },
   bindingCount: {
-    defaultMessage: "{count, plural, one {# binding} other {# bindings}}",
-    id: "jd0atZzJaL",
-    description: "Number of bindings removed with one screenshot",
+    defaultMessage:
+      "{count, plural, =0 {No linked strings} one {# linked string} other {# linked strings}}",
+    id: "Yd8HffUtY6",
+    description: "Under the name of a screenshot to delete: how many strings are linked to it",
   },
 });

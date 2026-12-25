@@ -18,6 +18,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -59,6 +62,7 @@ import {
   ReportSectionState,
 } from "./report-section";
 import { Stat, StatGroup } from "@/components/ui/stat";
+import { Language } from "@/components/ui/language";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import {
   reportsQueryKey,
@@ -593,6 +597,8 @@ function MatchAnalysis({
   );
 }
 
+const entryKey = (entry: TimeEntry) => entry.id;
+
 function TimeSection({
   organizationSlug,
   settings,
@@ -606,9 +612,11 @@ function TimeSection({
   reloading: boolean;
 }) {
   const intl = useIntl();
+  const done = useDoneMark();
   const [logging, setLogging] = useState(false);
   const [editing, setEditing] = useState<TimeEntry | null>(null);
   const { time } = data;
+  const deletedRow = useRemovedRow(time.entries, entryKey);
   return (
     <ReportSection
       title={intl.formatMessage(messages.timeLogged)}
@@ -618,11 +626,14 @@ function TimeSection({
       })}
       actions={
         data.canLogTime ? (
-          <Button onClick={() => setLogging(true)}>{intl.formatMessage(messages.logTime)}</Button>
+          <>
+            {done.markAt()}
+            <Button onClick={() => setLogging(true)}>{intl.formatMessage(messages.logTime)}</Button>
+          </>
         ) : null
       }
     >
-      {time.entries.length === 0 ? (
+      {deletedRow.rows.length === 0 ? (
         <ReportEmpty description={intl.formatMessage(messages.noTime)} />
       ) : (
         <Table density="compact" rowHover aria-label={intl.formatMessage(messages.timeLabel)}>
@@ -638,18 +649,21 @@ function TimeSection({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {time.entries.map((entry) => (
+            {deletedRow.rows.map((entry) => (
               <TableRow key={entry.id}>
                 <TableCell>{utcDay(intl, entry.workDate)}</TableCell>
                 <TableCell>{entry.person ?? "—"}</TableCell>
                 <TableCell>{stepLabel(intl, entry.step as ReportStep)}</TableCell>
-                <TableCell tone="subtle">{entry.targetLocale}</TableCell>
+                <TableCell>
+                  <Language locale={entry.targetLocale} />
+                </TableCell>
                 <TableCell numeric>{formatDuration(intl, entry.minutes)}</TableCell>
                 <TableCell maxWidth="medium" overflow="truncate" tone="subtle">
                   {entry.note}
                 </TableCell>
                 <TableCell align="end">
-                  {entry.canEdit ? (
+                  {deletedRow.markAt(entry.id) ?? done.markAt(entry.id)}
+                  {entry.canEdit && !deletedRow.markAt(entry.id) && !done.markAt(entry.id) ? (
                     <Button
                       variant="outline"
                       size="sm"
@@ -682,6 +696,7 @@ function TimeSection({
           jobId={data.task.id}
           languages={data.task.targetLocales}
           step={data.task.kind === "proofread" ? "review" : "translation"}
+          onSaved={() => done.show(intl.formatMessage(doneMarkMessages.added))}
           onClose={() => setLogging(false)}
         />
       ) : null}
@@ -690,6 +705,8 @@ function TimeSection({
           organizationSlug={organizationSlug}
           entry={editing}
           today={settings.today}
+          onSaved={() => done.show(intl.formatMessage(doneMarkMessages.saved), editing.id)}
+          onDeleted={() => deletedRow.remove(editing, intl.formatMessage(doneMarkMessages.deleted))}
           onClose={() => setEditing(null)}
         />
       ) : null}
@@ -717,6 +734,7 @@ function PricingSection({
   reloading: boolean;
 }) {
   const intl = useIntl();
+  const savedMark = useDoneMark();
   const [editing, setEditing] = useState<StepPricing | null>(null);
   const none = intl.formatMessage(messages.none);
   return (
@@ -753,23 +771,24 @@ function PricingSection({
                 {row.overrideUsd === null ? none : formatUsd(intl, row.overrideUsd)}
               </TableCell>
               <TableCell align="end">
-                {row.locked ? (
-                  <Text tagName="span" size="small" tone="subtle">
-                    {intl.formatMessage(ended ? messages.ended : messages.locked)}
-                  </Text>
-                ) : canEdit ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    aria-label={intl.formatMessage(messages.setPricingLabel, {
-                      step: stepLabel(intl, row.step),
-                    })}
-                    disabled={reloading}
-                    onClick={() => setEditing(row)}
-                  >
-                    {intl.formatMessage(messages.setPricing)}
-                  </Button>
-                ) : null}
+                {savedMark.markAt(row.step) ??
+                  (row.locked ? (
+                    <Text tagName="span" size="small" tone="subtle">
+                      {intl.formatMessage(ended ? messages.ended : messages.locked)}
+                    </Text>
+                  ) : canEdit ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={intl.formatMessage(messages.setPricingLabel, {
+                        step: stepLabel(intl, row.step),
+                      })}
+                      disabled={reloading}
+                      onClick={() => setEditing(row)}
+                    >
+                      {intl.formatMessage(messages.setPricing)}
+                    </Button>
+                  ) : null)}
               </TableCell>
             </TableRow>
           ))}
@@ -781,6 +800,7 @@ function PricingSection({
           jobId={jobId}
           pricing={editing}
           rateCardNames={rateCardNames}
+          onSaved={() => savedMark.show(intl.formatMessage(doneMarkMessages.saved), editing.step)}
           onClose={() => setEditing(null)}
         />
       ) : null}

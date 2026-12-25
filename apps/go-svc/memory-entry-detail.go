@@ -49,6 +49,12 @@ type memoryEntryAuditEvent struct {
 	ChangedFields    []string        `json:"changedFields"`
 	Attributes       json.RawMessage `json:"attributes"`
 	OccurredAt       string          `json:"occurredAt"`
+	// Before and After are the entry's texts around a change of them, where they are known: the
+	// texts of older versions are kept only since this was added.
+	Before *memoryEntryTexts `json:"before"`
+	After  *memoryEntryTexts `json:"after"`
+	// Restorable says the entry can get the texts of this version back.
+	Restorable bool `json:"restorable"`
 }
 
 type memoryEntryEditCapabilities struct {
@@ -85,8 +91,18 @@ func memoryEntryDetailFrom(ctx context.Context, db dictionaryDB, m memoryRecord,
 	if err != nil {
 		return nil, 0, err
 	}
+	events, err = addMemoryEntryVersions(ctx, db, m, entry, events)
+	if err != nil {
+		return nil, 0, err
+	}
+	entries := []memoryEntryRecord{entry}
+	usage, err := loadMemoryEntryUsage(ctx, db, entries)
+	if err != nil {
+		return nil, 0, err
+	}
 	return map[string]any{
-		"memoryEntry":  entry,
+		"usage":        usage,
+		"memoryEntry":  entries[0],
 		"provenance":   memoryEntryProvenanceFrom(entry, m, names),
 		"variants":     variants,
 		"auditEvents":  events,

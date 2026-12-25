@@ -68,8 +68,8 @@ export const glossaryFindTermsMessages = defineMessages({
     description: "Shown when typing in the file filter finds no file",
   },
   filesFailed: {
-    defaultMessage: "Unable to load files",
-    id: "DysFzfY8qz",
+    defaultMessage: "Couldn't load files",
+    id: "LfrWlxSuZ3",
     description: "Shown in the file filter when the list of files could not be loaded",
   },
   minimumUses: {
@@ -175,16 +175,6 @@ export const glossaryFindTermsMessages = defineMessages({
     id: "pNQ9rWa6y2",
     description: "Checkbox that selects one found term",
   },
-  selected: {
-    defaultMessage: "{count, plural, one {# term selected} other {# terms selected}}",
-    id: "tewL334ELF",
-    description: "How many found terms are selected",
-  },
-  clearSelection: {
-    defaultMessage: "Clear",
-    id: "cjyed4Yduw",
-    description: "Button that clears the selection",
-  },
   add: {
     defaultMessage: "Add",
     id: "g7Kovm0Omc",
@@ -196,8 +186,8 @@ export const glossaryFindTermsMessages = defineMessages({
     description: "Screen reader label of the button that adds a found term to the glossary",
   },
   addSelected: {
-    defaultMessage: "Add selected",
-    id: "Y4SHx+rOl8",
+    defaultMessage: "Add",
+    id: "XEngb/tkBl",
     description: "Button that adds the selected terms to the glossary",
   },
   ignore: {
@@ -211,8 +201,8 @@ export const glossaryFindTermsMessages = defineMessages({
     description: "Screen reader label of the button that hides a found term from later searches",
   },
   ignoreSelected: {
-    defaultMessage: "Ignore selected",
-    id: "2a9c5Jhpla",
+    defaultMessage: "Ignore",
+    id: "6uCVCfQ6me",
     description: "Button that hides the selected terms from later searches",
   },
   added: {
@@ -239,8 +229,8 @@ export const glossaryFindTermsMessages = defineMessages({
       "Text of the toast when some found terms were in the glossary by the time they were added",
   },
   addFailed: {
-    defaultMessage: "Unable to add these terms",
-    id: "HQTaACDaE1",
+    defaultMessage: "Couldn't add these terms",
+    id: "TBi9E8vPCp",
     description: "Toast when found terms could not be added",
   },
   ignored: {
@@ -249,14 +239,9 @@ export const glossaryFindTermsMessages = defineMessages({
     description: "Toast after found terms were ignored",
   },
   ignoreFailed: {
-    defaultMessage: "Unable to ignore these terms",
-    id: "VsBT93AoAv",
+    defaultMessage: "Couldn't ignore these terms",
+    id: "GPYE91LG8q",
     description: "Toast when found terms could not be ignored",
-  },
-  undo: {
-    defaultMessage: "Undo",
-    id: "yWJKZ0NDR8",
-    description: "Toast button that brings back the terms that were just ignored",
   },
   ignoredButton: {
     defaultMessage: "Ignored terms ({count, number})",
@@ -295,8 +280,8 @@ export const glossaryFindTermsMessages = defineMessages({
       "Screen reader label of the button that lets the search find an ignored term again",
   },
   restoreFailed: {
-    defaultMessage: "Unable to bring back these terms",
-    id: "dkgEpFQnma",
+    defaultMessage: "Couldn't bring back these terms",
+    id: "YBp1De3yRC",
     description: "Toast when ignored terms could not be brought back",
   },
   ignoredEmpty: {
@@ -304,14 +289,19 @@ export const glossaryFindTermsMessages = defineMessages({
     id: "PRjAk0tVwU",
     description: "Shown in the dialog when no term is ignored",
   },
+  ignoredClose: {
+    defaultMessage: "Close",
+    id: "asJ3f6Mh9A",
+    description: "Button that closes the list of ignored terms",
+  },
   ignoredLoadFailed: {
-    defaultMessage: "Unable to load ignored terms",
-    id: "eMgt8HuvDj",
+    defaultMessage: "Couldn't load ignored terms",
+    id: "MPoemZQlt/",
     description: "Title of the error in the dialog that lists the ignored terms",
   },
   loadFailed: {
-    defaultMessage: "Unable to search for terms",
-    id: "4vPk44q61s",
+    defaultMessage: "Couldn't search for terms",
+    id: "OVQQGazcyO",
     description: "Title of the error when the search for terms failed",
   },
   noProjectsTitle: {
@@ -341,5 +331,28 @@ export const glossaryFindTermsMessages = defineMessages({
       "There is no source text to search here yet. Upload a file to the project first.",
     id: "hnUo1Kc7Lq",
     description: "Text of the empty Find terms tab when the projects hold no strings",
+  },
+  proposedMark: {
+    defaultMessage: "Sent for review",
+    id: "20PhiNbhQp",
+    description:
+      "Shown for two seconds in the row of a found term after a contributor added it, which a manager reviews",
+  },
+  alreadyAddedMark: {
+    defaultMessage: "Already in the glossary",
+    id: "D6/ouazUye",
+    description:
+      "Shown for two seconds in the row of a found term when someone else had added it by then",
+  },
+  ignoredMark: {
+    defaultMessage: "Ignored",
+    id: "RzM+WCX0Ml",
+    description: "Shown in the row of a found term after it was ignored, beside an Undo button",
+  },
+  undoIgnoreTerm: {
+    defaultMessage: "Undo ignoring {term}",
+    id: "x6eIh0rsY1",
+    description:
+      "Accessible label of the Undo button in the row of a term that was just ignored, which brings it back",
   },
 });

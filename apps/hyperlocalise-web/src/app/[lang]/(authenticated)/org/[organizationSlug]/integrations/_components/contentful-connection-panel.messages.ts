@@ -16,50 +16,19 @@ import { defineMessages } from "react-intl";
 
 export const contentfulConnectionPanelMessages = defineMessages({
   fetchConnectionsFailed: {
-    defaultMessage: "Failed to fetch Contentful connections",
-    id: "6ilKS2sOmJ",
+    defaultMessage: "Couldn't load the Contentful connections",
+    id: "EIXZ3mP4jA",
     description: "Error when the Contentful connections list fails to load",
   },
   loadMetadataFailed: {
-    defaultMessage: "Unable to load Contentful metadata",
-    id: "DeRSeFizML",
+    defaultMessage: "Couldn't load Contentful metadata",
+    id: "hA7KsoLEgm",
     description: "Fallback error when Contentful space discovery fails",
   },
   saveConnectionFailed: {
-    defaultMessage: "Unable to save Contentful connection",
-    id: "EQuzSP+RiS",
+    defaultMessage: "Couldn't save the Contentful connection",
+    id: "utAG9YIcrf",
     description: "Fallback error when saving a Contentful connection fails",
-  },
-  connectionSavedToast: {
-    defaultMessage: "Contentful connection saved",
-    id: "V8Rg1mvKHG",
-    description: "Toast after successfully saving a Contentful connection",
-  },
-  webhookRegisteredToastTitle: {
-    defaultMessage: "Contentful webhook registered",
-    id: "IypYQDIY3f",
-    description: "Toast title when a Contentful webhook is created",
-  },
-  webhookRegisteredToastDescription: {
-    defaultMessage:
-      "Hyperlocalise created the Contentful webhook automatically. Save the secret below if you need to re-register manually.",
-    id: "ZNrsvoazsU",
-    description: "Toast description when a Contentful webhook is created",
-  },
-  webhookSyncedToastTitle: {
-    defaultMessage: "Contentful webhook synced",
-    id: "W3/qvnQA3o",
-    description: "Toast title when an existing Contentful webhook is updated",
-  },
-  webhookSyncedToastDescription: {
-    defaultMessage: "Hyperlocalise updated the Contentful webhook configuration.",
-    id: "Oiey9nLAFp",
-    description: "Toast description when an existing Contentful webhook is updated",
-  },
-  webhookNeedsAttentionToastTitle: {
-    defaultMessage: "Contentful webhook needs attention",
-    id: "dJURPyuGPM",
-    description: "Toast title when Contentful webhook registration failed",
   },
   tokenGuidance: {
     defaultMessage:
@@ -199,6 +168,13 @@ export const contentfulConnectionPanelMessages = defineMessages({
     id: "hj7GTNbnw4",
     description: "Displays the Contentful webhook signing secret",
   },
+  webhookSecretHint: {
+    defaultMessage:
+      "Copy this secret now if you may need to register the webhook yourself. It goes away when you leave this page.",
+    id: "7+ucDbMnoM",
+    description:
+      "Note under the Contentful webhook secret, which only shows right after the first save",
+  },
   lastDeliveryAt: {
     defaultMessage: "Last delivery: {timestamp}",
     id: "5KdZWVlAAs",
@@ -229,11 +205,6 @@ export const contentfulConnectionPanelMessages = defineMessages({
     id: "u1DXy30WHP",
     description: "Button that removes the workspace's Contentful connection",
   },
-  disconnecting: {
-    defaultMessage: "Disconnecting…",
-    id: "SAFPohm94d",
-    description: "Disconnect button label while the Contentful connection is being removed",
-  },
   disconnectTitle: {
     defaultMessage: "Disconnect Contentful?",
     id: "qFB69VgHa5",
@@ -241,19 +212,24 @@ export const contentfulConnectionPanelMessages = defineMessages({
   },
   disconnectBody: {
     defaultMessage:
-      "Automations stop translating entries of {name}, and its webhook is removed from Contentful. Translations in Contentful stay. To connect again, you need the token.",
-    id: "CiBKr6nQgL",
+      "Automations stop translating entries of {name}, and its webhook is removed from Contentful. Translations in Contentful stay.",
+    id: "xKwZ2pAgV3",
     description:
       "Explains what happens after the Contentful connection is removed. The name is the display name of the connection",
   },
-  disconnectedToast: {
-    defaultMessage: "Contentful disconnected.",
-    id: "8aMOjFzauD",
-    description: "Toast after the Contentful connection was removed",
+  disconnectWarning: {
+    defaultMessage: "To connect again, you need the token.",
+    id: "avSw9Cjela",
+    description: "Warning in the question before the Contentful connection is removed",
+  },
+  disconnectConfirm: {
+    defaultMessage: "Disconnect Contentful",
+    id: "f+Kh4GHbGF",
+    description: "Button that removes the Contentful connection, in the question before it",
   },
   disconnectFailed: {
-    defaultMessage: "Failed to disconnect Contentful.",
-    id: "9f0r0CcIqO",
-    description: "Toast when removing the Contentful connection fails",
+    defaultMessage: "Couldn't disconnect Contentful",
+    id: "fPywap4gSY",
+    description: "Error in the question before the Contentful connection is removed",
   },
 });

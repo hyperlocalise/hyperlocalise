@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { MultilingualCellRow } from "@/components/content-editor/multilingual/content-editor-multilingual-cell-row";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -173,7 +174,11 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     const editable =
       config.canEdit !== false &&
       Boolean(config.onSaveTranslation) &&
-      forms.some((form) => !((form.isLocked || form.outsideTask) && locale === form.targetLocale));
+      forms.some(
+        (form) =>
+          !form.sourceReviewPending &&
+          !((form.isLocked || form.outsideTask) && locale === form.targetLocale),
+      );
     const openTranslation = config.onOpenTranslation ?? onOpenTranslation;
     const label = intl.formatMessage(messages.open, {
       key: forms[0]?.pluralBase ?? forms[0]?.key ?? "",
@@ -213,32 +218,34 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
 
     if (pending || queries.some((query) => query.isPending)) {
       return (
-        <div className="row-start-2 self-center px-4">
+        <MultilingualCellRow>
           <Skeleton height={4} width="3/4" />
-        </div>
+        </MultilingualCellRow>
       );
     }
     // A form whose read failed would show as missing and keep the cell from opening.
     const failed = queries.filter((query) => query.isError && query.data === undefined);
     if (failed.length > 0) {
       return (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="sm"
-                className="row-start-2 mx-2 self-center justify-self-start"
-                onClick={() => {
-                  for (const query of failed) void query.refetch();
-                }}
-              />
-            }
-          >
-            {intl.formatMessage(messages.retry)}
-          </TooltipTrigger>
-          <TooltipContent>{intl.formatMessage(messages.failed)}</TooltipContent>
-        </Tooltip>
+        <MultilingualCellRow>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="sm"
+
+                  onClick={() => {
+                    for (const query of failed) void query.refetch();
+                  }}
+                />
+              }
+            >
+              {intl.formatMessage(messages.retry)}
+            </TooltipTrigger>
+            <TooltipContent>{intl.formatMessage(messages.failed)}</TooltipContent>
+          </Tooltip>
+        </MultilingualCellRow>
       );
     }
     const cells = forms.map((form) => drafts.cells.get(cellKeyOf(form)));

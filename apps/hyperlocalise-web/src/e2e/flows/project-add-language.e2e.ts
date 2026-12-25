@@ -31,6 +31,7 @@ import { projectOverviewPanelsMessages as panelsMessages } from "@/app/[lang]/(a
 import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
 import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
@@ -96,6 +97,7 @@ import { openMembersPage, orgRequest } from "../helpers/members";
 import {
   chooseFileAction,
   downloadApprovedTranslations,
+  fileRowText,
   openFilesPage,
   openTranslateDialog,
   submitTranslateDialog,
@@ -115,6 +117,7 @@ import {
   overviewButton,
 } from "../helpers/project-overview";
 import { BACKGROUND_WORK } from "../helpers/public-api";
+import { propertyField, toggleProperties } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 import { downloadZip, parseJsonFiles } from "../helpers/zip-download";
 
@@ -158,13 +161,12 @@ async function readAiJobs(projectId: string) {
   }));
 }
 
-/** Waits until each file in the open editor's files panel shows this much translated. */
-async function expectFilesPanelProgress(page: Page, sourcePaths: string[], percent: number) {
+/** Waits until each file in the open editor's files panel says this. */
+async function expectFilesPanelStatus(page: Page, sourcePaths: string[], status: string) {
   for (const sourcePath of sourcePaths) {
     await showFilesPanel(page, sourcePath);
-    await filesPanelRow(page, sourcePath)
-      .locator('[data-item-section="decoration"]')
-      .getByText(`${percent}%`, { exact: true })
+    await fileRowText(filesPanelRow(page, sourcePath))
+      .filter({ hasText: status })
       .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   }
 }
@@ -294,16 +296,25 @@ describe("adding a language to a translated project", () => {
       const downloadDialog = page.getByRole("dialog", {
         name: uiText(downloadTranslationsDialogMessages.title),
       });
+      await propertyField(
+        downloadDialog,
+        uiText(downloadTranslationsDialogMessages.targetLocaleLabel),
+      ).click({ timeout: UI_TIMEOUT_MS });
       for (const locale of [FRENCH, JAPANESE]) {
-        await downloadDialog
-          .getByRole("radio", { name: locale, exact: true })
+        await page
+          .getByRole("option")
+          .filter({ hasText: locale })
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }
 
       await openContentEditor(page, project, CART, undefined, JAPANESE);
-      await expectFilesPanelProgress(page, [CART, FOOTER], 0);
+      await expectFilesPanelStatus(
+        page,
+        [CART, FOOTER],
+        uiText(projectFilesTreeMessages.stringsLeft, { count: 2 }),
+      );
       await openContentEditor(page, project, CART);
-      await expectFilesPanelProgress(page, [CART, FOOTER], 100);
+      await expectFilesPanelStatus(page, [CART, FOOTER], uiText(projectFilesTreeMessages.approved));
 
       const expectFrenchRow = () =>
         expectLanguageRow(page, FRENCH, {
@@ -419,12 +430,11 @@ describe("adding a language to a translated project", () => {
       expect(await tmMatch(page, french.open.text).count()).toBe(0);
 
       const dialog = await openTranslateDialog(page, project, CART);
-      await dialog
-        .getByRole("button", {
-          name: uiText(createTranslationJobDialogMessages.removeLocale, { locale: FRENCH }),
-          exact: true,
-        })
-        .click({ timeout: UI_TIMEOUT_MS });
+      await toggleProperties(
+        dialog,
+        uiText(createTranslationJobDialogMessages.targetLocalesLabel),
+        [FRENCH],
+      );
       await submitTranslateDialog(dialog);
       await vi.waitFor(async () => {
         expect(await readAiJobs(projectId)).toEqual([

@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
-import { DictionariesEmptyState } from "../dictionaries/_components/dictionaries-empty-state";
+import { DictionariesEmptyState } from "@/packages/dictionaries/browsing-dictionaries/dictionaries-empty-state";
 import { GlossariesEmptyState } from "../glossaries/_components/glossaries-empty-state";
 import { GlossariesEmptyAction } from "../glossaries/_components/glossaries-table";
 import { GuidelinesEmptyState } from "../knowledge/_components/guidelines-empty-state";

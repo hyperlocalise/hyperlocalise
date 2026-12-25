@@ -114,6 +114,48 @@ export const FilteredContributors: Story = {
   },
 };
 
+const savedView = {
+  list: "reports",
+  projectId: null,
+  description: "",
+  createdAt: "2026-12-24T00:00:00Z",
+  updatedAt: "2026-12-24T00:00:00Z",
+};
+
+/** The person's views of every report sit above the open one's filters. A view opens its report. */
+export const SavedViews: Story = {
+  parameters: {
+    msw: {
+      handlers: createReportsMswHandlers({
+        savedViews: [
+          {
+            ...savedView,
+            id: "view_words",
+            name: "German words",
+            icon: { type: "icon", name: "translate", color: "periwinkle" },
+            state: { tab: "words", range: "90", language: "de-DE" },
+          },
+          {
+            ...savedView,
+            id: "view_people",
+            name: "Who worked last week",
+            icon: null,
+            state: { tab: "contributors", range: "7" },
+          },
+        ],
+      }),
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("button", { name: "German words", pressed: false }),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Who worked last week", pressed: false }),
+    ).toBeInTheDocument();
+  },
+};
+
 export const WordCountsByTask: Story = {
   parameters: {
     nextjs: {
@@ -184,7 +226,7 @@ export const TaskSearchFailed: Story = {
     await expect(
       await canvas.findAllByRole("button", { name: "Remove Unknown task" }),
     ).toHaveLength(2);
-    await expect(await canvas.findByText("Tasks could not be loaded.")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't load tasks.")).toBeInTheDocument();
     // The button can be reached from the box, and gives focus back to it.
     const box = canvas.getByRole("combobox", { name: "Tasks" });
     await userEvent.click(box);
@@ -192,7 +234,7 @@ export const TaskSearchFailed: Story = {
     await expect(canvas.getByRole("button", { name: "Try again" })).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect(box).toHaveFocus();
-    await expect(await canvas.findByText("Tasks could not be loaded.")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't load tasks.")).toBeInTheDocument();
   },
 };
 
@@ -214,6 +256,40 @@ export const Budgets: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Forecast over")).toBeInTheDocument();
+  },
+};
+
+export const SetABudget: Story = {
+  parameters: Budgets.parameters,
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByText("Forecast over");
+    await userEvent.click(canvas.getByRole("button", { name: "Set a budget" }));
+    const body = within(canvasElement.ownerDocument.body);
+    const project = await body.findByRole("button", { name: /^Project: Choose a project/ });
+    await waitFor(() => expect(project).toBeEnabled());
+    await userEvent.click(project);
+    await userEvent.click(await body.findByRole("option", { name: /^Web app/ }));
+    await expect(body.getByRole("textbox", { name: "Budget (USD)" })).toHaveValue("20000");
+  },
+};
+
+export const Quote: Story = {
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: { pathname, query: { tab: "estimate", tasks: "job_release" } },
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const create = await canvas.findByRole("button", { name: "Create quote" });
+    await waitFor(() => expect(create).toBeEnabled());
+    await userEvent.click(create);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.type(
+      await body.findByRole("textbox", { name: "Client" }),
+      "Northwind Industries Holdings (Asia Pacific) Pty Ltd",
+    );
+    await expect(body.getByRole("button", { name: "Print or save as PDF" })).toBeEnabled();
   },
 };
 

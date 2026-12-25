@@ -38,7 +38,8 @@ function renderSourceSection(props: { canEditTranslations?: boolean; isLocked?: 
         sourceText="Sign in"
         sourceTextEditable
         canEditTranslations={props.canEditTranslations}
-        isTranslationLocked={props.isLocked}
+        isTranslationLocked
+        isSourceLocked={props.isLocked}
       />
     </ContentEditorSourceTextEditingContext.Provider>,
   );

@@ -17,8 +17,8 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState } fr
 import { useMutation, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { buildChatTurnControls } from "@/components/app-shell/chat-dock/chat-dock-turn-controls";
@@ -54,6 +54,7 @@ import {
   sectionInboxRows,
 } from "./inbox-list-grouping";
 import { InboxPageView } from "./inbox-page-view";
+import { InboxSavedViews } from "./inbox-saved-views";
 import type { InboxCurrentUser, StreamedAssistantMessage } from "./inbox-types";
 
 const NOTIFICATIONS_PAGE_SIZE = 50;
@@ -352,7 +353,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       );
       const failed = results.filter((succeeded) => !succeeded).length;
       if (failed > 0) {
-        throw new Error(`Could not mark ${failed} of ${notificationIds.length} notifications read`);
+        throw new Error(`Couldn't mark ${failed} of ${notificationIds.length} notifications read`);
       }
     },
     // Refresh even after a failure: the requests that succeeded have changed what is unread.
@@ -384,10 +385,16 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
     },
   });
 
+  const failure = useFailureNotice();
+  // The open conversation can change before its failure arrives.
+  const openChat = selection?.kind === "new" ? "new" : selectedConversationId;
+  const [failedChat, setFailedChat] = useState("");
+  const { show: showFailure, clear: clearFailure } = failure;
   const mutateAsync = sendMessageMutation.mutateAsync;
   const createConversationAsync = createConversationMutation.mutateAsync;
   const onSendMessage = useCallback(
     async (text: string, files: File[], options?: ChatComposerSendOptions) => {
+      clearFailure();
       // The agent is still answering: hold the message and send it when the turn ends.
       if (
         selection?.kind === "conversation" &&
@@ -411,18 +418,28 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
             router.push(`/org/${organizationSlug}/inbox/${result.conversation.id}`);
           });
         } catch (error) {
-          toast.error(intl.formatMessage(conversationPanelMessages.createFailed));
+          setFailedChat(openChat);
+          showFailure(intl.formatMessage(conversationPanelMessages.createFailed));
           throw error;
         }
         return;
       }
 
-      await mutateAsync({ text, files, ...options });
+      try {
+        await mutateAsync({ text, files, ...options });
+      } catch (error) {
+        setFailedChat(openChat);
+        showFailure(intl.formatMessage(chatDockMessages.sendFailed));
+        throw error;
+      }
     },
     [
       chatDock,
+      clearFailure,
       createConversationAsync,
       intl,
+      openChat,
+      showFailure,
       mutateAsync,
       organizationSlug,
       queryClient,
@@ -526,6 +543,19 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
     markReadMutation.mutate(unreadIds);
   }, [urlNotificationId, selectedNotification, notifications, markReadMutation]);
 
+  // Kept between renders, because the list renders again only when its props change.
+  const { filters } = store;
+  const savedViews = useMemo(
+    () => (
+      <InboxSavedViews
+        organizationSlug={organizationSlug}
+        filters={filters}
+        onOpen={(opened) => store.setFilters(opened)}
+      />
+    ),
+    [organizationSlug, store, filters],
+  );
+
   return (
     <InboxPageView
       conversations={conversations}
@@ -535,7 +565,8 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       draft={composerDraft}
       draftProjectId={selectedReplyDraft?.projectId}
       draftRepositoryKey={selectedReplyDraft?.repositoryKey}
-      filters={store.filters}
+      filters={filters}
+      savedViews={savedViews}
       hasMoreNotifications={hasMoreNotifications}
       isLoadingMoreNotifications={notificationsQuery.isFetchingNextPage}
       isSending={sendMessageMutation.isPending || createConversationMutation.isPending}
@@ -596,6 +627,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
           : undefined
       }
       selection={selection}
+      chatFailure={failedChat === openChat ? failure.notice : null}
       streamedAssistant={streamedAssistant}
       turnControls={
         selection?.kind === "conversation" && selectedConversationId
@@ -604,7 +636,10 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
               store: chatDock,
               streamController,
               onEditText: (text) => store.setReplyDraft(selectedConversationId, { text }),
-              onStopFailed: () => toast.error(intl.formatMessage(chatDockMessages.stopFailed)),
+              onStopFailed: () => {
+                setFailedChat(openChat);
+                showFailure(intl.formatMessage(chatDockMessages.stopFailed));
+              },
             })
           : undefined
       }

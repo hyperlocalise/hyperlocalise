@@ -12,10 +12,11 @@
  */
 "use client";
 
-import { DoneIcon, FailedIcon } from "@/components/ui/app-icons";
+import { FileLabel } from "@/components/ui/file-label";
+import { ContentEditorIcon, DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
 import { useQueries } from "@tanstack/react-query";
-import { ArrowRightIcon } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
 import { FormattedMessage, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
@@ -36,6 +37,7 @@ import {
 } from "@/lib/projects/files/translation-import-client";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 import { List, ListItem } from "@/components/ui/list";
+import { Language } from "@/components/ui/language";
 
 import { importTranslationsDialogMessages as messages } from "./import-translations-dialog.messages";
 
@@ -230,40 +232,42 @@ export function TranslationImportResults({
   onNavigate?: () => void;
 }) {
   return (
-    <List variant="divided" density="compact" frame="outline" aria-live="polite">
+    <List variant="divided" aria-live="polite">
       {rows.map((row) => {
         const imported = row.record?.state.status === "imported";
         return (
           <ListItem key={row.started.key}>
-            <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-              <Text
-                tagName="span"
-                minWidth="0"
-                lineClamp={1}
-                font="mono"
-                size="xsmall"
-                tone="content"
-              >
-                {basename(row.started.sourcePath)} · {row.started.locale}
-              </Text>
+            <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
+              <Box minWidth="0" paddingY="0.5u">
+                <FileLabel path={row.started.sourcePath}>
+                  <Text tagName="span" size="small">
+                    <Language locale={row.started.locale} show="name" />
+                  </Text>
+                  <RowStatus row={row} />
+                </FileLabel>
+              </Box>
               {imported ? (
-                <Link
-                  href={buildProjectSourceFileContentEditorHref(
-                    organizationSlug,
-                    projectId,
-                    row.started.sourcePath,
-                    row.started.locale,
-                    branch ?? null,
-                  )}
-                  onClick={onNavigate}
-                  className="flex shrink-0 items-center gap-1 text-xs text-primary hover:underline"
+                <Button
+                  size="sm"
+                  variant="outline"
+                  render={
+                    <Link
+                      href={buildProjectSourceFileContentEditorHref(
+                        organizationSlug,
+                        projectId,
+                        row.started.sourcePath,
+                        row.started.locale,
+                        branch ?? null,
+                      )}
+                      onClick={onNavigate}
+                    />
+                  }
                 >
+                  <ContentEditorIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.openInEditor} />
-                  <ArrowRightIcon className="size-3" aria-hidden="true" />
-                </Link>
+                </Button>
               ) : null}
             </Row>
-            <RowStatus row={row} />
           </ListItem>
         );
       })}
@@ -274,9 +278,9 @@ export function TranslationImportResults({
 export function TranslationImportsTitleIcon({ phase }: { phase: TranslationImportsPhase }) {
   if (phase === "working") return <Spinner />;
   if (phase === "failed") {
-    return <FailedIcon className="size-5 text-destructive" aria-hidden="true" />;
+    return <FailedIcon className="size-4 text-destructive" aria-hidden="true" />;
   }
-  return <DoneIcon className="size-5 text-success" aria-hidden="true" />;
+  return <DoneIcon className="size-4 text-success" aria-hidden="true" />;
 }
 
 /**

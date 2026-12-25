@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/components/content-editor/segment/content-editor-source-review";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -156,6 +157,7 @@ export function ContentEditorVisualEditorDetailPanel({
             {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
             {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
             {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
+            {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
             {isTargetDirty ? (
               <Badge variant="unsaved">
                 <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />

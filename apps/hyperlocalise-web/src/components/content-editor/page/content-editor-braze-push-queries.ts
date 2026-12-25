@@ -241,16 +241,6 @@ export async function fetchContentEditorBrazeIngestCandidates(input: {
   return details.filter((entry): entry is ContentEditorBrazeIngestCandidate => entry != null);
 }
 
-export function defaultSelectedBrazePushSourcePaths(
-  items: readonly ContentEditorBrazePushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorBrazePushItems(input: {
   organizationSlug: string;
   automationId: string;
@@ -265,7 +255,7 @@ export async function fetchContentEditorBrazePushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Braze push items");
+    throw new Error("Couldn't load Braze push items");
   }
   const body = await response.json();
   return ("brazePush" in body ? body.brazePush?.items : undefined) ?? [];

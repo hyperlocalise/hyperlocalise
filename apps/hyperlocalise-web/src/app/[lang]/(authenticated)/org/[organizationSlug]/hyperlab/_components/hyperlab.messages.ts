@@ -87,8 +87,8 @@ export const hyperlabMessages = defineMessages({
     description: "Empty count on a Hyperlab home card",
   },
   homeFailedCount: {
-    defaultMessage: "Could not load",
-    id: "JJS6v4yMLE",
+    defaultMessage: "Couldn't load",
+    id: "XvTChSNeAf",
     description: "Home card count when that resource failed to load",
   },
   howItWorksTitle: {
@@ -214,24 +214,14 @@ export const hyperlabMessages = defineMessages({
     description: "Cancel button in Hyperlab dialogs",
   },
   loadError: {
-    defaultMessage: "We could not load this page. Try again.",
-    id: "Y/N3J2JfQ8",
+    defaultMessage: "Couldn't load this page. Try again.",
+    id: "BDWVQ1fL6R",
     description: "Generic load error for Hyperlab pages",
   },
   loading: {
     defaultMessage: "Loading…",
     id: "awOa5dMYx4",
     description: "Loading state for Hyperlab pages",
-  },
-  saveSuccess: {
-    defaultMessage: "Saved",
-    id: "Bf9K7N84st",
-    description: "Toast after a successful Hyperlab save",
-  },
-  createSuccess: {
-    defaultMessage: "Created",
-    id: "wGEGHcQdgU",
-    description: "Toast after a successful Hyperlab create",
   },
   deleteSuccess: {
     defaultMessage: "Deleted",
@@ -571,13 +561,14 @@ export const hyperlabMessages = defineMessages({
     description: "Button to delete a variant",
   },
   deleteVariantConfirmTitle: {
-    defaultMessage: "Remove this version?",
-    id: "WiMazzkPhc",
+    defaultMessage: "Remove {name}?",
+    id: "ym/zeOmqRy",
     description: "Confirm dialog title for deleting a variant",
   },
   deleteVariantConfirmBody: {
-    defaultMessage: "“{name}” will be removed from this experiment. This cannot be undone.",
-    id: "KePBZ202q8",
+    defaultMessage:
+      "Its flags are removed with it, and visitors who got this version get the control instead.",
+    id: "adhVF+mFvN",
     description: "Confirm dialog body for deleting a variant",
   },
   cannotDeleteOnlyVariant: {
@@ -586,19 +577,25 @@ export const hyperlabMessages = defineMessages({
     description: "Error when deleting the last variant",
   },
   deleteExperimentTitle: {
-    defaultMessage: "Delete this experiment?",
-    id: "TBVtdvWNHo",
+    defaultMessage: "Delete {name}?",
+    id: "r0oTkSllYN",
     description: "Confirm dialog title for deleting an experiment",
   },
   deleteExperimentBody: {
-    defaultMessage: "“{name}” and its versions will be deleted. This cannot be undone.",
-    id: "bI+YTOZIIO",
+    defaultMessage:
+      "{count, plural, =0 {It has no versions yet.} one {Its version is deleted too.} other {Its # versions are deleted too.}} Flags and audiences stay, for other experiments.",
+    id: "BBi4Ro3HHe",
     description: "Confirm dialog body for deleting an experiment",
   },
   deleteExperiment: {
     defaultMessage: "Delete experiment",
     id: "1qmea9tlQm",
     description: "Confirm button to delete an experiment",
+  },
+  deleteExperimentFailed: {
+    defaultMessage: "Couldn't delete {name}",
+    id: "ebPSyyHJVi",
+    description: "Error in the question that deletes an experiment",
   },
   audiencesTitle: {
     defaultMessage: "Audiences",

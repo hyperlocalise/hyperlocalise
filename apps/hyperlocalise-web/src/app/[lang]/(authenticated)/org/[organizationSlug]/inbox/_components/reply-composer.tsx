@@ -35,14 +35,14 @@ import {
   PromptInputTools,
   usePromptInputAttachments,
   usePromptInputController,
-} from "@/packages/chatting-with-ai/prompt-input";
+} from "@/packages/ai/chatting-with-ai/prompt-input";
 import {
   Attachment,
   AttachmentInfo,
   AttachmentPreview,
   AttachmentRemove,
   Attachments,
-} from "@/packages/chatting-with-ai/attachments";
+} from "@/packages/ai/chatting-with-ai/attachments";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -501,7 +501,7 @@ export const ReplyComposer = memo(function ReplyComposer({
         const body = await goSvcClient.project.list(organizationSlug);
         return body.projects;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load projects"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't load projects"), { cause: error });
       }
     },
   });

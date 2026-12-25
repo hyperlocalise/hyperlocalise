@@ -48,8 +48,8 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Shown while the release review loads",
   },
   loadFailed: {
-    defaultMessage: "Could not load the release review.",
-    id: "n2axIUHVLB",
+    defaultMessage: "Couldn't load the release review.",
+    id: "VrPV7kb5u+",
     description: "Error when the release review cannot load",
   },
   summaryLabel: {
@@ -339,11 +339,6 @@ export const releaseReviewDialogMessages = defineMessages({
     defaultMessage: "Publish {count, plural, one {# string} other {# strings}}",
     id: "1Wh8m5H9a+",
     description: "Button that publishes the reviewed release, with the total string count",
-  },
-  staleToast: {
-    defaultMessage: "The content changed while you were reviewing. Check the updated comparison.",
-    id: "enXo+u9Pag",
-    description: "Toast when the release changed after the review loaded",
   },
   publishing: {
     defaultMessage: "Publishing…",

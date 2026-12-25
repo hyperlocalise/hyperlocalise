@@ -16,7 +16,7 @@ import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -71,13 +71,13 @@ export function ReleaseName({
         <FormattedMessage {...messages.releaseName} values={{ sequence: release.sequence }} />
       </Text>
       {release.isLive ? (
-        <Badge intent="success">
+        <StatusBadge status="done">
           <FormattedMessage {...messages.live} />
-        </Badge>
+        </StatusBadge>
       ) : release.status !== "success" ? (
-        <Badge intent="destructive">
+        <StatusBadge status="failed">
           <FormattedMessage {...messages.failed} />
-        </Badge>
+        </StatusBadge>
       ) : null}
     </Box>
   );

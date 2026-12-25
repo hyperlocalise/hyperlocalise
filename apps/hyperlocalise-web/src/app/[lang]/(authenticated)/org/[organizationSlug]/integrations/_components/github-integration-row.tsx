@@ -18,7 +18,10 @@ import { GitBranchIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { siGithub } from "simple-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
+
+import { type DoneMarkState, useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { type FailureNoticeState, useFailureNotice } from "@/components/ui/failure-notice";
 
 import {
   getGithubConnectErrorMessage,
@@ -75,7 +78,7 @@ function useGitHubInstallation(organizationSlug: string) {
         param: { organizationSlug },
       });
       if (!res.ok) {
-        throw new Error("Failed to fetch GitHub installation");
+        throw new Error("Couldn't fetch GitHub installation");
       }
       const data = await res.json();
       return data.installation as GitHubInstallation | null;
@@ -94,7 +97,7 @@ function useGitHubRepositories(organizationSlug: string, enabled: boolean) {
         query: {},
       });
       if (!res.ok) {
-        throw new Error("Failed to fetch GitHub repositories");
+        throw new Error("Couldn't fetch GitHub repositories");
       }
       const data = await res.json();
       return data.repositories as GitHubRepository[];
@@ -113,7 +116,7 @@ function useInstallUrl(organizationSlug: string) {
         param: { organizationSlug },
       });
       if (!res.ok) {
-        throw new Error("Failed to get install URL");
+        throw new Error("Couldn't get install URL");
       }
       const data = await res.json();
       return data.url;
@@ -122,10 +125,16 @@ function useInstallUrl(organizationSlug: string) {
   });
 }
 
-function useSyncRepositories(organizationSlug: string, intl: IntlShape) {
+function useSyncRepositories(
+  organizationSlug: string,
+  intl: IntlShape,
+  failure: FailureNoticeState,
+  done: DoneMarkState,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const res = await api.api.orgs[":organizationSlug"]["github-installation"][
         "repositories"
@@ -145,18 +154,24 @@ function useSyncRepositories(organizationSlug: string, intl: IntlShape) {
           queryKey: ["github-installation-repositories", organizationSlug],
         }),
       ]);
-      toast.success(intl.formatMessage(githubIntegrationRowMessages.repositoryListRefreshedToast));
+      done.show(intl.formatMessage(doneMarkMessages.updated), "refresh");
     },
     onError: (error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(githubIntegrationRowMessages.refreshFailed), error);
     },
   });
 }
 
-function useUpdateRepositories(organizationSlug: string, intl: IntlShape) {
+function useUpdateRepositories(
+  organizationSlug: string,
+  intl: IntlShape,
+  failure: FailureNoticeState,
+  done: DoneMarkState,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async (enabledRepositoryIds: string[]) => {
       const res = await api.api.orgs[":organizationSlug"]["github-installation"][
         "repositories"
@@ -178,20 +193,24 @@ function useUpdateRepositories(organizationSlug: string, intl: IntlShape) {
           queryKey: ["github-installation-repositories", organizationSlug],
         }),
       ]);
-      toast.success(
-        intl.formatMessage(githubIntegrationRowMessages.enabledRepositoriesUpdatedToast),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.saved), "repositories");
     },
     onError: (error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(githubIntegrationRowMessages.updateFailed), error);
     },
   });
 }
 
-function useDisconnectInstallation(organizationSlug: string, intl: IntlShape) {
+function useDisconnectInstallation(
+  organizationSlug: string,
+  intl: IntlShape,
+  failure: FailureNoticeState,
+  done: DoneMarkState,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const res = await api.api.orgs[":organizationSlug"]["github-installation"].$delete({
         param: { organizationSlug },
@@ -208,10 +227,10 @@ function useDisconnectInstallation(organizationSlug: string, intl: IntlShape) {
           queryKey: ["github-installation-repositories", organizationSlug],
         }),
       ]);
-      toast.success(intl.formatMessage(githubIntegrationRowMessages.disconnectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(githubIntegrationRowMessages.disconnectFailed), error);
     },
   });
 }
@@ -222,6 +241,8 @@ export function GitHubIntegrationRow({
   userCanManage,
 }: GitHubIntegrationRowProps) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
@@ -248,8 +269,11 @@ export function GitHubIntegrationRow({
     url.searchParams.delete("error");
     window.history.replaceState(null, "", url.toString());
 
-    toast.error(getGithubConnectErrorMessage(intl, errorCode));
-  }, [intl, searchParams]);
+    failure.show(
+      intl.formatMessage(githubIntegrationRowMessages.connectFailed),
+      getGithubConnectErrorMessage(intl, errorCode),
+    );
+  }, [failure, intl, searchParams]);
 
   useEffect(() => {
     if (searchParams?.get("github_connected") !== "1" || handledGithubConnectedRef.current) {
@@ -268,9 +292,9 @@ export function GitHubIntegrationRow({
         queryKey: ["github-installation-repositories", organizationSlug],
       });
       setExpanded(true);
-      toast.success(intl.formatMessage(githubIntegrationRowMessages.connectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.connected));
     })();
-  }, [intl, organizationSlug, queryClient, refetchInstallation, searchParams]);
+  }, [done, intl, organizationSlug, queryClient, refetchInstallation, searchParams]);
 
   const { data: repositories = [], isLoading: isLoadingRepositories } = useGitHubRepositories(
     organizationSlug,
@@ -278,9 +302,9 @@ export function GitHubIntegrationRow({
   );
   const { refetch: getInstallUrl, isFetching: isCreatingInstallUrl } =
     useInstallUrl(organizationSlug);
-  const syncRepositories = useSyncRepositories(organizationSlug, intl);
-  const updateRepositories = useUpdateRepositories(organizationSlug, intl);
-  const disconnect = useDisconnectInstallation(organizationSlug, intl);
+  const syncRepositories = useSyncRepositories(organizationSlug, intl, failure, done);
+  const updateRepositories = useUpdateRepositories(organizationSlug, intl, failure, done);
+  const disconnect = useDisconnectInstallation(organizationSlug, intl, failure, done);
   const [query, setQuery] = useState("");
   const [selectedRepositoryIds, setSelectedRepositoryIds] = useState<Set<string> | null>(null);
 
@@ -316,13 +340,14 @@ export function GitHubIntegrationRow({
   }, [query, repositories]);
 
   const handleConnect = useCallback(async () => {
+    failure.clear();
     const { data: url } = await getInstallUrl();
     if (url) {
       window.location.href = url;
     } else {
-      toast.error(intl.formatMessage(githubIntegrationRowMessages.installUrlFailedToast));
+      failure.show(intl.formatMessage(githubIntegrationRowMessages.installUrlFailedToast));
     }
-  }, [getInstallUrl, intl]);
+  }, [failure, getInstallUrl, intl]);
 
   const toggleRepository = useCallback(
     (repositoryId: string) => {
@@ -394,6 +419,8 @@ export function GitHubIntegrationRow({
       icon={<SimpleBrandIcon icon={siGithub} colored={hasEnabledRepositories} />}
       iconMuted={!hasEnabledRepositories}
       action={action}
+      failure={failure.notice}
+      done={done.markAt()}
       expanded={expanded}
       onExpandedChange={setExpanded}
       onConnect={() => void handleConnect()}
@@ -436,6 +463,7 @@ export function GitHubIntegrationRow({
                     size="sm"
                     onClick={() => syncRepositories.mutate()}
                     pending={syncRepositories.isPending}
+                    done={done.labelAt("refresh")}
                     pendingLabel={
                       <FormattedMessage {...githubIntegrationRowMessages.refreshingRepoList} />
                     }
@@ -478,6 +506,7 @@ export function GitHubIntegrationRow({
                   )}
                 />
               </Box>
+              {done.markAt("repositories")}
               {selectionChanged ? (
                 <Button
                   variant="outline"

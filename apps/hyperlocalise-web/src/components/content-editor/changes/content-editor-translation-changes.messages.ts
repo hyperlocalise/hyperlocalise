@@ -90,8 +90,8 @@ export const contentEditorTranslationChangesMessages = defineMessages({
     description: "Shown while the earlier versions of a translation load",
   },
   changesLoadError: {
-    defaultMessage: "Changes could not be loaded.",
-    id: "Nwthoo6s0p",
+    defaultMessage: "Couldn't load changes.",
+    id: "+l1i2kMr8z",
     description: "Shown when the earlier versions of a translation fail to load",
   },
   retry: {

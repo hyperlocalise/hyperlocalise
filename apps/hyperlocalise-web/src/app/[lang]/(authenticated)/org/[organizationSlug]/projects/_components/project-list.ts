@@ -12,7 +12,10 @@
  */
 import type { IntlShape } from "@formatjs/intl";
 
-import { parseProjectIcon, type ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
+import {
+  parseProjectIcon,
+  type ProjectIcon,
+} from "@/packages/projects/choosing-project-icons/project-icon";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
 import { projectListMessages } from "./project-list.messages";
@@ -128,20 +131,6 @@ function normalizeIsoTimestamp(value: string | Date | null | undefined): string 
   }
 
   return date.toISOString();
-}
-
-export function formatProjectLocaleRoute(
-  sourceLocale: string | null,
-  targetLocales: readonly string[],
-) {
-  const source = sourceLocale ?? "—";
-  if (targetLocales.length === 0) {
-    return source;
-  }
-
-  const preview = targetLocales.slice(0, 2).join(", ");
-  const suffix = targetLocales.length > 2 ? ` +${targetLocales.length - 2}` : "";
-  return `${source} → ${preview}${suffix}`;
 }
 
 export function mapProjectToListRow(project: ApiProject, intl?: ProjectListIntl): ProjectListRow {

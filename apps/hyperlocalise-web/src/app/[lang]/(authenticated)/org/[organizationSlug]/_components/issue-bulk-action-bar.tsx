@@ -12,22 +12,30 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  CircleDashedIcon,
+  FlagIcon,
+  TagIcon,
+  UserCircleIcon,
+  UserMinusIcon,
+} from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ISSUE_BULK_ACTION_MAX_ITEMS } from "@/api/routes/issues/issues-bulk.schema";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
-import { OperationProgress, type OperationProgressProps } from "@/components/ui/operation-progress";
+import type { OperationProgressProps } from "@/components/ui/operation-progress";
 
+import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import type { SelectionResultState } from "@/components/ui/selection-result";
+
+import { IssuePriorityIcon } from "./issue-detail/issue-priority-icon";
 import { IssueAssigneePicker } from "./issue-detail/issue-assignee-picker";
 import {
   issuePriorityLabel,
@@ -48,12 +56,15 @@ import { issueBulkActionBarMessages as messages } from "./issue-bulk-action-bar.
 export function IssueBulkActionBar({
   organizationSlug,
   selectedCount,
-  allLoadedSelected,
+  loadedCount,
+  hasMore = false,
   selectedProjectIds,
   selectionLimitReached,
   isPending,
   pendingCount,
   countedProgress,
+  actionResult,
+  actionFailure,
   onSelectAllLoaded,
   onClearSelection,
   onAssign,
@@ -64,12 +75,17 @@ export function IssueBulkActionBar({
 }: {
   organizationSlug: string;
   selectedCount: number;
-  allLoadedSelected: boolean;
+  /** How many issues the list shows, and whether it can load more. */
+  loadedCount: number;
+  hasMore?: boolean;
   selectedProjectIds: Set<string>;
   selectionLimitReached: boolean;
   isPending: boolean;
   pendingCount: number;
   countedProgress: Partial<OperationProgressProps>;
+  /** What the last action did, and the request that did not work: from `useIssueBulkActions`. */
+  actionResult?: SelectionResultState;
+  actionFailure?: ReactNode;
   onSelectAllLoaded: () => void;
   onClearSelection: () => void;
   onAssign: (assigneeUserId: string) => void;
@@ -87,150 +103,103 @@ export function IssueBulkActionBar({
     enabled: Boolean(singleProjectId) && selectedCount > 0,
   });
 
-  if (selectedCount === 0 && !isPending) {
-    return null;
-  }
-
   return (
-    <Box
-      display="flex"
-      flexWrap="wrap"
-      alignY="center"
-      spacing="1.5u"
-      borderRadius="panel"
-      border="standard"
-      background="faint"
-      paddingX="1.5u"
-      paddingY="1u"
-      aria-busy={isPending}
-      aria-live="polite"
-    >
-      <Row spacing="1u" alignY="center" width="auto">
-        <Checkbox
-          checked={allLoadedSelected}
-          onCheckedChange={(checked) => {
-            if (checked) {
-              onSelectAllLoaded();
-            } else {
-              onClearSelection();
-            }
-          }}
-          aria-label={intl.formatMessage(messages.selectAllLoadedAria)}
-          disabled={isPending}
-        />
-        <Text tagName="span" size="small" weight="medium" numeric="tabular">
-          <FormattedMessage {...messages.selectedCount} values={{ count: selectedCount }} />
-        </Text>
-      </Row>
-
-      {selectionLimitReached ? (
-        <Text tagName="span" size="xsmall" tone="subtle">
+    <SelectionBar
+      count={selectedCount}
+      total={Math.min(loadedCount, ISSUE_BULK_ACTION_MAX_ITEMS)}
+      scope={hasMore || loadedCount > ISSUE_BULK_ACTION_MAX_ITEMS ? "loaded" : "list"}
+      onSelectAll={onSelectAllLoaded}
+      onClear={onClearSelection}
+      result={actionResult}
+      failure={actionFailure}
+      note={
+        selectionLimitReached ? (
           <FormattedMessage
             {...messages.selectionLimitReached}
             values={{ max: ISSUE_BULK_ACTION_MAX_ITEMS }}
           />
-        </Text>
-      ) : null}
-
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        {assignDisabled ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabledReason={<FormattedMessage {...messages.assignDisabledMixedProjects} />}
-          >
-            <FormattedMessage {...messages.assign} />
-          </Button>
-        ) : (
-          <IssueAssigneePicker
-            value={null}
-            currentLabel={intl.formatMessage(messages.assign)}
-            members={membersQuery.data?.members ?? []}
-            isLoading={membersQuery.isLoading}
-            disabled={isPending}
-            size="sm"
-            onChange={(assigneeUserId) => {
-              if (assigneeUserId) {
-                onAssign(assigneeUserId);
-              }
-            }}
-          />
-        )}
-
-        <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={onUnassign}>
-          <FormattedMessage {...messages.unassign} />
-        </Button>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button type="button" size="sm" variant="outline" disabled={isPending}>
-                <FormattedMessage {...messages.setStatus} />
-              </Button>
+        ) : null
+      }
+      progress={
+        isPending
+          ? {
+              label: (
+                <FormattedMessage {...messages.bulkPending} values={{ count: pendingCount }} />
+              ),
+              ...countedProgress,
             }
-          />
-          <DropdownMenuContent align="start">
-            {issueStatusValues.map((status) => (
-              <DropdownMenuItem key={status} onClick={() => onSetStatus(status)}>
-                {issueStatusLabel(intl, status)}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button type="button" size="sm" variant="outline" disabled={isPending}>
-                <FormattedMessage {...messages.setPriority} />
-              </Button>
-            }
-          />
-          <DropdownMenuContent align="start">
-            {issuePriorityValues.map((priority) => (
-              <DropdownMenuItem key={priority} onClick={() => onSetPriority(priority)}>
-                {issuePriorityLabel(intl, priority)}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button type="button" size="sm" variant="outline" disabled={isPending}>
-                <FormattedMessage {...messages.setIssueType} />
-              </Button>
-            }
-          />
-          <DropdownMenuContent align="start" maxHeight="medium">
-            {issueTypeValues.map((issueType) => (
-              <DropdownMenuItem key={issueType} onClick={() => onSetIssueType(issueType)}>
-                {issueTypeLabel(intl, issueType)}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={isPending}
-          onClick={onClearSelection}
+          : null
+      }
+    >
+      {assignDisabled ? (
+        <SelectionBarAction
+          icon={<UserCircleIcon />}
+          disabledReason={<FormattedMessage {...messages.assignDisabledMixedProjects} />}
         >
-          <FormattedMessage {...messages.clearSelection} />
-        </Button>
-      </Row>
-
-      {isPending ? (
-        <OperationProgress
-          layout="inline"
-          label={<FormattedMessage {...messages.bulkPending} values={{ count: pendingCount }} />}
-          {...countedProgress}
+          <FormattedMessage {...messages.assign} />
+        </SelectionBarAction>
+      ) : (
+        <IssueAssigneePicker
+          value={null}
+          members={membersQuery.data?.members ?? []}
+          isLoading={membersQuery.isLoading}
+          align="end"
+          trigger={
+            <SelectionBarAction icon={<UserCircleIcon />} opensMenu>
+              <FormattedMessage {...messages.assign} />
+            </SelectionBarAction>
+          }
+          onChange={(assigneeUserId) => {
+            if (assigneeUserId) onAssign(assigneeUserId);
+            else onUnassign();
+          }}
         />
-      ) : null}
-    </Box>
+      )}
+
+      <SelectionBarAction icon={<UserMinusIcon />} onClick={onUnassign}>
+        <FormattedMessage {...messages.unassign} />
+      </SelectionBarAction>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<SelectionBarAction icon={<CircleDashedIcon />} opensMenu />}>
+          <FormattedMessage {...messages.setStatus} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {issueStatusValues.map((status) => (
+            <DropdownMenuItem key={status} onClick={() => onSetStatus(status)}>
+              <IssueStatusIcon status={status} className="size-3.5" />
+              {issueStatusLabel(intl, status)}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<SelectionBarAction icon={<FlagIcon />} opensMenu />}>
+          <FormattedMessage {...messages.setPriority} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {issuePriorityValues.map((priority) => (
+            <DropdownMenuItem key={priority} onClick={() => onSetPriority(priority)}>
+              <IssuePriorityIcon priority={priority} size="sm" />
+              {issuePriorityLabel(intl, priority)}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<SelectionBarAction icon={<TagIcon />} opensMenu />}>
+          <FormattedMessage {...messages.setIssueType} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" maxHeight="medium">
+          {issueTypeValues.map((issueType) => (
+            <DropdownMenuItem key={issueType} onClick={() => onSetIssueType(issueType)}>
+              {issueTypeLabel(intl, issueType)}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </SelectionBar>
   );
 }

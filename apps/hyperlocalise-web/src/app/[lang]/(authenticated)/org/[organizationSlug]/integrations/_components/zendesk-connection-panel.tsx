@@ -15,7 +15,10 @@ import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { siZendesk } from "simple-icons";
-import { toast } from "sonner";
+
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Button } from "@/components/ui/button";
@@ -31,6 +34,7 @@ import { apiClient } from "@/lib/api-client-instance";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
 
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { zendeskConnectionPanelMessages as messages } from "./zendesk-connection-panel.messages";
 
@@ -91,7 +95,10 @@ export function ZendeskConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
+  const [disconnecting, setDisconnecting] = useState<{ id: string; name: string } | null>(null);
   const [expanded, setExpanded] = useState(false);
   /** The connection in the form, or "new". */
   const [editing, setEditing] = useState<ZendeskConnectionSummary | "new" | null>(null);
@@ -111,20 +118,21 @@ export function ZendeskConnectionPanel({
   const connections = connectionsQuery.data ?? [];
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       const response = await connectionsApi[":connectionId"].$delete({
         param: { organizationSlug, connectionId },
       });
       if (!response.ok) {
-        throw new Error(intl.formatMessage(messages.deleteFailed));
+        throw new Error("");
       }
     },
     onSuccess: async () => {
+      setDisconnecting(null);
       setEditing(null);
-      toast.success(intl.formatMessage(messages.deleteSucceeded));
       await queryClient.invalidateQueries({ queryKey });
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
-    onError: () => toast.error(intl.formatMessage(messages.deleteFailed)),
   });
 
   const formTarget =
@@ -134,6 +142,8 @@ export function ZendeskConnectionPanel({
     <CollapsibleIntegrationRow
       name={summary?.name ?? ""}
       description={summary?.detail ?? ""}
+      failure={failure.notice}
+      done={done.markAt()}
       icon={<SimpleBrandIcon icon={siZendesk} colored={connections.length > 0} />}
       isConnected={connections.length > 0}
       userIsAdmin={!disabled}
@@ -159,6 +169,7 @@ export function ZendeskConnectionPanel({
               <Box
                 tagName="li"
                 key={connection.id}
+                background={done.labelAt(connection.id) ? "positive" : undefined}
                 display="flex"
                 flexWrap="wrap"
                 alignY="center"
@@ -184,6 +195,7 @@ export function ZendeskConnectionPanel({
                   </Text>
                 </Box>
                 <Row spacing="1u" alignY="center" width="auto">
+                  {done.markAt(connection.id)}
                   <Button
                     type="button"
                     variant="outline"
@@ -204,7 +216,9 @@ export function ZendeskConnectionPanel({
                     aria-label={intl.formatMessage(messages.disconnectLabel, {
                       name: connection.displayName,
                     })}
-                    onClick={() => deleteMutation.mutate(connection.id)}
+                    onClick={() =>
+                      setDisconnecting({ id: connection.id, name: connection.displayName })
+                    }
                   >
                     <FormattedMessage {...messages.disconnect} />
                   </Button>
@@ -219,9 +233,15 @@ export function ZendeskConnectionPanel({
             key={formTarget === "new" ? "new" : formTarget.id}
             organizationSlug={organizationSlug}
             connection={formTarget === "new" ? null : formTarget}
-            onSaved={async () => {
+            onSaved={async (connectionId) => {
               setEditing(null);
               await queryClient.invalidateQueries({ queryKey });
+              done.show(
+                intl.formatMessage(
+                  formTarget === "new" ? doneMarkMessages.added : doneMarkMessages.saved,
+                ),
+                connectionId,
+              );
             }}
             onCancel={connections.length > 0 ? () => setEditing(null) : undefined}
           />
@@ -233,6 +253,21 @@ export function ZendeskConnectionPanel({
           </Row>
         ) : null}
       </Rows>
+      <ConnectionDisconnectDialog
+        name={disconnecting?.name ?? null}
+        service="Zendesk"
+        description={<FormattedMessage {...messages.disconnectBody} />}
+        warning={<FormattedMessage {...messages.disconnectWarning} />}
+        pending={deleteMutation.isPending}
+        error={deleteMutation.error}
+        onClose={() => {
+          setDisconnecting(null);
+          deleteMutation.reset();
+        }}
+        onConfirm={() => {
+          if (disconnecting) deleteMutation.mutate(disconnecting.id);
+        }}
+      />
     </CollapsibleIntegrationRow>
   );
 }
@@ -245,10 +280,11 @@ function ZendeskConnectionForm({
 }: {
   organizationSlug: string;
   connection: ZendeskConnectionSummary | null;
-  onSaved: () => Promise<void>;
+  onSaved: (connectionId: string) => Promise<void>;
   onCancel?: () => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const formId = useId();
   const [form, setForm] = useState<ConnectionForm>(
     connection
@@ -267,6 +303,7 @@ function ZendeskConnectionForm({
   const secretRequired = !connection || form.clientId.trim() !== connection.clientId;
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const displayName = form.displayName.trim() || "Zendesk";
       const credentials = {
@@ -293,12 +330,12 @@ function ZendeskConnectionForm({
           intl.formatMessage(ERROR_MESSAGES[body?.error ?? ""] ?? messages.saveFailed),
         );
       }
+      return (await response.json()).zendeskConnection.id;
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.saveSucceeded));
-      await onSaved();
+    onSuccess: async (connectionId) => {
+      await onSaved(connectionId);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
   const complete =
@@ -364,6 +401,7 @@ function ZendeskConnectionForm({
             <FormattedMessage {...messages.save} />
           </Button>
         </Row>
+        {failure.notice}
       </Rows>
     </form>
   );

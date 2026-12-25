@@ -16,6 +16,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -31,10 +32,13 @@ export function useTmImportCancel({
   organizationSlug,
   memoryId,
   attemptId,
+  failure,
 }: {
   organizationSlug: string;
   memoryId: string;
   attemptId: string;
+  /** Shows a failure next to the buttons. */
+  failure: FailureNoticeState;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -42,6 +46,7 @@ export function useTmImportCancel({
   const { client } = useGoSvcClient();
 
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         return await client.memory.entries.cancelImport(organizationSlug, memoryId, { attemptId });
@@ -62,6 +67,6 @@ export function useTmImportCancel({
       toast.success(intl.formatMessage(messages.cancelled));
       router.push(memoryDeleted ? library : `${library}/${memoryId}`);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.cancelFailed), error),
   });
 }

@@ -109,8 +109,8 @@ export const distributionDetailMessages = defineMessages({
     description: "Explains which translations a first release publishes",
   },
   readinessFailed: {
-    defaultMessage: "Could not load translation readiness.",
-    id: "ZhPrMCvZJM",
+    defaultMessage: "Couldn't load translation readiness.",
+    id: "HPt2kqQxS1",
     description: "Error when the translation status of a distribution could not be loaded",
   },
   approvedCount: {
@@ -195,16 +195,16 @@ export const distributionDetailMessages = defineMessages({
     id: "DS4WXJs20R",
     description: "Title of the dialog that deletes the files at a previous URL",
   },
+  deleteFilesFailed: {
+    defaultMessage: "Couldn't delete the files",
+    id: "pPjxQZNrpW",
+    description: "In the question before deleting the files at an old address, when it fails",
+  },
   deleteFilesDescription: {
     defaultMessage:
-      "Apps that still use this URL stop getting translations. Update them first. You can't undo this.",
-    id: "1R325IBQyB",
+      "Apps that still use this address stop getting translations. Update them first.",
+    id: "IJo4iZq2aa",
     description: "Explains what deleting the files at a previous URL does",
-  },
-  filesDeleted: {
-    defaultMessage: "Files deleted.",
-    id: "RCoai8Gg6D",
-    description: "Toast after the files at a previous URL were deleted",
   },
   cleanUp: {
     defaultMessage: "Try deleting old files again",
@@ -212,9 +212,14 @@ export const distributionDetailMessages = defineMessages({
     description: "Button that tries again to delete files a rotation or revoke left behind",
   },
   cleanupIncomplete: {
-    defaultMessage:
-      "Some files could not be deleted. Check the bucket's permissions and try again.",
-    id: "A02u+MquHh",
+    defaultMessage: "Couldn't delete some files. Check the bucket's permissions and try again.",
+    id: "+BniAL27gD",
     description: "Toast when files a rotation or revoke left behind could not be deleted again",
+  },
+  cleanUpFailed: {
+    defaultMessage: "Couldn't delete the old files",
+    id: "h2r1yAjDiI",
+    description:
+      "Title of the message under the button when deleting files a rotation or revoke left behind failed",
   },
 });

@@ -12,7 +12,7 @@
  * Version 2.0 or later.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -167,7 +167,7 @@ describe("the agent in a query's comments", () => {
     );
     renderThread();
 
-    expect(await screen.findByText("The context couldn't be found this time.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't find the context this time.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Repository settings" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
@@ -188,5 +188,49 @@ describe("the agent in a query's comments", () => {
       "/org/acme/projects/project_1/settings?section=repositories",
     );
     expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  });
+});
+
+describe("what people do to a comment", () => {
+  beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+  afterEach(() => server.resetHandlers());
+  afterAll(() => server.close());
+
+  it("says on a deleted reply that it is gone, then takes it away", async () => {
+    const reply = comment("reply", { parentId: "root", path: "root.reply", depth: 1 });
+    serveFeed([comment("root"), { ...reply, canDelete: true }], [comment("root")]);
+    server.use(
+      http.delete(`${issuePath}/comments/reply`, () => new HttpResponse(null, { status: 204 })),
+    );
+    renderThread();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: /^Delete/ }),
+    );
+
+    const mark = await screen.findByText("Comment deleted", { selector: "[data-slot=done-mark]" });
+    expect(mark.closest("[data-testid=issue-comment]")).toHaveTextContent("Body of reply");
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Body of reply")).not.toBeInTheDocument(), {
+      timeout: 3000,
+    });
+    expect(screen.getByText("Body of root")).toBeInTheDocument();
+  });
+
+  it("says beside an edited comment that it is saved", async () => {
+    serveFeed([comment("root", { canEdit: true })]);
+    server.use(
+      http.patch(`${issuePath}/comments/root`, () =>
+        HttpResponse.json({ comment: comment("root") }),
+      ),
+    );
+    renderThread();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+    const mark = await screen.findByText("Saved", { selector: "[data-slot=done-mark]" });
+    expect(mark.closest("[data-testid=issue-comment]")).toHaveTextContent("Body of root");
   });
 });

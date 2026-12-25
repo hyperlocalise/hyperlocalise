@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
 
 import type { Locator, Page } from "playwright";
@@ -324,7 +326,7 @@ describe("glossary assignment to projects", () => {
       await expectTermOnlyIn(auth, world, [world.projectA]);
 
       await assignInApp(page, world.projectB);
-      await expectToast(page, uiText(projectsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       await expectStoredLinks(glossary.id, [world.projectA, world.projectB]);
       await expectUsedIn(page, world, glossary.id, [world.projectA, world.projectB]);
       await expectUsageCount(page, world, 2);
@@ -333,7 +335,7 @@ describe("glossary assignment to projects", () => {
 
       await openPage(page, glossaryPath(world, glossary.id), "page-glossary");
       await removeInApp(page, world.projectA);
-      await expectToast(page, uiText(projectsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       await expectStoredLinks(glossary.id, [world.projectB]);
       await expectUsedIn(page, world, glossary.id, [world.projectB]);
       await expectUsageCount(page, world, 1);
@@ -367,7 +369,7 @@ describe("glossary assignment to projects", () => {
       }
       await addProjectButton(dialog, world.projectB).click();
       await saveProjects(dialog);
-      await expectToast(page, uiText(projectsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       await expectStoredLinks(glossary.id, [world.projectA, world.projectB]);
 
       // With A and B attached, only C is left, and it has another source language.
@@ -433,7 +435,7 @@ describe("glossary assignment to projects", () => {
       // The retry attaches it.
       await openPage(page, glossaryPath(world, glossary.id), "page-glossary");
       await assignInApp(page, world.projectB);
-      await expectToast(page, uiText(projectsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       await expectStoredLinks(glossary.id, [world.projectA, world.projectB]);
 
       // Detach A fails once.
@@ -458,7 +460,7 @@ describe("glossary assignment to projects", () => {
       // The retry removes it.
       await openPage(page, glossaryPath(world, glossary.id), "page-glossary");
       await removeInApp(page, world.projectA);
-      await expectToast(page, uiText(projectsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       await expectStoredLinks(glossary.id, [world.projectB]);
       await expectUsageCount(page, world, 1);
       await expectTermOnlyIn(auth, world, [world.projectB]);

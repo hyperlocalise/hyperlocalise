@@ -148,9 +148,10 @@ async function addMemberOnTeamPage(page: Page, email: string) {
     page.getByRole("button", { name: uiText(teamDetailPageViewMessages.addMember) }),
     uiText(addTeamMemberDialogMessages.title),
   );
-  await dialog.getByRole("combobox").first().click();
-  await page.getByRole("option", { name: email, exact: true }).click();
-  await dialog.getByRole("button", { name: uiText(addTeamMemberDialogMessages.addMember) }).click();
+  await dialog.getByRole("checkbox").and(dialog.getByLabel(email)).click();
+  await dialog
+    .getByRole("button", { name: uiText(addTeamMemberDialogMessages.addMember, { count: 1 }) })
+    .click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
   await teamMemberRow(page, email).waitFor({ state: "visible", timeout: 30_000 });
 }
@@ -603,8 +604,8 @@ describe("team membership", () => {
       await page
         .getByRole("menuitem", { name: uiText(teamsPageViewMessages.deleteTeamMenu) })
         .click();
-      const dialog = page.getByRole("dialog", {
-        name: uiText(teamsPageViewMessages.deleteTeamTitle),
+      const dialog = page.getByRole("alertdialog", {
+        name: uiText(teamsPageViewMessages.deleteTeamTitle, { teamName: empty.name }),
       });
       await dialog.waitFor({ state: "visible" });
       await dialog

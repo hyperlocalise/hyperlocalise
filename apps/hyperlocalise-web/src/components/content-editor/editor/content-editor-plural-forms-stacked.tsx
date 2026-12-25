@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useId, useRef } from "react";
 import { useIntl } from "react-intl";
 
@@ -20,7 +21,7 @@ import { cn } from "@/lib/primitives/cn";
 import {
   pluralFormStatus,
   type PluralForm,
-} from "@/components/content-editor/message-format/content-editor-plural-forms";
+} from "@/packages/strings/showing-messages/plural-forms";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -92,7 +93,7 @@ function StackedForm({
         ) : null}
       </Row>
       <Text size="small" wrapStyle="pretty" tone="subtle" breakBehavior="anywhere">
-        {form.sourceText}
+        <MessageText text={form.sourceText} />
         {form.sourceFromOther ? (
           <Text tagName="span" size="xxsmall" tone="subtlest">
             {" "}

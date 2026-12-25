@@ -190,16 +190,6 @@ export function webflowItemTitleFromSourcePath(sourcePath: string): string {
   return filename.replace(/\.json$/i, "") || sourcePath;
 }
 
-export function defaultSelectedWebflowPushSourcePaths(
-  items: readonly WebflowPushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorWebflowPushItems(input: {
   organizationSlug: string;
   automationId: string;
@@ -214,7 +204,7 @@ export async function fetchContentEditorWebflowPushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Webflow push items");
+    throw new Error("Couldn't load Webflow push items");
   }
   const body = await response.json();
   const items = (body.webflowPush as { items?: WebflowPushItem[] } | null)?.items ?? [];

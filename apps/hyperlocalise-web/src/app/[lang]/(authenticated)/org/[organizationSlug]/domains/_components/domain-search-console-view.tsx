@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Grid } from "@/components/ui/layout/grid";
 import { StatGroup } from "@/components/ui/stat";
 import { useId, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Button } from "@/components/ui/button";
@@ -118,7 +118,9 @@ export function DomainSearchConsoleView({
     dateRange,
   });
 
+  const inspectFailure = useFailureNotice();
   const inspectMutation = useMutation({
+    onMutate: inspectFailure.clear,
     mutationFn: async (url: string) => {
       const body = await goSvcClient.domains.inspectSearchConsole(
         organizationSlug,
@@ -128,8 +130,10 @@ export function DomainSearchConsoleView({
       return body.inspection;
     },
     onSuccess: setInspection,
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.inspectError))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.inspectError);
+      inspectFailure.show(title, goSvcErrorMessage(error, title));
+    },
   });
 
   if (!domain) {
@@ -340,6 +344,7 @@ export function DomainSearchConsoleView({
               <FormattedMessage {...messages.inspectCta} />
             </Button>
           </form>
+          {inspectFailure.notice}
           {inspection ? <InspectionResult inspection={inspection} /> : null}
         </Box>
       ) : null}

@@ -12,12 +12,14 @@
  */
 "use client";
 
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Grid } from "@/components/ui/layout/grid";
 import { CopyIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -44,6 +46,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Language } from "@/components/ui/language";
 import { isApiResponseErrorCode } from "@/lib/api-error";
 import {
   RATE_BASES,
@@ -186,6 +189,8 @@ export function ManageRatesSheet({
     );
   }
 
+  const savedMark = useDoneMark();
+
   async function submit() {
     setError(null);
     const cardTitle = name.trim();
@@ -207,7 +212,7 @@ export function ManageRatesSheet({
           percentages,
         })),
       });
-      toast.success(intl.formatMessage(messages.saved));
+      savedMark.show(intl.formatMessage(doneMarkMessages.saved));
       setDraft(null);
       setChosen(saved.name);
       onCardChange(saved.name);
@@ -404,8 +409,12 @@ export function ManageRatesSheet({
                             />
                           ) : (
                             <TableRow key={line.key}>
-                              <TableCell>{line.sourceLocale}</TableCell>
-                              <TableCell>{line.targetLocale}</TableCell>
+                              <TableCell>
+                                <Language locale={line.sourceLocale} show="code" />
+                              </TableCell>
+                              <TableCell>
+                                <Language locale={line.targetLocale} show="code" />
+                              </TableCell>
                               <TableCell>{stepLabel(intl, line.step)}</TableCell>
                               <TableCell>
                                 {intl.formatMessage(BASIS_MESSAGES[line.basis])}
@@ -463,6 +472,7 @@ export function ManageRatesSheet({
           {canManage && cards.data ? (
             <Button
               pending={save.isPending}
+              done={savedMark.labelAt()}
               pendingLabel={intl.formatMessage(messages.saving)}
               onClick={() => void submit()}
             >
@@ -496,7 +506,11 @@ function EditableLine({
           hideLabel
           label={intl.formatMessage(messages.sourceColumn)}
           value={line.sourceLocale}
-          options={locales.sources.map((locale) => ({ value: locale, label: locale }))}
+          options={locales.sources.map((locale) => ({
+            value: locale,
+            label: formatLocaleOptionLabel(intl, locale),
+            content: <Language locale={locale} />,
+          }))}
           onChange={(sourceLocale) => onChange({ sourceLocale })}
         />
       </TableCell>
@@ -506,7 +520,11 @@ function EditableLine({
           hideLabel
           label={intl.formatMessage(messages.targetColumn)}
           value={line.targetLocale}
-          options={locales.targets.map((locale) => ({ value: locale, label: locale }))}
+          options={locales.targets.map((locale) => ({
+            value: locale,
+            label: formatLocaleOptionLabel(intl, locale),
+            content: <Language locale={locale} />,
+          }))}
           onChange={(targetLocale) => onChange({ targetLocale })}
         />
       </TableCell>

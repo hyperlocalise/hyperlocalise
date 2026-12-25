@@ -61,44 +61,24 @@ export const canvaConnectionPanelMessages = defineMessages({
     id: "6A1bUgl3t/",
     description: "Cancel adding Canva connection",
   },
-  delete: {
-    defaultMessage: "Delete",
-    id: "JHq50CfofL",
-    description: "Delete Canva connection button",
-  },
   regenerate: {
     defaultMessage: "Regenerate token",
     id: "8y3Le4FJl2",
     description: "Regenerate Canva connection token button",
   },
   fetchFailed: {
-    defaultMessage: "Failed to load Canva connections.",
-    id: "2nsedTf0TG",
+    defaultMessage: "Couldn't load Canva connections.",
+    id: "eSpM4gKO8L",
     description: "Error when Canva connections cannot be loaded",
   },
   saveFailed: {
-    defaultMessage: "Failed to save Canva connection.",
-    id: "DkGOoD9Ef+",
+    defaultMessage: "Couldn't save the Canva connection.",
+    id: "C84UaUwgzf",
     description: "Error when Canva connection save fails",
   },
-  saveSucceeded: {
-    defaultMessage: "Canva connection saved.",
-    id: "vz2IGDAZp1",
-    description: "Toast when Canva connection is saved",
-  },
-  deleteFailed: {
-    defaultMessage: "Failed to delete Canva connection.",
-    id: "PAC7QvAG7e",
-    description: "Error when Canva connection delete fails",
-  },
-  deleteSucceeded: {
-    defaultMessage: "Canva connection deleted.",
-    id: "LCEJpmlHkp",
-    description: "Toast when Canva connection is deleted",
-  },
   regenerateFailed: {
-    defaultMessage: "Failed to regenerate the Canva connection token.",
-    id: "Z2cMYJ6nRy",
+    defaultMessage: "Couldn't regenerate the Canva connection token.",
+    id: "pKjk2WqDSM",
     description: "Error when Canva token regeneration fails",
   },
   tokenDialogTitle: {
@@ -162,15 +142,15 @@ export const canvaConnectionPanelMessages = defineMessages({
     id: "XHcfGv6Nhg",
     description: "Authorize the pending Canva app claim",
   },
+  authorizeFailed: {
+    defaultMessage: "Couldn't authorize the Canva app.",
+    id: "c/Y5OdpgQC",
+    description: "Error when Canva claim authorization fails",
+  },
   authorizeSucceeded: {
     defaultMessage: "Canva app authorized. Return to Canva to finish connecting.",
-    id: "+SujQxAt1L",
-    description: "Toast when a Canva claim is authorized",
-  },
-  authorizeFailed: {
-    defaultMessage: "Failed to authorize the Canva app.",
-    id: "W78/qWhJir",
-    description: "Error when Canva claim authorization fails",
+    id: "+1cs/svT0T",
+    description: "Stays in the Canva panel after a Canva claim is authorized",
   },
   claimPageTitle: {
     defaultMessage: "Connect Canva",
@@ -186,5 +166,17 @@ export const canvaConnectionPanelMessages = defineMessages({
     defaultMessage: "This Canva connect request is missing or expired.",
     id: "D1ORmqTKWQ",
     description: "Error when a Canva claim id is missing",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "Designers who signed in from Canva with it are signed out. Files and jobs that are already here stay.",
+    id: "cyIDo3ONDb",
+    description: "What happens after a Canva connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage:
+      "To connect again, create a new connection. Designers then need to sign in again.",
+    id: "Un3qwoDhEv",
+    description: "What people need to connect Canva again, in the question before it is removed",
   },
 });

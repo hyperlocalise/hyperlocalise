@@ -192,16 +192,20 @@ export default defineConfig({
         "error",
         { counts: process.env.RAW_HTML_REPORT_ALL ? {} : rawHtmlCounts, root: rootDir },
       ],
+      "hyperlocalise/failure-message-opening": "error",
       "hyperlocalise/no-em-dash-copy": "error",
       "hyperlocalise/no-name-without-role": "error",
       "hyperlocalise/no-native-title-tooltip": "error",
       "hyperlocalise/no-outset-state-indicators": "error",
       "hyperlocalise/no-sparkles-icon": "error",
+      "hyperlocalise/file-kind-icon": "error",
       "hyperlocalise/one-icon-per-meaning": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-field-name": "error",
       "hyperlocalise/require-format-locale": "error",
       "hyperlocalise/require-icon-button-name": "error",
+      "hyperlocalise/message-text-chips": "error",
+      "hyperlocalise/require-language-cue": "error",
       "hyperlocalise/require-plural": "error",
       "hyperlocalise/require-title-role": "error",
       "hyperlocalise/title-pairs": "error",
@@ -209,8 +213,21 @@ export default defineConfig({
       "hyperlocalise/group-spacing": "error",
       "hyperlocalise/no-nested-cards": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
+      "hyperlocalise/no-hand-made-selection-bar": "error",
+      "hyperlocalise/one-changed-text": "error",
+      "hyperlocalise/status-badge": "error",
     },
     overrides: [
+      {
+        files: [
+          "src/components/ui/selection-bar.messages.ts",
+          // Selecting is a mode of the editor's own toolbar.
+          "src/components/content-editor/**",
+          // Counts inside pickers, where there are no rows to act on.
+          "**/automations/_components/**",
+        ],
+        rules: { "hyperlocalise/no-hand-made-selection-bar": "off" },
+      },
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],
         rules: formatjsRulesOff,
@@ -245,13 +262,45 @@ export default defineConfig({
       {
         files: [
           // Icons people pick for themselves, saved by name.
-          "src/packages/choosing-project-icons/**",
+          "src/packages/projects/choosing-project-icons/**",
           "src/components/issue-column-icon/**",
           // Pages with their own look.
           "**/(marketing)/**",
           "src/components/marketing/**",
         ],
-        rules: { "hyperlocalise/one-icon-per-meaning": "off" },
+        rules: {
+          "hyperlocalise/file-kind-icon": "off",
+          "hyperlocalise/one-icon-per-meaning": "off",
+        },
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.{ts,tsx}",
+          // The component itself, and the helpers behind it.
+          "src/components/ui/language.tsx",
+          // Text for agents, APIs and logs, which has no flags.
+          "src/agents/**",
+          "src/api/**",
+          "src/lib/**",
+          "src/e2e/**",
+          "**/evals/**",
+          // Pages with their own look, and emails.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+          "src/emails/**",
+        ],
+        rules: { "hyperlocalise/require-language-cue": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.{ts,tsx}",
+          // Passages of a Markdown document, whose syntax has a look of its own.
+          "src/packages/documents/editing-documents/**",
+          // Pages with their own look.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+        ],
+        rules: { "hyperlocalise/message-text-chips": "off" },
       },
       {
         // Tables point at each other's columns, inside functions that run later.
@@ -304,6 +353,8 @@ export default defineConfig({
           "hyperlocalise/group-spacing": "off",
           "hyperlocalise/no-nested-cards": "off",
           "hyperlocalise/no-hand-made-scroll-list": "off",
+          "hyperlocalise/one-changed-text": "off",
+          "hyperlocalise/status-badge": "off",
         },
       },
     ],

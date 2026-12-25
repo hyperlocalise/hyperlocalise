@@ -12,13 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { QaIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 import { LoadError } from "@/components/ui/load-error";
 import {
   QaExportMenu,
@@ -38,6 +38,7 @@ import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { GearIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -105,6 +106,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   canSendToIssueTracker: boolean;
 }) {
   const intl = useIntl();
+  const exportFailure = useFailureNotice();
   const { client } = useGoSvcClient();
   const api = useMemo(() => createWorkspaceQaReportClient(client), [client]);
   const pageStore = useQaWorkspaceUiStore();
@@ -115,6 +117,8 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   const severity = pageStore.severity;
   const status = pageStore.status;
   const search = pageStore.search.text;
+  /** The last finding was just handled, and the list still says so. */
+  const [keepsTable, setKeepsTable] = useState(false);
   const tab = pageStore.tab;
   const filtered = pageStore.isFiltered;
   const reportsQuery = useWorkspaceQaReports(organizationSlug, { staleTime: 0 });
@@ -204,7 +208,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           : new Blob([buildWorkspaceQaCsv(input)], { type: QA_EXPORT_CSV_CONTENT_TYPE });
       triggerQaExportDownload(blob, workspaceQaFilename({ organizationSlug, exportedAt, format }));
     },
-    onError: () => toast.error(intl.formatMessage(messages.findingsExportFailed)),
+    onError: () => exportFailure.show(intl.formatMessage(messages.findingsExportFailed)),
   });
   // Without one, an empty findings list means nothing was checked, not that nothing is wrong.
   const hasCompletedScan = reports.some((row) => Boolean(row.lastSuccessfulAt));
@@ -257,6 +261,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           ) : undefined
         }
       />
+      {exportFailure.notice}
       {reportsQuery.isError ? (
         <LoadError
           size="compact"
@@ -375,9 +380,12 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                   }}
                 />
               ) : null}
-              {findingsQuery.isSuccess && !findings.length && isClean ? (
+              {findingsQuery.isSuccess && !findings.length && !keepsTable && isClean ? (
                 <QaCleanScan />
-              ) : findingsQuery.isSuccess && !findings.length && !selectedFailedWithoutResults ? (
+              ) : findingsQuery.isSuccess &&
+                !findings.length &&
+                !keepsTable &&
+                !selectedFailedWithoutResults ? (
                 <QaNoMatches
                   message={intl.formatMessage(
                     !hasCompletedScan ? messages.noCompletedScan : filtered ? m.noMatches : m.clean,
@@ -385,10 +393,11 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                   onClear={filtered ? () => pageStore.clearFilters() : undefined}
                 />
               ) : null}
-              {findings.length ? (
+              {findings.length || keepsTable ? (
                 <Box entrance="fade" pending={findingsQuery.isPlaceholderData}>
                   <QaFindingsTable
                     showsOpenOnly={status === "open"}
+                    onKeepOpen={setKeepsTable}
                     key={`${projectId}-${locale}-${checkType}-${severity}-${status}-${search}`}
                     organizationSlug={organizationSlug}
                     findings={findings}
@@ -484,7 +493,11 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                         {project.state === "failed" ? (
                           <QaRunStatus report={row.report ?? undefined} compact />
                         ) : (
-                          <Badge variant={scanned ? "success" : "secondary"}>
+                          <StatusBadge
+                            status={
+                              scanned ? "done" : project.state === "running" ? "running" : "queued"
+                            }
+                          >
                             {intl.formatMessage(
                               scanned
                                 ? messages.statusScanned
@@ -492,7 +505,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                                   ? messages.statusRunning
                                   : messages.statusNotScanned,
                             )}
-                          </Badge>
+                          </StatusBadge>
                         )}
                       </TableCell>
                       <TableCell label={intl.formatMessage(messages.lastScanColumn)}>

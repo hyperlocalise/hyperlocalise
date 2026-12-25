@@ -57,6 +57,7 @@ const FULL_STATE: TmEntryListUrlState = {
   modifiedFrom: "2026-01-01",
   modifiedTo: "2026-01-31",
   importBatchId: "22222222-2222-4222-8222-222222222222",
+  neverSuggested: true,
   sort: "updated_at",
   sortDir: "asc",
   cursor: "cursor.token",
@@ -161,6 +162,7 @@ describe("tm-entry-list-state", () => {
       modifiedFrom: new Date(2026, 0, 1).toISOString(),
       modifiedTo: new Date(2026, 0, 31, 23, 59, 59, 999).toISOString(),
       importBatchId: "22222222-2222-4222-8222-222222222222",
+      neverSuggested: "true",
       sort: "updated_at",
       sortDir: "asc",
     });
@@ -177,6 +179,7 @@ describe("tm-entry-list-state", () => {
       modifiedFrom: new Date(2026, 0, 1).toISOString(),
       modifiedTo: new Date(2026, 0, 31, 23, 59, 59, 999).toISOString(),
       importBatchId: "22222222-2222-4222-8222-222222222222",
+      neverSuggested: "true",
       sort: "updated_at",
       sortDir: "asc",
     });
@@ -194,6 +197,7 @@ describe("tm-entry-list-state", () => {
       modifiedFrom: new Date(2026, 0, 1).toISOString(),
       modifiedTo: new Date(2026, 0, 31, 23, 59, 59, 999).toISOString(),
       importBatchId: "22222222-2222-4222-8222-222222222222",
+      neverSuggested: "true",
     });
     expect(
       tmEntryListStateToBulkFilters({ search: "", sort: "created_at", sortDir: "desc" }),

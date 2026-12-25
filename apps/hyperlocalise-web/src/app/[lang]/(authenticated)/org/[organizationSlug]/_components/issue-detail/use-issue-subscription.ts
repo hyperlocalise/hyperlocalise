@@ -14,8 +14,8 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -34,6 +34,7 @@ export function useIssueSubscriptionMutations({
   issueId: string;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const detailKey = issueDetailQueryKey(organizationSlug, projectId, issueId);
@@ -50,15 +51,16 @@ export function useIssueSubscriptionMutations({
       try {
         await goSvcClient.issueSheet.watch(organizationSlug, projectId, issueId);
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to watch issue"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't watch the issue"), { cause: error });
       }
     },
     onMutate: () => {
+      failure.clear();
       setWatching(true);
     },
     onError: () => {
       setWatching(false);
-      toast.error(intl.formatMessage(messages.watchError));
+      failure.show(intl.formatMessage(messages.watchError));
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: detailKey });
@@ -71,15 +73,16 @@ export function useIssueSubscriptionMutations({
       try {
         await goSvcClient.issueSheet.unwatch(organizationSlug, projectId, issueId);
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to unwatch issue"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't unwatch the issue"), { cause: error });
       }
     },
     onMutate: () => {
+      failure.clear();
       setWatching(false);
     },
     onError: () => {
       setWatching(true);
-      toast.error(intl.formatMessage(messages.watchError));
+      failure.show(intl.formatMessage(messages.watchError));
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: detailKey });
@@ -91,5 +94,6 @@ export function useIssueSubscriptionMutations({
     watch,
     unwatch,
     isPending: watch.isPending || unwatch.isPending,
+    failureNotice: failure.notice,
   };
 }

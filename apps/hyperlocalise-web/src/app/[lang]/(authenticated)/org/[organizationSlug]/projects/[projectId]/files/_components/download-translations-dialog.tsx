@@ -12,29 +12,32 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useId, useState } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
-
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Text } from "@/components/ui/typography";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Button } from "@/components/ui/button";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import { useEffect, useState } from "react";
 import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  CheckCircleIcon,
+  DownloadSimpleIcon,
+  FilesIcon,
+  FlaskIcon,
+  GlobeIcon,
+  TranslateIcon,
+} from "@phosphor-icons/react";
+import { FormattedMessage, useIntl } from "react-intl";
+
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Language, LanguageFlag } from "@/components/ui/language";
+import { List, ListItem } from "@/components/ui/list";
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { OptionCheckbox, OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { PropertyMenu } from "@/components/ui/property-menu";
+import { ResultList } from "@/components/ui/result-list";
+import { Text } from "@/components/ui/typography";
 import { readApiResponseError } from "@/lib/api-error";
 import type { ProjectDeliveryRequirement } from "@/lib/go-svc/go-svc-client.types";
-import { cn } from "@/lib/primitives/cn";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
   DEFAULT_PSEUDO_LOCALE_REGION,
   isProjectLocale,
@@ -46,11 +49,9 @@ import {
   translationBuildDownloadHref,
   waitForTranslationBuild,
 } from "@/lib/projects/files/translation-build-client";
-import { List, ListItem } from "@/components/ui/list";
 
 import { DeliveryNeeds } from "../../_components/delivery-needs";
 import { downloadTranslationsDialogMessages as messages } from "./download-translations-dialog.messages";
-import { DownloadSimpleIcon, WarningIcon } from "@phosphor-icons/react";
 
 type DownloadTranslationsDialogProps = {
   open: boolean;
@@ -69,14 +70,13 @@ type DownloadTranslationsDialogProps = {
    * instead of offering the choice.
    */
   deliveryRequirement?: ProjectDeliveryRequirement | "unknown";
+  /** Called once everything downloaded, with the words to show where people started it. */
+  onDownloaded?: (label: string) => void;
 };
 
-/** Past this many locales, the choices scroll in one list instead of a card each. */
-const MAX_LOCALE_CARDS = 6;
-
-/** The radio value that downloads every target locale. */
+/** The value that downloads every target locale. */
 const ALL_LOCALES = "__all__";
-/** The radio value that downloads a pseudo-translation, which no project language has. */
+/** The value that downloads a pseudo-translation, which no project language has. */
 const PSEUDO = "__pseudo__";
 /** What each pseudo-locale does to "Pay now". */
 const PSEUDO_EXAMPLES = {
@@ -86,10 +86,8 @@ const PSEUDO_EXAMPLES = {
   XD: { message: messages.pseudoReadable, example: "မြ······Pâẏ nŏw······မြ" },
 } as const;
 
-/** Most files the toast names when a zip leaves some out; the rest are counted. */
-const MAX_LEFT_OUT_FILES_SHOWN = 5;
-/** Longer than other toasts, so there is time to read the names. */
-const LEFT_OUT_TOAST_DURATION_MS = 10_000;
+/** Most files the dialog names when a zip leaves some out; the rest are counted. */
+const MAX_LEFT_OUT_FILES_SHOWN = 50;
 
 export type DownloadTranslationsOptions = {
   branch?: string | null;
@@ -191,7 +189,10 @@ function LeftOutFiles({ files }: { files: readonly { sourcePath: string; locale:
       {files.slice(0, MAX_LEFT_OUT_FILES_SHOWN).map(({ sourcePath, locale }) => (
         <ListItem key={`${locale}:${sourcePath}`}>
           <Text tagName="span" breakBehavior="all" size="inherit">
-            <FormattedMessage {...messages.buildLeftOutFile} values={{ sourcePath, locale }} />
+            <FormattedMessage
+              {...messages.buildLeftOutFile}
+              values={{ sourcePath, locale: <Language locale={locale} show="code" /> }}
+            />
           </Text>
         </ListItem>
       ))}
@@ -215,9 +216,11 @@ export function DownloadTranslationsDialog({
   targetLocales,
   branch,
   deliveryRequirement = "any",
+  onDownloaded,
 }: DownloadTranslationsDialogProps) {
   const intl = useIntl();
-  const deliveryHintId = useId();
+  const failure = useFailureNotice();
+  const clearFailure = failure.clear;
   const heldBackUntil =
     deliveryRequirement === "any" || deliveryRequirement === "unknown" ? null : deliveryRequirement;
   // What the person picked, or null for the default. The lists can load or refresh while the
@@ -225,6 +228,11 @@ export function DownloadTranslationsDialog({
   const [chosenLocale, setLocale] = useState<string | null>(null);
   const [chosenSourcePaths, setChosenSourcePaths] = useState<string[] | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  /** A zip that downloaded without some of the files. The dialog stays open to say which. */
+  const [incompleteZip, setIncompleteZip] = useState<{
+    fileCount: number;
+    leftOut: readonly { sourcePath: string; locale: string }[];
+  } | null>(null);
   const [chosenApprovedOnly, setApprovedOnly] = useState(false);
   const approvedOnly = heldBackUntil !== null || chosenApprovedOnly;
   const [skipUntranslatedStrings, setSkipUntranslatedStrings] = useState(false);
@@ -235,8 +243,10 @@ export function DownloadTranslationsDialog({
     if (open) {
       setLocale(null);
       setChosenSourcePaths(null);
+      setIncompleteZip(null);
+      clearFailure();
     }
-  }, [initialSourcePath, open]);
+  }, [clearFailure, initialSourcePath, open]);
 
   const locale =
     chosenLocale !== null &&
@@ -267,11 +277,7 @@ export function DownloadTranslationsDialog({
   };
 
   const handleDownload = async () => {
-    if (selectedSourcePaths.length === 0) {
-      toast.error(intl.formatMessage(messages.selectSourceFile));
-      return;
-    }
-
+    clearFailure();
     setIsDownloading(true);
     const options: DownloadTranslationsOptions = isPseudo
       ? { ...DEFAULT_OPTIONS, branch, pseudo: true }
@@ -288,8 +294,8 @@ export function DownloadTranslationsDialog({
           intl.formatMessage(messages.downloadFileFailed, { sourcePath }),
           options,
         );
-        toast.success(intl.formatMessage(messages.downloadSuccess, { count: 1 }));
         onOpenChange(false);
+        onDownloaded?.(intl.formatMessage(messages.buildSuccess, { count: 1 }));
         return;
       }
 
@@ -313,7 +319,7 @@ export function DownloadTranslationsDialog({
         throw new Error(failedMessage);
       }
       if (build.fileCount === 0) {
-        toast.warning(intl.formatMessage(messages.buildEmpty));
+        failure.show(intl.formatMessage(messages.buildEmpty));
         return;
       }
       await saveDownload(
@@ -321,230 +327,312 @@ export function DownloadTranslationsDialog({
         "translations.zip",
         failedMessage,
       );
-      toast.success(intl.formatMessage(messages.buildSuccess, { count: build.fileCount }));
       const leftOut = [...build.skipped, ...build.failures];
       if (leftOut.length > 0) {
-        toast.warning(intl.formatMessage(messages.buildIncomplete, { count: leftOut.length }), {
-          description: <LeftOutFiles files={leftOut} />,
-          duration: LEFT_OUT_TOAST_DURATION_MS,
-        });
+        setIncompleteZip({ fileCount: build.fileCount, leftOut });
+        return;
       }
       onOpenChange(false);
+      onDownloaded?.(intl.formatMessage(messages.buildSuccess, { count: build.fileCount }));
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.downloadFailed),
-      );
+      failure.show(intl.formatMessage(messages.downloadFailed), error);
     } finally {
       setIsDownloading(false);
     }
   };
 
   const hasSourcePaths = sourcePaths.length > 0;
-  const canDownload = hasSourcePaths && selectedSourcePaths.length > 0;
+  const [firstSourcePath] = selectedSourcePaths;
+  const otherFileCount = selectedSourcePaths.length - 1;
+  const fileCount =
+    selectedSourcePaths.length * (locale === ALL_LOCALES ? targetLocales.length : 1);
+  const pseudoHelp = (region: keyof typeof PSEUDO_EXAMPLES) =>
+    intl.formatMessage(PSEUDO_EXAMPLES[region].message, {
+      example: PSEUDO_EXAMPLES[region].example,
+      locale: pseudoLocale(sourceLocale, "XC"),
+    });
+  const sourceFilesLabel = intl.formatMessage(messages.sourceFilesLabel);
+  const targetLocaleLabel = intl.formatMessage(messages.targetLocaleLabel);
+  const stringsLabel = intl.formatMessage(messages.stringsLabel);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent scroll="body">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-
-        <DialogBody>
-          {!hasSourcePaths ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.noSourceFiles} />
-            </Text>
-          ) : (
-            <Rows spacing="2u">
-              <Rows spacing="1u">
-                <Text size="small" weight="medium" tone="content">
-                  <FormattedMessage {...messages.sourceFilesLabel} />
-                </Text>
-                <ScrollArea overscroll="contain" maxHeight="small">
-                  <Box display="flex" flexDirection="column" spacing="1u" paddingEnd="0.5u">
-                    {sourcePaths.map((sourcePath) => {
-                      const checked = selectedSourcePaths.includes(sourcePath);
-                      return (
-                        <label
-                          key={sourcePath}
-                          className={cn(
-                            "flex cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2 text-sm",
-                            checked && "border-primary bg-muted/40",
-                          )}
-                        >
-                          <input
-                            type="checkbox"
-                            className="mt-0.5 size-4 shrink-0 border border-input accent-primary"
-                            checked={checked}
-                            onChange={() => toggleSourcePath(sourcePath)}
-                          />
-                          <Text
-                            tagName="span"
-                            minWidth="0"
-                            font="mono"
-                            size="xsmall"
-                            breakBehavior="all"
-                          >
-                            {sourcePath}
-                          </Text>
-                        </label>
-                      );
-                    })}
-                  </Box>
-                </ScrollArea>
-              </Rows>
-
-              {targetLocales.length === 0 ? (
-                <Text size="small" tone="subtle">
-                  <FormattedMessage {...messages.noTargetLocales} />
-                </Text>
-              ) : null}
-              <RadioGroup
-                label={<FormattedMessage {...messages.targetLocaleLabel} />}
-                variant={targetLocales.length > MAX_LOCALE_CARDS ? "list" : "card"}
-                scroll={targetLocales.length > MAX_LOCALE_CARDS}
-                value={locale}
-                onValueChange={setLocale}
-              >
-                {targetLocales.map((targetLocale) => (
-                  <RadioGroupItem key={targetLocale} value={targetLocale}>
-                    {targetLocale}
-                  </RadioGroupItem>
-                ))}
-                {targetLocales.length > 1 ? (
-                  <RadioGroupItem value={ALL_LOCALES}>
-                    <FormattedMessage {...messages.allLocales} />
-                  </RadioGroupItem>
-                ) : null}
-                <RadioGroupItem
-                  value={PSEUDO}
-                  description={<FormattedMessage {...messages.pseudoDescription} />}
-                >
-                  <FormattedMessage {...messages.pseudo} />
-                </RadioGroupItem>
-              </RadioGroup>
-
-              <Rows spacing="1u">
-                <Text size="small" weight="medium" tone="content">
-                  <FormattedMessage {...messages.optionsLabel} />
-                </Text>
-                {isPseudo ? (
-                  <RadioGroup
-                    label={<FormattedMessage {...messages.pseudoLocaleLabel} />}
-                    variant="list"
-                    value={pseudoRegion}
-                    onValueChange={(value) => {
-                      const region = pseudoRegions.find((offered) => offered === value);
-                      if (region) setPseudoRegion(region);
-                    }}
-                  >
-                    {pseudoRegions.map((region) => (
-                      <RadioGroupItem
-                        key={region}
-                        value={region}
-                        description={
-                          <FormattedMessage
-                            {...PSEUDO_EXAMPLES[region].message}
-                            values={{
-                              example: PSEUDO_EXAMPLES[region].example,
-                              locale: pseudoLocale(sourceLocale, "XC"),
-                            }}
-                          />
-                        }
-                      >
-                        {pseudoLocale(sourceLocale, region)}
-                      </RadioGroupItem>
-                    ))}
-                  </RadioGroup>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+      submitLabel={<FormattedMessage {...messages.download} />}
+      submitIcon={<DownloadSimpleIcon data-icon="inline-start" />}
+      submitDisabled={fileCount === 0}
+      pending={isDownloading}
+      failure={failure.notice}
+      warning={
+        deliveryRequirement === "unknown" && !isPseudo && !incompleteZip ? (
+          <FormattedMessage {...messages.deliveryUnknown} />
+        ) : null
+      }
+      note={
+        !hasSourcePaths || incompleteZip ? null : fileCount === 0 ? (
+          <FormattedMessage {...messages.selectSourceFile} />
+        ) : (
+          <FormattedMessage
+            {...(skipUntranslatedFiles && !isPseudo
+              ? messages.fileCountAtMost
+              : messages.fileCount)}
+            values={{ count: fileCount }}
+          />
+        )
+      }
+      closeOnly={incompleteZip ? <FormattedMessage {...messages.done} /> : null}
+      onSubmit={() => void handleDownload()}
+    >
+      {incompleteZip ? (
+        <ResultList
+          lines={[
+            {
+              id: "downloaded",
+              status: "done",
+              text: (
+                <FormattedMessage
+                  {...messages.buildSuccess}
+                  values={{ count: incompleteZip.fileCount }}
+                />
+              ),
+            },
+            {
+              id: "left-out",
+              status: "problem",
+              text: (
+                <FormattedMessage
+                  {...messages.buildIncomplete}
+                  values={{ count: incompleteZip.leftOut.length }}
+                />
+              ),
+              detail: <LeftOutFiles files={incompleteZip.leftOut} />,
+            },
+          ]}
+        />
+      ) : !hasSourcePaths ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.noSourceFiles} />
+        </Text>
+      ) : (
+        <Box>
+          <OptionRow label={sourceFilesLabel}>
+            <PropertyMenu
+              multiple
+              showCaret
+              width="2xl"
+              name={sourceFilesLabel}
+              icon={
+                otherFileCount > 0 || firstSourcePath === undefined ? (
+                  <FilesIcon />
                 ) : (
-                  (
-                    [
-                      [approvedOnly, setApprovedOnly, messages.approvedOnly],
-                      [
-                        skipUntranslatedStrings,
-                        setSkipUntranslatedStrings,
-                        messages.skipUntranslatedStrings,
-                      ],
-                      [
-                        skipUntranslatedFiles,
-                        setSkipUntranslatedFiles,
-                        messages.skipUntranslatedFiles,
-                      ],
-                    ] as const
-                  ).map(([checked, setChecked, message]) => {
-                    const locked = message === messages.approvedOnly && heldBackUntil !== null;
-                    return (
-                      <Rows key={message.id} spacing="0.5u">
-                        <label
-                          className={cn(
-                            "flex items-center gap-2 text-sm",
-                            locked ? "cursor-not-allowed" : "cursor-pointer",
-                          )}
-                        >
-                          <input
-                            type="checkbox"
-                            className="size-4 shrink-0 border border-input accent-primary"
-                            checked={checked}
-                            disabled={locked}
-                            aria-describedby={locked ? deliveryHintId : undefined}
-                            onChange={(event) => setChecked(event.target.checked)}
-                          />
-                          <Text tagName="span" size="inherit">
-                            <FormattedMessage {...message} />
-                          </Text>
-                        </label>
-                        {locked ? (
-                          <Box id={deliveryHintId} paddingStart="3u">
-                            <Rows spacing="0.5u">
-                              <DeliveryNeeds requirement={heldBackUntil} />
-                              <Text size="small" tone="subtle">
-                                <FormattedMessage {...messages.deliveryHint} />
-                              </Text>
-                            </Rows>
-                          </Box>
-                        ) : null}
-                      </Rows>
-                    );
-                  })
-                )}
-                {deliveryRequirement === "unknown" && !isPseudo ? (
-                  <Alert announce="polite" intent="warning" appearance="muted" size="compact">
-                    <WarningIcon />
-                    <AlertDescription>
-                      <Text size="inherit" tone="content">
-                        <FormattedMessage {...messages.deliveryUnknown} />
+                  <FileKindIcon path={firstSourcePath} size="small" />
+                )
+              }
+              empty={firstSourcePath === undefined}
+              value={
+                firstSourcePath === undefined ? (
+                  intl.formatMessage(messages.sourceFilesPlaceholder)
+                ) : otherFileCount > 0 && selectedSourcePaths.length === sourcePaths.length ? (
+                  intl.formatMessage(messages.allFiles, { count: sourcePaths.length })
+                ) : (
+                  <Row tagName="span" spacing="0.5u" alignY="center">
+                    <MiddleCutText>{firstSourcePath}</MiddleCutText>
+                    {otherFileCount > 0 ? (
+                      <Text tagName="span" size="small" tone="subtle" numeric="tabular">
+                        {intl.formatNumber(otherFileCount, { signDisplay: "always" })}
                       </Text>
-                    </AlertDescription>
-                  </Alert>
-                ) : null}
-                <Text size="small" tone="subtle">
-                  <FormattedMessage {...(isPseudo ? messages.pseudoZipHint : messages.zipHint)} />
-                </Text>
-              </Rows>
-            </Rows>
-          )}
-        </DialogBody>
+                    ) : null}
+                  </Row>
+                )
+              }
+              disabled={isDownloading}
+              searchPlaceholder={intl.formatMessage(messages.searchFiles)}
+              onSelectAll={
+                sourcePaths.length > 1 && selectedSourcePaths.length < sourcePaths.length
+                  ? () => setChosenSourcePaths([...sourcePaths])
+                  : undefined
+              }
+              onClear={
+                sourcePaths.length > 1 && selectedSourcePaths.length > 0
+                  ? () => setChosenSourcePaths([])
+                  : undefined
+              }
+              groups={[
+                {
+                  id: "files",
+                  options: sourcePaths.map((sourcePath) => ({
+                    value: sourcePath,
+                    label: sourcePath,
+                    cutLabel: "middle",
+                    icon: <FileKindIcon path={sourcePath} size="small" />,
+                    checked: selectedSourcePaths.includes(sourcePath),
+                    onSelect: () => toggleSourcePath(sourcePath),
+                  })),
+                },
+              ]}
+            />
+          </OptionRow>
 
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            type="button"
-            pending={isDownloading}
-            disabled={!canDownload}
-            onClick={handleDownload}
+          <OptionRow
+            label={targetLocaleLabel}
+            help={
+              isPseudo ? (
+                <>
+                  {pseudoHelp(pseudoRegion)}
+                  {targetLocales.length === 0 ? (
+                    <Text size="xsmall" tone="subtle">
+                      <FormattedMessage {...messages.noTargetLocales} />
+                    </Text>
+                  ) : null}
+                </>
+              ) : null
+            }
           >
-            <DownloadSimpleIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.download} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            <PropertyMenu
+              showCaret
+              width="xl"
+              name={targetLocaleLabel}
+              icon={
+                isPseudo ? (
+                  <FlaskIcon />
+                ) : locale === ALL_LOCALES ? (
+                  <GlobeIcon />
+                ) : (
+                  <LanguageFlag locale={locale} />
+                )
+              }
+              value={
+                isPseudo
+                  ? intl.formatMessage(messages.pseudoValue, { locale: exportLocale })
+                  : locale === ALL_LOCALES
+                    ? intl.formatMessage(messages.allLocales, { count: targetLocales.length })
+                    : formatLocaleDisplayName(intl, locale)
+              }
+              disabled={isDownloading}
+              searchPlaceholder={intl.formatMessage(messages.searchLocales)}
+              groups={[
+                {
+                  id: "all",
+                  options:
+                    targetLocales.length > 1
+                      ? [
+                          {
+                            value: ALL_LOCALES,
+                            label: intl.formatMessage(messages.allLocales, {
+                              count: targetLocales.length,
+                            }),
+                            icon: <GlobeIcon />,
+                            checked: locale === ALL_LOCALES,
+                            onSelect: () => setLocale(ALL_LOCALES),
+                          },
+                        ]
+                      : [],
+                },
+                {
+                  id: "locales",
+                  options: targetLocales.map((targetLocale) => ({
+                    value: targetLocale,
+                    label: formatLocaleDisplayName(intl, targetLocale),
+                    keywords: [targetLocale],
+                    detail: targetLocale,
+                    icon: <LanguageFlag locale={targetLocale} />,
+                    checked: locale === targetLocale,
+                    onSelect: () => setLocale(targetLocale),
+                  })),
+                },
+                {
+                  id: "pseudo",
+                  heading: intl.formatMessage(messages.pseudo),
+                  options: pseudoRegions.map((region) => ({
+                    value: pseudoLocale(sourceLocale, region),
+                    label: pseudoLocale(sourceLocale, region),
+                    keywords: [intl.formatMessage(messages.pseudo)],
+                    description: pseudoHelp(region),
+                    icon: <FlaskIcon />,
+                    checked: isPseudo && region === pseudoRegion,
+                    onSelect: () => {
+                      setLocale(PSEUDO);
+                      setPseudoRegion(region);
+                    },
+                  })),
+                },
+              ]}
+            />
+          </OptionRow>
+
+          {isPseudo ? null : (
+            <>
+              {heldBackUntil ? (
+                <OptionRow
+                  label={stringsLabel}
+                  help={<FormattedMessage {...messages.deliveryHint} />}
+                >
+                  <Box paddingStart="1u">
+                    <DeliveryNeeds requirement={heldBackUntil} />
+                  </Box>
+                </OptionRow>
+              ) : (
+                <OptionRow
+                  label={stringsLabel}
+                  help={
+                    <FormattedMessage
+                      {...(approvedOnly ? messages.approvedOnlyNote : messages.allTranslationsNote)}
+                    />
+                  }
+                >
+                  <OptionSelect
+                    label={stringsLabel}
+                    value={approvedOnly ? "approved" : "all"}
+                    disabled={isDownloading}
+                    onValueChange={(value) => setApprovedOnly(value === "approved")}
+                    options={[
+                      {
+                        value: "all",
+                        label: intl.formatMessage(messages.allTranslations),
+                        description: intl.formatMessage(messages.allTranslationsNote),
+                        icon: <TranslateIcon aria-hidden className="size-4 text-primary" />,
+                      },
+                      {
+                        value: "approved",
+                        label: intl.formatMessage(messages.approvedOnly),
+                        description: intl.formatMessage(messages.approvedOnlyNote),
+                        icon: (
+                          <CheckCircleIcon
+                            aria-hidden
+                            weight="fill"
+                            className="size-4 text-success"
+                          />
+                        ),
+                      },
+                    ]}
+                  />
+                </OptionRow>
+              )}
+              <OptionRow label={<FormattedMessage {...messages.untranslatedLabel} />}>
+                <OptionCheckbox
+                  checked={skipUntranslatedStrings}
+                  disabled={isDownloading}
+                  onCheckedChange={setSkipUntranslatedStrings}
+                >
+                  <FormattedMessage {...messages.skipUntranslatedStrings} />
+                </OptionCheckbox>
+              </OptionRow>
+              <OptionRow label={<FormattedMessage {...messages.emptyFilesLabel} />}>
+                <OptionCheckbox
+                  checked={skipUntranslatedFiles}
+                  disabled={isDownloading}
+                  onCheckedChange={setSkipUntranslatedFiles}
+                >
+                  <FormattedMessage {...messages.skipUntranslatedFiles} />
+                </OptionCheckbox>
+              </OptionRow>
+            </>
+          )}
+        </Box>
+      )}
+    </FormDialog>
   );
 }

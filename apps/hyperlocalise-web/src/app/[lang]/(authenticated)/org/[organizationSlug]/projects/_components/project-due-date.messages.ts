@@ -23,31 +23,21 @@ export const projectDueDateMessages = defineMessages({
     id: "Avxj7CoewI",
     description: "Button that picks the date a whole project is due, when it has none",
   },
-  due: {
-    defaultMessage: "Due {date}",
-    id: "WlvSyuZOpP",
-    description: "When a whole project is due, such as 'Due Jan 14, 2027'",
-  },
-  overdue: {
-    defaultMessage: "Overdue since {date}",
-    id: "umXPWEuM0Y",
-    description: "A project whose due date has passed while it still has open jobs",
-  },
   saved: {
     defaultMessage:
-      "{count, plural, =0 {Project due date saved.} one {Project due date saved. # open job moved with it.} other {Project due date saved. # open jobs moved with it.}}",
-    id: "EXbcxgYY4p",
+      "{count, plural, =0 {Saved} one {Saved, # job moved too} other {Saved, # jobs moved too}}",
+    id: "SNwNeduXqN",
     description:
-      "Toast after a project's due date changes. Open jobs that were due on the old date get the new one.",
+      "Shown for two seconds beside a project's due date after it was saved. The number is how many open jobs that were due on the old date moved to the new one.",
   },
   removed: {
-    defaultMessage: "Project due date removed.",
-    id: "b4HhWr6DGF",
-    description: "Toast after a project's due date is cleared",
+    defaultMessage: "Removed",
+    id: "0nKosMOU2O",
+    description: "Shown for two seconds beside a project's due date after it was cleared",
   },
   saveFailed: {
-    defaultMessage: "Couldn’t save the project's due date.",
-    id: "oiaJA3wuB7",
+    defaultMessage: "Couldn't save the project's due date.",
+    id: "XRBIz5PreU",
     description: "Error toast when a project's due date did not save",
   },
 });

@@ -16,8 +16,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { announce } from "@ui-sdk/core";
 
+import { DueDate } from "@/components/ui/due-date";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -42,6 +44,7 @@ import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 import { List, ListItem } from "@/components/ui/list";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { LanguageList } from "@/components/ui/language";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 
@@ -153,6 +156,7 @@ export function FailedJobSheet({
   viewOnly: boolean;
 }) {
   const intl = useIntl();
+  const retryFailure = useFailureNotice();
   const eventsQuery = useJobEvents(organizationSlug, open && job ? job.id : null);
   const retry = useRetryJob(organizationSlug, projectId);
   if (!job) return null;
@@ -166,17 +170,20 @@ export function FailedJobSheet({
   const localesLeft = remainingJobLocales(localeIds, events);
   // With nothing finished, or nothing left, only the whole job can be retried.
   const canRetryLeft = localesLeft.length > 0 && localesLeft.length < localeIds.length;
-  const retryJob = (scope?: "remaining") =>
+  const retryJob = (scope?: "remaining") => {
+    retryFailure.clear();
     retry.mutate(
       { jobId: job.id, scope },
       {
         onSuccess: () => {
-          toast.success(intl.formatMessage(messages.retryQueued));
+          // Its row in "Needs attention" now says that it is queued again.
+          announce(intl.formatMessage(messages.retryQueued));
           onOpenChange(false);
         },
-        onError: () => toast.error(intl.formatMessage(messages.retryFailed)),
+        onError: () => retryFailure.show(intl.formatMessage(messages.retryFailed)),
       },
     );
+  };
   const file = jobFileName(job);
   const history = events
     .filter((event) => event.type in RUN_EVENT_MESSAGES)
@@ -200,38 +207,41 @@ export function FailedJobSheet({
         )
       }
       footer={
-        <Row spacing="1u" align="end" wrap="wrap">
-          <Button render={<Link href={jobHref} />} variant="outline">
-            <FormattedMessage {...messages.viewFullJob} />
-          </Button>
-          {viewOnly ? null : (
-            <Button
-              type="button"
-              variant={canRetryLeft ? "outline" : "default"}
-              pending={retry.isPending && !retry.variables.scope}
-              pendingLabel={<FormattedMessage {...messages.retrying} />}
-              // Until the events load, the sheet can't tell which languages finished.
-              disabled={retry.isPending || eventsQuery.isLoading}
-              onClick={() => retryJob()}
-            >
-              <FormattedMessage {...messages.retryJob} />
+        <Rows spacing="1.5u">
+          {retryFailure.notice}
+          <Row spacing="1u" align="end" wrap="wrap">
+            <Button render={<Link href={jobHref} />} variant="outline">
+              <FormattedMessage {...messages.viewFullJob} />
             </Button>
-          )}
-          {!viewOnly && canRetryLeft ? (
-            <Button
-              type="button"
-              pending={retry.isPending && retry.variables.scope === "remaining"}
-              pendingLabel={<FormattedMessage {...messages.retrying} />}
-              disabled={retry.isPending}
-              onClick={() => retryJob("remaining")}
-            >
-              <FormattedMessage
-                {...messages.retryLanguages}
-                values={{ count: localesLeft.length }}
-              />
-            </Button>
-          ) : null}
-        </Row>
+            {viewOnly ? null : (
+              <Button
+                type="button"
+                variant={canRetryLeft ? "outline" : "default"}
+                pending={retry.isPending && !retry.variables.scope}
+                pendingLabel={<FormattedMessage {...messages.retrying} />}
+                // Until the events load, the sheet can't tell which languages finished.
+                disabled={retry.isPending || eventsQuery.isLoading}
+                onClick={() => retryJob()}
+              >
+                <FormattedMessage {...messages.retryJob} />
+              </Button>
+            )}
+            {!viewOnly && canRetryLeft ? (
+              <Button
+                type="button"
+                pending={retry.isPending && retry.variables.scope === "remaining"}
+                pendingLabel={<FormattedMessage {...messages.retrying} />}
+                disabled={retry.isPending}
+                onClick={() => retryJob("remaining")}
+              >
+                <FormattedMessage
+                  {...messages.retryLanguages}
+                  values={{ count: localesLeft.length }}
+                />
+              </Button>
+            ) : null}
+          </Row>
+        </Rows>
       }
     >
       <Rows spacing="3u">
@@ -247,7 +257,7 @@ export function FailedJobSheet({
             ...(file ? [{ label: <FormattedMessage {...messages.fieldFile} />, value: file }] : []),
             {
               label: <FormattedMessage {...messages.fieldLanguages} />,
-              value: intl.formatList(locales),
+              value: <LanguageList locales={localeIds} />,
             },
             ...(canRetryLeft
               ? [
@@ -340,7 +350,7 @@ export function ReviewSheet({
   if (!job) return null;
 
   const jobHref = `${buildProjectPath(organizationSlug, projectId, "jobs")}/${encodeURIComponent(job.id)}`;
-  const locales = getJobTargetLocaleIds(job).map((id) => formatLocaleDisplayName(intl, id));
+  const locales = getJobTargetLocaleIds(job);
   const file = jobFileName(job);
   const due = job.dueAt ?? job.externalDueDate;
 
@@ -375,14 +385,12 @@ export function ReviewSheet({
             },
             {
               label: <FormattedMessage {...messages.fieldDue} />,
-              value: due
-                ? intl.formatDate(due, { dateStyle: "medium" })
-                : intl.formatMessage(messages.noDueDate),
+              value: <DueDate value={due} fallback={intl.formatMessage(messages.noDueDate)} />,
             },
             ...(file ? [{ label: <FormattedMessage {...messages.fieldFile} />, value: file }] : []),
             {
               label: <FormattedMessage {...messages.fieldScope} />,
-              value: intl.formatList(locales),
+              value: <LanguageList locales={locales} />,
             },
           ]}
         />

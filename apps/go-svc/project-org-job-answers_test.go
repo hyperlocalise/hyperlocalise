@@ -124,6 +124,46 @@ func TestOrgJobAccept(t *testing.T) {
 	})
 }
 
+// Who has a job is named for people on its project, whether or not they may give it to someone.
+func TestOrgJobOwnerName(t *testing.T) {
+	ownerName := func(t *testing.T, f taskFixture, task string) string {
+		t.Helper()
+		rec := projectRequest(f.jobs, f.scope, f.scope.OrgPath("/jobs/"+task))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Job struct {
+				OwnerName string `json:"ownerName"`
+			} `json:"job"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body.Job.OwnerName
+	}
+
+	t.Run("names the owner for a member of the project", func(t *testing.T) {
+		f := newTaskFixture(t, "member")
+		_, err := f.scope.Pool.Exec(t.Context(), `update projects set team_id = $1 where id = $2`,
+			f.scope.MustTeam(t, "mine", "Mine", "member"), f.scope.ProjectID)
+		require.NoError(t, err)
+		other := f.mustOtherMember(t)
+		_, err = f.scope.Pool.Exec(t.Context(), `
+            update users set first_name = 'Rita', last_name = 'Lopez' where id = $1`, other)
+		require.NoError(t, err)
+		task := f.mustTask(t, taskSeed{})
+		_, err = f.scope.Pool.Exec(t.Context(), `update jobs set owner_user_id = $1 where id = $2`, other, task)
+		require.NoError(t, err)
+		require.Equal(t, "Rita Lopez", ownerName(t, f, task))
+
+		_, err = f.scope.Pool.Exec(t.Context(), `update jobs set owner_user_id = null where id = $1`, task)
+		require.NoError(t, err)
+		require.Empty(t, ownerName(t, f, task))
+	})
+
+	t.Run("does not name anyone for a vendor", func(t *testing.T) {
+		f := newTaskFixture(t, vendorRole)
+		require.Empty(t, ownerName(t, f, f.mustTask(t, taskSeed{})))
+	})
+}
+
 func TestOrgJobDecline(t *testing.T) {
 	t.Run("takes a task off the one person it was given to, and tells its maker and the managers why", func(t *testing.T) {
 		captureJobActions(t, nil)

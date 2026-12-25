@@ -230,6 +230,8 @@ type TmsProviderCredentialPanelProps = {
   onDisconnect: () => void;
   onSave: () => void;
   isSaving: boolean;
+  /** What the Save button says for a moment after it worked. */
+  savedLabel: string | null;
   isDisconnecting: boolean;
   displayNameFieldId: string;
   secretFieldId: string;
@@ -261,6 +263,7 @@ export function TmsProviderCredentialPanel({
   onDisconnect,
   onSave,
   isSaving,
+  savedLabel,
   isDisconnecting,
   displayNameFieldId,
   secretFieldId,
@@ -561,9 +564,11 @@ export function TmsProviderCredentialPanel({
         <Button
           type="submit"
           pending={isSaving}
+          done={savedLabel}
           pendingLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.saving)}
           disabled={!canSubmit}
-          className="sm:ms-auto"
+          width="full-on-mobile"
+          selfAlign="end"
         >
           <FloppyDiskIcon data-icon="inline-start" />
           {isCrowdinPatMode

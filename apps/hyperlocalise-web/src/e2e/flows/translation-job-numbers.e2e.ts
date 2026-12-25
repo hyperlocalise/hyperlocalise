@@ -25,8 +25,8 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
-import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
+import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { activityTabMessages } from "@/components/reports/activity-tab.messages";
 import { reportsPageMessages } from "@/components/reports/reports-page.messages";
@@ -36,6 +36,7 @@ import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-fla
 import type { ReportUnit } from "@/lib/reporting/report-units";
 import type { MatchBucket } from "@/lib/reporting/word-analysis";
 
+import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 import { lockString, readTranslations } from "../helpers/content-editor-fixture";
 import {
@@ -55,12 +56,7 @@ import {
   waitForFileJob,
   waitForRun,
 } from "../helpers/file-job-fixture";
-import {
-  expectLanguageCounts,
-  expectToast,
-  jobButton,
-  openJobPage,
-} from "../helpers/job-page-fixture";
+import { expectLanguageCounts, jobButton, openJobPage } from "../helpers/job-page-fixture";
 import { publicApiJson } from "../helpers/public-api";
 import {
   captureWork,
@@ -227,7 +223,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       return { jobId, job };
     }
 
-    // @journey translate.numbers
+    // @journey translate.numbers > dev.report.task
     it(
       "counts what the memory and AI translated, not what the project had, the same everywhere",
       async () => {
@@ -433,7 +429,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
         await translateByHand(file, "broken", "Réparé");
         await openJobPage(page, file.project, jobId);
         await jobButton(page, nativeJobDetailContentMessages.retryJob).first().click();
-        await expectToast(page, uiText(nativeJobDetailContentMessages.jobQueuedForRetry));
+        await waitForDone(page, nativeJobDetailContentMessages.jobQueuedForRetry);
         await vi.waitFor(async () => {
           expect((await readFileJob(jobId)).status).toBe("succeeded");
         }, FILE_JOB_WORK);

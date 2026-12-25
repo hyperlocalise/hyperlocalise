@@ -12,26 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useRef, useState } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useEffect, useState } from "react";
+import { UploadSimpleIcon } from "@phosphor-icons/react";
+import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
 import { contentEditorImportDialogMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  allowedTranslationImportProtections,
-  TranslationImportProtectionOptions,
-} from "@/packages/importing-translations/translation-import-protection-options";
-import { TranslationImportStatusToggle } from "@/packages/importing-translations/translation-import-status-toggle";
-import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Language } from "@/components/ui/language";
+import { ResultList, type ResultLine } from "@/components/ui/result-list";
+import type {
+  CatBilingualImportCounts,
+  CatBilingualImportHandler,
+} from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import { catBilingualImportAccept } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import {
   defaultTranslationImportProtections,
@@ -39,11 +34,89 @@ import {
   type TranslationImportProtections,
   type TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
-import { Rows } from "@/components/ui/layout/rows";
-import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
-import { UploadSimpleIcon } from "@phosphor-icons/react";
+import {
+  allowedTranslationImportProtections,
+  TranslationImportOptions,
+} from "@/packages/projects/importing-translations/translation-import-options";
 
+/** What the import did, one line for each thing, with the rows it did not save last. */
+function importResultLines(
+  intl: IntlShape,
+  result: CatBilingualImportCounts,
+): (ResultLine & { text: string })[] {
+  const listKeys = (keys: readonly string[], count: number) => {
+    const listed = keys.join(", ");
+    const more = count - keys.length;
+    return more > 0
+      ? `${listed} ${intl.formatMessage(messages.importTagMismatchMore, { count: more })}`
+      : listed;
+  };
+  const didNothing = result.imported <= 0 && result.unchanged <= 0;
+  const protectedRows =
+    (result.hidden ?? 0) +
+    (result.locked ?? 0) +
+    (result.equalToSource ?? 0) +
+    (result.keptApproved ?? 0);
+  const qaMustFix = result.qaMustFix ?? 0;
+  const unmatchedOrEmpty = result.skipped - result.tagMismatch - protectedRows - qaMustFix;
+  const lines: (ResultLine & { text: string })[] = [
+    didNothing
+      ? { id: "none", status: "problem", text: intl.formatMessage(messages.noneImported) }
+      : {
+          id: "imported",
+          status: "done",
+          text: intl.formatMessage(messages.importSuccess, { imported: result.imported }),
+        },
+  ];
+  if (!didNothing && result.unchanged > 0) {
+    lines.push({
+      id: "unchanged",
+      status: "stopped",
+      text: intl.formatMessage(messages.importUnchanged, { unchanged: result.unchanged }),
+    });
+  }
+  if (protectedRows > 0) {
+    lines.push({
+      id: "protected",
+      status: "stopped",
+      text: intl.formatMessage(messages.importProtected, { count: protectedRows }),
+    });
+  }
+  if (unmatchedOrEmpty > 0) {
+    lines.push({
+      id: "skipped",
+      status: "stopped",
+      text: intl.formatMessage(messages.importSkipped, { skipped: unmatchedOrEmpty }),
+    });
+  }
+  if (qaMustFix > 0) {
+    lines.push({
+      id: "qa",
+      status: "problem",
+      text: intl.formatMessage(messages.importQaMustFix, {
+        count: qaMustFix,
+        keys: listKeys(result.qaMustFixKeys ?? [], qaMustFix),
+      }),
+    });
+  }
+  if (result.tagMismatch > 0) {
+    // A row whose tags changed would download as the source text: say which.
+    lines.push({
+      id: "tags",
+      status: "problem",
+      text: intl.formatMessage(messages.importTagMismatch, {
+        count: result.tagMismatch,
+        keys: listKeys(result.tagMismatchKeys, result.tagMismatch),
+      }),
+    });
+  }
+  return lines;
+}
+
+/**
+ * Imports one file with the strings of the queue. It closes when all went well. Otherwise it stays
+ * and lists what was not saved, with the keys, so that people can fix the file.
+ */
 export function ContentEditorImportDialog({
   open,
   onOpenChange,
@@ -61,176 +134,102 @@ export function ContentEditorImportDialog({
   onImport: CatBilingualImportHandler;
 }) {
   const intl = useIntl();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const failure = useFailureNotice();
+  const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<TranslationImportStatus>(defaultTranslationImportStatus);
   const [protections, setProtections] = useState<TranslationImportProtections>(
     defaultTranslationImportProtections,
   );
+  const [resultLines, setResultLines] = useState<ResultLine[] | null>(null);
+  const clearFailure = failure.clear;
 
   useEffect(() => {
     if (open) {
-      setSelectedFile(null);
+      setFile(null);
       setStatus(defaultTranslationImportStatus);
       setProtections(defaultTranslationImportProtections);
+      setResultLines(null);
+      clearFailure();
     }
-  }, [open]);
+  }, [open, clearFailure]);
+
+  const chooseFile = (next: File | null) => {
+    clearFailure();
+    setFile(next);
+  };
+
+  const importFile = async () => {
+    if (!file) return;
+    clearFailure();
+    try {
+      const result = await onImport(
+        file,
+        canApprove ? status : defaultTranslationImportStatus,
+        allowedTranslationImportProtections(protections, canApprove),
+      );
+      const lines = importResultLines(intl, result);
+      if (lines.some((line) => line.status === "problem")) {
+        setResultLines(lines);
+        return;
+      }
+      toast.success(lines.map((line) => line.text).join(" "));
+      onOpenChange(false);
+    } catch (error) {
+      failure.show(
+        intl.formatMessage(messages.importFailed),
+        error instanceof Error ? error.message : null,
+      );
+    }
+  };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} values={{ locale }} />
-          </DialogDescription>
-        </DialogHeader>
-
-        <Rows spacing="1u">
-          <Text size="small" weight="medium" tone="content">
-            <FormattedMessage {...messages.fileLabel} />
-          </Text>
-          <input
-            ref={inputRef}
-            type="file"
-            accept={catBilingualImportAccept}
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden
-            onChange={(event) => {
-              setSelectedFile(event.target.files?.[0] ?? null);
-              event.currentTarget.value = "";
-            }}
-          />
-          <Row spacing="1.5u" alignY="center">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => inputRef.current?.click()}
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.title} />}
+      description={
+        <FormattedMessage
+          {...messages.description}
+          values={{ locale: <Language locale={locale} show="name" /> }}
+        />
+      }
+      showDescription={!resultLines}
+      failure={failure.notice}
+      closeOnly={resultLines ? <FormattedMessage {...messages.done} /> : null}
+      submitIcon={<UploadSimpleIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.import} />}
+      submitDisabled={!file}
+      pending={isImporting}
+      onSubmit={() => void importFile()}
+    >
+      {resultLines ? (
+        <ResultList lines={resultLines} />
+      ) : (
+        <>
+          {file ? (
+            <FileRow
+              file={file}
+              frame="none"
               disabled={isImporting}
-            >
-              <FormattedMessage {...messages.chooseFile} />
-            </Button>
-            <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="xsmall" tone="subtle">
-              {selectedFile ? selectedFile.name : <FormattedMessage {...messages.noFileSelected} />}
-            </Text>
-          </Row>
-        </Rows>
-
-        <TranslationImportStatusToggle
-          value={status}
-          onChange={setStatus}
-          disabled={isImporting}
-          canApprove={canApprove}
-        />
-        <TranslationImportProtectionOptions
-          value={protections}
-          onChange={setProtections}
-          disabled={isImporting}
-          canApprove={canApprove}
-        />
-
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            type="button"
-            pending={isImporting}
-            disabled={!selectedFile}
-            onClick={() => {
-              if (!selectedFile) {
-                return;
-              }
-              void onImport(
-                selectedFile,
-                canApprove ? status : defaultTranslationImportStatus,
-                allowedTranslationImportProtections(protections, canApprove),
-              )
-                .then((result) => {
-                  const summary: string[] = [];
-                  const listKeys = (keys: readonly string[], count: number) => {
-                    const listed = keys.join(", ");
-                    const more = count - keys.length;
-                    return more > 0
-                      ? `${listed} ${intl.formatMessage(messages.importTagMismatchMore, { count: more })}`
-                      : listed;
-                  };
-                  if (result.imported <= 0 && result.unchanged <= 0) {
-                    summary.push(intl.formatMessage(messages.noneImported));
-                  } else {
-                    summary.push(
-                      intl.formatMessage(messages.importSuccess, {
-                        imported: result.imported,
-                      }),
-                    );
-                    if (result.unchanged > 0) {
-                      summary.push(
-                        intl.formatMessage(messages.importUnchanged, {
-                          unchanged: result.unchanged,
-                        }),
-                      );
-                    }
-                  }
-                  const protectedRows =
-                    (result.hidden ?? 0) +
-                    (result.locked ?? 0) +
-                    (result.equalToSource ?? 0) +
-                    (result.keptApproved ?? 0);
-                  const qaMustFix = result.qaMustFix ?? 0;
-                  const unmatchedOrEmpty =
-                    result.skipped - result.tagMismatch - protectedRows - qaMustFix;
-                  if (protectedRows > 0) {
-                    summary.push(
-                      intl.formatMessage(messages.importProtected, { count: protectedRows }),
-                    );
-                  }
-                  if (qaMustFix > 0) {
-                    summary.push(
-                      intl.formatMessage(messages.importQaMustFix, {
-                        count: qaMustFix,
-                        keys: listKeys(result.qaMustFixKeys ?? [], qaMustFix),
-                      }),
-                    );
-                  }
-                  if (unmatchedOrEmpty > 0 && (result.imported > 0 || result.unchanged > 0)) {
-                    summary.push(
-                      intl.formatMessage(messages.importSkipped, { skipped: unmatchedOrEmpty }),
-                    );
-                  }
-                  if (result.tagMismatch > 0) {
-                    // A row whose tags changed would download as the source text: say which.
-                    summary.push(
-                      intl.formatMessage(messages.importTagMismatch, {
-                        count: result.tagMismatch,
-                        keys: listKeys(result.tagMismatchKeys, result.tagMismatch),
-                      }),
-                    );
-                    toast.warning(summary.join(" "));
-                  } else if (qaMustFix > 0) {
-                    toast.warning(summary.join(" "));
-                  } else {
-                    toast.success(summary.join(" "));
-                  }
-                  onOpenChange(false);
-                })
-                .catch((error: unknown) => {
-                  toast.error(
-                    error instanceof Error
-                      ? error.message
-                      : intl.formatMessage(messages.importFailed),
-                  );
-                });
-            }}
-          >
-            <UploadSimpleIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.import} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+              onRemove={() => chooseFile(null)}
+            />
+          ) : (
+            <FileDropArea
+              accept={catBilingualImportAccept}
+              hint={<FormattedMessage {...messages.fileTypes} />}
+              onFiles={([picked]) => chooseFile(picked ?? null)}
+            />
+          )}
+          <TranslationImportOptions
+            status={status}
+            onStatusChange={setStatus}
+            protections={protections}
+            onProtectionsChange={setProtections}
+            disabled={isImporting}
+            canApprove={canApprove}
+          />
+        </>
+      )}
+    </FormDialog>
   );
 }

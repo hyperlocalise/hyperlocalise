@@ -15,7 +15,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
-import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
@@ -52,8 +51,15 @@ async function chooseAndImport() {
   await userEvent.upload(
     input as HTMLInputElement,
     new File(["key,source,target"], "queue.csv", { type: "text/csv" }),
+    // The file input is hidden behind its button.
+    { pointerEventsCheck: 0 },
   );
   await userEvent.click(screen.getByRole("button", { name: "Import" }));
+}
+
+async function choose(row: string, option: string) {
+  await userEvent.click(screen.getByRole("combobox", { name: row }));
+  await userEvent.click(await screen.findByRole("option", { name: option }));
 }
 
 afterEach(() => {
@@ -74,7 +80,6 @@ describe("ContentEditorImportDialog", () => {
   });
 
   it("names the rows it did not save, and counts the ones it does not list", async () => {
-    const warning = vi.spyOn(toast, "warning").mockReturnValue("toast");
     onImport.mockResolvedValueOnce({
       matched: 4,
       imported: 1,
@@ -90,15 +95,31 @@ describe("ContentEditorImportDialog", () => {
 
     await chooseAndImport();
 
-    expect(warning).toHaveBeenCalledWith(
-      "Imported 1 translation. Did not save 3 rows that fail a QA check the project requires fixing: cart.pay, cart.save and 1 more.",
-    );
+    expect(
+      await screen.findByText(
+        "Did not save 3 rows that fail a QA check the project requires fixing: cart.pay, cart.save and 1 more.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Imported 1 translation.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Import" })).toBeNull();
+  });
+
+  it("says why an import failed and keeps the file", async () => {
+    onImport.mockRejectedValueOnce(new Error("The file has no key column."));
+    renderDialog();
+
+    await chooseAndImport();
+
+    expect(await screen.findByText("The file has no key column.")).toBeTruthy();
+    expect(screen.getByText("queue.csv")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Import" })).toHaveProperty("disabled", false);
   });
 
   it("replaces approved translations and approves changed rows when an approver asks", async () => {
     renderDialog();
-    await userEvent.click(screen.getByRole("button", { name: "Changed rows" }));
-    await userEvent.click(screen.getByRole("checkbox", { name: "Replace approved translations" }));
+    await choose("Approve", "Changed rows");
+    await choose("Approved text", "Replace it");
 
     await chooseAndImport();
 
@@ -111,11 +132,9 @@ describe("ContentEditorImportDialog", () => {
   it("offers someone who cannot approve neither approval nor replacing approved text", async () => {
     renderDialog(false);
 
-    expect(screen.queryByRole("button", { name: "Changed rows" })).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: "Replace approved translations" })).toBeNull();
-    expect(
-      screen.getByRole("checkbox", { name: "Import rows that match the source text" }),
-    ).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Approved text" })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Same as source" })).toBeTruthy();
 
     await chooseAndImport();
 

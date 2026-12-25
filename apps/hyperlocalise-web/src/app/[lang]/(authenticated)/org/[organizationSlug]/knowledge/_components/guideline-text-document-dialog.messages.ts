@@ -15,6 +15,17 @@
 import { defineMessages } from "react-intl";
 
 export const guidelineTextDocumentDialogMessages = defineMessages({
+  editLinkedDescription: {
+    defaultMessage: "Change the title of this guideline.",
+    id: "HuFqWAQ9Fj",
+    description: "Description of the dialog that edits a guideline which follows a Notion page",
+  },
+  linkedHint: {
+    defaultMessage:
+      "This guideline takes its text from Notion. Edit the text there, or unlink the page to edit it here.",
+    id: "k+YMrSMprw",
+    description: "Why the text of a guideline that follows a Notion page can't be edited",
+  },
   createTitle: {
     defaultMessage: "New guideline",
     id: "SQWxPmzi1h",
@@ -71,13 +82,13 @@ export const guidelineTextDocumentDialogMessages = defineMessages({
     description: "Validation error when the guideline content is too long",
   },
   loadFailed: {
-    defaultMessage: "Could not load the guideline content.",
-    id: "KPaEFeNjPF",
+    defaultMessage: "Couldn't load the guideline content.",
+    id: "1/V2xGbsut",
     description: "Error when the guideline document content fails to load",
   },
   saveFailed: {
-    defaultMessage: "Could not save the guideline.",
-    id: "7CDc+swpug",
+    defaultMessage: "Couldn't save the guideline.",
+    id: "O7u0xXxxMU",
     description: "Error when saving the typed guideline document fails",
   },
   cancel: {

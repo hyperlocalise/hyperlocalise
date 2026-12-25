@@ -19,6 +19,8 @@ import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
+
 import { ReportsPage } from "./reports-page";
 import {
   createReportsSettings,
@@ -42,6 +44,7 @@ const mocks = vi.hoisted(() => ({
   bodies: {} as Record<string, unknown>,
   statuses: {} as Record<string, number>,
   holds: {} as Record<string, Promise<void>>,
+  savedViews: [] as SavedViewRecord[],
 }));
 
 const PATHNAME = "/en/org/acme/reports";
@@ -148,6 +151,7 @@ beforeEach(() => {
   mocks.bodies = reportsResponseBodies();
   mocks.statuses = {};
   mocks.holds = {};
+  mocks.savedViews = [];
 });
 
 /** Finds a filter's chip, which shows the filter's name and its value as two parts. */
@@ -175,6 +179,30 @@ async function chooseFilter(field: string, value: string) {
 }
 
 describe("Reports page", () => {
+  it("opens a saved view of another report, and drops the filters that were on", async () => {
+    mocks.search = "tab=costs&language=de-DE&range=90";
+    mocks.savedViews = [
+      {
+        id: "view_1",
+        list: "reports",
+        projectId: null,
+        name: "French words",
+        description: "",
+        icon: null,
+        state: { tab: "words", range: "last_month", language: "fr-FR" },
+        createdAt: "2026-12-24T00:00:00Z",
+        updatedAt: "2026-12-24T00:00:00Z",
+      },
+    ];
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "French words" }));
+    await waitFor(() =>
+      expect(currentHref()).toBe("/en/org/acme/reports?tab=words&range=last_month&language=fr-FR"),
+    );
+    expect(await screen.findByRole("table", { name: "Word counts" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "French words", pressed: true })).toBeInTheDocument();
+  });
+
   it("offers the open report by email, except an estimate or to roles that see no costs", async () => {
     const { unmount } = renderPage();
     const button = { name: "Email this report" };
@@ -312,8 +340,8 @@ describe("Reports page", () => {
     // Initials stand in for the pictures nobody has here.
     expect(rows.map((row) => row.textContent)).toEqual([
       "PersonLanguagesFinishedKept unchangedHeavily editedTime loggedPaid",
-      "MPMina Parkde-DE, ja-JP6,2002,1001,1004 h 00 m$512.40",
-      "TWTom Weberde-DE1,40004001 h 30 m$168.00",
+      "MPMina Park🇩🇪de-DEGerman (Germany)🇯🇵ja-JPJapanese (Japan)6,2002,1001,1004 h 00 m$512.40",
+      "TWTom Weber🇩🇪de-DEGerman (Germany)1,40004001 h 30 m$168.00",
     ]);
     expect(screen.getByText("Paid for people's work")).toBeInTheDocument();
     expect(screen.getByText("3 strings have no rate")).toBeInTheDocument();
@@ -1194,7 +1222,7 @@ describe("Quotes from an estimate that is read again", () => {
       expect(quoteButton()).toBeEnabled();
 
       await reload(queryClient, status, refusal);
-      expect(await screen.findByText("This report could not be loaded.")).toBeInTheDocument();
+      expect(await screen.findByText("Couldn't load this report.")).toBeInTheDocument();
       expect(quoteButton()).toBeDisabled();
       await userEvent.click(quoteButton());
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -1234,7 +1262,7 @@ describe("Quotes from an estimate that is read again", () => {
 
     await reload(queryClient, 503, { error: "reports_busy", message: "Busy" });
     expect(
-      await screen.findByText("These figures could not be refreshed, so they may be out of date."),
+      await screen.findByText("Couldn't refresh these figures, so they may be out of date."),
     ).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Print or save as PDF" }));
     expect(window.open).toHaveBeenCalledTimes(1);
@@ -1328,7 +1356,7 @@ describe.each([
   { picker: "filter", search: "tab=words", option: "menuitemradio", loading: "Loading…" },
 ])("Searching tasks in the $picker picker", ({ picker, search, option, loading }) => {
   const NO_MATCH = "No tasks with Reports data match.";
-  const FAILED = "Tasks could not be loaded.";
+  const FAILED = "Couldn't load tasks.";
 
   async function openPicker() {
     if (picker === "filter") await openFilterField("Task");
@@ -1420,7 +1448,7 @@ describe("Tasks chosen in a shared link", () => {
     mocks.bodies.jobs = busy;
     renderPage();
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("The chosen task could not be loaded.");
+    expect(alert).toHaveTextContent("Couldn't load the chosen task.");
     expect(screen.getByRole("button", activeFilter("Task", "Unknown task"))).toBeInTheDocument();
 
     mocks.statuses = {};
@@ -1450,7 +1478,7 @@ describe("Tasks chosen in a shared link", () => {
     renderPage();
     const remove = await screen.findAllByRole("button", { name: "Remove Unknown task" });
     expect(remove).toHaveLength(2);
-    expect(screen.getByRole("alert")).toHaveTextContent("Tasks could not be loaded.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load tasks.");
     await userEvent.click(remove[0]!);
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=estimate&tasks=job_billing`));
   });

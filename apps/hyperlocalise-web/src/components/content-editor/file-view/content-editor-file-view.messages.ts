@@ -58,8 +58,8 @@ export const contentEditorFileViewMessages = defineMessages({
     description: "Document save in progress",
   },
   documentSaveFailed: {
-    defaultMessage: "Could not save. Your edits are still here. Try again.",
-    id: "8phtSbJ8pM",
+    defaultMessage: "Couldn't save. Your edits are still here. Try again.",
+    id: "4udhUfp71o",
     description: "Document save failure",
   },
   documentActions: {
@@ -158,6 +158,12 @@ export const contentEditorFileViewMessages = defineMessages({
     id: "VFu590psFB",
     description: "Fallback placeholder for AI prompt in CAT file view generate dialog",
   },
+  generateFailed: {
+    defaultMessage: "Couldn't generate the file",
+    id: "bh/swl5LU5",
+    description:
+      "In the dialog that generates a translated file with AI, when it failed. The reason follows",
+  },
   generateDialogCancel: {
     defaultMessage: "Cancel",
     id: "06WDA4hoab",
@@ -196,8 +202,8 @@ export const contentEditorFileViewMessages = defineMessages({
       "Banner when a plain-text file has no translated target and the source text is prefilled",
   },
   documentLoadFailed: {
-    defaultMessage: "Could not load the translated file",
-    id: "GYiDdOqYU0",
+    defaultMessage: "Couldn't load the translated file",
+    id: "WSz0hzjL5c",
     description: "Error when CAT document viewer fails to fetch an existing target file",
   },
   documentFrontmatter: {

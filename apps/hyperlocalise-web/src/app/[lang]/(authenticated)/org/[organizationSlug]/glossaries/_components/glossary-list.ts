@@ -59,9 +59,6 @@ export type GlossaryListRow = {
   localePairLabel: string;
   localeCoverage: string[];
   languages: ApiGlossary["languages"];
-  localeSummary: string;
-  sourceLocaleLabel: string;
-  secondaryLocaleSummary: string;
   termCount: number | null;
   termCountLabel: string;
   projectCount: number | null;
@@ -112,45 +109,6 @@ function formatTermCount(count: number | null, intl: GlossaryListIntl) {
   if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
   if (count >= 1_000) return `${(count / 1_000).toFixed(1)}k`;
   return `${count}`;
-}
-
-function formatLocaleCoverage(
-  locales: string[],
-  sourceLocale: string,
-  targetLocale: string | null,
-  intl: GlossaryListIntl,
-) {
-  const coverage =
-    locales.length > 0
-      ? locales
-      : [sourceLocale, targetLocale].filter((locale): locale is string => Boolean(locale));
-  if (coverage.length === 0) return resolveMessage(intl, glossaryListMessages.noLocalesListed);
-  const coverageLabels = coverage.map(getLocaleLabel);
-  if (coverageLabels.length <= 3) return coverageLabels.join(", ");
-  const preview = coverageLabels.slice(0, 3).join(", ");
-  const overflowCount = coverage.length - 3;
-  if (intl) {
-    return intl.formatMessage(glossaryListMessages.localeCoverageOverflow, {
-      locales: preview,
-      count: overflowCount,
-    });
-  }
-  return `${preview} +${overflowCount}`;
-}
-
-function formatLanguages(languages: ApiGlossary["languages"], intl: GlossaryListIntl) {
-  if (languages.length === 0) return resolveMessage(intl, glossaryListMessages.noLocalesListed);
-  const labels = languages.map(({ locale, name }) => `${name} (${locale})`);
-  if (labels.length <= 3) return labels.join(", ");
-  const preview = labels.slice(0, 3).join(", ");
-  const overflowCount = labels.length - 3;
-  if (intl) {
-    return intl.formatMessage(glossaryListMessages.localeCoverageOverflow, {
-      locales: preview,
-      count: overflowCount,
-    });
-  }
-  return `${preview} +${overflowCount}`;
 }
 
 function resourceTypeLabelFor(glossary: ApiGlossary, intl: GlossaryListIntl) {
@@ -204,9 +162,6 @@ export function mapGlossaryToListRow(
     glossary.source === "native"
       ? [...new Set(resolvedLanguages.map(({ locale }) => locale))]
       : glossary.localeCoverage;
-  const secondaryLocaleCoverage = localeCoverage.filter(
-    (locale) => locale !== glossary.sourceLocale,
-  );
   const lookupKey = externalProjectLookupKey(
     glossary.externalProviderKind,
     glossary.externalProjectId,
@@ -236,20 +191,6 @@ export function mapGlossaryToListRow(
       : glossary.sourceLocale,
     localeCoverage,
     languages: resolvedLanguages,
-    localeSummary:
-      glossary.source === "native"
-        ? formatLanguages(resolvedLanguages, intl)
-        : formatLocaleCoverage(
-            glossary.localeCoverage,
-            glossary.sourceLocale,
-            glossary.targetLocale,
-            intl,
-          ),
-    sourceLocaleLabel: getLocaleLabel(glossary.sourceLocale),
-    secondaryLocaleSummary:
-      secondaryLocaleCoverage.length > 0
-        ? formatLocaleCoverage(secondaryLocaleCoverage, "", glossary.targetLocale, intl)
-        : "",
     termCount: glossary.termCount,
     termCountLabel: formatTermCount(glossary.termCount, intl),
     projectCount: glossary.projectCount ?? 0,
@@ -325,14 +266,6 @@ export function mapLiveTmsProviderGlossaryToListRow(
         .filter((locale) => locale !== sourceLocale)
         .map((locale) => ({ locale, name: getLocaleLabel(locale), isSource: false })),
     ],
-    localeSummary: formatLocaleCoverage(localeCoverage, sourceLocale, targetLocale, intl),
-    sourceLocaleLabel: getLocaleLabel(sourceLocale),
-    secondaryLocaleSummary: formatLocaleCoverage(
-      localeCoverage.filter((locale) => locale !== sourceLocale),
-      "",
-      targetLocale,
-      intl,
-    ),
     termCount: glossary.termCount,
     termCountLabel: formatTermCount(glossary.termCount, intl),
     projectCount: null,

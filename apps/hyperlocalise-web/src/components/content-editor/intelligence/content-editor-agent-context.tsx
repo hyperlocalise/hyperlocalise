@@ -22,7 +22,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownContent } from "@/packages/documents/editing-markdown/markdown-content";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
 import { AgentProgress } from "@/components/ui/agent-progress";
@@ -204,7 +204,7 @@ export function ContentEditorAgentContext({
     );
   } else if (hasAnswer) {
     row = (
-      <StatusPanelRow status="finished" label={<FormattedMessage {...status} />} detail={action} />
+      <StatusPanelRow status="passed" label={<FormattedMessage {...status} />} detail={action} />
     );
   } else if (intelligence.agentContext === undefined) {
     row = (

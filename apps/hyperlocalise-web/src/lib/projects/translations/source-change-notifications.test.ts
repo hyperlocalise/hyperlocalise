@@ -203,6 +203,22 @@ describe("runSourceChangeSweep", () => {
     ]);
   });
 
+  it("counts strings read in several parts as one change", async () => {
+    const t = await setup();
+    const translator = await t.member();
+    const app = await t.file("app.json");
+    const texts = (suffix: string) =>
+      Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`key${n}`, `Text ${n}${suffix}`]));
+    await t.upload(app, texts(""));
+    await t.approve(app, { translator });
+    await t.upload(app, texts(" new"));
+
+    await runSourceChangeSweep({ now: later(), batchSize: 2 });
+    expect(await t.notices()).toMatchObject([
+      { userId: translator, payload: { issueTitle: "app.json", stringCount: 5 } },
+    ]);
+  });
+
   it("tells of a later change again, with only what is new", async () => {
     const t = await setup();
     const translator = await t.member();

@@ -33,7 +33,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/textract v1.53.2
 	github.com/aws/smithy-go v1.31.2
 	github.com/clipperhouse/uax29/v2 v2.7.0
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/crowdin/crowdin-api-client-go v0.19.0
 	github.com/gobwas/glob v1.1.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
@@ -41,21 +41,20 @@ require (
 	github.com/invopop/jsonschema v0.14.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/klippa-app/go-pdfium v1.22.0
-	github.com/lokalise/go-lokalise-api/v5 v5.1.1
 	github.com/mattn/go-isatty v0.0.24
-	github.com/openai/openai-go/v4 v4.13.0
+	github.com/openai/openai-go/v4 v4.15.0
 	github.com/phrase/phrase-go/v4 v4.43.1
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
 	github.com/subosito/gotenv v1.6.0
 	github.com/tetratelabs/wazero v1.12.0
 	github.com/tidwall/jsonc v0.3.4
-	github.com/translated/lara-go v1.12.2
+	github.com/translated/lara-go v1.13.0
 	github.com/turbopuffer/turbopuffer-go/v2 v2.11.0
 	github.com/valkey-io/valkey-go v1.0.81
 	github.com/workos/workos-go/v11 v11.1.0
 	github.com/xuri/excelize/v2 v2.11.1
-	github.com/yuin/goldmark/v2 v2.2.0
+	github.com/yuin/goldmark/v2 v2.2.1
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
@@ -188,7 +187,6 @@ require (
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
-	github.com/go-resty/resty/v2 v2.17.2 // indirect
 	github.com/go-toolsmith/astcast v1.1.0 // indirect
 	github.com/go-toolsmith/astcopy v1.1.0 // indirect
 	github.com/go-toolsmith/astequal v1.2.0 // indirect

@@ -17,6 +17,7 @@ import Link from "next/link";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Rows } from "@/components/ui/layout/rows";
@@ -24,6 +25,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
 
@@ -102,6 +104,10 @@ function StatusGroupHeader({
   );
 }
 
+function issueRowKey(issue: IssueGroupedListItem) {
+  return `${issue.projectId}:${issue.id}`;
+}
+
 export function IssueListRow({
   organizationSlug,
   issue,
@@ -112,6 +118,7 @@ export function IssueListRow({
   selected = false,
   selectionDisabled = false,
   disableInlineEdits = false,
+  isNew = false,
   onSelectionChange,
 }: {
   organizationSlug: string;
@@ -123,82 +130,102 @@ export function IssueListRow({
   selected?: boolean;
   selectionDisabled?: boolean;
   disableInlineEdits?: boolean;
-  onSelectionChange?: (issue: IssueGroupedListItem, checked: boolean) => void;
+  /** Just created: it flashes once. */
+  isNew?: boolean;
+  onSelectionChange?: (issue: IssueGroupedListItem, checked: boolean, shiftKey: boolean) => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const emptyValue = intl.formatMessage(messages.emptyValue);
   const stopPropagation = (event: { stopPropagation: () => void }) => {
     event.stopPropagation();
   };
 
   return (
-    <div className="flex h-9 items-center gap-2.5 border-t border-border-faint px-3 text-sm first:border-t-0 hover:bg-accent-muted">
-      {selectionEnabled ? (
-        <Checkbox
-          checked={selected}
-          disabled={selectionDisabled}
-          aria-label={intl.formatMessage(messages.rowSelectAria, { title: issue.title })}
-          onCheckedChange={(checked) => onSelectionChange?.(issue, checked === true)}
-          onClick={stopPropagation}
-        />
-      ) : null}
+    <>
       <div
-        // A bigger target for the pointer. The keyboard opens the issue with the link inside.
-        role="presentation"
-        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch"
-        onClick={() => onActivate(issue)}
+        data-selected={selected || undefined}
+        className={cn(
+          "flex h-9 items-center gap-2.5 border-t border-border-faint px-3 text-sm first:border-t-0",
+          selected ? "bg-primary-muted/40" : "hover:bg-accent-muted",
+          isNew && "animate-suggestion-flash motion-reduce:animate-none",
+        )}
       >
-        <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
-        <Box minWidth="0" flexSize="grow" overflow="hidden">
-          <Link
-            href={buildIssueDetailHref({
-              organizationSlug,
-              projectId: issue.projectId,
-              issueId: issue.identifier,
-              scope: detailScope,
-            })}
-            className="block truncate text-foreground hover:underline"
+        {selectionEnabled ? (
+          <Checkbox
+            checked={selected}
+            disabled={selectionDisabled}
+            aria-label={intl.formatMessage(messages.rowSelectAria, { title: issue.title })}
+            onCheckedChange={(checked, { shiftKey }) =>
+              onSelectionChange?.(issue, checked === true, shiftKey)
+            }
             onClick={stopPropagation}
-            onKeyDown={stopPropagation}
-          >
-            <Box tagName="span" paddingEnd="1u">
-              <Text tagName="span" font="mono" size="xsmall" numeric="tabular" tone="subtle">
-                {issue.identifier}
-              </Text>
-            </Box>
-            {issue.title}
-          </Link>
-        </Box>
-        <Box display="flex" flexSize="fixed" alignY="center" spacing="1.5u">
-          {showProject && issue.projectName ? (
+          />
+        ) : null}
+        <div
+          // A bigger target for the pointer. The keyboard opens the issue with the link inside.
+          role="presentation"
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch"
+          onClick={() => onActivate(issue)}
+        >
+          <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
+          <Box minWidth="0" flexSize="grow" overflow="hidden">
             <Link
-              href={`/org/${organizationSlug}/projects/${encodeURIComponent(issue.projectId)}`}
-              className="hidden max-w-[7rem] min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline md:inline"
+              href={buildIssueDetailHref({
+                organizationSlug,
+                projectId: issue.projectId,
+                issueId: issue.identifier,
+                scope: detailScope,
+              })}
+              className="block truncate text-foreground hover:underline"
               onClick={stopPropagation}
               onKeyDown={stopPropagation}
             >
-              {issue.projectName}
+              <Box tagName="span" paddingEnd="1u">
+                <Text tagName="span" font="mono" size="xsmall" numeric="tabular" tone="subtle">
+                  {issue.identifier}
+                </Text>
+              </Box>
+              {issue.title}
             </Link>
-          ) : null}
-          <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
-            {issue.targetLocale ?? emptyValue}
-          </span>
-          <Box onClick={stopPropagation} onKeyDown={stopPropagation}>
-            <IssueAssigneeTableCell
-              organizationSlug={organizationSlug}
-              projectId={issue.projectId}
-              issueId={issue.identifier}
-              assigneeUserId={issue.assigneeUserId}
-              assigneeLabel={issue.assignee}
-              disabled={disableInlineEdits}
-            />
           </Box>
-          <span className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums">
-            <RelativeTime value={issue.updatedAt} format="compact" />
-          </span>
-        </Box>
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="1.5u">
+            {showProject && issue.projectName ? (
+              <Link
+                href={`/org/${organizationSlug}/projects/${encodeURIComponent(issue.projectId)}`}
+                className="hidden max-w-[7rem] min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline md:inline"
+                onClick={stopPropagation}
+                onKeyDown={stopPropagation}
+              >
+                {issue.projectName}
+              </Link>
+            ) : null}
+            <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
+              {issue.targetLocale ?? emptyValue}
+            </span>
+            <Box onClick={stopPropagation} onKeyDown={stopPropagation}>
+              <IssueAssigneeTableCell
+                organizationSlug={organizationSlug}
+                projectId={issue.projectId}
+                issueId={issue.identifier}
+                assigneeUserId={issue.assigneeUserId}
+                assigneeLabel={issue.assignee}
+                disabled={disableInlineEdits}
+                failure={failure}
+              />
+            </Box>
+            <span className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums">
+              <RelativeTime value={issue.updatedAt} format="compact" />
+            </span>
+          </Box>
+        </div>
       </div>
-    </div>
+      {failure.notice ? (
+        <Box paddingX="1.5u" paddingBottom="1u">
+          {failure.notice}
+        </Box>
+      ) : null}
+    </>
   );
 }
 
@@ -225,6 +252,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   selectionDisabled = false,
   disableInlineEdits = false,
   onIssueSelectionChange,
+  newIssueId,
 }: {
   organizationSlug: string;
   issues: T[];
@@ -248,6 +276,8 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   selectionDisabled?: boolean;
   disableInlineEdits?: boolean;
   onIssueSelectionChange?: (issue: T, checked: boolean) => void;
+  /** The query just created here, which flashes once. */
+  newIssueId?: string | null;
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -255,6 +285,19 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   // Only a single-status filter hides headers. Do not use groups.length —
   // pagination may have loaded only one status so far while summary spans more.
   const hideHeaders = Boolean(activeStatus);
+  const shownIssues = groups.flatMap((group) =>
+    !hideHeaders && collapsed[group.status] ? [] : group.issues,
+  ) as T[];
+  const select = useRangeSelection({
+    ids: shownIssues.map(issueRowKey),
+    selectedCount: isIssueSelected ? issues.filter(isIssueSelected).length : 0,
+    onSelect: (keys, checked) => {
+      const inRange = new Set(keys);
+      for (const issue of shownIssues) {
+        if (inRange.has(issueRowKey(issue))) onIssueSelectionChange?.(issue, checked);
+      }
+    },
+  });
 
   if (isLoading) {
     return (
@@ -335,7 +378,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                 <Box border={hideHeaders ? undefined : "top"} borderTone="faint">
                   {group.issues.map((issue) => (
                     <IssueListRow
-                      key={`${issue.projectId}:${issue.id}`}
+                      key={issueRowKey(issue)}
                       organizationSlug={organizationSlug}
                       issue={issue}
                       showProject={showProject}
@@ -344,8 +387,9 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                       selected={isIssueSelected?.(issue as T) ?? false}
                       selectionDisabled={selectionDisabled}
                       disableInlineEdits={disableInlineEdits}
-                      onSelectionChange={(item, checked) =>
-                        onIssueSelectionChange?.(item as T, checked)
+                      isNew={issue.id === newIssueId}
+                      onSelectionChange={(item, checked, shiftKey) =>
+                        select(issueRowKey(item), checked, shiftKey)
                       }
                       onActivate={(item) => onIssueActivate(item as T)}
                     />

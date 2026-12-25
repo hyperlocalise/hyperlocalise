@@ -12,14 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark, type DoneMarkState } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Row } from "@/components/ui/layout/row";
 import { PageHeader } from "@/components/ui/page-header";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ArrowCounterClockwiseIcon, ColumnsIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { PersonAvatar } from "@/components/ui/person-avatar";
-import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
@@ -37,6 +39,7 @@ import {
   ViewToolbarFilterMenu,
   ViewToolbarViews,
 } from "@/components/ui/view-toolbar";
+import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
 import type {
   GlossaryHistoryEventRecord,
   GlossaryHistoryPageResponse,
@@ -82,6 +85,7 @@ export function GlossaryConceptHistoryPage({
   canManageGlossaries: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const { glossary, canContribute } = useGlossary({
@@ -152,7 +156,9 @@ export function GlossaryConceptHistoryPage({
     isLoading: conceptQuery.isLoading,
   });
 
+  const restored = useDoneMark();
   const restore = useMutation({
+    onMutate: failure.clear,
     mutationFn: (eventId: string) =>
       goSvcClient.glossary.concepts.historyRestore(
         organizationSlug,
@@ -160,10 +166,14 @@ export function GlossaryConceptHistoryPage({
         conceptId,
         eventId,
       ),
-    onSuccess: () => toast.success(intl.formatMessage(messages.restored)),
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.restoreFailed))),
-    onSettled: () => invalidateGlossaryContents(queryClient, organizationSlug, glossaryId),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.restoreFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
+    onSettled: async (_, error, eventId) => {
+      await invalidateGlossaryContents(queryClient, organizationSlug, glossaryId);
+      if (!error) restored.show(intl.formatMessage(doneMarkMessages.restored), eventId);
+    },
   });
 
   const languages = glossary?.languages.map((language) => language.locale) ?? [];
@@ -217,10 +227,7 @@ export function GlossaryConceptHistoryPage({
                   {
                     id: "locale",
                     label: languageField,
-                    options: languages.map((value) => ({
-                      value,
-                      label: formatLocaleDisplayName(intl, value),
-                    })),
+                    options: languages.map((value) => languageFilterOption(intl, value)),
                   },
                 ]}
                 selectedValues={locale ? { locale: [locale] } : {}}
@@ -281,6 +288,9 @@ export function GlossaryConceptHistoryPage({
               canRestore={canContribute}
               restoring={restore.isPending}
               onRestore={(eventId) => restore.mutate(eventId)}
+              failedEventId={restore.variables}
+              failure={failure.notice}
+              markAt={restored.markAt}
             />
           ))}
           {historyQuery.hasNextPage ? (
@@ -318,6 +328,11 @@ function HistoryRun({
   canRestore: boolean;
   restoring: boolean;
   onRestore: (eventId: string) => void;
+  /** The entry whose restore failed, and the notice that says so. */
+  failedEventId?: string;
+  failure?: ReactNode;
+  /** What was just restored, beside the button that did it. */
+  markAt: DoneMarkState["markAt"];
 }) {
   const [expanded, setExpanded] = useState(false);
   return (
@@ -347,11 +362,19 @@ function HistoryEntry({
   canRestore,
   restoring,
   onRestore,
+  failedEventId,
+  failure,
+  markAt,
 }: {
   event: GlossaryHistoryEventRecord;
   canRestore: boolean;
   restoring: boolean;
   onRestore: (eventId: string) => void;
+  /** The entry whose restore failed, and the notice that says so. */
+  failedEventId?: string;
+  failure?: ReactNode;
+  /** What was just restored, beside the button that did it. */
+  markAt: DoneMarkState["markAt"];
 }) {
   const intl = useIntl();
   const summary = describeGlossaryEvent(event, intl);
@@ -386,6 +409,7 @@ function HistoryEntry({
           </Box>
           <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
             <GlossaryCategoryBadge category={event.category} />
+            {markAt(event.id)}
             {canRestore && event.restorable ? (
               <Button
                 type="button"
@@ -410,6 +434,7 @@ function HistoryEntry({
           </Text>
         ) : null}
         <GlossaryChangeList changes={event.changes} />
+        {failedEventId === event.id ? failure : null}
       </Box>
     </Row>
   );

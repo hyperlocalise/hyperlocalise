@@ -320,6 +320,7 @@ func main() {
 		h.knowledgeMemories.guidelineIngest = guidelineIngestPublisher
 	}
 	h.guidelineDocuments = newGuidelineDocumentAPI(h.knowledgeMemories, h.objects, guidelineIngestPublisher)
+	h.guidelineDocuments.pipes = h.pipes
 
 	guidelineSearch, closeGuidelines, err := configureGuidelineSearch(guidelinePool)
 	if err != nil {
@@ -471,6 +472,7 @@ func main() {
 		if err := <-serveErrCh; err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Warn("serve after shutdown failed", "error", err)
 		}
+		memorySuggestions.Stop()
 		// TMS imports and Master TM promotions, among others, run after their request.
 		if !backgroundWork.Wait(serverShutdownCtx) {
 			slog.Warn("background_work_shutdown_timeout")

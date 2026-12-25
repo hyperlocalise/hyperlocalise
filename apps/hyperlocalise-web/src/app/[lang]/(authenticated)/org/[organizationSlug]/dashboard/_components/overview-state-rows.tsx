@@ -17,7 +17,9 @@ import {
   ProblemIcon,
   ProjectsIcon,
 } from "@/components/ui/app-icons";
+import { DueDate } from "@/components/ui/due-date";
 import { Rows } from "@/components/ui/layout/rows";
+import { LanguageRoute } from "@/components/ui/language";
 import {
   CalendarBlankIcon,
   FileTextIcon,
@@ -26,9 +28,9 @@ import {
   UserIcon,
   type Icon,
 } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { useIntl, type IntlShape } from "react-intl";
 
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import {
   isOverviewJobKind,
@@ -38,15 +40,16 @@ import {
 
 import { HYPERLOCALISE_DOCS_ORIGIN } from "../../_components/overview/overview-developer-resource-urls";
 import { getJobName, getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
-import { getDueUrgency, jobDueDate } from "../../jobs/_components/jobs-view-helpers";
-import { stripDefaultTitleTimestamp } from "../../jobs/_components/my-jobs-model";
+import { getDueUrgency } from "@/lib/time-zone/due-urgency";
+import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
+import { stripDefaultTitleTimestamp } from "../../jobs/_components/my-job-facts";
 import {
   OverviewActionRow,
   type OverviewLinkRenderer,
   type OverviewRowAction,
   type OverviewRowTone,
 } from "./overview-action-row";
-import { formatDueLabel, formatLanguageList } from "./overview-format";
+import { formatLanguageList, VISIBLE_LANGUAGES } from "./overview-format";
 import {
   overviewAssignmentAction,
   type OverviewAssignmentActionKind,
@@ -83,7 +86,7 @@ function riskDetail(risk: OverviewRisk, intl: IntlShape) {
   return [risk.projectName, jobKind, owner].filter(Boolean).join(" · ");
 }
 
-function riskStatus(risk: OverviewRisk, now: number, intl: IntlShape) {
+function riskStatus(risk: OverviewRisk, now: number, intl: IntlShape): ReactNode {
   switch (risk.kind) {
     case "delivery_failed":
       return intl.formatMessage(
@@ -93,7 +96,7 @@ function riskStatus(risk: OverviewRisk, now: number, intl: IntlShape) {
       return intl.formatMessage(messages.jobFailed);
     case "overdue":
     case "due_soon":
-      return risk.dueAt ? formatDueLabel(risk.dueAt, now, intl) : null;
+      return risk.dueAt ? <DueDate value={risk.dueAt} now={now} /> : null;
     default:
       return assertNever(risk.kind);
   }
@@ -137,6 +140,7 @@ export function OverviewAttentionRows({
             title={riskTitle(risk, intl)}
             detail={riskDetail(risk, intl)}
             status={riskStatus(risk, now, intl)}
+            statusTone={risk.kind === "overdue" || risk.kind === "due_soon" ? "neutral" : undefined}
             action={
               risk.href
                 ? {
@@ -196,15 +200,32 @@ function remainingWork(
       });
 }
 
-function assignmentLanguages(job: JobRow, workload: OverviewWorkload | undefined, intl: IntlShape) {
-  const target = formatLanguageList(getJobTargetLocaleIds(job), intl);
-  if (!target) return null;
-  return workload?.sourceLocale
-    ? intl.formatMessage(messages.localeRoute, {
-        source: formatLocaleDisplayName(intl, workload.sourceLocale),
-        target,
-      })
-    : target;
+/** The task's languages, after its project and before what is left. */
+function AssignmentDetail({
+  job,
+  workload,
+  remaining,
+}: {
+  job: JobRow;
+  workload: OverviewWorkload | undefined;
+  remaining: string | null;
+}) {
+  const locales = getJobTargetLocaleIds(job);
+  return (
+    <>
+      {job.projectName}
+      {job.projectName && locales.length > 0 ? " · " : null}
+      {locales.length > 0 ? (
+        <LanguageRoute
+          source={workload?.sourceLocale}
+          targets={locales}
+          limit={VISIBLE_LANGUAGES}
+        />
+      ) : null}
+      {remaining && (job.projectName || locales.length > 0) ? " · " : null}
+      {remaining}
+    </>
+  );
 }
 
 export function OverviewAssignmentRows({
@@ -247,20 +268,21 @@ export function OverviewAssignmentRows({
             icon={ASSIGNMENT_ICONS[kind]}
             tone={tone}
             title={stripDefaultTitleTimestamp(getJobName(job, intl))}
-            detail={[
-              job.projectName,
-              assignmentLanguages(job, workload, intl),
-              remainingWork(kind, workload, intl),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            status={
-              kind === "error"
-                ? intl.formatMessage(messages.jobFailed)
-                : due && urgency
-                  ? formatDueLabel(due, now, intl, { withTime: true })
-                  : null
+            detail={
+              <AssignmentDetail
+                job={job}
+                workload={workload}
+                remaining={remainingWork(kind, workload, intl)}
+              />
             }
+            status={
+              kind === "error" ? (
+                intl.formatMessage(messages.jobFailed)
+              ) : due && urgency ? (
+                <DueDate value={due} now={now} />
+              ) : null
+            }
+            statusTone={kind === "error" ? undefined : "neutral"}
             action={action}
             renderLink={renderLink}
           />

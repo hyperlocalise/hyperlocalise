@@ -15,6 +15,7 @@
 import { useParams } from "next/navigation";
 
 import { LocalizedErrorRecovery } from "@/components/error-recovery/localized-error-recovery";
+import { routeRetry } from "@/components/error-recovery/route-retry";
 import { useCaptureRouteError } from "@/lib/analytics/use-capture-route-error";
 
 type OrganizationErrorProps = {
@@ -32,7 +33,7 @@ export default function OrganizationError({ error, unstable_retry }: Organizatio
   return (
     <LocalizedErrorRecovery
       dashboardHref={`/${lang}/org/${organizationSlug}/dashboard`}
-      retry={unstable_retry}
+      retry={routeRetry(error, unstable_retry)}
     />
   );
 }

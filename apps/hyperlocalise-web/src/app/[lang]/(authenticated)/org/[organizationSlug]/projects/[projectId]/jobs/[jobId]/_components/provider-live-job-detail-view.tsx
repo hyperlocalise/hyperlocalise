@@ -17,7 +17,6 @@ import { type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ListBulletsIcon, ArrowSquareOutIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -32,24 +31,25 @@ import {
   encodeProviderProjectId,
   parseProviderJobId,
 } from "@/lib/providers/jobs/tms-provider-resource-id";
+import { isClosedJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 
 import { CrowdinJobDueDateField } from "./crowdin-job-due-date-field";
 import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
-import { JobDetailEditableTitle } from "./job-detail-editable-title";
+import { JobDetailEditableTitle } from "@/packages/jobs/editing-jobs/job-detail-editable-title";
+import { jobDetailEditableTitleMessages as titleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
 import {
   defaultRenderError,
   type JobDetailBackLinkRenderer,
   type JobDetailErrorRenderer,
-} from "./job-detail-shared";
+} from "@/packages/jobs/viewing-jobs/job-detail-shared";
 import {
   JobDetailTaskView,
   type JobDetailTaskDescriptionRenderer,
-  type JobDetailTaskFilesRenderer,
-} from "./job-detail-task-view";
-import { buildJobsListHref } from "./job-detail-types";
+} from "@/packages/jobs/viewing-jobs/job-detail-task-view";
 import { jobDetailTaskLayoutFromLiveJob } from "./job-detail-layout-helpers";
+import { TmsLiveJobCommentsSection } from "./tms/tms-live-job-comments-section";
 import { providerLiveJobDetailViewMessages as messages } from "./provider-live-job-detail-view.messages";
 
 function readAssigneeExternalUserIds(payload: Record<string, unknown> | null | undefined) {
@@ -70,7 +70,6 @@ export type ProviderLiveFilesSectionRenderer = (props: {
 }) => ReactNode;
 
 export function ProviderLiveJobDetailView({
-  buildJobsListHref: buildJobsListHrefProp = buildJobsListHref,
   canEditJobFields = false,
   error,
   isLoading,
@@ -91,7 +90,6 @@ export function ProviderLiveJobDetailView({
   renderFilesSection,
   showComments = false,
 }: {
-  buildJobsListHref?: typeof buildJobsListHref;
   canEditJobFields?: boolean;
   error?: unknown;
   isLoading: boolean;
@@ -150,15 +148,14 @@ export function ProviderLiveJobDetailView({
         );
         return body.job;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Couldn't save title"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(titleMessages.saveFailed)), {
+          cause: error,
+        });
       }
     },
     onSuccess: async (updatedJob) => {
       queryClient.setQueryData(jobQueryKey, updatedJob);
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
-    },
-    onError: (saveError) => {
-      toast.error(saveError instanceof Error ? saveError.message : "Couldn't save title");
     },
   });
 
@@ -174,6 +171,7 @@ export function ProviderLiveJobDetailView({
             organizationSlug={organizationSlug}
             encodedJobId={jobId}
             dueDate={job.externalDueDate}
+            closed={isClosedJobStatus(job.status)}
             queryKey={jobQueryKey}
             disabled={isRefreshing || isDeleting}
           />
@@ -259,22 +257,9 @@ export function ProviderLiveJobDetailView({
     </>
   ) : null;
 
-  const filesRenderer: JobDetailTaskFilesRenderer | undefined = renderFilesSection
-    ? ({ jobId: encodedJobId, organizationSlug: orgSlug, projectId: projId }) =>
-        renderFilesSection({
-          job: job!,
-          jobId: encodedJobId,
-          organizationSlug: orgSlug,
-          projectId: projId,
-        })
-    : undefined;
-
   return (
     <JobDetailTaskView
-      buildJobsListHref={buildJobsListHrefProp}
       jobId={jobId}
-      organizationSlug={organizationSlug}
-      projectId={projectId}
       title={
         <JobDetailEditableTitle
           title={layout?.title ?? jobId}
@@ -296,8 +281,18 @@ export function ProviderLiveJobDetailView({
       description={providerDescription}
       canEditDescription={canEditProviderFields}
       renderDescriptionField={renderDescriptionField}
-      renderFilesSection={filesRenderer}
-      showComments={showComments}
+      renderFilesSection={
+        renderFilesSection
+          ? () => renderFilesSection({ job: job!, jobId, organizationSlug, projectId })
+          : undefined
+      }
+      renderCommentsSection={
+        showComments
+          ? () => (
+              <TmsLiveJobCommentsSection organizationSlug={organizationSlug} encodedJobId={jobId} />
+            )
+          : undefined
+      }
     />
   );
 }

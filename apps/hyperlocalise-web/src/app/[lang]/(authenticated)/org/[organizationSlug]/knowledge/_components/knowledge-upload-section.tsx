@@ -70,6 +70,7 @@ export type KnowledgeUploadSelectedFile = Pick<File, "name" | "size">;
 
 export function KnowledgeUploadSection({
   onStartMarkdownText,
+  onStartNotion,
   onFilesSelected,
   selectedFile = null,
   showTitle = true,
@@ -77,6 +78,8 @@ export function KnowledgeUploadSection({
   className,
 }: {
   onStartMarkdownText?: () => void;
+  /** Opens the picker for Notion pages. */
+  onStartNotion?: () => void;
   /** Enables file upload. Called with the accepted files, or `[]` when the file is removed. */
   onFilesSelected?: (files: File[]) => void;
   /** The chosen file, owned by the parent. Shows a file row in place of the dropzone. */
@@ -94,11 +97,13 @@ export function KnowledgeUploadSection({
     switch (actionId) {
       case "google-drive":
       case "sharepoint":
-      case "notion":
       case "import-website":
         if (KNOWLEDGE_EXTERNAL_IMPORT_SOURCES_ENABLED) {
           toast.message(intl.formatMessage(knowledgeUploadSectionMessages.comingSoon));
         }
+        return;
+      case "notion":
+        onStartNotion?.();
         return;
       case "markdown-text":
         onStartMarkdownText?.();
@@ -159,16 +164,18 @@ export function KnowledgeUploadSection({
                 onClick={() => handleAction("sharepoint")}
               />
               <UploadSourceButton
-                icon={<SimpleBrandIcon icon={siNotion} colored className="size-4" />}
-                label={<FormattedMessage {...knowledgeUploadSectionMessages.notion} />}
-                onClick={() => handleAction("notion")}
-              />
-              <UploadSourceButton
                 icon={<StackIcon className="size-4 text-muted-foreground" />}
                 label={<FormattedMessage {...knowledgeUploadSectionMessages.importWebsite} />}
                 onClick={() => handleAction("import-website")}
               />
             </>
+          ) : null}
+          {onStartNotion ? (
+            <UploadSourceButton
+              icon={<SimpleBrandIcon icon={siNotion} colored className="size-4" />}
+              label={<FormattedMessage {...knowledgeUploadSectionMessages.notion} />}
+              onClick={() => handleAction("notion")}
+            />
           ) : null}
           <UploadSourceButton
             icon={<TextTIcon className="size-4 text-muted-foreground" />}

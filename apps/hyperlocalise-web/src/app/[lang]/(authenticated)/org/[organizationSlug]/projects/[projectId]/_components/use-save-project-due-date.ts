@@ -12,8 +12,9 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import type { DoneMarkState } from "@/components/ui/done-mark";
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -22,11 +23,17 @@ import { nativeProjectsQueryKey } from "../../_components/projects-page-queries"
 import { translationProjectQueryKey } from "./project-page-shell";
 
 /** Saves when the whole project is due. Open jobs due on its old date move along on the server. */
-export function useSaveProjectDueDate(organizationSlug: string, projectId: string) {
+export function useSaveProjectDueDate(
+  organizationSlug: string,
+  projectId: string,
+  failure: FailureNoticeState,
+  done: DoneMarkState,
+) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async (dueAt: string | null) => {
       try {
         return await client.project.update(organizationSlug, projectId, { dueAt });
@@ -37,11 +44,6 @@ export function useSaveProjectDueDate(organizationSlug: string, projectId: strin
       }
     },
     onSuccess: async (body, dueAt) => {
-      toast.success(
-        dueAt
-          ? intl.formatMessage(messages.saved, { count: body.movedJobCount ?? 0 })
-          : intl.formatMessage(messages.removed),
-      );
       void queryClient.invalidateQueries({ queryKey: nativeProjectsQueryKey(organizationSlug) });
       if (body.movedJobCount) {
         void queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
@@ -49,7 +51,12 @@ export function useSaveProjectDueDate(organizationSlug: string, projectId: strin
       await queryClient.invalidateQueries({
         queryKey: translationProjectQueryKey(organizationSlug, projectId),
       });
+      done.show(
+        dueAt
+          ? intl.formatMessage(messages.saved, { count: body.movedJobCount ?? 0 })
+          : intl.formatMessage(messages.removed),
+      );
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 }

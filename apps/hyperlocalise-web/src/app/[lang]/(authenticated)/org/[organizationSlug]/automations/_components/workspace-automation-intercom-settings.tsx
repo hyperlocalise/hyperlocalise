@@ -42,6 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Language } from "@/components/ui/language";
 import type { WorkspaceAutomationFieldErrors } from "@/lib/agents/workspace-automation-view-model";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -146,7 +147,7 @@ export function WorkspaceAutomationIntercomSettings({
           helpCenters: body.helpCenters,
         };
       } catch {
-        throw new Error("Failed to load Intercom help centers");
+        throw new Error("Couldn't load Intercom help centers");
       }
     },
   });
@@ -404,7 +405,7 @@ export function WorkspaceAutomationIntercomSettings({
           <SelectContent>
             {sourceLocaleOptions.map((locale) => (
               <SelectItem key={locale} value={locale} label={formatLocaleOptionLabel(intl, locale)}>
-                {formatLocaleOptionLabel(intl, locale)}
+                <Language locale={locale} />
               </SelectItem>
             ))}
           </SelectContent>

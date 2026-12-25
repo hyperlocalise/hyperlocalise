@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"net/http"
 	"reflect"
 	"strings"
@@ -51,6 +52,9 @@ type memoryEntryRecord struct {
 	CreatedAt        string          `json:"createdAt"`
 	UpdatedAt        string          `json:"updatedAt"`
 	ReviewedAt       *string         `json:"reviewedAt"`
+	// SuggestedCount and LastSuggestedAt are set where the usage is read: the list and one entry.
+	SuggestedCount  *int64  `json:"suggestedCount,omitempty"`
+	LastSuggestedAt *string `json:"lastSuggestedAt,omitempty"`
 }
 
 const memoryEntryColumns = `e.id, e.memory_id, e.source_locale, e.target_locale, e.source_text, e.target_text, e.match_score, e.provenance, e.review_status, e.version, e.external_key, e.created_by_user_id, e.modified_by_user_id, e.reviewed_by_user_id, e.import_batch_id, e.metadata, e.created_at, e.updated_at, e.reviewed_at`
@@ -303,6 +307,12 @@ func (api *memoryAPI) patchMemoryEntry(r *http.Request, actor memoryActor, m mem
 	if payload.Metadata != nil {
 		next.Metadata = payload.Metadata
 	}
+	return api.saveMemoryEntry(ctx, tx, m, actor, current, currentNormalized, next, nil)
+}
+
+// saveMemoryEntry writes the changes between current, which tx has locked, and next. It records them
+// in the entry's history, with attributes added to the content event, and commits.
+func (api *memoryAPI) saveMemoryEntry(ctx context.Context, tx pgx.Tx, m memoryRecord, actor memoryActor, current memoryEntryRecord, currentNormalized string, next memoryEntryRecord, attributes map[string]any) (any, int, error) {
 	contentFields := memoryEntryChangedContentFields(current, next)
 	reviewStatusChanged := next.ReviewStatus != current.ReviewStatus
 	if len(contentFields) == 0 && !reviewStatusChanged {
@@ -332,7 +342,7 @@ func (api *memoryAPI) patchMemoryEntry(r *http.Request, actor memoryActor, m mem
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := recordMemoryEntryUpdateEvents(ctx, tx, current, updated, actor.userID, contentFields, reviewStatusChanged, now); err != nil {
+	if err := recordMemoryEntryUpdateEvents(ctx, tx, current, updated, actor.userID, contentFields, attributes, reviewStatusChanged, now); err != nil {
 		return nil, 0, err
 	}
 	return api.commitMemoryEntryDetail(ctx, tx, m, updated.ID)
@@ -393,7 +403,7 @@ func memoryEntryMetadataEqual(a, b json.RawMessage) bool {
 	return reflect.DeepEqual(left, right)
 }
 
-func recordMemoryEntryUpdateEvents(ctx context.Context, tx pgx.Tx, current, updated memoryEntryRecord, actorUserID string, contentFields []string, reviewStatusChanged bool, now time.Time) error {
+func recordMemoryEntryUpdateEvents(ctx context.Context, tx pgx.Tx, current, updated memoryEntryRecord, actorUserID string, contentFields []string, contentAttributes map[string]any, reviewStatusChanged bool, now time.Time) error {
 	var hasCreation bool
 	if err := tx.QueryRow(ctx, `select exists(select 1 from memory_entry_events where memory_entry_id=$1 and event_type in ('created','imported','synced'))`, current.ID).Scan(&hasCreation); err != nil {
 		return err
@@ -411,7 +421,9 @@ func recordMemoryEntryUpdateEvents(ctx context.Context, tx pgx.Tx, current, upda
 		}
 	}
 	if len(contentFields) > 0 {
-		if _, err := tx.Exec(ctx, `insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id, version, changed_fields, attributes, occurred_at) values ($1,$2,'updated','user',$3,$4,$5::jsonb,$6::jsonb,$7)`, updated.ID, updated.MemoryID, actorUserID, updated.Version, mustMemoryEventJSON(contentFields), mustMemoryEventJSON(map[string]any{"provenance": updated.Provenance}), now); err != nil {
+		attributes := map[string]any{"provenance": updated.Provenance}
+		maps.Copy(attributes, contentAttributes)
+		if _, err := tx.Exec(ctx, `insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id, version, changed_fields, attributes, occurred_at) values ($1,$2,'updated','user',$3,$4,$5::jsonb,$6::jsonb,$7)`, updated.ID, updated.MemoryID, actorUserID, updated.Version, mustMemoryEventJSON(contentFields), mustMemoryEventJSON(attributes), now); err != nil {
 			return err
 		}
 	}

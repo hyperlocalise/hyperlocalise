@@ -15,7 +15,8 @@
 import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Stat } from "@/components/ui/stat";
 import { Badge } from "@/components/ui/badge";
@@ -59,6 +60,7 @@ export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) 
   const intl = useIntl();
   const catalog = useDomainResearchCatalog(linkedDomainId);
   const [addOpen, setAddOpen] = useState(false);
+  const done = useDoneMark();
 
   if (!catalog) {
     return null;
@@ -67,7 +69,7 @@ export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) 
   return (
     <Box display="grid" spacing="3u">
       <Row spacing="0" alignX="end" width="auto">
-        <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}>
+        <Button size="sm" variant="outline" done={done.labelAt()} onClick={() => setAddOpen(true)}>
           <PlusIcon />
           <FormattedMessage {...messages.addCta} />
         </Button>
@@ -159,9 +161,7 @@ export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) 
         placeholder={intl.formatMessage(messages.addPlaceholder)}
         submitLabel={intl.formatMessage(messages.addSubmit)}
         onOpenChange={setAddOpen}
-        onSubmit={() => {
-          toast.success(intl.formatMessage(messages.addSuccess));
-        }}
+        onSubmit={() => done.show(intl.formatMessage(doneMarkMessages.added))}
       />
     </Box>
   );

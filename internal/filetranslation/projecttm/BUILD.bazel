@@ -28,6 +28,7 @@ go_library(
         "//internal/memorymatch",
         "//internal/nativeproject",
         "//internal/projectmemory",
+        "//internal/sourcereview",
         "//internal/synctag",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",

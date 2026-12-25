@@ -27,6 +27,7 @@ import { TmEntryDetailSheet } from "./tm-entry-detail-sheet";
 const apiMocks = vi.hoisted(() => ({
   getEntry: vi.fn(),
   patchEntry: vi.fn(),
+  restoreEntry: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -37,6 +38,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         entries: {
           get: (...args: unknown[]) => apiMocks.getEntry(...args),
           update: (...args: unknown[]) => apiMocks.patchEntry(...args),
+          restore: (...args: unknown[]) => apiMocks.restoreEntry(...args),
         },
       },
     },
@@ -150,6 +152,7 @@ describe("TmEntryDetailSheet", () => {
   beforeEach(() => {
     apiMocks.getEntry.mockReset();
     apiMocks.patchEntry.mockReset();
+    apiMocks.restoreEntry.mockReset();
   });
 
   it("shows provenance, variants, and ordered audit events", async () => {
@@ -164,7 +167,7 @@ describe("TmEntryDetailSheet", () => {
     expect(screen.getAllByText(/Ada Lovelace/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Pago/)).toBeInTheDocument();
     expect(screen.getByText("Provenance")).toBeInTheDocument();
-    expect(screen.getByText("Audit timeline")).toBeInTheDocument();
+    expect(screen.getByText("History")).toBeInTheDocument();
     expect(screen.getAllByText("Created").length).toBeGreaterThan(0);
   });
 
@@ -247,6 +250,122 @@ describe("TmEntryDetailSheet", () => {
       reviewStatus: "pending",
       targetText: "Paiement",
     });
+  });
+
+  function detailWithHistory() {
+    const detail = createDetail({
+      usage: {
+        countedSince: "2026-08-02T00:00:00.000Z",
+        unusedKnownFrom: "2027-02-02T00:00:00.000Z",
+      },
+    });
+    const texts = (targetText: string) => ({
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceText: "Checkout",
+      targetText,
+    });
+    const [created] = detail.auditEvents;
+    return {
+      ...detail,
+      memoryEntry: {
+        ...detail.memoryEntry,
+        version: 3,
+        suggestedCount: 128,
+        lastSuggestedAt: "2026-08-03T00:00:00.000Z",
+        metadata: { segmentKey: "cart.checkout", sourcePath: "locales/en.json" },
+      },
+      auditEvents: [
+        { ...created!, after: texts("Passer la commande"), restorable: true },
+        {
+          ...created!,
+          id: "evt-2",
+          eventType: "updated" as const,
+          version: 2,
+          changedFields: ["targetText"],
+        },
+        {
+          ...created!,
+          id: "evt-3",
+          eventType: "updated" as const,
+          version: 3,
+          changedFields: ["targetText"],
+          before: texts("Payer la commande"),
+          after: texts("Paiement"),
+          restorable: false,
+        },
+      ],
+    };
+  }
+
+  it("shows the usage, where the entry came from and what changed", async () => {
+    apiMocks.getEntry.mockResolvedValue(detailWithHistory());
+    renderSheet();
+
+    expect(await screen.findByText(/Suggested 128 times/)).toBeInTheDocument();
+    expect(screen.getByText(/Counted since .*Earlier suggestions are not known/)).toBeVisible();
+    expect(screen.getByText("cart.checkout")).toBeInTheDocument();
+    expect(screen.getByText("locales/en.json")).toBeInTheDocument();
+    const [, unknown, changed] = screen.getAllByRole("listitem");
+    expect(unknown).toHaveTextContent("The texts of this version were not kept.");
+    expect(changed!.querySelector("del")).toHaveTextContent("Payer la commande");
+    expect(changed!.querySelector("ins")).toHaveTextContent("Paiement");
+    expect(changed).toHaveTextContent("Current version");
+  });
+
+  it("says above Save why an entry was not saved", async () => {
+    const user = userEvent.setup();
+    apiMocks.getEntry.mockResolvedValue(createDetail());
+    apiMocks.patchEntry.mockRejectedValue(new Error("The translation is too long"));
+    renderSheet({ startInEditMode: true });
+
+    await user.click(await screen.findByRole("button", { name: "Save changes" }));
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't save the entry");
+    expect(failure).toHaveTextContent("The translation is too long");
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says under a version why it was not restored", async () => {
+    const user = userEvent.setup();
+    apiMocks.getEntry.mockResolvedValue(detailWithHistory());
+    apiMocks.restoreEntry.mockRejectedValue(new Error("This memory is archived"));
+    renderSheet();
+
+    const restore = await screen.findByRole("button", { name: "Restore this version" });
+    await user.click(restore);
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't restore this version");
+    expect(restore.closest("li")).toContainElement(failure);
+  });
+
+  it("restores a version whose texts are known, and says when someone saved first", async () => {
+    const user = userEvent.setup();
+    apiMocks.getEntry.mockResolvedValue(detailWithHistory());
+    apiMocks.restoreEntry.mockRejectedValue(
+      new GoSvcClientError({ code: "stale_memory_entry", message: "Changed", status: 409 }),
+    );
+    renderSheet();
+
+    // Only the first of the three versions can be restored.
+    await user.click(await screen.findByRole("button", { name: "Restore this version" }));
+    expect(apiMocks.restoreEntry).toHaveBeenCalledExactlyOnceWith(
+      "acme",
+      "mem_1",
+      "33333333-3333-4333-8333-333333333333",
+      { version: 1, expectedVersion: 3 },
+    );
+    expect(await screen.findByRole("button", { name: "Load latest" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Restore this version" })).not.toBeInTheDocument();
+  });
+
+  it("offers no restore to someone who cannot edit", async () => {
+    apiMocks.getEntry.mockResolvedValue(detailWithHistory());
+    renderSheet({ canEdit: false });
+    expect(await screen.findByText("History")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Restore this version" })).not.toBeInTheDocument();
   });
 
   it("lets a reviewer change the review state only", async () => {

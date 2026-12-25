@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Language } from "@/components/ui/language";
 import {
   BrowsersIcon,
   DotsThreeIcon,
@@ -25,8 +26,9 @@ import { DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useRef, useState } from "react";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { useRef, useState, type ReactNode } from "react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -105,6 +107,8 @@ export type ProjectCaptureUploadRow = {
 
 export type ProjectCapturesSectionViewProps = {
   captures: ProjectCapture[];
+  /** "Deleted" on the card of the preview that was just deleted. */
+  deletedMarkAt?: (captureId: string) => ReactNode;
   truncated: boolean;
   canManage: boolean;
   isLoading: boolean;
@@ -117,13 +121,15 @@ export type ProjectCapturesSectionViewProps = {
   onClearUploads: () => void;
   onOpenBindings: (capture: ProjectCapture) => void;
   onOpenVideo: (capture: ProjectCapture) => void;
-  onDelete: (capture: ProjectCapture) => Promise<boolean>;
+  /** Rejects with the reason when the capture was not deleted. */
+  onDelete: (capture: ProjectCapture) => Promise<void>;
   isDeleting: boolean;
 };
 
 export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProps) {
   const {
     captures,
+    deletedMarkAt,
     truncated,
     canManage,
     isLoading,
@@ -143,6 +149,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
   const fileInput = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<ProjectCapture | undefined>(undefined);
   const [deleteTarget, setDeleteTarget] = useState<ProjectCapture | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const groups = groupProjectCaptures(captures);
   const isEmpty = !isLoading && !isError && captures.length === 0 && !search;
 
@@ -253,6 +260,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
                 key={group.key}
                 group={group}
                 canManage={canManage}
+                deletedMarkAt={deletedMarkAt}
                 onReplace={(capture) => pickFiles(capture)}
                 onDelete={setDeleteTarget}
                 onOpenBindings={onOpenBindings}
@@ -268,30 +276,46 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
         </>
       )}
 
-      <ConfirmDialog
+      <DeleteDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null);
+          if (open) return;
+          setDeleteTarget(null);
+          setDeleteError(null);
         }}
-        title={<FormattedMessage {...messages.deleteTitle} />}
+        title={
+          <FormattedMessage
+            {...messages.deleteTitle}
+            values={{ name: deleteTarget?.title?.trim() || deleteTarget?.screenId }}
+          />
+        }
         description={
           deleteTarget ? (
             <FormattedMessage
               {...messages.deleteDescription}
               values={{
-                name: deleteTarget.title?.trim() || deleteTarget.screenId,
                 viewport: captureViewportLabel(deleteTarget),
               }}
             />
           ) : null
         }
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        warning={<FormattedMessage {...messages.deleteWarning} />}
         confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
-        destructive
         pending={isDeleting}
+        failure={
+          deleteError ? (
+            <FailureNotice title={intl.formatMessage(messages.deleteFailed)} reason={deleteError} />
+          ) : null
+        }
         onConfirm={async () => {
           if (!deleteTarget) return;
-          if (await onDelete(deleteTarget)) setDeleteTarget(null);
+          setDeleteError(null);
+          try {
+            await onDelete(deleteTarget);
+            setDeleteTarget(null);
+          } catch (error) {
+            setDeleteError(error instanceof Error ? error.message : String(error));
+          }
         }}
       />
     </Rows>
@@ -301,6 +325,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
 function CaptureGroupCard({
   group,
   canManage,
+  deletedMarkAt,
   onReplace,
   onDelete,
   onOpenBindings,
@@ -308,6 +333,7 @@ function CaptureGroupCard({
 }: {
   group: ProjectCaptureGroup;
   canManage: boolean;
+  deletedMarkAt?: (captureId: string) => ReactNode;
   onReplace: (capture: ProjectCapture) => void;
   onDelete: (capture: ProjectCapture) => void;
   onOpenBindings: (capture: ProjectCapture) => void;
@@ -321,6 +347,7 @@ function CaptureGroupCard({
   const shown = captureChoiceOf(capture);
   const latest = capture.latest;
   const canChange = canManage && !capture.inherited;
+  const deletedMark = deletedMarkAt?.(capture.id);
   const choose = (field: keyof ProjectCaptureChoice) => (values: string[]) => {
     const value = values[0];
     if (!value) return;
@@ -385,45 +412,47 @@ function CaptureGroupCard({
               <TooltipContent>{group.screenId}</TooltipContent>
             </Tooltip>
           </Column>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={intl.formatMessage(messages.actions)}
-                />
-              }
-            >
-              <DotsThreeIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {latest?.mediaType === "html" ? (
-                <DropdownMenuItem onClick={() => onOpenBindings(capture)}>
-                  <LinkIcon />
-                  <FormattedMessage {...messages.viewBindings} />
-                </DropdownMenuItem>
-              ) : null}
-              {latest?.mediaType === "video" ? (
-                <DropdownMenuItem onClick={() => onOpenVideo(capture)}>
-                  <FilmStripIcon />
-                  <FormattedMessage {...messages.viewVideo} />
-                </DropdownMenuItem>
-              ) : null}
-              {canChange ? (
-                <>
-                  <DropdownMenuItem onClick={() => onReplace(capture)}>
-                    <UploadSimpleIcon />
-                    <FormattedMessage {...messages.replace} />
+          {deletedMark ?? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={intl.formatMessage(messages.actions)}
+                  />
+                }
+              >
+                <DotsThreeIcon />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {latest?.mediaType === "html" ? (
+                  <DropdownMenuItem onClick={() => onOpenBindings(capture)}>
+                    <LinkIcon />
+                    <FormattedMessage {...messages.viewBindings} />
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={() => onDelete(capture)}>
-                    <FormattedMessage {...messages.delete} />
+                ) : null}
+                {latest?.mediaType === "video" ? (
+                  <DropdownMenuItem onClick={() => onOpenVideo(capture)}>
+                    <FilmStripIcon />
+                    <FormattedMessage {...messages.viewVideo} />
                   </DropdownMenuItem>
-                </>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                ) : null}
+                {canChange ? (
+                  <>
+                    <DropdownMenuItem onClick={() => onReplace(capture)}>
+                      <UploadSimpleIcon />
+                      <FormattedMessage {...messages.replace} />
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onClick={() => onDelete(capture)}>
+                      <FormattedMessage {...messages.delete} />
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </Row>
 
         <ChoiceRow
@@ -441,6 +470,7 @@ function CaptureGroupCard({
         <ChoiceRow
           label={messages.localeLabel}
           options={group.locales}
+          renderOption={(locale) => <Language locale={locale} show="code" />}
           value={shown.locale}
           onChange={choose("locale")}
         />
@@ -492,7 +522,7 @@ function CaptureGroupCard({
         ) : null}
 
         {capture.failure ? (
-          <FailureNotice capture={capture} problems={capture.failure.problems} />
+          <CaptureFailureNotice capture={capture} problems={capture.failure.problems} />
         ) : null}
       </Box>
     </Box>
@@ -504,9 +534,12 @@ function ChoiceRow({
   options,
   value,
   onChange,
+  renderOption,
 }: {
   label: MessageDescriptor;
   options: string[];
+  /** What people see for an option, when it is more than its text. */
+  renderOption?: (option: string) => ReactNode;
   value: string;
   onChange: (values: string[]) => void;
 }) {
@@ -527,7 +560,7 @@ function ChoiceRow({
       >
         {options.map((option) => (
           <ToggleGroupItem key={option} value={option}>
-            {option}
+            {renderOption ? renderOption(option) : option}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -535,7 +568,7 @@ function ChoiceRow({
   );
 }
 
-function FailureNotice({
+function CaptureFailureNotice({
   capture,
   problems,
 }: {

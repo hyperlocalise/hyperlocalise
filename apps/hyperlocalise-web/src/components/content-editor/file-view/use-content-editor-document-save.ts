@@ -12,15 +12,18 @@
  */
 import { useCallback, useRef } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import {
+  failureReason,
+  useContentEditorFailures,
+} from "@/components/content-editor/failures/content-editor-failures";
 import { contentEditorConflictNoticeMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
 import {
   ContentEditorStaleFileError,
   type ContentEditorSaveFile,
   type ContentEditorStaleFile,
 } from "@/components/content-editor/shared/content-editor-file-save";
-import type { DocumentDraftBase } from "@/packages/editing-documents/document-autosave";
+import type { DocumentDraftBase } from "@/packages/documents/editing-documents/document-autosave";
 
 /**
  * Saves a document with the version the person started from, so the server can refuse a save over
@@ -34,6 +37,7 @@ export function useContentEditorDocumentSave({
   staleFile?: ContentEditorStaleFile | null;
 }) {
   const intl = useIntl();
+  const failures = useContentEditorFailures();
   const baseRef = useRef<{ content: string | null; opened: string; src: string | null }>({
     content: null,
     opened: "",
@@ -73,8 +77,11 @@ export function useContentEditorDocumentSave({
         result = await onSave?.(file, options);
       } catch (error) {
         if (keepMine && !(error instanceof ContentEditorStaleFileError)) {
-          // The notice is in the place of the save status, so say it here.
-          toast.error(intl.formatMessage(contentEditorConflictNoticeMessages.keepFailed));
+          // The notice is in the place of the save status, so say it above the file.
+          failures.showOnPage({
+            title: intl.formatMessage(contentEditorConflictNoticeMessages.keepFailed),
+            reason: failureReason(error),
+          });
         }
         throw error;
       }
@@ -84,7 +91,7 @@ export function useContentEditorDocumentSave({
         src: result?.targetAssetUrl ?? base.src,
       };
     },
-    [draftBase, intl, onSave],
+    [draftBase, failures, intl, onSave],
   );
 
   /** Runs `saveNow` as the person's answer to the notice. */

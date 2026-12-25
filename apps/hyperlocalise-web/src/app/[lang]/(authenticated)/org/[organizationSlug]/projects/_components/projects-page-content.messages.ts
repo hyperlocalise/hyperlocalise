@@ -21,8 +21,8 @@ export const projectsPageContentMessages = defineMessages({
     description: "Heading above the recently opened projects strip",
   },
   loadProjectsFailed: {
-    defaultMessage: "Failed to load projects",
-    id: "ItrnRpF69X",
+    defaultMessage: "Couldn't load projects",
+    id: "z9N0rbE4Y/",
     description: "Fallback error when native projects fail to load",
   },
   saveTemplateFailed: {
@@ -36,18 +36,18 @@ export const projectsPageContentMessages = defineMessages({
     description: "Toast after a project is saved as a template",
   },
   createProjectFailed: {
-    defaultMessage: "Unable to create project",
-    id: "PqqKKd0E77",
+    defaultMessage: "Couldn't create the project",
+    id: "Si0nh1N/h+",
     description: "Fallback error when creating a project fails",
   },
   updateProjectFailed: {
-    defaultMessage: "Unable to update project",
-    id: "8cCnIQ+Lhz",
+    defaultMessage: "Couldn't update the project",
+    id: "KHkLi+AMqz",
     description: "Fallback error when updating a project fails",
   },
   deleteProjectFailed: {
-    defaultMessage: "Unable to delete project",
-    id: "GOImV2QS+V",
+    defaultMessage: "Couldn't delete the project",
+    id: "rwQagT5WPW",
     description: "Fallback error when deleting a project fails",
   },
   projectCreated: {

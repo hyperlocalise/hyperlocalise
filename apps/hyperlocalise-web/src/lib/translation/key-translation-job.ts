@@ -20,7 +20,7 @@ import {
   type FailureCause,
 } from "@/lib/job-events/failure-cause";
 import type { TranslationRevisionQaCheck } from "@/lib/qa/revision-qa-check";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, not, sql } from "drizzle-orm";
 import { classifyModelFailure, NO_TRANSLATION_PROBLEM } from "@/lib/translation/model-failure";
 import { z } from "zod";
 
@@ -112,6 +112,7 @@ import {
   machineTranslationProvenance,
 } from "@/lib/translation/generation-provenance";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
+import { awaitsSourceReviewSql } from "@/lib/projects/source-review/source-review";
 import { tagSyncChanges } from "@/lib/sync/sync-changes";
 
 /** Key ids read per query when finding a job's fuzzy memory matches. */
@@ -274,6 +275,8 @@ export async function planKeyTranslationJob(input: {
         eq(keys.organizationId, job.organizationId),
         eq(keys.projectId, input.projectId),
         eq(keys.isHidden, false),
+        // Left out until a person approves their source text.
+        not(awaitsSourceReviewSql()),
       ),
     )
     .orderBy(keys.id);
@@ -442,6 +445,7 @@ export async function persistKeyJobTranslations(input: {
         .select({
           isHidden: schema.projectTranslationKeys.isHidden,
           sourceText: schema.projectTranslationKeys.sourceText,
+          awaitsSourceReview: awaitsSourceReviewSql(),
         })
         .from(schema.projectTranslationKeys)
         .where(
@@ -452,7 +456,7 @@ export async function persistKeyJobTranslations(input: {
           ),
         )
         .limit(1);
-      if (!key || key.isHidden) {
+      if (!key || key.isHidden || key.awaitsSourceReview) {
         return { status: "saved", locales: [], repeatedLocales: [] };
       }
       if (key.sourceText !== input.sourceText) {

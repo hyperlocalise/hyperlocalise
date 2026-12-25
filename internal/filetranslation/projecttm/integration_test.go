@@ -408,6 +408,12 @@ func TestMatchMemoryTakesTheMatchPenaltyOff(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, map[string]string{"exact": "actuel", "close": "actuel proche", "only": "ancien seul"}, result.Prefilled)
 	require.Equal(t, map[string]int{"exact": 100, "close": 95, "only": 80}, result.Scores)
+	for key, id := range result.EntryIDs {
+		var text string
+		require.NoError(t, pool.QueryRow(t.Context(), `select target_text from memory_entries where id = $1`, id).Scan(&text))
+		require.Equal(t, result.Prefilled[key], text, "the entry a string was filled from")
+	}
+	require.Len(t, result.EntryIDs, 3)
 	require.Equal(t, map[string]int{"exact": 100, "close": 95, "only": 80}, result.AnalysisScores, "Reports counts the lowered score")
 
 	in.Threshold = 85
@@ -418,4 +424,36 @@ func TestMatchMemoryTakesTheMatchPenaltyOff(t *testing.T) {
 	exact, err := ExactMemoryIDs(t.Context(), pool, s.projectID)
 	require.NoError(t, err)
 	require.Equal(t, []string{s.memoryID}, exact)
+}
+
+func TestStringsWaitingForSourceReviewAreHeld(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	s := seedProject(t, pool, map[string]string{"approved": "Hello", "waiting": "Hello", "translated": "Welcome", "copied": "Sign in now"})
+	mustExec(t, pool, `update projects set source_review_required = true where id = $1`, s.projectID)
+	mustExec(t, pool, `update project_translation_keys set source_approved_at = now() where id = $1`, s.keyIDs["approved"])
+	addMemoryEntry(t, pool, s.memoryID, "Hello", "Bonjour", "")
+	addTranslation(t, pool, s, "translated", "Bienvenue", "needs_review")
+	addTranslation(t, pool, s, "copied", "Sign in now", "needs_review")
+
+	policy := nativeproject.DefaultPretranslation()
+	result, err := PrepareLocale(ctx, pool, PrepareInput{
+		OrganizationID: s.orgID, ProjectID: s.projectID, JobID: s.jobID, RepositorySourcePath: sourcePath,
+		SourceLocale: "en-US", TargetLocale: "fr-FR", Policy: policy,
+		Entries: []SourceEntry{{Key: "approved", SourceText: "Hello"}, {Key: "waiting", SourceText: "Hello"}, {Key: "translated", SourceText: "Welcome"}, {Key: "copied", SourceText: "Sign in now"}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, "Bonjour", result.Strings[0].Text)
+	require.False(t, result.Strings[0].Held)
+	require.True(t, result.Strings[1].Held, "nothing fills a string whose source text waits")
+	require.Equal(t, "Bienvenue", result.Strings[2].Text)
+	require.False(t, result.Strings[3].Pending(), "a draft is not translated again before the review")
+
+	saved, err := PersistProjectTranslations(ctx, pool, PersistInput{
+		OrganizationID: s.orgID, ProjectID: s.projectID, JobID: s.jobID, SourcePath: sourcePath, TargetLocale: "fr-FR",
+		Targets: []KeyText{{"approved", "Bonjour"}, {"waiting", "Bonjour"}, {"translated", "Nouveau"}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, 1, saved.SavedCount)
+	require.Equal(t, []string{"waiting", "translated"}, saved.UnsavedKeys)
 }

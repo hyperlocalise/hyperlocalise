@@ -47,6 +47,30 @@ export const Create: Story = {
   },
 };
 
+export const Vendor: Story = {
+  args: {
+    mode: "create",
+    title: "Create team",
+    description: "Teams group workspace members and scope which projects they can access.",
+  },
+  play: async ({ args, userEvent }) => {
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: "Name" }),
+      "Nordic Language Lab",
+    );
+    await expect(screen.getByRole("textbox", { name: "Slug" })).toHaveValue("nordic-language-lab");
+    await userEvent.click(screen.getByRole("button", { name: /^Team type:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Vendor team/ }));
+    await screen.findByText(/A vendor team can't be changed back later/);
+    await userEvent.click(screen.getByRole("button", { name: "Create team" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      name: "Nordic Language Lab",
+      slug: "nordic-language-lab",
+      isVendor: true,
+    });
+  },
+};
+
 export const Edit: Story = {
   args: {
     mode: "edit",

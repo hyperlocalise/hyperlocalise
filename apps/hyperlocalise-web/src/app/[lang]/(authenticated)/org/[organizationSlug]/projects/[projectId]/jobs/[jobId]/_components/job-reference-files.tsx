@@ -16,17 +16,20 @@ import { useState } from "react";
 import { DownloadSimpleIcon, PaperclipIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
-import { formatFileSize } from "@/components/ui/format-file-size";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FilePickerButton, fileKindAndSize, FileRow } from "@/components/ui/file-drop-area";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Section } from "@/components/ui/section";
+import { Row } from "@/components/ui/layout/row";
 import { OperationProgress } from "@/components/ui/operation-progress";
+import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { GoSvcJobReferenceFile } from "@/lib/go-svc/go-svc-job-api";
@@ -39,7 +42,7 @@ import {
   JOB_REFERENCE_FILES_MAX,
   jobReferenceFilesQueryKey,
 } from "./job-reference-files-upload";
-import { useAddReferenceFiles } from "./use-add-reference-files";
+import { addReferenceFilesProblem, useAddReferenceFiles } from "./use-add-reference-files";
 
 /**
  * The files that go with a job for people to read, such as a brief. Anyone who may open the job's
@@ -57,6 +60,9 @@ export function JobReferenceFiles({
   canAdd: boolean;
 }) {
   const intl = useIntl();
+  const downloadFailure = useFailureNotice();
+  const addFailure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [removing, setRemoving] = useState<GoSvcJobReferenceFile | null>(null);
@@ -67,8 +73,21 @@ export function JobReferenceFiles({
     queryFn: async () => (await goSvcClient.job.listReferenceFiles(organizationSlug, jobId)).files,
   });
   const addFiles = useAddReferenceFiles(organizationSlug, projectId);
+  const add = async (picked: File[]) => {
+    addFailure.clear();
+    const result = await addFiles.add(picked, [jobId]);
+    if (result.failed.length > 0) {
+      addFailure.show(addReferenceFilesProblem(intl, result), undefined, {
+        label: intl.formatMessage(operationProgressMessages.retryFailed),
+        onClick: () => void add(result.failed),
+      });
+    } else if (result.succeeded.length > 0) {
+      done.show(intl.formatMessage(doneMarkMessages.added));
+    }
+  };
 
   const download = useMutation({
+    onMutate: downloadFailure.clear,
     mutationFn: async (file: GoSvcJobReferenceFile) => {
       const link = await goSvcClient.job.referenceFileDownloadUrl(organizationSlug, jobId, file.id);
       const response = await fetch(link.url);
@@ -76,21 +95,14 @@ export function JobReferenceFiles({
       saveGoSvcDownload({ blob: await response.blob(), filename: file.filename }, file.filename);
     },
     onError: (_, file) =>
-      toast.error(intl.formatMessage(messages.downloadFailed, { name: file.filename })),
+      downloadFailure.show(intl.formatMessage(messages.downloadFailed, { name: file.filename })),
   });
 
   const remove = useMutation({
     mutationFn: (file: GoSvcJobReferenceFile) =>
       goSvcClient.job.removeReferenceFile(organizationSlug, jobId, file.id),
-    onError: (error, file) =>
-      toast.error(
-        goSvcErrorMessage(
-          error,
-          intl.formatMessage(messages.removeFailed, { name: file.filename }),
-        ),
-      ),
+    onSuccess: () => setRemoving(null),
     onSettled: async () => {
-      setRemoving(null);
       // The other steps of the job show the same files.
       await queryClient.invalidateQueries({
         queryKey: ["job-reference-files", organizationSlug],
@@ -110,7 +122,7 @@ export function JobReferenceFiles({
         maxFiles={room}
         maxSize={JOB_REFERENCE_FILE_MAX_BYTES}
         disabled={addFiles.isRunning}
-        onFiles={(picked) => void addFiles.add(picked, [jobId])}
+        onFiles={(picked) => void add(picked)}
       >
         <PaperclipIcon data-icon="inline-start" />
         <FormattedMessage {...messages.add} />
@@ -136,10 +148,11 @@ export function JobReferenceFiles({
     />
   ) : null;
   if (files.length === 0) {
-    return progress ? (
+    return progress || addFailure.notice ? (
       <Rows spacing="1u">
         {addButton}
         {progress}
+        {addFailure.notice}
       </Rows>
     ) : (
       addButton
@@ -150,52 +163,71 @@ export function JobReferenceFiles({
     <Section
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} />}
-      actions={addButton}
+      actions={
+        <Row spacing="1u" alignY="center" width="auto">
+          {done.markAt()}
+          {addButton}
+        </Row>
+      }
     >
       <Rows spacing="1u">
         {progress}
+        {addFailure.notice}
         {files.map((file) => (
-          <FileRow
-            key={file.id}
-            file={{ name: file.filename, size: file.byteSize }}
-            detail={
-              file.addedBy ? (
-                <FormattedMessage
-                  {...messages.addedBy}
-                  values={{
-                    size: formatFileSize(intl, file.byteSize),
-                    name: <AddedBy person={file.addedBy} />,
-                  }}
-                />
-              ) : undefined
-            }
-            disabled={remove.isPending}
-            onRemove={file.canRemove ? () => setRemoving(file) : undefined}
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              pending={download.isPending && download.variables.id === file.id}
-              aria-label={intl.formatMessage(messages.download, { name: file.filename })}
-              onClick={() => download.mutate(file)}
+          <Rows key={file.id} spacing="0.5u">
+            <FileRow
+              file={{ name: file.filename, size: file.byteSize }}
+              detail={
+                file.addedBy ? (
+                  <FormattedMessage
+                    {...messages.addedBy}
+                    values={{
+                      size: fileKindAndSize(intl, {
+                        name: file.filename,
+                        size: file.byteSize,
+                      }),
+                      name: <AddedBy person={file.addedBy} />,
+                    }}
+                  />
+                ) : undefined
+              }
+              disabled={remove.isPending}
+              onRemove={file.canRemove ? () => setRemoving(file) : undefined}
             >
-              <DownloadSimpleIcon />
-            </Button>
-          </FileRow>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                pending={download.isPending && download.variables.id === file.id}
+                aria-label={intl.formatMessage(messages.download, { name: file.filename })}
+                onClick={() => download.mutate(file)}
+              >
+                <DownloadSimpleIcon />
+              </Button>
+            </FileRow>
+            {download.variables?.id === file.id ? downloadFailure.notice : null}
+          </Rows>
         ))}
       </Rows>
-      <ConfirmDialog
+      <DeleteDialog
         open={removing !== null}
         onOpenChange={(open) => {
-          if (!open) setRemoving(null);
+          if (open) return;
+          setRemoving(null);
+          remove.reset();
         }}
         title={<FormattedMessage {...messages.removeTitle} values={{ name: removing?.filename }} />}
         description={<FormattedMessage {...messages.removeDescription} />}
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
         confirmLabel={<FormattedMessage {...messages.removeConfirm} />}
-        destructive
         pending={remove.isPending}
+        failure={
+          remove.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.removeFailed, { name: removing?.filename })}
+              reason={goSvcErrorMessage(remove.error, "")}
+            />
+          ) : null
+        }
         onConfirm={() => {
           if (removing) remove.mutate(removing);
         }}

@@ -149,24 +149,9 @@ export const modelMessages = defineMessages({
     id: "vuseDcIbZV",
     description: "AI engine and job model selection · connection",
   },
-  inherited: {
-    defaultMessage: "Using the translation default. Choose another model for this job only.",
-    id: "9zhj3pvtdt",
-    description: "AI engine and job model selection · inherited",
-  },
-  override: {
-    defaultMessage: "This job uses workspace credits. The translation default stays {model}.",
-    id: "m19JRklCrU",
-    description: "AI engine and job model selection · override",
-  },
-  ownOverride: {
-    defaultMessage: "This job uses your {provider} key. The translation default stays {model}.",
-    id: "5MCJCIAuFh",
-    description: "AI engine and job model selection · ownOverride",
-  },
   loadFailed: {
-    defaultMessage: "Couldn’t load models. Try again.",
-    id: "DXeFioAgWw",
+    defaultMessage: "Couldn't load models. Try again.",
+    id: "PnhvxmKAvz",
     description: "AI engine and job model selection · loadFailed",
   },
   retry: {
@@ -175,14 +160,14 @@ export const modelMessages = defineMessages({
     description: "AI engine and job model selection · retry",
   },
   saveFailed: {
-    defaultMessage: "Couldn’t save this model. Check the connection and try again.",
-    id: "k3H5OVAozi",
-    description: "AI engine and job model selection · saveFailed",
+    defaultMessage: "Couldn't save this model",
+    id: "eEATy4zy1q",
+    description: "Title of the message under a model preference that was not saved",
   },
-  saved: {
-    defaultMessage: "Model updated",
-    id: "whBaV3U/o8",
-    description: "AI engine and job model selection · saved",
+  saveFailedFix: {
+    defaultMessage: "Check the connection and try again.",
+    id: "qyIBJyBrar",
+    description: "What to do about a model preference that was not saved",
   },
   missing: {
     defaultMessage: "This key is no longer connected. Choose another model.",
@@ -251,23 +236,6 @@ export const modelMessages = defineMessages({
     id: "R8N4IKcyfm",
     description: "Shown while the cost of a Lara translation is worked out",
   },
-  estimateCost: {
-    defaultMessage: "Estimated cost: {cost}",
-    id: "yIAXldpXgf",
-    description: "Estimated price of a Lara translation. {cost} is an amount such as $1.20",
-  },
-  estimateCostUnder: {
-    defaultMessage: "Estimated cost: under {cost}",
-    id: "WmSsUJr6em",
-    description:
-      "Estimated price of a very small Lara translation. {cost} is the smallest amount shown, such as $0.01",
-  },
-  estimateCostUnavailable: {
-    defaultMessage: "Estimated cost isn’t available right now",
-    id: "OAv7D7AUT1",
-    description:
-      "Shown instead of the estimated price of a Lara translation when no price is known",
-  },
   estimateWords: {
     defaultMessage: "{words, plural, one {# word} other {# words}}",
     id: "fIBl4CU9Lz",
@@ -309,16 +277,34 @@ export const modelMessages = defineMessages({
     description:
       "Under the estimated price of a Lara translation of files: tags in HTML and similar files are sent as longer placeholders, which are charged too",
   },
-  estimateNothing: {
-    defaultMessage: "Lara has nothing to translate here, so it costs nothing.",
-    id: "/rRvjO2FlF",
+  costAbout: {
+    defaultMessage: "about {cost}",
+    id: "+yLa3PZ/kw",
     description:
-      "Shown instead of the estimated price of a Lara translation when no string needs it in the chosen languages",
+      "Estimated price of a Lara translation, after the number of jobs and strings: 3 jobs · 90 strings · about $1.20",
   },
-  estimateFailed: {
-    defaultMessage: "Couldn’t estimate the cost.",
-    id: "ILGNTCRooa",
+  costUnder: {
+    defaultMessage: "under {cost}",
+    id: "ivOvok+JHP",
     description:
-      "Shown when working out the price of a Lara translation failed, before a Retry button",
+      "Estimated price of a very small Lara translation, after the number of jobs and strings: 1 job · 3 strings · under $0.01",
+  },
+  costUnavailable: {
+    defaultMessage: "cost isn’t known yet",
+    id: "bObs4xpbQM",
+    description:
+      "After the number of jobs and strings when no price of the Lara translation is known. It opens the number of words",
+  },
+  costNothing: {
+    defaultMessage: "no cost",
+    id: "ljaaleqXdL",
+    description:
+      "After the number of jobs and strings when Lara has nothing to translate in the chosen languages",
+  },
+  costRetry: {
+    defaultMessage: "Estimate the cost again",
+    id: "kQe6rNhGQd",
+    description:
+      "Button after the number of jobs and strings when working out the price of a Lara translation failed",
   },
 });

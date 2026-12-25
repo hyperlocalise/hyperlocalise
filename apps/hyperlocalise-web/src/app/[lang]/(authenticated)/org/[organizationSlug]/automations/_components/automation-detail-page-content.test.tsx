@@ -26,6 +26,7 @@ import {
   AUTOMATION_SOURCE_FILES_PAGE_SIZE,
   AutomationDetailPageContent,
 } from "./automation-detail-page-content";
+import { automationRunsFixture } from "./automation-editor.fixture";
 import { createAutomationSummary } from "./automations.fixture";
 
 const toastMocks = vi.hoisted(() => ({ message: vi.fn(), success: vi.fn(), error: vi.fn() }));
@@ -94,17 +95,21 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 vi.mock("./workspace-automation-form", () => ({
   WorkspaceAutomationEditor: ({
     actions,
+    actionsFailure,
     errors,
     form,
     onChange,
     onRefreshRunHistory,
+    renderStartedRuns,
     runHistoryRefreshing,
   }: {
     actions: ReactNode;
+    actionsFailure?: ReactNode;
     errors: Record<string, string | undefined>;
     form: WorkspaceAutomationFormState;
     onChange: (form: WorkspaceAutomationFormState) => void;
     onRefreshRunHistory?: () => void;
+    renderStartedRuns?: (onShowRuns?: () => void) => ReactNode;
     runHistoryRefreshing?: boolean;
   }) => (
     <div>
@@ -136,6 +141,8 @@ vi.mock("./workspace-automation-form", () => ({
         </button>
       ) : null}
       {actions}
+      {actionsFailure}
+      {renderStartedRuns?.()}
     </div>
   ),
 }));
@@ -235,9 +242,9 @@ describe("AutomationDetailPageContent write locking", () => {
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
     await user.click(await openDeleteMenu(user));
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete automation?" });
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-    expect(within(dialog).getByRole("button", { name: "Delete" })).toHaveAttribute(
+    const dialog = await screen.findByRole("alertdialog", { name: /^Delete .+\?$/ });
+    await user.click(within(dialog).getByRole("button", { name: "Delete automation" }));
+    expect(within(dialog).getByRole("button", { name: "Delete automation" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
@@ -263,9 +270,7 @@ describe("AutomationDetailPageContent write locking", () => {
     expect(screen.getByRole("button", { name: "More actions" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("alertdialog", { name: "Delete automation?" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog", { name: /^Delete .+\?$/ })).not.toBeInTheDocument();
     expect(apiMocks.deleteAutomation).not.toHaveBeenCalled();
   });
 
@@ -693,7 +698,11 @@ describe("AutomationDetailPageContent run with unsaved changes", () => {
   }
 
   function mockRunQueued() {
-    apiMocks.runAutomation.mockResolvedValue({ ok: true, status: 202, json: async () => ({}) });
+    apiMocks.runAutomation.mockResolvedValue({
+      ok: true,
+      status: 202,
+      json: async () => ({ automationRun: { id: "run-new" } }),
+    });
   }
 
   afterEach(() => {
@@ -742,7 +751,7 @@ describe("AutomationDetailPageContent run with unsaved changes", () => {
     await user.keyboard("{Control>}{Enter}{/Control}");
     expect(apiMocks.runAutomation).toHaveBeenCalledOnce();
 
-    finishRun({ ok: true, status: 202, json: async () => ({}) });
+    finishRun({ ok: true, status: 202, json: async () => ({ automationRun: { id: "run-new" } }) });
   });
 
   it("asks before running and does nothing on cancel", async () => {
@@ -984,7 +993,11 @@ describe("AutomationDetailPageContent undo", () => {
   it("undoes the discard made by Discard changes and run", async () => {
     const user = userEvent.setup();
     apiMocks.getAutomation.mockResolvedValue(record());
-    apiMocks.runAutomation.mockResolvedValue({ ok: true, status: 202, json: async () => ({}) });
+    apiMocks.runAutomation.mockResolvedValue({
+      ok: true,
+      status: 202,
+      json: async () => ({ automationRun: { id: "run-new" } }),
+    });
 
     renderPage(scheduledAutomation);
 
@@ -1075,12 +1088,9 @@ describe("AutomationDetailPageContent undo", () => {
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await vi.waitFor(() =>
-      expect(toastMocks.error).toHaveBeenCalledWith(
-        "Your changes were not saved",
-        expect.objectContaining({ action: expect.objectContaining({ label: "Undo" }) }),
-      ),
-    );
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("Couldn't save the automation");
+    expect(notice).toHaveTextContent("Someone else changed this automation");
     expect(apiMocks.patchAutomation.mock.calls[0]?.[0]).toMatchObject({
       json: { name: "Renamed automation", expectedConfigVersion: 1 },
     });
@@ -1089,8 +1099,8 @@ describe("AutomationDetailPageContent undo", () => {
     );
 
     // The notice's Undo brings the edits back, now made on the other person's version.
-    const [, notice] = toastMocks.error.mock.lastCall as [string, { action: { onClick(): void } }];
-    act(() => notice.action.onClick());
+    await user.click(within(notice).getByRole("button", { name: "Undo" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("status", { name: "Form name" })).toHaveTextContent(
       "Renamed automation",
     );
@@ -1100,6 +1110,73 @@ describe("AutomationDetailPageContent undo", () => {
     expect(apiMocks.patchAutomation.mock.calls[1]?.[0]).toMatchObject({
       json: { name: "Renamed automation", expectedConfigVersion: 2 },
     });
+  });
+
+  it("follows the run it started under the buttons, until the run is over", async () => {
+    const user = userEvent.setup();
+    const run = { ...automationRunsFixture[2]!, id: "run-new", triggerSource: "manual" };
+    const withRuns = (recentRuns: unknown[]) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ automation: scheduledAutomation, recentRuns }),
+    });
+    apiMocks.getAutomation
+      .mockResolvedValueOnce(withRuns([]))
+      .mockResolvedValueOnce(withRuns([{ ...run, status: "running" }]))
+      .mockResolvedValue(
+        withRuns([{ ...run, status: "failed", error: { message: "GitHub sync failed" } }]),
+      );
+    apiMocks.runAutomation.mockResolvedValue({
+      ok: true,
+      status: 202,
+      json: async () => ({ automationRun: { id: "run-new" } }),
+    });
+    renderPage(scheduledAutomation);
+
+    await user.click(await screen.findByRole("button", { name: "Run now" }));
+    expect(await screen.findByText("Running now")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+
+    expect(await screen.findByText("The run failed", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByText("GitHub sync failed")).toBeInTheDocument();
+    expect(toastMocks.success).not.toHaveBeenCalled();
+
+    // Nothing is left to follow, so the page stops asking.
+    const asked = apiMocks.getAutomation.mock.calls.length;
+    await act(() => new Promise((resolve) => setTimeout(resolve, 2300)));
+    expect(apiMocks.getAutomation).toHaveBeenCalledTimes(asked);
+  });
+
+  it("says under the buttons that a run did not start, until people try again", async () => {
+    const user = userEvent.setup();
+    apiMocks.getAutomation.mockResolvedValue(record());
+    apiMocks.runAutomation.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({}),
+    });
+    renderPage(scheduledAutomation);
+
+    await user.click(await screen.findByRole("button", { name: "Run now" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't queue a manual run");
+    expect(toastMocks.error).not.toHaveBeenCalled();
+
+    apiMocks.runAutomation.mockImplementation(() => pendingResponse());
+    await user.click(screen.getByRole("button", { name: "Run now" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the question open when the automation was not deleted", async () => {
+    const user = userEvent.setup();
+    apiMocks.getAutomation.mockResolvedValue(record());
+    apiMocks.deleteAutomation.mockResolvedValueOnce({ ok: false, status: 500 });
+    renderPage(scheduledAutomation);
+
+    await user.click(await screen.findByRole("button", { name: "More actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: /Delete/ }));
+    expect(await within(dialog).findByText("Couldn't delete the automation")).toBeInTheDocument();
   });
 
   it("saves again on its own version before the refetch of the first save is back", async () => {

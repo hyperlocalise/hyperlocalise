@@ -103,7 +103,7 @@ export class GitServer {
   }
 
   /** Makes a repository, in place of one with the same name, with one commit that holds `files`. */
-  async create(repository, { defaultBranch = "main", files = {} } = {}) {
+  async create(repository, { defaultBranch = "main", files = {}, date } = {}) {
     const dir = this.#dir(repository);
     await rm(dir, { recursive: true, force: true });
     await mkdir(dir, { recursive: true });
@@ -115,6 +115,7 @@ export class GitServer {
       branch: defaultBranch,
       message: "Initial commit",
       changes: Object.entries(files).map(([file, content]) => ({ path: file, content })),
+      date,
     });
   }
 
@@ -122,9 +123,10 @@ export class GitServer {
    * Commits `changes` and points `branch` at the commit. The commit starts from `from`, or else from
    * the branch. Each change is { path, content }, with the text, the bytes, { base64 } as tests send
    * a file that is not text, or null to delete the file.
+   * `date` is when it was made, such as "2026-05-01T09:00:00Z". Without it, that is now.
    * Returns the commit's id.
    */
-  commit(repository, { branch, from, message, changes, author = {} }) {
+  commit(repository, { branch, from, message, changes, author = {}, date }) {
     return this.#serially(repository, async () => {
       const parent = from ?? (await this.branchHead(repository, branch));
       const temporary = await mkdtemp(path.join(tmpdir(), "git-index-"));
@@ -134,6 +136,7 @@ export class GitServer {
         GIT_AUTHOR_EMAIL: author.email ?? "e2e@example.test",
         GIT_COMMITTER_NAME: author.name ?? "E2E",
         GIT_COMMITTER_EMAIL: author.email ?? "e2e@example.test",
+        ...(date && { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date }),
       };
       try {
         await this.#git(repository, ["read-tree", ...(parent ? [parent] : ["--empty"])], { env });

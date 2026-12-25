@@ -16,6 +16,9 @@ import { imageViewerMessages } from "./content-editor-image-viewer.messages";
 import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
+import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,6 +31,7 @@ import {
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
+import { Language } from "@/components/ui/language";
 
 import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 
@@ -55,15 +59,16 @@ export function ContentEditorFileGenerateDialog({
   onSubmit: (instructions: string) => void | Promise<void>;
 }) {
   const intl = useIntl();
-  const [failed, setFailed] = useState(false);
+  const failure = useFailureNotice();
+  const { clear: clearFailure } = failure;
   const [instructions, setInstructions] = useState("");
 
   useEffect(() => {
     if (!open) {
       setInstructions("");
-      setFailed(false);
+      clearFailure();
     }
-  }, [open]);
+  }, [clearFailure, open]);
 
   const titleMessage =
     mode === "generate"
@@ -96,7 +101,7 @@ export function ContentEditorFileGenerateDialog({
             {imageContext ? (
               <FormattedMessage
                 {...imageViewerMessages.generateDescription}
-                values={{ locale: imageContext.targetLocale }}
+                values={{ locale: <Language locale={imageContext.targetLocale} show="code" /> }}
               />
             ) : (
               <FormattedMessage {...contentEditorFileViewMessages.generateDialogDescription} />
@@ -138,11 +143,7 @@ export function ContentEditorFileGenerateDialog({
             resize="vertical"
           />
         </Rows>
-        {failed ? (
-          <Text role="alert" size="small" tone="critical">
-            <FormattedMessage {...imageViewerMessages.generationError} />
-          </Text>
-        ) : null}
+        {failure.notice}
         <DialogFooter>
           <Button
             type="button"
@@ -159,11 +160,20 @@ export function ContentEditorFileGenerateDialog({
               imageContext ? <FormattedMessage {...imageViewerMessages.localising} /> : undefined
             }
             onClick={async () => {
-              setFailed(false);
+              failure.clear();
               try {
                 await onSubmit(instructions.trim());
-              } catch {
-                setFailed(true);
+              } catch (error) {
+                failure.show(
+                  intl.formatMessage(
+                    imageContext
+                      ? imageViewerMessages.generationError
+                      : contentEditorFileViewMessages.generateFailed,
+                  ),
+                  isAiCreditExhaustedError(error)
+                    ? intl.formatMessage(aiCreditExhaustedMessages.exhausted)
+                    : error,
+                );
               }
             }}
           >

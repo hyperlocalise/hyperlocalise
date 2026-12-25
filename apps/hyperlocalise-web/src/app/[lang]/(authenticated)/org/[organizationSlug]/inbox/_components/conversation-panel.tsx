@@ -22,6 +22,7 @@ import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.mes
 import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -37,7 +38,7 @@ import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
 import {
   getSourceLabel,
   getStatusLabel,
-  conversationStatusIntents,
+  CONVERSATION_STATUS_KINDS,
   type Conversation,
   type ConversationMessage,
   type InboxCurrentUser,
@@ -104,6 +105,7 @@ export function ConversationPanel({
   onDraftRepositoryChange,
   onSendMessage,
   organizationSlug,
+  failure,
   streamedAssistant,
   turnControls,
 }: {
@@ -132,6 +134,8 @@ export function ConversationPanel({
     options?: ChatComposerSendOptions,
   ) => void | Promise<void>;
   organizationSlug: string;
+  /** Says that a message was not sent or a reply not stopped. Shown above the message box. */
+  failure?: ReactNode;
   streamedAssistant: StreamedAssistantMessage | null;
   /** Stop and queue controls for the conversation's running turn. */
   turnControls?: ChatTurnControls;
@@ -184,6 +188,13 @@ export function ConversationPanel({
               });
             }}
           />
+          {failure ? (
+            <Box paddingX="1.5u" paddingBottom="1.5u">
+              <Box centered width="full" maxWidth="detail">
+                {failure}
+              </Box>
+            </Box>
+          ) : null}
           <InboxAiComposer organizationSlug={organizationSlug}>
             <InboxPanelErrorBoundary scope="composer" resetKeys={[composerDisabled, draft]}>
               <ReplyComposer
@@ -331,6 +342,13 @@ export function ConversationPanel({
           </InboxPanelErrorBoundary>
         )}
 
+        {failure ? (
+          <Box paddingX="1.5u" paddingBottom="1.5u">
+            <Box centered width="full" maxWidth="detail">
+              {failure}
+            </Box>
+          </Box>
+        ) : null}
         {isChatUi ? (
           <InboxAiComposer organizationSlug={organizationSlug}>
             <InboxPanelErrorBoundary
@@ -429,9 +447,9 @@ function ConversationHeader({
             </Title>
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Badge variant="secondary">{getSourceLabel(conversation.source, intl)}</Badge>
-              <Badge intent={conversationStatusIntents[conversation.status]} appearance="muted">
+              <StatusBadge status={CONVERSATION_STATUS_KINDS[conversation.status]}>
                 {getStatusLabel(conversation.status, intl)}
-              </Badge>
+              </StatusBadge>
               <Text tagName="span" size="xsmall" tone="subtle">
                 <FormattedMessage
                   {...conversationPanelMessages.createdAt}

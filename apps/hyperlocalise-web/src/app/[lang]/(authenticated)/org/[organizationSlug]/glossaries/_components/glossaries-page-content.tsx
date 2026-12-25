@@ -18,7 +18,8 @@ import { observer } from "mobx-react-lite";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
+
+import { useFailureNotice } from "@/components/ui/failure-notice";
 
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -40,6 +41,7 @@ import {
 import type { TmsProviderLiveGlossary } from "@/lib/providers/jobs/tms-provider-live";
 import {
   crowdinGlossariesOrder,
+  type GlossaryCreateErrors,
   type GlossaryCreateForm,
   type GlossaryListFilters,
 } from "../store/glossaries-page-store";
@@ -332,7 +334,9 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
     },
     getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length + 1 : undefined),
   });
+  const createFailure = useFailureNotice();
   const createGlossary = useMutation({
+    onMutate: createFailure.clear,
     mutationFn: async (values: GlossaryCreateForm) => {
       try {
         return await goSvcClient.glossary.create(organizationSlug, {
@@ -357,11 +361,13 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       void queryClient.invalidateQueries({ queryKey: ["native-glossaries", organizationSlug] });
       void queryClient.invalidateQueries({ queryKey: ["external-glossaries", organizationSlug] });
       pageStore.resetCreateDialog();
-      toast.success(intl.formatMessage(glossariesPageContentMessages.glossaryCreated));
       router.push(`/org/${organizationSlug}/glossaries/${body.glossary.id}`);
     },
     onError: (error) => {
-      toast.error(error.message);
+      createFailure.show(
+        intl.formatMessage(glossariesPageContentMessages.createGlossaryFailed),
+        error,
+      );
     },
   });
 
@@ -464,7 +470,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
         };
 
   function submitCreateGlossary() {
-    const errors: { name?: string; projectIds?: string } = {};
+    const errors: GlossaryCreateErrors = {};
     if (!createForm.name.trim()) {
       errors.name = intl.formatMessage(glossariesPageContentMessages.nameRequired);
     }
@@ -530,13 +536,17 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       unfilteredTotal={unfilteredTotal}
       filterProjects={projectsQuery.data ?? []}
       createDialogOpen={createDialogOpen}
-      onCreateDialogOpenChange={(open) => pageStore.setCreateDialogOpen(open)}
+      onCreateDialogOpenChange={(open) => {
+        createFailure.clear();
+        pageStore.setCreateDialogOpen(open);
+      }}
       createForm={createForm}
       onCreateFormChange={(form) => pageStore.setCreateForm(form)}
-      projects={(projectsQuery.data ?? []).flatMap(({ id, name, sourceLocale }) =>
-        sourceLocale ? [{ id, name, sourceLocale }] : [],
+      projects={(projectsQuery.data ?? []).flatMap(({ id, name, sourceLocale, icon }) =>
+        sourceLocale ? [{ id, name, sourceLocale, icon }] : [],
       )}
       createErrors={createErrors}
+      createFailure={createFailure.notice}
       isCreating={createGlossary.isPending}
       onSubmitCreateGlossary={submitCreateGlossary}
     />

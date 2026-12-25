@@ -17,7 +17,8 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ import { HyperlabExperimentActivity } from "./hyperlab-experiment-activity";
 import { hyperlabMessages as messages } from "./hyperlab.messages";
 import { hyperlabExperimentMessages as experimentMessages } from "./hyperlab-experiment.messages";
 import { experimentState } from "./hyperlab-experiment-state";
-import { HyperlabIssues, useHyperlabErrorToast } from "./hyperlab-issues";
+import { HyperlabIssues, useHyperlabFailure } from "./hyperlab-issues";
 import { HyperlabLifecycleActions } from "./hyperlab-lifecycle-actions";
 import { HyperlabPackComparison } from "./hyperlab-pack-comparison";
 import { HyperlabPageShell } from "./hyperlab-page-shell";
@@ -111,6 +112,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
   const queryClient = useQueryClient();
   const client = useHyperlabClient();
   const { experiment: experimentStore } = useHyperlabWorkspace();
+  const done = useDoneMark();
   const [tab, setTab] = useState("variants");
   // One guard for the page's cards: only one can be active at a time.
   const { leaveGuardDialog, leaveTo } = useUnsavedChangesLeaveGuard(experimentStore.isDirty);
@@ -196,6 +198,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
                   organizationSlug={organizationSlug}
                   experiment={experiment}
                   readiness={readinessQuery.data}
+                  versionCount={variants.length}
                   hasUnsavedChanges={experimentStore.isDirty}
                   onChanged={async () => {
                     experimentStore.discardChanges();
@@ -294,9 +297,12 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
                       variants={variants}
                     />
                     <Row spacing="1.5u" align="spaceBetween" alignY="center">
-                      <TypographyP weight="medium">
-                        <FormattedMessage {...messages.variantsTitle} />
-                      </TypographyP>
+                      <Row spacing="1u" alignY="center">
+                        <TypographyP weight="medium">
+                          <FormattedMessage {...messages.variantsTitle} />
+                        </TypographyP>
+                        {done.markAt()}
+                      </Row>
                       {canEdit && isAb ? (
                         <AddVariantDialog
                           organizationSlug={organizationSlug}
@@ -304,6 +310,9 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
                           variants={variants}
                           isActive={experiment.status === "active"}
                           onRefresh={refresh}
+                          onAdded={(variantId) =>
+                            done.show(intl.formatMessage(doneMarkMessages.added), variantId)
+                          }
                         />
                       ) : null}
                     </Row>
@@ -323,7 +332,9 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
                           canEdit={canEdit}
                           isAb={isAb}
                           hasSiblings={variants.length > 1}
+                          isNew={done.labelAt(variant.id) !== null}
                           onRefresh={refresh}
+                          onDeleted={() => done.show(intl.formatMessage(doneMarkMessages.removed))}
                         />
                       ))
                     )}
@@ -397,6 +408,7 @@ const AddVariantDialog = observer(function AddVariantDialog({
   variants,
   isActive,
   onRefresh,
+  onAdded,
 }: {
   organizationSlug: string;
   experimentId: string;
@@ -404,12 +416,15 @@ const AddVariantDialog = observer(function AddVariantDialog({
   /** Visitors must not reach a version before it has something to show them. */
   isActive: boolean;
   onRefresh: () => Promise<void>;
+  /** Runs once the page has the new version. */
+  onAdded: (variantId: string) => void;
 }) {
   const intl = useIntl();
   const client = useHyperlabClient();
   const { ui: uiStore } = useHyperlabWorkspace();
-  const showError = useHyperlabErrorToast();
+  const failure = useHyperlabFailure();
   const addVariant = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const shares = equalVariantRollouts(variants.length + 1);
       const response = await client.experiments[":experimentId"].variants.$post({
@@ -428,18 +443,24 @@ const AddVariantDialog = observer(function AddVariantDialog({
               }),
         },
       });
-      return readHyperlabJson(response, intl.formatMessage(messages.loadError));
+      return readHyperlabJson<{ variant: HyperlabVariant }>(response, "");
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.createSuccess));
+    onSuccess: async ({ variant }) => {
       uiStore.resetAddVariantDialog();
       await onRefresh();
+      onAdded(variant.id);
     },
-    onError: showError,
+    onError: (error) => failure.show(experimentMessages.addVersionFailed, error),
   });
 
   return (
-    <Dialog open={uiStore.addVariantOpen} onOpenChange={(open) => uiStore.setAddVariantOpen(open)}>
+    <Dialog
+      open={uiStore.addVariantOpen}
+      onOpenChange={(open) => {
+        uiStore.setAddVariantOpen(open);
+        failure.clear();
+      }}
+    >
       <DialogTrigger render={<Button variant="secondary" />}>
         <PlusIcon data-icon="inline-start" />
         <FormattedMessage {...messages.addVariant} />
@@ -474,6 +495,7 @@ const AddVariantDialog = observer(function AddVariantDialog({
               required
             />
           </Field>
+          {failure.notice}
           <DialogFooter>
             <Button
               type="submit"

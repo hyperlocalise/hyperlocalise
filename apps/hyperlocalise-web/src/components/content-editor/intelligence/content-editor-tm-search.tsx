@@ -22,7 +22,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { insertTextIntoActiveContentEditorTarget } from "@/components/content-editor/editor/content-editor-target-insert";
 import { getCatShortcutLabel } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SearchField } from "@/components/ui/search-field";
+import { LanguageRoute } from "@/components/ui/language";
 import { useIsMac } from "@/hooks/use-is-mac";
 
 import {
@@ -121,8 +122,7 @@ function SearchResultRow({
 }) {
   const hasTarget = target.trim() !== "";
 
-  const displayTarget = formatInternalMarkupForDisplay(target);
-  const displaySource = formatInternalMarkupForDisplay(source);
+  const highlight = (text: string) => highlightPhrase(text, query);
 
   return (
     <Box
@@ -137,7 +137,7 @@ function SearchResultRow({
       <Rows spacing="0.5u">
         {hasTarget ? (
           <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="content">
-            {scope === "source" ? displayTarget : highlightPhrase(displayTarget, query)}
+            <MessageText text={target} renderText={scope === "source" ? undefined : highlight} />
             {badge ? <span className="ms-2 align-middle">{badge}</span> : null}
           </Text>
         ) : (
@@ -146,7 +146,7 @@ function SearchResultRow({
           </Text>
         )}
         <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtlest">
-          {scope === "target" ? displaySource : highlightPhrase(displaySource, query)}
+          <MessageText text={source} renderText={scope === "target" ? undefined : highlight} />
         </Text>
       </Rows>
       <Row spacing="1u" alignX="spaceBetween" alignY="end">
@@ -261,9 +261,11 @@ function SearchResults({
                 ) : null}
                 <Text lineClamp={1} size="inherit">
                   {entry.memoryName ? `${entry.memoryName} · ` : null}
-                  <Text tagName="span" font="mono" size="inherit">
-                    {entry.sourceLocale} → {entry.targetLocale}
-                  </Text>
+                  <LanguageRoute
+                    source={entry.sourceLocale}
+                    targets={[entry.targetLocale]}
+                    show="code"
+                  />
                 </Text>
                 <Text lineClamp={1} size="inherit">
                   {entry.modifiedByName ? (

@@ -20,6 +20,8 @@ import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "./done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { organizationPath } from "../constants";
 import { openDialog, openPage } from "../fixtures/browser";
 import {
@@ -303,10 +305,7 @@ export async function fillBranchForm(
 export async function submitBranch(page: Page, branchesPage: Locator, branch: NewBranch) {
   await fillBranchForm(page, branchesPage, branch);
   await createBranchButton(branchesPage).click();
-  await waitForBranchToast(
-    page,
-    uiText(projectBranchesPageContentMessages.createSuccess, { name: branch.name }),
-  );
+  await waitForDone(page, doneMarkMessages.created);
   await branchRow(branchesPage, branch.name).waitFor({
     state: "visible",
     timeout: PAGE_TIMEOUT_MS,
@@ -348,7 +347,7 @@ export function syncButton(branchesPage: Locator, branchName: string) {
 
 /** Opens the Branches page and syncs a branch from its parent. */
 export async function syncBranch(page: Page, project: NativeProjectFixture, branchName: string) {
-  // Opened again for each sync, so the toast is this sync's.
+  // Opened again for each sync, so the answer is this sync's.
   const branchesPage = await openBranchesPage(page, project);
   const dialog = await openDialog(
     page,
@@ -361,10 +360,7 @@ export async function syncBranch(page: Page, project: NativeProjectFixture, bran
       exact: true,
     })
     .click();
-  await toast(
-    page,
-    uiText(projectBranchesPageContentMessages.syncSuccess, { name: branchName }),
-  ).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  await waitForDone(page, projectBranchesPageContentMessages.synced);
   await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
 }
 
@@ -431,10 +427,7 @@ export async function confirmMerge(
   choice: MessageDescriptor,
 ) {
   await submitMerge(page, dialog, choice);
-  await toast(
-    page,
-    uiText(projectBranchesPageContentMessages.mergeSuccess, { name: branchName }),
-  ).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  await waitForDone(page, projectBranchesPageContentMessages.mergedBadge);
   await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
 }
 
@@ -456,7 +449,7 @@ export async function openDeleteDialog(page: Page, branchesPage: Locator, branch
   return dialog;
 }
 
-/** Confirms the open confirmation. The page closes it whether or not the branch can be deleted. */
+/** Confirms the open confirmation. It closes only once the branch is deleted. */
 export async function confirmDelete(dialog: Locator) {
   await dialog
     .getByRole("button", {
@@ -464,16 +457,14 @@ export async function confirmDelete(dialog: Locator) {
       exact: true,
     })
     .click();
-  await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
 }
 
 /** Deletes a branch without merging it, and confirms. */
 export async function deleteBranch(page: Page, branchesPage: Locator, branchName: string) {
-  await confirmDelete(await openDeleteDialog(page, branchesPage, branchName));
-  await waitForBranchToast(
-    page,
-    uiText(projectBranchesPageContentMessages.deleteSuccess, { name: branchName }),
-  );
+  const dialog = await openDeleteDialog(page, branchesPage, branchName);
+  await confirmDelete(dialog);
+  await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.deleted);
   await branchRow(branchesPage, branchName).waitFor({
     state: "detached",
     timeout: PAGE_TIMEOUT_MS,

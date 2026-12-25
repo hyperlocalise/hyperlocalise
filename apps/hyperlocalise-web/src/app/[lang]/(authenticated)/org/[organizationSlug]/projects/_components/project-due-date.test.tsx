@@ -1,3 +1,5 @@
+// @vitest-environment happy-dom
+
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -10,19 +12,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { describe, expect, it } from "vite-plus/test";
+import { cleanup, render, screen } from "@testing-library/react";
+import { IntlProvider } from "react-intl";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { isProjectOverdue } from "./project-due-date";
+import { ProjectDueDate } from "./project-due-date";
 
-const now = Date.parse("2027-03-02T00:00:00Z");
-const past = "2027-03-01T12:59:59.000Z";
-const ahead = "2027-03-08T12:59:59.000Z";
+const past = "2020-03-01T12:59:59.000Z";
 
-describe("isProjectOverdue", () => {
-  it("is late only while jobs are open after the date", () => {
-    expect(isProjectOverdue({ dueAt: past, openJobCount: 2 }, now)).toBe(true);
-    expect(isProjectOverdue({ dueAt: past, openJobCount: 0 }, now)).toBe(false);
-    expect(isProjectOverdue({ dueAt: ahead, openJobCount: 2 }, now)).toBe(false);
-    expect(isProjectOverdue({ dueAt: null, openJobCount: 2 }, now)).toBe(false);
+afterEach(cleanup);
+
+describe("ProjectDueDate", () => {
+  it.each([
+    [2, "Overdue, Mar 1, 2020"],
+    [0, "Mar 1, 2020"],
+  ])("is late only while jobs are open after the date, %i open", (openJobCount, text) => {
+    render(
+      <IntlProvider locale="en" messages={{}} timeZone="UTC">
+        <ProjectDueDate project={{ dueAt: past, openJobCount }} />
+      </IntlProvider>,
+    );
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 });

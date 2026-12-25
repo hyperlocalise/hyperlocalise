@@ -11,11 +11,13 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { http, HttpResponse } from "msw";
+import { expect, waitFor, within } from "storybook/test";
 
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 
 import {
+  automationRunsFixture,
   createIntercomAutomationRecord,
   intercomAutomationRunsFixture,
 } from "./automation-editor.fixture";
@@ -113,15 +115,15 @@ export const DeleteConfirmsRemoval: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(await canvas.findByRole("button", { name: "More actions" }));
     await userEvent.click(body.getByRole("menuitem", { name: "Delete" }));
-    const dialog = body.getByRole("alertdialog", { name: "Delete automation?" });
+    const dialog = body.getByRole("alertdialog", { name: "Delete Validate localisation on push?" });
     await expect(dialog).toBeInTheDocument();
     await expect(
       within(dialog).getByText(
-        "Validate localisation on push will be removed from this workspace and will no longer run.",
+        "It stops running at once, and its run history goes with it. Work it already did stays.",
       ),
     ).toBeInTheDocument();
     await expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeEnabled();
-    await expect(within(dialog).getByRole("button", { name: "Delete" })).toBeEnabled();
+    await expect(within(dialog).getByRole("button", { name: "Delete automation" })).toBeEnabled();
   },
 };
 
@@ -192,6 +194,139 @@ export const SaveEnablesAfterFormChange: Story = {
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "More actions" })).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "Run now" })).toBeInTheDocument();
+  },
+};
+
+/** Run now starts a run. A line under the buttons follows it, and See run opens its details. */
+export const RunFollowed: Story = {
+  args: {
+    automationId: scheduledAutomation.id,
+  },
+  parameters: {
+    msw: {
+      handlers: (() => {
+        let asked = 0;
+        const run = {
+          ...automationRunsFixture[0]!,
+          id: "run_new",
+          automationId: scheduledAutomation.id,
+          triggerSource: "manual" as const,
+        };
+        return [
+          http.post("/api/orgs/:organizationSlug/automations/:automationId/runs", () => {
+            asked = 1;
+            return HttpResponse.json(
+              { automationRun: { ...run, status: "queued" }, dispatch: {} },
+              { status: 202 },
+            );
+          }),
+          http.get("/api/orgs/:organizationSlug/automations/:automationId", () => {
+            const recentRuns =
+              asked === 0
+                ? []
+                : asked === 1
+                  ? [{ ...run, status: "running", outputSummary: {}, completedAt: null }]
+                  : [run];
+            if (asked > 0) asked += 1;
+            return HttpResponse.json({ automation: scheduledAutomation, recentRuns });
+          }),
+          ...createAutomationDetailMswHandlers(scheduledAutomation),
+        ];
+      })(),
+    },
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: `/org/acme/automations/${scheduledAutomation.id}`,
+      },
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Run now" }));
+    await expect(await canvas.findByText("Running now")).toBeVisible();
+    await expect(await canvas.findByText("Run finished", {}, { timeout: 6_000 })).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "See run" }));
+    await expect(await canvas.findByRole("table", { name: /[Rr]un/ })).toBeVisible();
+    // The run is open, so there is nothing left to lead to.
+    await expect(canvas.queryByRole("button", { name: "See run" })).not.toBeInTheDocument();
+  },
+};
+
+/** The Save button says that it saved. */
+export const Saved: Story = {
+  ...SaveEnablesAfterFormChange,
+  play: async ({ canvas, userEvent }) => {
+    const nameInput = await canvas.findByDisplayValue("Weekly translation sync");
+    await userEvent.type(nameInput, " 2");
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
+  },
+};
+
+/** The server refuses the run; the reason is under the buttons, and trying again clears it. */
+export const RunNotStarted: Story = {
+  args: {
+    automationId: scheduledAutomation.id,
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("/api/orgs/:organizationSlug/automations/:automationId/runs", () =>
+          HttpResponse.json(
+            {
+              error: "ai_credits_exhausted",
+              message: "This workspace has no AI credits left. Add credits, then run it again.",
+            },
+            { status: 402 },
+          ),
+        ),
+        ...createAutomationDetailMswHandlers(scheduledAutomation),
+      ],
+    },
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: `/org/acme/automations/${scheduledAutomation.id}`,
+      },
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Run now" }));
+    const notice = await canvas.findByRole("alert");
+    await expect(notice).toHaveTextContent("Couldn't queue a manual run");
+    await expect(notice).toHaveTextContent("This workspace has no AI credits left.");
+  },
+};
+
+/** Someone else saved first: the form shows their version, and Undo brings the edits back. */
+export const SaveConflict: Story = {
+  args: {
+    automationId: scheduledAutomation.id,
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.patch("/api/orgs/:organizationSlug/automations/:automationId", () =>
+          HttpResponse.json({ error: "version_conflict" }, { status: 409 }),
+        ),
+        ...createAutomationDetailMswHandlers(scheduledAutomation),
+      ],
+    },
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: `/org/acme/automations/${scheduledAutomation.id}`,
+      },
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const nameInput = await canvas.findByDisplayValue("Weekly translation sync");
+    await userEvent.type(nameInput, " 2");
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    const notice = await canvas.findByRole("alert");
+    await expect(notice).toHaveTextContent("Couldn't save the automation");
+    await expect(within(notice).getByRole("button", { name: "Undo" })).toBeEnabled();
   },
 };
 
@@ -295,9 +430,9 @@ export const DeletePendingDisablesSave: Story = {
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
     await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
     await userEvent.click(body.getByRole("menuitem", { name: "Delete" }));
-    const dialog = body.getByRole("alertdialog", { name: "Delete automation?" });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-    await expect(within(dialog).getByRole("button", { name: "Delete" })).toHaveAttribute(
+    const dialog = body.getByRole("alertdialog", { name: "Delete Weekly translation sync?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete automation" }));
+    await expect(within(dialog).getByRole("button", { name: "Delete automation" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );

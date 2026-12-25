@@ -26,6 +26,8 @@ import type {
 } from "@/api/routes/memory/memory.schema";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
+
 import { TmEntryExplorer } from "./tm-entry-explorer";
 
 const navigation = vi.hoisted(() => ({
@@ -44,6 +46,7 @@ const apiMocks = vi.hoisted(() => ({
   getAttempt: vi.fn(),
   downloadUrl: vi.fn(),
   save: vi.fn(),
+  savedViews: [] as SavedViewRecord[],
 }));
 
 vi.mock("@/lib/go-svc/save-go-svc-download", () => ({ saveGoSvcDownload: apiMocks.save }));
@@ -57,6 +60,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
           members: [{ userId: "user_ada", displayName: "Ada Lovelace", status: "active" }],
         }),
       },
+      savedView: { list: async () => apiMocks.savedViews },
       memory: {
         entries: {
           list: (...args: unknown[]) => apiMocks.listEntries(...args),
@@ -214,7 +218,37 @@ describe("TmEntryExplorer", () => {
       reviewSummary: { pending: 0, rejected: 0, sameAsSource: 0 },
     });
     apiMocks.getEntry.mockImplementation(async () => createDetail(createEntry()));
+    apiMocks.savedViews = [];
     sessionStorage.clear();
+  });
+
+  it("opens a saved view with its search, from the first page", async () => {
+    const user = userEvent.setup();
+    navigation.search = "search=invoice&cursor=cursor-2";
+    apiMocks.savedViews = [
+      {
+        id: "view_1",
+        list: "translation-memory-entries",
+        projectId: null,
+        name: "Checkout drafts",
+        description: "",
+        icon: null,
+        state: { search: "checkout", reviewStatus: "pending" },
+        createdAt: "2026-12-24T00:00:00Z",
+        updatedAt: "2026-12-24T00:00:00Z",
+      },
+    ];
+    apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([createEntry()])));
+
+    renderExplorer();
+    await user.click(await screen.findByRole("button", { name: "Checkout drafts" }));
+
+    await waitFor(() => {
+      const query = apiMocks.listEntries.mock.lastCall?.[2];
+      expect(query).toMatchObject({ search: "checkout", reviewStatus: "pending" });
+      expect(query).not.toHaveProperty("cursor");
+    });
+    expect(screen.getByRole("searchbox")).toHaveValue("checkout");
   });
 
   it("shows a loading state before entries arrive", async () => {
@@ -271,7 +305,7 @@ describe("TmEntryExplorer", () => {
       .mockRejectedValueOnce(
         new GoSvcClientError({
           code: "memory_unavailable",
-          message: "Unable to load entries.",
+          message: "Couldn't load entries.",
           status: 503,
         }),
       )
@@ -519,6 +553,43 @@ describe("TmEntryExplorer", () => {
     });
   });
 
+  it("counts suggestions, and offers the unused filter only once six months are known", async () => {
+    const user = userEvent.setup();
+    const page = {
+      ...createPage([{ ...createEntry(), suggestedCount: 1280 }]),
+      usage: {
+        countedSince: "2020-01-01T00:00:00.000Z",
+        unusedKnownFrom: "2999-07-01T00:00:00.000Z",
+      },
+    };
+    apiMocks.listEntries.mockResolvedValue(jsonResponse(page));
+    const { unmount } = renderExplorer();
+
+    expect(await screen.findByRole("columnheader", { name: "Used" })).toBeInTheDocument();
+    expect(screen.getByText("1,280")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Usage" }));
+    expect(await screen.findByText(/works from .*Suggestions are counted since/)).toBeVisible();
+    expect(
+      screen.queryByRole("menuitemradio", { name: "Never suggested in the last 6 months" }),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    page.usage.unusedKnownFrom = "2020-07-01T00:00:00.000Z";
+    renderExplorer();
+    await screen.findByRole("columnheader", { name: "Used" });
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Usage" }));
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Never suggested in the last 6 months" }),
+    );
+    await waitFor(() => {
+      expect(JSON.stringify(apiMocks.listEntries.mock.lastCall)).toContain(
+        '"neverSuggested":"true"',
+      );
+    });
+  });
+
   it("filters to drafts from the review views", async () => {
     const user = userEvent.setup();
     apiMocks.getReviewSummary.mockResolvedValue({
@@ -568,9 +639,9 @@ describe("TmEntryExplorer", () => {
     renderExplorer({ canReview: true });
 
     await waitFor(() => {
-      expect(screen.getByText("Source · en-US")).toBeInTheDocument();
+      expect(screen.getByRole("columnheader", { name: /^Source · English/ })).toBeInTheDocument();
     });
-    expect(screen.getByText("Translation · fr-FR")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /^Translation · French/ })).toBeInTheDocument();
     expect(screen.queryByText(/English \(United States\).*→/)).not.toBeInTheDocument();
   });
 
@@ -620,7 +691,7 @@ describe("TmEntryExplorer", () => {
     });
 
     await user.click(screen.getByRole("checkbox", { name: "Select entry Save" }));
-    await user.click(screen.getByRole("button", { name: "Delete 1 entry" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
 
     expect(apiMocks.bulkDelete).not.toHaveBeenCalled();
     const confirmDialog = screen.getByRole("alertdialog");
@@ -634,6 +705,75 @@ describe("TmEntryExplorer", () => {
         entryIds: [draft.id],
       });
     });
+  });
+
+  it("says in the bar why a review failed, and keeps the selection", async () => {
+    const user = userEvent.setup();
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(createPage([createEntry({ reviewStatus: "pending", sourceText: "Save" })])),
+    );
+    apiMocks.bulkReview.mockRejectedValue(new Error("Only reviewers can approve"));
+    renderExplorer({ canReview: true });
+
+    await user.click(await screen.findByRole("checkbox", { name: "Select entry Save" }));
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't update the selected entries");
+    expect(failure).toHaveTextContent("Only reviewers can approve");
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the delete dialog open and says why nothing was deleted", async () => {
+    const user = userEvent.setup();
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(createPage([createEntry({ sourceText: "Save" })])),
+    );
+    apiMocks.bulkDelete.mockRejectedValue(new Error("This memory is locked"));
+    renderExplorer({ canBulkDelete: true });
+
+    await user.click(await screen.findByRole("checkbox", { name: "Select entry Save" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Delete 1 entry?" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete 1 entry" }));
+
+    const failure = await within(dialog).findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't delete the selected entries");
+    expect(failure).toHaveTextContent("This memory is locked");
+    expect(within(dialog).getByRole("button", { name: "Delete 1 entry" })).toBeEnabled();
+  });
+
+  it("says above the list how far a review got before it failed", async () => {
+    const user = userEvent.setup();
+    navigation.search = "reviewStatus=pending";
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(
+        createPage([createEntry({ reviewStatus: "pending" })], {
+          total: 5000,
+          nextCursor: "cursor-2",
+          pagination: { limit: 50, returned: 1, hasMore: true },
+        }),
+      ),
+    );
+    apiMocks.bulkReview
+      .mockResolvedValueOnce({ bulkReview: { updated: 2000, hasMore: true } })
+      .mockRejectedValueOnce(new Error("Connection lost"));
+    renderExplorer({ canReview: true });
+    await screen.findByText("Checkout");
+    await user.click(screen.getAllByRole("checkbox", { name: "Select all visible entries" })[0]!);
+    await user.click(screen.getByRole("button", { name: "Select all 5,000" }));
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't update the selected entries");
+    expect(failure).toHaveTextContent(
+      "2,000 entries were updated before this failed: Connection lost",
+    );
+    // The selection is gone, and the notice stays.
+    expect(screen.queryByText("5,000 selected")).not.toBeInTheDocument();
   });
 
   it("applies a bulk action to every matching entry after Select all matching", async () => {
@@ -667,12 +807,12 @@ describe("TmEntryExplorer", () => {
     });
 
     await user.click(screen.getAllByRole("checkbox", { name: "Select all visible entries" })[0]!);
-    expect(screen.getByText("All 2 entries on this page are selected.")).toBeInTheDocument();
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Select all 1,200 matching entries" }));
-    expect(screen.getByText("All 1,200 matching entries are selected.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Select all 1,200" }));
+    expect(screen.getByText("1,200 selected")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Delete 1,200 entries" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
     const confirmDialog = screen.getByRole("alertdialog");
     expect(within(confirmDialog).getByText("Delete 1,200 entries?")).toBeInTheDocument();
     await user.click(within(confirmDialog).getByRole("button", { name: "Delete 1,200 entries" }));
@@ -710,7 +850,7 @@ describe("TmEntryExplorer", () => {
     renderExplorer({ canReview: true });
     await screen.findByText("Checkout");
     await user.click(screen.getAllByRole("checkbox", { name: "Select all visible entries" })[0]!);
-    await user.click(screen.getByRole("button", { name: "Select all 5,000 matching entries" }));
+    await user.click(screen.getByRole("button", { name: "Select all 5,000" }));
     await user.click(screen.getByRole("button", { name: "Approve" }));
 
     expect(await screen.findByText("2,000 of 5,000")).toBeInTheDocument();
@@ -764,8 +904,8 @@ describe("TmEntryExplorer", () => {
 
     renderExplorer({ canBulkDelete: true, canExport: true, entryCount: 90 });
     await user.click(await screen.findByRole("checkbox", { name: "Select entry Checkout" }));
-    await user.click(screen.getByRole("button", { name: "Select all 60 matching entries" }));
-    await user.click(screen.getByRole("button", { name: "Delete 60 entries" }));
+    await user.click(screen.getByRole("button", { name: "Select all 60" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
 
     const dialog = await screen.findByRole("alertdialog", { name: "Delete 60 entries?" });
     expect(dialog).toHaveTextContent("60 selected · from 60 matching · to fr-FR");
@@ -805,10 +945,11 @@ describe("TmEntryExplorer", () => {
     renderExplorer({ canEdit: false, canExport: true });
     await user.click(await screen.findByRole("checkbox", { name: "Select entry Checkout" }));
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Delete 1 entry" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Export selected" }));
     const dialog = await screen.findByRole("dialog", { name: "Export selected entries" });
-    await user.click(within(dialog).getByRole("button", { name: "XLIFF" }));
+    await user.click(within(dialog).getByRole("combobox", { name: "File format" }));
+    await user.click(await screen.findByRole("option", { name: /XLIFF/ }));
     await user.click(within(dialog).getByRole("button", { name: "Export 1 entry" }));
 
     await waitFor(() => expect(apiMocks.getAttempt).toHaveBeenCalled());
@@ -823,6 +964,7 @@ describe("TmEntryExplorer", () => {
       expect(within(dialog).getByRole("button", { name: "Export 1 entry" })).toBeEnabled(),
     );
     expect(apiMocks.save).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Too large");
   });
 
   it("rejects every matching entry with filters, not entry IDs", async () => {
@@ -846,7 +988,7 @@ describe("TmEntryExplorer", () => {
       expect(screen.getByText("Checkout")).toBeInTheDocument();
     });
     await user.click(screen.getAllByRole("checkbox", { name: "Select all visible entries" })[0]!);
-    await user.click(screen.getByRole("button", { name: "Select all 90 matching entries" }));
+    await user.click(screen.getByRole("button", { name: "Select all 90" }));
     await user.click(screen.getByRole("button", { name: "Reject" }));
 
     await waitFor(() => {

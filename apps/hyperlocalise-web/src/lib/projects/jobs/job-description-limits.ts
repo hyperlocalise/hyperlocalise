@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,6 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+// Read on the server and in the browser, so without "use client": a server would get a stand-in for
+// each number, and refuse every description.
+
 /** A job's context can be a whole brief, so it may be as long as the description of a query. */
 export const JOB_DESCRIPTION_MAX_LENGTH = 20_000;
 

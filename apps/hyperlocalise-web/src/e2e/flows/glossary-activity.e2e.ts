@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
 
 import { desc, eq } from "drizzle-orm";
@@ -40,7 +42,7 @@ import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity"
 import { readTermIds } from "../helpers/glossary-bulk-fixture";
 import { importCsvInApp } from "../helpers/glossary-interchange-fixture";
 import { localIds, seedGlossary, waitForPathId } from "../helpers/library-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -330,10 +332,6 @@ describe("glossary activity", () => {
       await term.fill(sourceTerm);
       await clickWhenEnabled(page, uiText(detailMessages.saveTerm));
       const conceptId = await waitForPathId(page, UUID_PATH);
-      await page
-        .getByText(uiText(detailMessages.conceptAdded))
-        .first()
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       // The second manager changes its definition, deletes it and imports a file.
       const editor = await signIn(page, editorAccount);
@@ -341,10 +339,7 @@ describe("glossary activity", () => {
       await openConcept(page, conceptPath, "");
       await definitionField(page).fill(definition);
       await clickWhenEnabled(page, uiText(detailMessages.saveChanges));
-      await page
-        .getByText(uiText(detailMessages.conceptSaved))
-        .first()
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => expect(await readDefinition(conceptId)).toBe(definition), {
         timeout: UI_TIMEOUT_MS,
       });
@@ -355,7 +350,7 @@ describe("glossary activity", () => {
           .getByRole("button", { name: uiText(detailMessages.deleteConcept), exact: true })
           .click();
         await page
-          .getByRole("alertdialog", { name: uiText(detailMessages.confirmDeleteConceptTitle) })
+          .getByRole("alertdialog", { name: uiPattern(detailMessages.confirmDeleteConceptTitle) })
           .getByRole("button", { name: uiText(detailMessages.deleteConcept), exact: true })
           .click();
         await page.waitForURL((url) => url.pathname.endsWith(`/glossaries/${glossary.id}`), {
@@ -586,7 +581,7 @@ describe("glossary activity", () => {
           ]);
           expect(response.status()).toBe(500);
           await page
-            .getByText(uiText(detailMessages.conceptSaved))
+            .getByRole("button", { name: uiText(doneMarkMessages.saved), exact: true })
             .waitFor({ state: "hidden", timeout: 5_000 });
           // The draft stays so the person can try again.
           expect(await definitionField(page).inputValue()).toBe(rejected);

@@ -132,7 +132,7 @@ describe("Harmonia sync", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey editor.live
+  // @journey editor.live > editor.live.none
   it(
     "refuses a kind of scope it has no source for, so that the page reads it over REST",
     async () => {

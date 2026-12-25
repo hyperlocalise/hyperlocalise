@@ -36,8 +36,8 @@ export const jobSourceFilesPanelMessages = defineMessages({
     description: "Heading for the job source files panel",
   },
   unableToLoadSourceFiles: {
-    defaultMessage: "Unable to load source files.",
-    id: "1+8q1G++3Q",
+    defaultMessage: "Couldn't load source files.",
+    id: "TEq2I50sMG",
     description: "Fallback error when source files fail to load",
   },
   contentEditorWorkspaceHintWithLocale: {
@@ -54,5 +54,11 @@ export const jobSourceFilesPanelMessages = defineMessages({
     defaultMessage: "Job source files",
     id: "uHYVTMAjs/",
     description: "Accessible label for the job source files tree",
+  },
+  openFileFailed: {
+    defaultMessage: "Couldn't open {filename}",
+    id: "bMdHXLhuIJ",
+    description:
+      "Title of the message when a file of a job cannot be opened in the Content Editor. The reason follows it.",
   },
 });

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, screen } from "storybook/test";
+import { expect, screen, waitFor } from "storybook/test";
 
 import { DownloadTranslationsDialog } from "./download-translations-dialog";
 
@@ -99,9 +99,18 @@ export const AnyTime: Story = { args: { deliveryRequirement: "any" } };
 /** 204 files and 45 languages, with paths that cannot wrap at a space. */
 export const WorstCase: Story = {
   args: { sourcePaths: LONG_PATHS, initialSourcePath: LONG_PATHS[0], targetLocales: LOCALES },
-  play: async () => {
+  play: async ({ userEvent }) => {
     const download = await screen.findByRole("button", { name: "Download" });
-    await expect(download.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    await waitFor(() =>
+      expect(download.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^Target locale:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /^All 45 target locales/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Source files:/ }));
+    // Typing finds a file by its end, and the numbers follow what is chosen.
+    await userEvent.keyboard("module-200");
+    await userEvent.click(await screen.findByRole("option", { name: /module-200/ }));
+    await waitFor(() => expect(screen.getByText("90 files in one zip")).toBeInTheDocument());
   },
 };
 export const OneFileOneLanguage: Story = {
@@ -111,9 +120,50 @@ export const NoLanguages: Story = { args: { targetLocales: [] } };
 /** Changed source text for testing layouts, in one of four pseudo-locales. */
 export const PseudoTranslation: Story = {
   play: async ({ userEvent }) => {
-    await userEvent.click(await screen.findByRole("radio", { name: "Pseudo-translation" }));
-    await expect(screen.getByRole("radio", { name: "en-XC" })).toBeChecked();
+    await userEvent.click(await screen.findByRole("button", { name: /^Target locale:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /^en-XC/ }));
+    await expect(
+      screen.getByRole("button", { name: "Target locale: Pseudo-translation (en-XC)" }),
+    ).toBeInTheDocument();
   },
 };
 /** The project's setting did not load, so the dialog can't promise that everything is included. */
 export const SettingNotLoaded: Story = { args: { deliveryRequirement: "unknown" } };
+
+/** The zip downloaded without some of the files, so the dialog says which. */
+export const ZipWithFilesLeftOut: Story = {
+  args: { deliveryRequirement: "any", sourcePaths: LONG_PATHS.slice(0, 9) },
+  beforeEach: () => {
+    const { fetch } = globalThis;
+    const build = {
+      id: "build_1",
+      status: "finished",
+      fileCount: 11,
+      skipped: LONG_PATHS.slice(0, 7).map((sourcePath) => ({
+        sourcePath,
+        locale: "de-DE",
+        reason: "file_untranslated",
+      })),
+      failures: [],
+    };
+    globalThis.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (!url.includes("/translations/builds")) return fetch(input, init);
+      return url.endsWith("/download")
+        ? new Response("zip")
+        : Response.json({ build }, { status: init?.method === "POST" ? 202 : 200 });
+    };
+    return () => {
+      globalThis.fetch = fetch;
+    };
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("button", { name: /^Target locale:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /^All 2 target locales/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Download" }));
+    await expect(
+      await screen.findByText(/^7 files were left out/, undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    await expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+  },
+};

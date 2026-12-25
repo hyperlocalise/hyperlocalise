@@ -12,15 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Column } from "@/components/ui/layout/column";
 import { ArrowBendUpLeftIcon, ChatTextIcon, CheckIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
 
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
-import { extractMentionIdsFromMarkdown } from "@/packages/editing-markdown/mention-links";
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
+import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
 
 import {
   IssueTypePicker,
@@ -323,6 +323,7 @@ function ContentEditorCommentThreadItem({
   const [isReopening, setIsReopening] = useState(false);
   const isThreadRoot = root.type === "comment" && !root.parentId;
   const isResolved = Boolean(root.resolvedAt);
+  const failure = useFailureNotice();
   const canResolve = threads.canResolve(root);
   const resolvingThis = isResolvingComment && resolvingCommentId === root.id;
 
@@ -347,6 +348,7 @@ function ContentEditorCommentThreadItem({
   }
 
   async function reopen() {
+    failure.clear();
     setIsReopening(true);
     try {
       await threads.onReopenComment(
@@ -355,7 +357,7 @@ function ContentEditorCommentThreadItem({
         root.locale ? { targetLocale: root.locale } : undefined,
       );
     } catch {
-      toast.error(intl.formatMessage(threadMessages.reopenFailed));
+      failure.show(intl.formatMessage(threadMessages.reopenFailed));
     } finally {
       setIsReopening(false);
     }
@@ -456,6 +458,7 @@ function ContentEditorCommentThreadItem({
           ) : null}
         </Row>
       ) : null}
+      {failure.notice}
     </li>
   );
 }

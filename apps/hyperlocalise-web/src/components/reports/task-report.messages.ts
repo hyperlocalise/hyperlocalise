@@ -179,15 +179,15 @@ export const taskReportMessages = defineMessages({
     description: "Shown on a new task's Report tab until its strings have been counted",
   },
   countingFailed: {
-    id: "cj1bitbXno",
+    id: "H2ko+fdimq",
     defaultMessage:
-      "Reports could not count this task's strings. Its words and estimate are missing until a later count succeeds.",
+      "Couldn't count this task's strings. Its words and estimate are missing until a later count succeeds.",
     description: "Shown on a task's Report tab when counting its strings failed",
   },
   bandsMissing: {
-    id: "Y7IbUoDXiT",
+    id: "tWQwVvoNl3",
     defaultMessage:
-      "Some strings have no match band: the translation memory could not be read when they were counted. They are priced as new work.",
+      "Some strings have no match band: the translation memory couldn't be read when they were counted. They are priced as new work.",
     description:
       "Note under a task's match analysis when some strings were counted without a match band",
   },
@@ -356,26 +356,10 @@ export const taskReportMessages = defineMessages({
     defaultMessage: "Rate card",
     description: "Label of the task's rate card field",
   },
-  noCard: {
-    id: "NArjGoa2gi",
-    defaultMessage: "None: the project budget's card",
-    description: "Rate card option: the task has no card of its own",
-  },
-  estimateField: {
-    id: "4Z4Ev0xSwu",
-    defaultMessage: "Time estimate (minutes)",
-    description: "Label of the task's time estimate field",
-  },
   feeField: {
     id: "/vkBLbtzp+",
     defaultMessage: "Fixed fee (USD)",
     description: "Label of the task's fixed fee field",
-  },
-  rateCardHelp: {
-    id: "wpuQiD83P6",
-    defaultMessage:
-      "Prices each language of the {step} step by this card's line for it, as the card is now. None: the project budget's card.",
-    description: "Help under the rate card field of the task pricing dialog",
   },
   estimateHelp: {
     id: "fjFA+QFK7I",
@@ -389,11 +373,6 @@ export const taskReportMessages = defineMessages({
       "Replaces the card's prices for the whole {step} step; charged when the task is done.",
     description: "Help under the fixed fee field of the task pricing dialog",
   },
-  minutesInvalid: {
-    id: "0kVq+Iz5xk",
-    defaultMessage: "Enter whole minutes, such as 90.",
-    description: "Error when the time estimate is not a whole number of minutes",
-  },
   feeInvalid: {
     id: "MV67KSe34a",
     defaultMessage: "Enter an amount in US dollars, such as 250.",
@@ -404,25 +383,10 @@ export const taskReportMessages = defineMessages({
     defaultMessage: "Work on this step has started, so its pricing can no longer change.",
     description: "Error when a step's pricing is saved after work on it started",
   },
-  cancel: {
-    id: "5q+QsCb5GP",
-    defaultMessage: "Cancel",
-    description: "Button that closes a dialog without saving",
-  },
   savePricing: {
     id: "3vjWR/XxKD",
     defaultMessage: "Save pricing",
     description: "Button that saves a step's pricing",
-  },
-  saving: {
-    id: "labVcE5WnM",
-    defaultMessage: "Saving…",
-    description: "Button text while saving",
-  },
-  pricingSaved: {
-    id: "QXD+22ZDb1",
-    defaultMessage: "Pricing saved.",
-    description: "Message shown after a step's pricing is saved",
   },
   editTimeTitle: {
     id: "t4eO7Nji1M",
@@ -439,24 +403,62 @@ export const taskReportMessages = defineMessages({
     defaultMessage: "Delete entry",
     description: "Button that deletes a time entry",
   },
-  deleting: {
-    id: "VwnA8TKnsb",
-    defaultMessage: "Deleting…",
-    description: "Button text while a time entry is deleted",
-  },
   saveTime: {
     id: "i4rxR8ZBA6",
     defaultMessage: "Save",
     description: "Button that saves a changed time entry",
   },
-  timeSaved: {
-    id: "CikP+wjwXP",
-    defaultMessage: "Time entry saved.",
-    description: "Message shown after a time entry is changed",
+  noCard: {
+    defaultMessage: "The project budget's card",
+    id: "j6f8ouDNtJ",
+    description: "Task pricing option: the step has no rate card of its own",
   },
-  timeDeleted: {
-    id: "+kvZ9NRM24",
-    defaultMessage: "Time entry deleted.",
-    description: "Message shown after a time entry is deleted",
+  rateCardHelp: {
+    defaultMessage: "Prices each language of the {step} step, as the card is now.",
+    id: "sd918DwP32",
+    description:
+      "Under the chosen rate card in task pricing. Step is a step name, e.g. Translation. Later changes to the card don't change the task's prices",
+  },
+  projectCardHelp: {
+    defaultMessage: "The {step} step has no card of its own.",
+    id: "sxr1MqdUhE",
+    description:
+      "Under the rate card in task pricing when the project budget's card is used. Step is a step name, e.g. Translation",
+  },
+  estimateField: {
+    defaultMessage: "Time estimate",
+    id: "5ArfmvUnbE",
+    description: "Label of the time estimate in task pricing, typed such as 1h 30m",
+  },
+  estimateInvalid: {
+    defaultMessage: "Enter a time, such as 1h 30m or 45m.",
+    id: "ay+QbkGZQA",
+    description: "Error when the time estimate in task pricing can't be read. Keep 1h 30m and 45m",
+  },
+  pricingFailed: {
+    defaultMessage: "Couldn't save the pricing",
+    id: "FpPNz1YDiR",
+    description: "Title of the notice when a step's pricing could not be saved",
+  },
+  timeSaveFailed: {
+    defaultMessage: "Couldn't save the time entry",
+    id: "yySi9OVrq5",
+    description: "Title of the notice when a time entry could not be saved",
+  },
+  timeDeleteFailed: {
+    defaultMessage: "Couldn't delete the time entry",
+    id: "VGKzroP5bQ",
+    description: "Title of the notice when a time entry could not be deleted",
+  },
+  deleteTimeTitle: {
+    defaultMessage: "Delete {time} on {date}?",
+    id: "S8n5mTkdZ+",
+    description:
+      "Question before a time entry is deleted; time is such as 1h 30m, date is the day of the work",
+  },
+  deleteTimeDescription: {
+    defaultMessage: "The time and its note are removed from this task and from the reports.",
+    id: "EGqa6oBIoz",
+    description: "What happens when a time entry is deleted",
   },
 });

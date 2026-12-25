@@ -100,25 +100,10 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "vch5agnkDa",
     description: "Rejected review status for a translation memory entry",
   },
-  originManual: {
-    defaultMessage: "Manual",
-    id: "EcDz2IQknb",
-    description: "Manual origin for a translation memory entry",
-  },
-  originImport: {
-    defaultMessage: "Import",
-    id: "biOvOrRTZF",
-    description: "Import origin for a translation memory entry",
-  },
   originSync: {
     defaultMessage: "Sync",
     id: "gBuKJZ8SD6",
     description: "Sync origin for a translation memory entry",
-  },
-  originFileJob: {
-    defaultMessage: "Translation job",
-    id: "IrifQRmlhp",
-    description: "Origin for entries written by a file translation job",
   },
   originApprovedJob: {
     defaultMessage: "Approved project",
@@ -157,20 +142,16 @@ export const tmEntryExplorerMessages = defineMessages({
     description:
       "Clean-up action that deletes every entry whose translation equals its source text, after confirmation",
   },
-  selectedCount: {
-    defaultMessage: "{count, plural, one {# entry selected} other {# entries selected}}",
-    id: "JDkt9d7WYh",
-    description: "Selection bar text for translation memory entries selected on this page",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    id: "totGtJ9FrI",
-    description: "Clears selected translation memory entries",
-  },
   approveSelected: {
     defaultMessage: "Approve",
     id: "eTWHD/yEhf",
     description: "Bulk action that approves selected translation memory drafts",
+  },
+  deleteSelected: {
+    defaultMessage: "Delete",
+    id: "A5dcvslo0S",
+    description:
+      "Bulk action that deletes the selected translation memory entries, after a confirmation",
   },
   rejectSelected: {
     defaultMessage: "Reject",
@@ -184,8 +165,8 @@ export const tmEntryExplorerMessages = defineMessages({
   },
   confirmBulkDeleteBody: {
     defaultMessage:
-      "{count, plural, one {This permanently deletes the selected entry from this memory. This can't be undone.} other {This permanently deletes the # selected entries from this memory. This can't be undone.}}",
-    id: "WeieLFtX99",
+      "{count, plural, one {This deletes the selected entry from this memory.} other {This deletes the # selected entries from this memory.}}",
+    id: "nes8NU1alh",
     description: "Body of the dialog that confirms deleting selected translation memory entries",
   },
   confirmBulkDeleteAction: {
@@ -199,8 +180,9 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Title for confirming deletion of one translation memory entry",
   },
   confirmEntryDeleteBody: {
-    defaultMessage: "This permanently deletes this translation pair from the memory.",
-    id: "Ouf2KQDhYS",
+    defaultMessage:
+      "Projects that use this memory stop getting it as a match. Files that are already translated don't change.",
+    id: "YQ7JdMaa+C",
     description: "Explains the effect of deleting one translation memory entry",
   },
   confirmEntryDeleteAction: {
@@ -208,10 +190,10 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "lN15Ki2JjJ",
     description: "Confirms deletion of one translation memory entry",
   },
-  cancelBulkDelete: {
-    defaultMessage: "Cancel",
-    id: "kMySdc7EDT",
-    description: "Cancels bulk deletion of translation memory entries",
+  entryDeleteFailed: {
+    defaultMessage: "Couldn't delete the entry",
+    id: "JkNMsoY0H3",
+    description: "Error in the question that deletes one translation memory entry",
   },
   selectEntryAria: {
     defaultMessage: "Select entry {sourceText}",
@@ -224,8 +206,8 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Accessible label for selecting every visible translation memory entry",
   },
   bulkReviewFailed: {
-    defaultMessage: "Unable to update the selected entries.",
-    id: "7BNesLRShh",
+    defaultMessage: "Couldn't update the selected entries.",
+    id: "c3DSbQ+pyd",
     description: "Error shown when bulk translation memory review fails",
   },
   bulkDeleting: {
@@ -281,8 +263,8 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Toast after a bulk translation memory delete is stopped part way",
   },
   bulkDeleteFailed: {
-    defaultMessage: "Unable to delete the selected entries.",
-    id: "XTuALgEqF+",
+    defaultMessage: "Couldn't delete the selected entries.",
+    id: "tN5W17hqE0",
     description: "Error shown when bulk translation memory delete fails",
   },
   bulkApproved: {
@@ -326,8 +308,8 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Empty state when a translation memory has no entries",
   },
   error: {
-    defaultMessage: "Unable to load entries.",
-    id: "zY3jTIX8o6",
+    defaultMessage: "Couldn't load entries.",
+    id: "ycIN0wql4U",
     description: "Error state when translation memory entries fail to load",
   },
   previousPage: {
@@ -408,54 +390,24 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "UUVsiR1kfI",
     description: "Tab that shows rejected translation memory entries, with how many there are",
   },
-  selectionBarLabel: {
-    defaultMessage: "Selected entries",
-    id: "V7GQwcFUi7",
-    description: "Accessible label for the bar of actions on selected translation memory entries",
-  },
-  allVisibleSelected: {
-    defaultMessage:
-      "{count, plural, one {# entry on this page is selected.} other {All # entries on this page are selected.}}",
-    id: "jdiydyrQyA",
-    description: "Selection bar text when every entry on the current page is selected",
-  },
-  allMatchingSelected: {
-    defaultMessage:
-      "{count, plural, one {The # matching entry is selected.} other {All # matching entries are selected.}}",
-    id: "OoppXwOl0X",
-    description:
-      "Selection bar text when every entry matching the filters is selected, across all pages",
-  },
-  selectAllMatching: {
-    defaultMessage:
-      "{count, plural, one {Select the # matching entry} other {Select all # matching entries}}",
-    id: "DnqfDb9lTE",
-    description:
-      "Link that extends the selection from this page to every entry matching the filters",
-  },
-  deleteSelectedCount: {
-    defaultMessage: "{count, plural, one {Delete # entry} other {Delete # entries}}",
-    id: "YYsrXWqXJs",
-    description: "Button that deletes the selected translation memory entries",
-  },
   confirmBulkDeleteMatchingBody: {
     defaultMessage:
-      "{count, plural, one {This permanently deletes the entry that matches your filters, including on other pages. This can't be undone.} other {This permanently deletes all # entries that match your filters, including on other pages. This can't be undone.}}",
-    id: "UFQ8BLL7n4",
+      "{count, plural, one {This deletes the entry that matches your filters, including on other pages.} other {This deletes all # entries that match your filters, including on other pages.}}",
+    id: "aB8gmEt3Ec",
     description:
       "Body of the dialog that confirms deleting every translation memory entry matching the filters",
   },
   confirmCleanupRejectedBody: {
     defaultMessage:
-      "{count, plural, one {This permanently deletes the rejected entry in this memory. This can't be undone.} other {This permanently deletes all # rejected entries in this memory. This can't be undone.}}",
-    id: "xAEMUwNnxk",
+      "{count, plural, one {This deletes the rejected entry in this memory.} other {This deletes all # rejected entries in this memory.}}",
+    id: "nxrqwM9I7z",
     description:
       "Body of the dialog that confirms deleting every rejected translation memory entry",
   },
   confirmCleanupSameAsSourceBody: {
     defaultMessage:
-      "{count, plural, one {This permanently deletes the entry whose translation is the same as its source. This can't be undone.} other {This permanently deletes all # entries whose translation is the same as their source. This can't be undone.}}",
-    id: "8CTsK3umIp",
+      "{count, plural, one {This deletes the entry whose translation is the same as its source.} other {This deletes all # entries whose translation is the same as their source.}}",
+    id: "cDrPuvCDRm",
     description:
       "Body of the dialog that confirms deleting translation memory entries that copy their source text",
   },
@@ -573,9 +525,38 @@ export const tmEntryExplorerMessages = defineMessages({
       "Part of a line in the delete dialog, when the selected entries have several pairs of locales",
   },
   deleteExportHint: {
-    defaultMessage: "Want a copy? Export the selected entries first.",
-    id: "1bXubWKojv",
+    defaultMessage: "You can't undo this. To keep a copy, export the selected entries first.",
+    id: "CO9lOFBBw0",
     description:
-      "Shown beside the export button in the dialog that deletes translation memory entries",
+      "Warning in the dialog that deletes translation memory entries, which also has an export button",
+  },
+  usageLabel: {
+    defaultMessage: "Usage",
+    id: "7tbwVLlvJ4",
+    description: "Filter menu field for how much translation memory entries are used",
+  },
+  neverSuggested: {
+    defaultMessage: "Never suggested in the last 6 months",
+    id: "rfVKlXrPhH",
+    description:
+      "Filter option for translation memory entries that nobody was offered for six months",
+  },
+  neverSuggestedFrom: {
+    defaultMessage:
+      "“Never suggested in the last 6 months” works from {from}. Suggestions are counted since {since}.",
+    id: "m9tG9oQJ0m",
+    description:
+      "Shown in place of the unused filter while there is less than six months of usage data. The values are dates.",
+  },
+  neverSuggestedNotCounted: {
+    defaultMessage:
+      "No suggestion has been counted yet. You can find unused entries 6 months after the first one.",
+    id: "k1y59WkWg8",
+    description: "Shown in place of the unused filter before any suggestion was counted",
+  },
+  usedColumn: {
+    defaultMessage: "Used",
+    id: "qU5hxPqQ45",
+    description: "Column header for how many times a translation memory entry was suggested",
   },
 });

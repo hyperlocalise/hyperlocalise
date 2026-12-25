@@ -46,6 +46,7 @@ import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
 
@@ -141,6 +142,8 @@ const eventActions = {
   string_segment_hidden: messages.stringSegmentHiddenAction,
   string_segment_unhidden: messages.stringSegmentUnhiddenAction,
   string_segment_locked: messages.stringSegmentLockedAction,
+  string_segment_source_approved: messages.stringSegmentSourceApprovedAction,
+  string_segment_source_review_requested: messages.stringSegmentSourceReviewRequestedAction,
   string_segment_unlocked: messages.stringSegmentUnlockedAction,
   string_segment_commented: messages.stringSegmentCommentedAction,
   string_segment_qa_finding_ignored: messages.stringSegmentQaFindingIgnoredAction,
@@ -193,6 +196,10 @@ const eventActions = {
   guideline_document_uploaded: messages.guidelineDocumentUploadedAction,
   guideline_document_updated: messages.guidelineDocumentUpdatedAction,
   guideline_document_deleted: messages.guidelineDocumentDeletedAction,
+  guideline_document_linked: messages.guidelineDocumentLinkedAction,
+  guideline_document_unlinked: messages.guidelineDocumentUnlinkedAction,
+  guideline_document_source_changed: messages.guidelineDocumentSourceChangedAction,
+  guideline_document_source_failed: messages.guidelineDocumentSourceFailedAction,
   guideline_document_project_attached: messages.guidelineDocumentProjectAttachedAction,
   guideline_document_project_detached: messages.guidelineDocumentProjectDetachedAction,
   project_branch_created: messages.projectBranchCreatedAction,
@@ -503,11 +510,7 @@ function ActivityLogRow({
               textSize="xsmall"
               textTone="subtle"
             >
-              {targetLocale ? (
-                <Text tagName="span" font="mono" size="inherit">
-                  {targetLocale}
-                </Text>
-              ) : null}
+              {targetLocale ? <Language locale={targetLocale} show="name" /> : null}
               {modelId ? (
                 <Tooltip>
                   <TooltipTrigger render={<Box tagName="span" />}>

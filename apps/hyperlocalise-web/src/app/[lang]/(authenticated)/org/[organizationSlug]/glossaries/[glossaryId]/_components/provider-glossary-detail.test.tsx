@@ -83,7 +83,7 @@ describe("ProviderGlossaryDetail", () => {
     mocks.listConcepts.mockResolvedValue({ concepts: [], total: 0 });
     renderDetail();
 
-    expect(await screen.findByText("Unable to load glossary")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load the glossary")).toBeTruthy();
     expect(screen.getByText("Crowdin is not responding")).toBeTruthy();
     expect(screen.queryByText("Glossary not found.")).toBeNull();
 
@@ -109,7 +109,7 @@ describe("ProviderGlossaryDetail", () => {
     mocks.listConcepts.mockResolvedValue({ concepts: [], total: 0 });
     renderDetail();
 
-    expect(await screen.findByText("Unable to load concepts")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load concepts")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByRole("table")).toBeTruthy();

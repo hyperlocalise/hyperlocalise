@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const projectFilesPageContentMessages = defineMessages({
+  progressLanguage: {
+    defaultMessage: "Language of the work left",
+    id: "3HyGtfz05q",
+    description: "Name of the menu with the language whose translation progress the files show",
+  },
   sectionTitle: {
     defaultMessage: "Files",
     id: "kvA8//3BBl",
@@ -148,11 +153,6 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "0K98KjAVAs",
     description: "Button to upload the staged source files",
   },
-  remove: {
-    defaultMessage: "Remove",
-    id: "pMpF//U8ui",
-    description: "Button to remove a staged file from the upload list",
-  },
   projectFilesTitle: {
     defaultMessage: "Project files",
     id: "gXiv06K7yv",
@@ -164,8 +164,8 @@ export const projectFilesPageContentMessages = defineMessages({
     description: "Short loading status under the project files list title",
   },
   couldNotLoad: {
-    defaultMessage: "Could not load files",
-    id: "Ti9Gb8n4Gh",
+    defaultMessage: "Couldn't load files",
+    id: "YOR54Yk2C7",
     description: "Status under the project files list title when loading fails",
   },
   fileCount: {
@@ -212,23 +212,23 @@ export const projectFilesPageContentMessages = defineMessages({
       "Button that opens the project files of the default branch when the requested branch does not exist",
   },
   filesFailedToLoad: {
-    defaultMessage: "Files failed to load.",
-    id: "fsj2SHFeSt",
+    defaultMessage: "Couldn't load files.",
+    id: "HCFyGKWRFA",
     description: "Error title when the project files list fails to load",
   },
   loadFailedFallback: {
-    defaultMessage: "Failed to load files.",
-    id: "9crjwN89e0",
+    defaultMessage: "Couldn't load files.",
+    id: "iyb1WfnTtv",
     description: "Fallback error when project files fail without a detailed message",
   },
   uploadFileFailed: {
-    defaultMessage: "Failed to upload {sourcePath}",
-    id: "jW4nG0Rt7y",
+    defaultMessage: "Couldn't upload {sourcePath}",
+    id: "JRe8xKtZnD",
     description: "Fallback API error when a specific source file upload fails",
   },
   uploadFileFailedWithReason: {
-    defaultMessage: "Failed to upload {sourcePath}: {reason}",
-    id: "leJIZT2GdU",
+    defaultMessage: "Couldn't upload {sourcePath}: {reason}",
+    id: "L5m7OewQDl",
     description:
       "Error toast when the server refuses a file. {sourcePath} is the file, {reason} is why, such as Unsupported source file",
   },
@@ -237,29 +237,21 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "eJpbr2p2dc",
     description: "Toast after source files upload successfully",
   },
-  uploadPartial: {
-    defaultMessage:
-      "{succeeded} of {total} files uploaded. The rest are still in the list. {reason}",
-    id: "EJz+nLUidn",
-    description:
-      "Toast when some of several files did not upload. {reason} is a sentence naming the first file that failed and why",
-  },
   uploadNone: {
-    defaultMessage:
-      "{count, plural, one {# file wasn't uploaded.} other {# files weren't uploaded.}} {reason}",
-    id: "ZaWizy6Xq0",
+    defaultMessage: "Couldn't upload {count, plural, one {# file} other {# files}}",
+    id: "rSw7TTBUoK",
     description:
-      "Toast when none of several files uploaded. {reason} is a sentence naming the first file that failed and why",
+      "Above the list of files to upload when some of them did not upload. The next line names the first one and why",
   },
   uploadStopped: {
     defaultMessage:
-      "Upload stopped. {succeeded} of {total} files uploaded. The rest are still in the list.",
-    id: "gGgcXvYRWd",
-    description: "Toast after the person stops an upload of several files part way",
+      "Upload stopped. {count, plural, one {# file is still in the list.} other {# files are still in the list.}}",
+    id: "HqMHcnia/O",
+    description: "After the person stops an upload of several files part way",
   },
   uploadFailed: {
-    defaultMessage: "Failed to upload files",
-    id: "VXMF06lvLo",
+    defaultMessage: "Couldn't upload files",
+    id: "NO4ulKlDxo",
     description: "Fallback toast when source file upload fails",
   },
   cannotOpenContentEditor: {
@@ -288,5 +280,11 @@ export const projectFilesPageContentMessages = defineMessages({
     defaultMessage: "Double-click a file or use Open Editor to edit {targetLocale}.",
     id: "Ik3lLiqJti",
     description: "Hint explaining how to open the selected file in the Content Editor",
+  },
+  openFileFailed: {
+    defaultMessage: "Couldn't open {filename}",
+    id: "+9SAFskm7+",
+    description:
+      "Title of the message when a file cannot be opened in the Content Editor. The reason follows it.",
   },
 });

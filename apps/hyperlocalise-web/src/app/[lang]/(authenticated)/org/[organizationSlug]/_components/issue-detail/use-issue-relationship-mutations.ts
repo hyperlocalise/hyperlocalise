@@ -58,7 +58,7 @@ export function useIssueRelationshipMutations({
           input,
         );
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to create relationship"), {
+        throw new Error(goSvcErrorMessage(error, "Couldn't create the relationship"), {
           cause: error,
         });
       }
@@ -76,7 +76,7 @@ export function useIssueRelationshipMutations({
           relationshipId,
         );
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to remove relationship"), {
+        throw new Error(goSvcErrorMessage(error, "Couldn't remove the relationship"), {
           cause: error,
         });
       }

@@ -17,9 +17,9 @@ import Link from "next/link";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { PersonAvatar } from "@/components/ui/person-avatar";
-import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Row } from "@/components/ui/layout/row";
@@ -99,6 +99,7 @@ export function GlossaryActivityFeed({
   glossaryId: string;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const { client: goSvcClient } = useGoSvcClient();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(NO_FILTERS);
@@ -144,11 +145,14 @@ export function GlossaryActivityFeed({
   const actors = actorsQuery.data?.actors ?? [];
 
   const exportLog = useMutation({
+    onMutate: failure.clear,
     mutationFn: () =>
       goSvcClient.glossary.concepts.historyExport(organizationSlug, glossaryId, filters),
     onSuccess: (file) => saveGoSvcDownload(file, "glossary-activity.csv"),
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.exportFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.exportFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
   });
 
   const invalidCursor = isInvalidGlossaryHistoryCursorError(historyQuery.error);
@@ -266,6 +270,7 @@ export function GlossaryActivityFeed({
           }}
           variant="page"
         />
+        {failure.notice ? <Box paddingTop="1.5u">{failure.notice}</Box> : null}
       </Box>
 
       {(historyQuery.isPending || invalidCursor) && days.length === 0 ? (

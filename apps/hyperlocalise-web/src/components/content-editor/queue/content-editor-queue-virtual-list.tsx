@@ -14,6 +14,7 @@
  */
 import { StatusDot } from "@/components/ui/status-dot";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/components/content-editor/segment/content-editor-source-review";
 import { ContentEditorPresenceRowAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -26,7 +27,7 @@ import {
   type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
 
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
 import {
@@ -177,7 +178,10 @@ export function ContentEditorQueueVirtualList({
                       spacing="0.5u"
                     >
                       <p className="line-clamp-2 text-(length:--editor-font-size) leading-(--editor-line-height) text-foreground">
-                        {formatInternalMarkupForDisplay(segment.sourceText)}
+                        <MessageText
+                          text={segment.sourceText}
+                          placeholderPatterns={segment.placeholderPatterns}
+                        />
                       </p>
                       <ContentEditorSegmentKeyMeta
                         segmentKey={segment.key}
@@ -187,6 +191,7 @@ export function ContentEditorQueueVirtualList({
                           segment.isHidden ||
                           segment.isLocked ||
                           segment.outsideTask ||
+                          segment.sourceReviewPending ||
                           contentEditorRepeatCount(segment) > 0 ? (
                             <Box
                               tagName="span"
@@ -211,6 +216,9 @@ export function ContentEditorQueueVirtualList({
                                 <ContentEditorLockedStringBadge size="sm" />
                               ) : segment.outsideTask ? (
                                 <ContentEditorOutsideTaskBadge size="sm" />
+                              ) : null}
+                              {segment.sourceReviewPending ? (
+                                <ContentEditorSourceReviewBadge size="sm" />
                               ) : null}
                             </Box>
                           ) : null

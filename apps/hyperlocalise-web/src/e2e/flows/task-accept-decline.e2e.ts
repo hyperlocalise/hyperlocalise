@@ -15,16 +15,17 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { myJobsViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.messages";
+import { myJobsMessages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
-import { taskAnswerMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-answer.messages";
+import { taskAnswerMessages as messages } from "@/packages/jobs/completing-jobs/task-answer.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
+import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import { handTaskTo } from "../helpers/editor-actions";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { confirmInDialog, expectToast, jobButton } from "../helpers/job-page-fixture";
+import { confirmInDialog, jobButton } from "../helpers/job-page-fixture";
 import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import {
   announceChanges,
@@ -80,11 +81,11 @@ describe("answering a task", () => {
       await openPage(page, organizationPath(project.organizationSlug, "/my-jobs"), "page-my-jobs");
       const row = page.locator(`[data-job-id="${task.id}"]`);
       await row
-        .getByText(uiText(myJobsViewMessages.acceptOrDecline), { exact: true })
+        .getByText(uiText(myJobsMessages.acceptOrDecline), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await openTask(page, project, task);
       await jobButton(page, messages.accept).click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(messages.accepted));
+      await waitForDone(page, messages.accepted);
       await jobButton(page, messages.giveBack).waitFor({ state: "visible" });
       expect(await jobButton(page, messages.accept).count()).toBe(0);
       await expectOwner(task, ana);
@@ -108,9 +109,9 @@ describe("answering a task", () => {
       await switchTo(page, ana);
       await openTask(page, project, task);
       await jobButton(page, messages.decline).click({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("alertdialog").getByLabel(uiText(messages.reasonLabel)).fill(REASON);
+      await page.getByRole("dialog").getByLabel(uiText(messages.reasonLabel)).fill(REASON);
       await confirmInDialog(page, messages.decline);
-      await expectToast(page, uiText(messages.declined));
+      await waitForDoneOrToast(page, messages.declined);
       await expectOwner(task, null);
       await announceChanges([task]);
       await expectNotices(project, task, [
@@ -156,7 +157,7 @@ describe("answering a task", () => {
       await jobButton(page, jobMessages.claimTask).waitFor({ state: "visible" });
       await jobButton(page, messages.decline).click({ timeout: UI_TIMEOUT_MS });
       await confirmInDialog(page, messages.decline);
-      await expectToast(page, uiText(messages.declined));
+      await waitForDoneOrToast(page, messages.declined);
       await expectNotAvailable(page, project.organizationSlug, task);
       await expectNotices(project, task, [], "job_declined");
 

@@ -132,7 +132,7 @@ describe("queries, live", () => {
     }
   }
 
-  // @journey query.work.reply
+  // @journey query.work.reply > query.work.live > query.work.offline
   it(
     "shows each other's replies and status, also those made without a connection",
     async () => {
@@ -166,7 +166,7 @@ describe("queries, live", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey query.work.reply
+  // @journey query.work.reply > query.work.offline.closed
   it(
     "sends a reply that was written offline after its tab was closed",
     async () => {
@@ -188,7 +188,7 @@ describe("queries, live", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey query.work
+  // @journey query.work > query.work.live
   it(
     "follows a priority, a new reply and a deleted one that were saved over REST",
     async () => {
@@ -210,7 +210,7 @@ describe("queries, live", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey query.work.find
+  // @journey query.work.find > query.work.live
   it(
     "adds, renames and removes queries in the project's open list",
     async () => {

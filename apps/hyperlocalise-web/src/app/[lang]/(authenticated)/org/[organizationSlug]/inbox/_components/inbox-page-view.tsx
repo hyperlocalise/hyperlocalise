@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { isStringComment } from "@/components/app-shell/inbox-bell/inbox-updates";
 import { inboxListMessages } from "./inbox-list.messages";
@@ -41,6 +42,7 @@ import { InboxQaNotificationPanel } from "./inbox-qa-notification-panel";
 import {
   InboxJobNotificationPanel,
   InboxGlossaryReviewPanel,
+  InboxGuidelineSourceFailedPanel,
   InboxRunFailedNotificationPanel,
   InboxSourceChangedNotificationPanel,
   InboxStringCommentNotificationPanel,
@@ -96,7 +98,9 @@ export function InboxPageView({
   selectedNotification,
   selectedNotificationIsLoading,
   onRetrySelectedNotification,
+  savedViews,
   selection,
+  chatFailure,
   streamedAssistant,
   turnControls,
   unreadNotificationCount,
@@ -148,7 +152,11 @@ export function InboxPageView({
   /** Set when loading the notification in the URL failed: retries the load. */
   onRetrySelectedNotification?: () => void;
   turnControls?: ChatTurnControls;
+  /** The person's saved views of the list. */
+  savedViews?: ReactNode;
   selection: InboxSelection;
+  /** Says that a message was not sent, above the message box. */
+  chatFailure?: ReactNode;
   streamedAssistant: StreamedAssistantMessage | null;
   unreadNotificationCount: number;
 }) {
@@ -193,6 +201,7 @@ export function InboxPageView({
             onMarkRead={onMarkRead}
             onSelectItem={onSelectItem}
             itemHref={itemHref}
+            savedViews={savedViews}
             selection={selection}
             unreadNotificationCount={unreadNotificationCount}
           />
@@ -237,6 +246,11 @@ export function InboxPageView({
                   />
                 ) : selectedNotification.type === "run_failed" ? (
                   <InboxRunFailedNotificationPanel
+                    notification={selectedNotification}
+                    organizationSlug={organizationSlug}
+                  />
+                ) : selectedNotification.type === "guideline_source_failed" ? (
+                  <InboxGuidelineSourceFailedPanel
                     notification={selectedNotification}
                     organizationSlug={organizationSlug}
                   />
@@ -306,6 +320,7 @@ export function InboxPageView({
                 onDraftRepositoryChange={onDraftRepositoryChange}
                 onSendMessage={onSendMessage}
                 organizationSlug={organizationSlug}
+                failure={chatFailure}
                 streamedAssistant={streamedAssistant}
                 turnControls={turnControls}
               />

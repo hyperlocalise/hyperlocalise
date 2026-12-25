@@ -22,20 +22,40 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "This file's approved translation in the chosen project's source language is sent to that project as a source file. Sending it again later updates the same strings.",
-    id: "8zUnTALoPv",
+      "Sends this file's approved translation to another project as a source file. Sending again updates the same strings.",
+    id: "/yX5hT0FrB",
     description: "Explains what sending a file's translation to another project does",
+  },
+  fileLabel: {
+    defaultMessage: "File",
+    id: "pjL8M2ouPW",
+    description: "Label of the file whose translation is sent to another project",
+  },
+  translationLabel: {
+    defaultMessage: "Translation",
+    id: "cPnSQmLo15",
+    description:
+      "Label of the language whose translation is sent, which is the source language of the chosen project",
+  },
+  searchProjects: {
+    defaultMessage: "Search projects",
+    id: "9p8YTeTqKG",
+    description: "Search box in the project list of the use translation as source dialog",
+  },
+  tryAgain: {
+    defaultMessage: "Try again",
+    id: "QR0w++0y/H",
+    description: "Checks again what the chosen project has, after that failed",
+  },
+  close: {
+    defaultMessage: "Close",
+    id: "1g2nWanTRe",
+    description: "Closes the use translation as source dialog when nothing can be sent",
   },
   projectLabel: {
     defaultMessage: "Project",
     id: "oVwZVHATKc",
     description: "Label of the project picker in the use translation as source dialog",
-  },
-  projectOption: {
-    defaultMessage: "{project}: {language}",
-    id: "ggMPr3ukG9",
-    description:
-      "A project that can take this file's translation, with its source language and language code",
   },
   noDestinations: {
     defaultMessage: "No project has one of this project's languages as its source language.",
@@ -107,8 +127,8 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
   },
   destinationFileLoadFailed: {
     defaultMessage:
-      "Could not check what {project} has at this path, so the file cannot be sent. Close this dialog and open it again.",
-    id: "0mR08lB9AS",
+      "Couldn't check what {project} has at this path, so the file can't be sent yet.",
+    id: "4HjGTRY3cQ",
     description:
       "Shown when the dialog could not read what the chosen project has at the path a send writes to",
   },
@@ -119,15 +139,9 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
     description:
       "Shown when a send is refused because the chosen project's file at this path changed after the dialog showed it",
   },
-  replaceIn: {
-    defaultMessage: "Replace in {project}",
-    id: "WFSh/ta68z",
-    description:
-      "Send button label when the send replaces a file the chosen project has from elsewhere",
-  },
   cannotBeWritten: {
-    defaultMessage: "The app could not create this file in that language, so it was not sent.",
-    id: "8TIHhtJ4ET",
+    defaultMessage: "Couldn't create this file in that language, so it was not sent.",
+    id: "RX5nAwE/Dl",
     description:
       "Shown when a file cannot be sent because the app cannot write the file in the other project's source language",
   },
@@ -140,8 +154,8 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
   },
   checkUnavailable: {
     defaultMessage:
-      "The file could not be checked before sending, so it was not sent. Try again in a moment.",
-    id: "70si7Epdh2",
+      "Couldn't check the file before sending, so it was not sent. Try again in a moment.",
+    id: "TWqOXqSkki",
     description:
       "Shown when a file is not sent because the app could not read the translated file back to check it; sending again may work",
   },
@@ -152,8 +166,8 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
   },
   readFailed: {
     defaultMessage:
-      "The file's newest upload could not be read. Upload the file again, then send it.",
-    id: "IVRboJxVhk",
+      "Couldn't read the newest upload of this file. Upload the file again, then send it.",
+    id: "OPulC8KTLM",
     description: "Shown when a file cannot be sent because its newest upload failed to be read",
   },
   noStrings: {
@@ -173,37 +187,31 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
     description: "Shown when the person's workspace role may not send a file to another project",
   },
   loadFailed: {
-    defaultMessage: "Could not load projects.",
-    id: "SfNt01DHX0",
+    defaultMessage: "Couldn't load projects.",
+    id: "ziVTLIqfwL",
     description: "Shown when the projects that can take this file's translation fail to load",
   },
   sendFailed: {
-    defaultMessage: "Could not send the file.",
-    id: "cnasQ4rb/Y",
+    defaultMessage: "Couldn't send the file.",
+    id: "0K5vBEDr0e",
     description: "Shown when sending a file's translation to another project fails",
   },
-  sendSuccess: {
-    defaultMessage: "File sent to {project}.",
-    id: "kVuoK77keH",
-    description: "Toast after a file's translation is sent to another project as its source",
-  },
-  lastSent: {
-    defaultMessage: "Last sent to this project on {date}.",
-    id: "PIUF7roTXY",
-    description:
-      "Under the project picker: when this file's translation was last sent to the chosen project",
+  lastSentLabel: {
+    defaultMessage: "Last sent",
+    id: "b24/h0kPt5",
+    description: "Label of when this file's translation was last sent to the chosen project",
   },
   lastSentChanged: {
-    defaultMessage:
-      "Last sent to this project on {date}. The {language} translation has changed since, or the file was uploaded again.",
-    id: "l2JoVTDtKw",
+    defaultMessage: "The {language} translation has changed since, or the file was uploaded again.",
+    id: "xTzwAWHaSg",
     description:
-      "Under the project picker: when this file was last sent to the chosen project, and that its translation in that language or the file itself changed afterwards",
+      "Under the date this file was last sent to the chosen project: its translation in that language or the file itself changed afterwards",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "maxFiy8OuS",
-    description: "Cancel button in the use translation as source dialog",
+  replace: {
+    defaultMessage: "Send and replace",
+    id: "vEt/FzUweg",
+    description:
+      "Send button label when the send replaces a file the chosen project has from elsewhere",
   },
   send: {
     defaultMessage: "Send",

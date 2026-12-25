@@ -16,7 +16,7 @@ import { ProjectsIcon } from "@/components/ui/app-icons";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { PromptInputButton } from "@/packages/chatting-with-ai/prompt-input";
+import { PromptInputButton } from "@/packages/ai/chatting-with-ai/prompt-input";
 import {
   DropdownMenu,
   DropdownMenuContent,

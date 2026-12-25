@@ -13,17 +13,19 @@
  * Version 2.0 or later.
  */
 import { ArrowLeftIcon, GearIcon } from "@phosphor-icons/react";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import {} from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { CopyField } from "@/components/ui/copy-button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
@@ -34,6 +36,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 
 import {
@@ -42,13 +45,14 @@ import {
   RotateHashDialog,
 } from "./distribution-change-dialogs";
 import { distributionChangeDialogsMessages as changeMessages } from "./distribution-change-dialogs.messages";
+import { distributionSettingsDialogMessages as settingsMessages } from "./distribution-settings-dialog.messages";
 import { distributionDetailMessages as messages } from "./distribution-detail.messages";
 import { DistributionDelivery } from "./distribution-delivery";
 import { distributionDeliveryMessages as deliveryMessages } from "./distribution-delivery.messages";
 import { DistributionHistory } from "./distribution-history";
 import { DistributionIntegration } from "./distribution-integration";
 import { distributionIntegrationMessages as integrationMessages } from "./distribution-integration.messages";
-import { DISTRIBUTION_FORMAT_MESSAGES } from "./distribution-settings-dialog";
+import { DISTRIBUTION_FORMAT_MESSAGES } from "./distribution-formats";
 import {
   distributionsApi,
   requireOk,
@@ -117,6 +121,7 @@ export function DistributionDetail({
   onNavigate,
   onBack,
   onOpenSettings,
+  settingsMark,
   onReview,
   onChanged,
 }: {
@@ -129,6 +134,8 @@ export function DistributionDetail({
   onNavigate: (to: Pick<DistributionLocation, "view" | "releaseId">) => void;
   onBack: () => void;
   onOpenSettings: () => void;
+  /** "Saved" beside the Settings button. */
+  settingsMark?: ReactNode;
   onReview: () => void;
   onChanged: () => Promise<void>;
 }) {
@@ -190,9 +197,15 @@ export function DistributionDetail({
               {distribution.name}
             </Title>
             <DistributionStatusBadge status={status} />
+            {!isRevoked && (distribution.unreleasedChanges?.length ?? 0) > 0 ? (
+              <Badge variant="outline">
+                <FormattedMessage {...settingsMessages.unreleasedBadge} />
+              </Badge>
+            ) : null}
           </Row>
         </Rows>
-        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          {settingsMark}
           <Button type="button" size="sm" variant="outline" onClick={onOpenSettings}>
             <GearIcon data-icon="inline-start" />
             <FormattedMessage {...messages.settings} />
@@ -528,7 +541,7 @@ function TranslationReadiness({
             <ListItem key={locale.locale}>
               <Row spacing="1u" wrap="wrap" alignX="spaceBetween" alignY="center">
                 <Text tagName="span" weight="medium" size="inherit">
-                  {locale.locale}
+                  <Language locale={locale.locale} />
                 </Text>
                 <Row
                   tagName="span"
@@ -538,14 +551,17 @@ function TranslationReadiness({
                   constrainChildren={false}
                   width="auto"
                 >
-                  <Badge intent={locale.publishedEntries > 0 ? "success" : "neutral"}>
+                  <Badge
+                    intent={locale.publishedEntries > 0 ? "success" : "neutral"}
+                    appearance="muted"
+                  >
                     <FormattedMessage
                       {...messages.approvedCount}
                       values={{ count: locale.publishedEntries }}
                     />
                   </Badge>
                   {needReview > 0 ? (
-                    <Badge intent="warning">
+                    <Badge intent="warning" appearance="muted">
                       <FormattedMessage
                         {...messages.needReviewCount}
                         values={{ count: needReview }}
@@ -553,7 +569,7 @@ function TranslationReadiness({
                     </Badge>
                   ) : null}
                   {missing > 0 ? (
-                    <Badge intent="warning">
+                    <Badge intent="warning" appearance="muted">
                       <FormattedMessage {...messages.missingCount} values={{ count: missing }} />
                     </Badge>
                   ) : null}
@@ -616,6 +632,8 @@ function PreviousAddresses({
   onChanged: () => Promise<void>;
 }) {
   const intl = useIntl();
+  const cleanUpFailure = useFailureNotice();
+  const done = useDoneMark();
   const [deleting, setDeleting] = useState<OtaRetiredLocationView | null>(null);
   const locations = distribution.retiredLocations ?? [];
   const param = { ...scope, distributionId: distribution.id };
@@ -630,13 +648,14 @@ function PreviousAddresses({
         actionFailed,
       );
     },
-    onSuccess: async () => {
+    onSuccess: async (_answer, locationId) => {
       setDeleting(null);
-      toast.success(intl.formatMessage(messages.filesDeleted));
       await onChanged();
+      done.show(intl.formatMessage(messages.cleaned), locationId);
     },
   });
   const cleanUp = useMutation({
+    onMutate: cleanUpFailure.clear,
     mutationFn: async () => {
       const response = await requireOk(
         await distributionsApi()[":distributionId"].cleanup.$post({ param }),
@@ -646,16 +665,22 @@ function PreviousAddresses({
     },
     onSuccess: async (cleanup) => {
       if (cleanup === "incomplete") {
-        toast.warning(intl.formatMessage(messages.cleanupIncomplete));
-      } else {
-        toast.success(intl.formatMessage(messages.filesDeleted));
+        cleanUpFailure.show(intl.formatMessage(messages.cleanupIncomplete));
       }
+      const cleaned = leftOver.map((location) => location.id);
       await onChanged();
+      if (cleanup !== "incomplete") {
+        done.show(intl.formatMessage(messages.cleaned), cleaned);
+      }
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) =>
+      cleanUpFailure.show(
+        intl.formatMessage(messages.cleanUpFailed),
+        error.message === actionFailed ? undefined : error,
+      ),
   });
   // Rotating or revoking deletes the old files; what is left is a failure to try again.
-  const canCleanUp = locations.some(
+  const leftOver = locations.filter(
     (location) =>
       location.reason !== "moved" && location.cleanedAt === null && !location.connectionRemoved,
   );
@@ -667,7 +692,7 @@ function PreviousAddresses({
     >
       <List variant="divided" frame="outline" size="small">
         {locations.map((location) => (
-          <ListItem key={location.id}>
+          <ListItem key={location.id} flash={Boolean(done.labelAt(location.id))}>
             <Rows spacing="0.5u">
               <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
                 {location.manifestUrl}
@@ -686,9 +711,11 @@ function PreviousAddresses({
                   values={{ date: intl.formatDate(location.retiredAt, { dateStyle: "medium" }) }}
                 />
                 {location.cleanedAt ? (
-                  <Badge variant="outline">
-                    <FormattedMessage {...messages.cleaned} />
-                  </Badge>
+                  (done.markAt(location.id) ?? (
+                    <Badge variant="outline">
+                      <FormattedMessage {...messages.cleaned} />
+                    </Badge>
+                  ))
                 ) : location.connectionRemoved ? (
                   <Badge variant="outline">
                     <FormattedMessage
@@ -697,7 +724,7 @@ function PreviousAddresses({
                     />
                   </Badge>
                 ) : (
-                  <Badge intent="warning">
+                  <Badge intent="warning" appearance="muted">
                     <FormattedMessage
                       {...(location.reason === "moved" ? messages.stillServed : messages.leftOver)}
                     />
@@ -727,7 +754,7 @@ function PreviousAddresses({
           </ListItem>
         ))}
       </List>
-      {canManage && canCleanUp ? (
+      {canManage && leftOver.length > 0 ? (
         <Button
           type="button"
           size="sm"
@@ -739,21 +766,28 @@ function PreviousAddresses({
           <FormattedMessage {...messages.cleanUp} />
         </Button>
       ) : null}
+      {cleanUpFailure.notice}
 
-      <ConfirmDialog
+      <DeleteDialog
         open={deleting !== null}
         onOpenChange={(open) => {
           if (!open) {
             setDeleting(null);
+            deleteFiles.reset();
           }
         }}
         title={<FormattedMessage {...messages.deleteFilesTitle} />}
         description={<FormattedMessage {...messages.deleteFilesDescription} />}
-        cancelLabel={<FormattedMessage {...tabMessages.cancel} />}
         confirmLabel={<FormattedMessage {...messages.deleteFiles} />}
-        destructive
         pending={deleteFiles.isPending}
-        error={deleteFiles.error?.message}
+        failure={
+          deleteFiles.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.deleteFilesFailed)}
+              reason={deleteFiles.error.message}
+            />
+          ) : null
+        }
         onConfirm={() => {
           if (deleting) {
             deleteFiles.mutate(deleting.id);

@@ -12,18 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Column } from "@/components/ui/layout/column";
-import { Alert } from "@/components/ui/alert";
-import { ArrowClockwiseIcon, WarningIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react";
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { Row } from "@/components/ui/layout/row";
-import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import { Meter } from "@/components/ui/meter";
+import { Meter, MeterSwatch } from "@/components/ui/meter";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 
 import { contentEditorPushProgressMessages as messages } from "./content-editor-push-progress.messages";
 
@@ -106,6 +107,9 @@ export function ContentEditorPushProgressPercents({
   );
 }
 
+const FIRST_LOCALES = 6;
+
+/** How far each locale of an item is. Of many locales, the first show until people ask for all. */
 export function ContentEditorPushLocaleProgressRows({
   locales,
 }: {
@@ -115,39 +119,62 @@ export function ContentEditorPushLocaleProgressRows({
     approvalProgress: number;
   }[];
 }) {
+  const [showsAll, setShowsAll] = useState(false);
   if (locales.length === 0) {
     return null;
   }
+  // A button for one more locale takes the room of that locale.
+  const shown =
+    showsAll || locales.length <= FIRST_LOCALES + 1 ? locales : locales.slice(0, FIRST_LOCALES);
+  const hiddenCount = locales.length - shown.length;
   return (
-    <Box
-      tagName="span"
-      display="flex"
-      flexDirection="column"
-      spacing="0.5u"
-      textSize="xsmall"
-      paddingTop="0.5u"
-    >
-      {locales.map((row) => (
-        <Row tagName="span" key={row.locale} spacing="1u" alignY="center" textTone="subtle">
-          <Text tagName="span" flexSize="fixed" font="mono" size="inherit">
-            {row.locale}
-          </Text>
-          <Column tagName="span" minWidth="2.5rem" alignY="center">
+    <Rows spacing="0.5u">
+      <Grid columns={{ base: 1, small: 2 }} spacingX="3u" spacingY="0.5u">
+        {shown.map((row) => (
+          <Grid
+            key={row.locale}
+            columns={["6rem", "fill", "auto"]}
+            spacing="1u"
+            alignY="center"
+            textSize="xsmall"
+          >
+            <Language locale={row.locale} show="code" />
             <ContentEditorPushProgressBar
               locale={row.locale}
               translationProgress={row.translationProgress}
               approvalProgress={row.approvalProgress}
             />
-          </Column>
-          <Box tagName="span" flexSize="fixed">
             <ContentEditorPushProgressPercents
               translationProgress={row.translationProgress}
               approvalProgress={row.approvalProgress}
             />
-          </Box>
+          </Grid>
+        ))}
+      </Grid>
+      {hiddenCount > 0 ? (
+        <Row spacing="0">
+          <Button type="button" variant="link" size="xs" onClick={() => setShowsAll(true)}>
+            <FormattedMessage {...messages.moreLocales} values={{ count: hiddenCount }} />
+          </Button>
         </Row>
-      ))}
-    </Box>
+      ) : null}
+    </Rows>
+  );
+}
+
+/** Says what the colors of the progress bars mean. */
+export function ContentEditorPushProgressLegend() {
+  return (
+    <Row spacing="1.5u" alignY="center" width="auto" textSize="xsmall">
+      <Row spacing="0.5u" alignY="center" width="auto">
+        <MeterSwatch tone="primary" />
+        <FormattedMessage {...messages.translated} />
+      </Row>
+      <Row spacing="0.5u" alignY="center" width="auto">
+        <MeterSwatch tone="positive" />
+        <FormattedMessage {...messages.approved} />
+      </Row>
+    </Row>
   );
 }
 
@@ -182,16 +209,5 @@ export function ContentEditorPushRefreshButton({
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
-  );
-}
-
-export function ContentEditorPushApproveHint() {
-  return (
-    <Alert announce="static" intent="warning" size="compact">
-      <WarningIcon aria-hidden />
-      <Text tone="content" size="inherit">
-        <FormattedMessage {...messages.approveHint} />
-      </Text>
-    </Alert>
   );
 }

@@ -13,11 +13,10 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
-import { toast } from "sonner";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { QaFindingRow } from "./qa-findings-table";
@@ -212,7 +211,6 @@ describe("QaFindingsTable grouping", () => {
 
   it("opens the next finding after one is ignored, and offers to undo it", async () => {
     const user = userEvent.setup();
-    const showSuccess = vi.spyOn(toast, "success");
     review.mockReset().mockResolvedValue({});
     renderTable(
       ["a", "b"].map((key) => finding({ id: key, key, checkType: "spelling" })),
@@ -229,8 +227,7 @@ describe("QaFindingsTable grouping", () => {
       "a",
       expect.objectContaining({ status: "ignored" }),
     );
-    const undo = showSuccess.mock.calls.at(-1)![1]?.action as { onClick: (event: never) => void };
-    act(() => undo.onClick(undefined as never));
+    await user.click(await screen.findByRole("button", { name: "Undo for a" }));
     await waitFor(() =>
       expect(review).toHaveBeenLastCalledWith("acme", "a", { status: "open", reason: "" }),
     );
@@ -296,9 +293,9 @@ describe("QaFindingsTable grouping", () => {
       }),
     ]);
 
-    expect(
-      screen.getByText(/^Declare it, for example `<html lang="fr-FR">`\./),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Declare it, for example `").parentElement?.textContent).toMatch(
+      /^Declare it, for example `<html lang="fr-FR">`\.$/,
+    );
     expect(screen.queryByText(/HLMDPH/)).not.toBeInTheDocument();
   });
 });
@@ -395,7 +392,6 @@ describe("QaFindingsTable bulk actions", () => {
 
   it("leaves other selected findings alone when a retry succeeds", async () => {
     const user = userEvent.setup();
-    const showError = vi.spyOn(toast, "error");
     reviewMany.mockReset().mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce({});
     renderTable(
       ["a", "b"].map((key) => finding({ id: key, key, checkType: "spelling" })),
@@ -405,15 +401,11 @@ describe("QaFindingsTable bulk actions", () => {
     await user.click(first!);
     await user.click(screen.getByRole("button", { name: "Ignore (1)" }));
     await user.click((await screen.findAllByRole("menuitem"))[0]!);
-    await waitFor(() => expect(showError).toHaveBeenCalledTimes(1));
+    const retry = await screen.findByRole("button", { name: "Try again" });
 
     await user.click(second!);
     expect(screen.getByText("2 selected")).toBeInTheDocument();
-    const retry = showError.mock.calls[0]![1]?.action as {
-      label: string;
-      onClick: (event: never) => void;
-    };
-    act(() => retry.onClick(undefined as never));
+    await user.click(retry);
 
     expect(await screen.findByText("1 selected")).toBeInTheDocument();
     expect(second).toBeChecked();

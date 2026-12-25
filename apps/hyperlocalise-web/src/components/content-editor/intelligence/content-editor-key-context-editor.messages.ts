@@ -72,8 +72,8 @@ export const contentEditorKeyContextEditorMessages = defineMessages({
     description: "Button that clears the string's note for translators",
   },
   contextFailed: {
-    defaultMessage: "The context could not be saved.",
-    id: "JY1lg+kDBa",
+    defaultMessage: "Couldn't save the context.",
+    id: "TsfL5izzRS",
     description: "Error when saving a string's note for translators fails",
   },
 });

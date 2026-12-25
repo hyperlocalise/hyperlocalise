@@ -25,6 +25,7 @@ import { qaSendToJiraMenuMessages } from "@/components/qa/qa-send-to-jira-menu.m
 import { e2eUrl } from "../constants";
 import { useE2eBrowser } from "../fixtures/browser";
 import { toast } from "../helpers/bilingual-files";
+import { selectionResult } from "../helpers/done-mark";
 import { signInMember } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
@@ -52,6 +53,7 @@ import {
   seedScannedFindings,
 } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const messages = { ...jiraProjectMenuMessages, ...qaSendToJiraMenuMessages };
 const UI_TIMEOUT_MS = 30_000;
@@ -78,6 +80,10 @@ function sendButton(page: Page) {
 async function sendToProject(page: Page, project: JiraProject) {
   await sendButton(page).click({ timeout: UI_TIMEOUT_MS });
   await pickJiraProject(page, project);
+}
+
+async function expectResult(page: Page, text: RegExp) {
+  await selectionResult(page, text).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 async function expectToast(page: Page, text: RegExp) {
@@ -127,7 +133,7 @@ describe("Jira issues from QA findings", () => {
       );
       expect(await page.getByRole("option").count()).toBe(3);
       await pickJiraProject(page, LOCALIZATION);
-      await expectToast(
+      await expectResult(
         page,
         uiPattern(messages.sent, { count: 2, destination: LOCALIZATION.name }),
       );
@@ -270,7 +276,7 @@ describe("Jira issues from QA findings", () => {
         });
         await setJiraMode(jira, mode);
         await projectOption(page, LOCALIZATION).click();
-        await expectToast(page, uiPattern(toastSays));
+        await expectFailure(page, uiPattern(toastSays));
         // Still selected, to try again.
         expect(await findingCheckbox(page, key).isChecked()).toBe(true);
       }
@@ -293,7 +299,7 @@ describe("Jira issues from QA findings", () => {
       await selectFindings(page, KEYS);
       await setJiraMode(jira, "normal", [failing]);
       await sendToProject(page, LOCALIZATION);
-      await expectToast(
+      await expectResult(
         page,
         uiPattern(messages.partlySent, {
           count: filed.length,
@@ -308,7 +314,7 @@ describe("Jira issues from QA findings", () => {
 
       await setJiraMode(jira, "normal");
       await sendToProject(page, LOCALIZATION);
-      await expectToast(
+      await expectResult(
         page,
         uiPattern(messages.sent, { count: 1, destination: LOCALIZATION.name }),
       );
@@ -334,7 +340,7 @@ describe("Jira issues from QA findings", () => {
       await openProjectQa(page, project);
       await selectFindings(page, [key]);
       await sendToProject(page, strict);
-      await expectToast(page, uiPattern(messages.requiredFields, { fields: "Cost center" }));
+      await expectFailure(page, uiPattern(messages.requiredFields, { fields: "Cost center" }));
 
       await sendButton(page).click();
       await projectOption(page, OPERATIONS).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -342,11 +348,11 @@ describe("Jira issues from QA findings", () => {
       const site = jiraSite("harbour", [LOCALIZATION]);
       const jira = await loadJiraSites(admin, [site]);
       await projectOption(page, OPERATIONS).click();
-      await expectToast(page, uiPattern(messages.projectUnavailable));
+      await expectFailure(page, uiPattern(messages.projectUnavailable));
       expect(await readJiraIssues(jira)).toEqual([]);
 
       await sendToProject(page, LOCALIZATION);
-      await expectToast(
+      await expectResult(
         page,
         uiPattern(messages.sent, { count: 1, destination: LOCALIZATION.name }),
       );
@@ -406,7 +412,7 @@ describe("Jira issues from QA findings", () => {
       // The finding is still selected.
       await page.keyboard.press("Escape");
       await sendToProject(page, LOCALIZATION);
-      await expectToast(
+      await expectResult(
         page,
         uiPattern(messages.sent, { count: 1, destination: LOCALIZATION.name }),
       );

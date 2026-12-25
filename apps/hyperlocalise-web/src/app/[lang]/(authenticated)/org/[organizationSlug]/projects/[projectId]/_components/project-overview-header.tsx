@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Language } from "@/components/ui/language";
 import {
   BranchesIcon,
   ContentEditorIcon,
@@ -19,7 +20,7 @@ import {
   SettingsIcon,
 } from "@/components/ui/app-icons";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRightIcon,
   CaretDownIcon,
@@ -58,12 +59,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SearchField } from "@/components/ui/search-field";
 
-import { ProjectDueDateButton, ProjectDueDateText } from "../../_components/project-due-date";
+import { ProjectDueDateButton, ProjectDueDate } from "../../_components/project-due-date";
 import type { ProjectListRow } from "../../_components/project-list";
 import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
@@ -239,9 +239,15 @@ export type ProjectOverviewHeaderProps = {
   linkBranch?: string | null;
   onBranchChange: (branch: string) => void;
   onCreateJob: () => void;
+  /** Beside the New job button, after it made jobs. */
+  jobsCreated?: ReactNode;
   /** Saves when the whole project is due. Left out for people who can't change the project. */
   onDueDateChange?: (dueAt: string | null) => void;
   isSavingDueDate?: boolean;
+  /** Shown under the due date. */
+  dueDateFailure?: ReactNode;
+  /** "Saved" beside the due date. */
+  dueDateMark?: ReactNode;
 };
 
 export function ProjectOverviewHeader({
@@ -259,8 +265,11 @@ export function ProjectOverviewHeader({
   linkBranch = null,
   onBranchChange,
   onCreateJob,
+  jobsCreated,
   onDueDateChange,
   isSavingDueDate = false,
+  dueDateFailure,
+  dueDateMark,
 }: ProjectOverviewHeaderProps) {
   const intl = useIntl();
   const [branchController] = useState(() => createPopoverController());
@@ -276,9 +285,11 @@ export function ProjectOverviewHeader({
   const title = isError
     ? intl.formatMessage(messages.fallbackTitle)
     : (project?.name ?? intl.formatMessage(messages.fallbackName));
-  const sourceLabel = project?.sourceLocale
-    ? formatLocaleDisplayName(intl, project.sourceLocale)
-    : null;
+  const source = project?.sourceLocale ? (
+    <Language locale={project.sourceLocale} show="name" />
+  ) : (
+    "—"
+  );
   const providerLabel =
     project?.externalProviderKind &&
     (project.externalProviderKind === "crowdin" ||
@@ -319,7 +330,7 @@ export function ProjectOverviewHeader({
       {mode === "setup" ? (
         <>
           <Text tagName="span" size="inherit">
-            <FormattedMessage {...messages.sourceOnly} values={{ source: sourceLabel ?? "—" }} />
+            <FormattedMessage {...messages.sourceOnly} values={{ source }} />
           </Text>
           <Dot />
           <Text tagName="span" size="inherit">
@@ -331,7 +342,7 @@ export function ProjectOverviewHeader({
           <Text tagName="span" size="inherit">
             <FormattedMessage
               {...messages.localeRoute}
-              values={{ source: sourceLabel ?? "—", count: project.targetLocales.length }}
+              values={{ source, count: project.targetLocales.length }}
             />
           </Text>
           {project.lastSyncedAt ? (
@@ -357,8 +368,9 @@ export function ProjectOverviewHeader({
               onChange={onDueDateChange}
             />
           ) : (
-            <ProjectDueDateText project={project} />
+            <ProjectDueDate project={project} />
           )}
+          {dueDateMark}
         </>
       ) : null}
     </Row>
@@ -389,6 +401,7 @@ export function ProjectOverviewHeader({
               <FormattedMessage {...messages.viewFiles} />
             </Button>
           )}
+          {jobsCreated}
           {canCreateJob ? (
             <Button type="button" variant="outline" onClick={onCreateJob}>
               <PlusIcon data-icon="inline-start" />
@@ -437,6 +450,7 @@ export function ProjectOverviewHeader({
             <FormattedMessage {...messages.mobileTitle} />
           </Text>
         </Row>
+        {jobsCreated ? <Box pushToEnd>{jobsCreated}</Box> : null}
         {project ? (
           <DropdownMenu presentation="auto">
             <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" />}>
@@ -509,6 +523,7 @@ export function ProjectOverviewHeader({
             </Text>
           ) : null}
           {meta}
+          {dueDateFailure}
           {isError ? (
             <Row spacing="1u" wrap="wrap" alignY="center">
               <Text tagName="span" size="small" tone="subtle">

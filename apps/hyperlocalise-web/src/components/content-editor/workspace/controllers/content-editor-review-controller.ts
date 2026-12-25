@@ -10,10 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { reaction, type IReactionDisposer } from "mobx";
 import type { IntlShape } from "react-intl";
-import { toast } from "sonner";
 
 import {
   contentEditorEditorPanelMessages,
@@ -49,12 +49,16 @@ import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import { isLookupFailureCheck } from "./content-editor-lookup-failure-checks";
-import { glossaryTermsForSegment } from "../store/content-editor-workspace-store-utils";
+import {
+  glossaryTermsForSegment,
+  isSaveFailureCheck,
+} from "../store/content-editor-workspace-store-utils";
 
 const SEGMENT_VALIDATION_DEBOUNCE_MS = 300;
 
 export interface ContentEditorReviewControllerPorts {
   intl: IntlShape;
+  failures: Pick<ContentEditorFailures, "hasPlace" | "showOnPage">;
   services?: ContentEditorWorkspaceServices;
   review?: Partial<ContentEditorWorkspaceReview>;
   loadConcordance?: (
@@ -103,6 +107,7 @@ export type ContentEditorReviewWorkspace = Pick<
   | "setSegmentStatus"
   | "setSegmentsHidden"
   | "setSegmentsLocked"
+  | "setSegmentsSourceApproved"
   | "setSelectedSegmentId"
   | "setTargetText"
   | "shellState"
@@ -567,14 +572,15 @@ export class ContentEditorReviewController {
   private commitFormatChecks(segmentId: string, checks: ContentEditorFormatCheck[]) {
     this.committedCheckSegmentIds.add(segmentId);
     const current = this.workspace.intelligenceState.segmentFormatChecks[segmentId] ?? [];
-    // A QA run checks the text, not the lookups: a failed lookup stays reported until it succeeds.
-    const lookupFailures = current.filter((check) => isLookupFailureCheck(check));
+    // A QA run checks the text only: a failed save or lookup stays reported until it succeeds.
+    const isOtherFailure = (check: ContentEditorFormatCheck) =>
+      isSaveFailureCheck(check) || isLookupFailureCheck(check);
     this.workspace.setFormatChecks(
       segmentId,
       [
-        ...lookupFailures,
+        ...current.filter(isOtherFailure),
         ...mergeGuidelineFormatChecks(
-          checks.filter((check) => !isLookupFailureCheck(check)),
+          checks.filter((check) => !isOtherFailure(check)),
           current.filter((check) => isGuidelineFormatCheck(check)),
         ),
       ],
@@ -795,9 +801,18 @@ export class ContentEditorReviewController {
       message,
       this.ports.intl.formatMessage(contentEditorWorkspaceContainerMessages.saveFailedLabel),
     );
-    // An ended session already asks the person to sign in again; one message is enough.
-    if (!(error instanceof ContentEditorSessionExpiredError)) {
-      toast.error(message);
+    // The check shows under the string. An ended session already asks the person to sign in again.
+    if (
+      !this.ports.failures.hasPlace(segmentId) &&
+      !(error instanceof ContentEditorSessionExpiredError)
+    ) {
+      this.ports.failures.showOnPage({
+        title: this.ports.intl.formatMessage(
+          contentEditorWorkspaceContainerMessages.saveTranslationFailed,
+        ),
+        reason: message,
+        segmentId,
+      });
     }
   }
 
@@ -1154,6 +1169,31 @@ export class ContentEditorReviewController {
         return;
       }
       this.workspace.setSegmentsHidden(segmentIds, isHidden);
+      this.workspace.clearChecked();
+    } catch {
+      // The handler has told the person. The rows stay ticked, so they can try again.
+    } finally {
+      if (this.isCurrentFileScope(fileScopeGeneration)) {
+        this.workspace.bulk.end();
+      }
+    }
+  }
+
+  async bulkApproveSource() {
+    const segmentIds = [...this.workspace.queue.checkedSegmentIds];
+    const handler = this.ports.review?.onBulkApproveSource;
+    if (segmentIds.length === 0 || !handler) {
+      return;
+    }
+
+    const fileScopeGeneration = this.workspace.fileScopeGeneration;
+    this.workspace.bulk.begin("approve_source");
+    try {
+      await handler(segmentIds, { onProgress: this.bulkProgressListener(fileScopeGeneration) });
+      if (!this.isCurrentFileScope(fileScopeGeneration)) {
+        return;
+      }
+      this.workspace.setSegmentsSourceApproved(segmentIds);
       this.workspace.clearChecked();
     } catch {
       // The handler has told the person. The rows stay ticked, so they can try again.

@@ -16,8 +16,10 @@ import { useId, useMemo, useState, type FormEvent } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -38,6 +40,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -63,6 +66,8 @@ export function GlossaryProposeTermPopover({
   targetLocales: readonly string[];
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const sentMark = useDoneMark();
   const id = useId();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -82,6 +87,7 @@ export function GlossaryProposeTermPopover({
   const canSubmit = Boolean(sourceTerm.trim() && translation.trim() && locale);
 
   const propose = useMutation({
+    onMutate: failure.clear,
     mutationFn: () =>
       goSvcClient.glossary.proposals.create(organizationSlug, glossaryId, {
         sourceTerm: sourceTerm.trim(),
@@ -95,11 +101,13 @@ export function GlossaryProposeTermPopover({
       setSourceTerm("");
       setTranslation("");
       setReason("");
-      toast.success(intl.formatMessage(messages.sent));
+      sentMark.show(intl.formatMessage(doneMarkMessages.sent));
       await invalidateGlossaryContents(queryClient, organizationSlug, glossaryId);
     },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.sendFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.sendFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
   });
 
   const submit = (event: FormEvent) => {
@@ -109,7 +117,7 @@ export function GlossaryProposeTermPopover({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button type="button" size="sm" />}>
+      <PopoverTrigger render={<Button type="button" size="sm" done={sentMark.labelAt()} />}>
         <PlusIcon data-icon="inline-start" />
         <FormattedMessage {...messages.proposeTerm} />
       </PopoverTrigger>
@@ -144,7 +152,9 @@ export function GlossaryProposeTermPopover({
             </FieldLabel>
             <Select value={locale} onValueChange={(value) => setPickedLocale(value)}>
               <SelectTrigger id={`${id}-locale`} width="full">
-                <SelectValue>{formatLocaleDisplayName(intl, locale)}</SelectValue>
+                <SelectValue>
+                  <Language locale={locale} show="name" />
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {locales.map((option) => (
@@ -153,7 +163,7 @@ export function GlossaryProposeTermPopover({
                     value={option}
                     label={formatLocaleDisplayName(intl, option)}
                   >
-                    {formatLocaleDisplayName(intl, option)}
+                    <Language locale={option} show="name" />
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -184,6 +194,7 @@ export function GlossaryProposeTermPopover({
               onChange={(event) => setReason(event.currentTarget.value)}
             />
           </Field>
+          {failure.notice}
           <Row spacing="1u" alignX="end" width="auto">
             <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
               <FormattedMessage {...messages.cancel} />

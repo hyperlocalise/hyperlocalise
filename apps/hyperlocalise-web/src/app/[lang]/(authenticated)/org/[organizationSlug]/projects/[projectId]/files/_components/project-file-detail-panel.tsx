@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileLabel } from "@/components/ui/file-label";
 import type { AiDisabledBy } from "@/lib/ai/ai-policy";
 import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
 import Link from "next/link";
@@ -26,6 +27,7 @@ import type {
 } from "@/api/routes/project/project.schema";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -43,8 +45,6 @@ import {
 } from "@/lib/projects/files/source-file-ingest-state";
 import { formatBytes } from "./project-files-shared";
 import { projectFileDetailPanelMessages as messages } from "./project-file-detail-panel.messages";
-import { getJobStatusMessage } from "../../../../jobs/_components/jobs-page-view.messages";
-import { JOB_STATUS_INTENTS } from "./project-file-job-status";
 import { SourceFileIngestStatus } from "./source-file-ingest-status";
 import { CreateTranslationJobDialog } from "./create-translation-job-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
@@ -54,6 +54,9 @@ import {
 } from "@/lib/projects/files/native-locale-readiness";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { List, ListItem } from "@/components/ui/list";
+import { Language, LanguageList } from "@/components/ui/language";
+import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
+import { JOB_STATUS_KINDS } from "@/packages/jobs/tracking-jobs/job-status";
 
 type ProjectFileDetail = ProjectFileDetailResponse["file"];
 
@@ -414,9 +417,7 @@ export function ProjectFileDetailPanelView({
         border="bottom"
         paddingBottom="2u"
       >
-        <TypographyP font="mono" size="small" weight="medium" tone="content">
-          {sourcePath}
-        </TypographyP>
+        <FileLabel path={sourcePath} format={provider?.format} />
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {provider ? (
             <Badge variant="outline" size="sm">
@@ -458,7 +459,7 @@ export function ProjectFileDetailPanelView({
                 <TypographyP size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...messages.sourceLocale}
-                    values={{ locale: provider.sourceLocale }}
+                    values={{ locale: <Language locale={provider.sourceLocale} show="name" /> }}
                   />
                 </TypographyP>
               ) : null}
@@ -466,7 +467,7 @@ export function ProjectFileDetailPanelView({
                 <TypographyP size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...messages.targets}
-                    values={{ locales: provider.targetLocales.join(", ") }}
+                    values={{ locales: <LanguageList locales={provider.targetLocales} /> }}
                   />
                 </TypographyP>
               ) : null}
@@ -509,7 +510,10 @@ export function ProjectFileDetailPanelView({
                     onClick={() => downloadTranslation(locale)}
                   >
                     <DownloadSimpleIcon />
-                    <FormattedMessage {...messages.downloadLocale} values={{ locale }} />
+                    <FormattedMessage
+                      {...messages.downloadLocale}
+                      values={{ locale: <Language locale={locale} show="code" /> }}
+                    />
                   </Button>
                 ))
               : null}
@@ -534,7 +538,7 @@ export function ProjectFileDetailPanelView({
               >
                 <Box paddingBottom="1u">
                   <TypographyP size="small" weight="medium" tone="content">
-                    {group.locale}
+                    <Language locale={group.locale} />
                   </TypographyP>
                 </Box>
                 <List spacing="1u">
@@ -547,9 +551,9 @@ export function ProjectFileDetailPanelView({
                         <Text tagName="span" font="mono" size="xsmall" tone="content">
                           {job.id}
                         </Text>
-                        <Badge intent={JOB_STATUS_INTENTS[job.status]} appearance="muted" size="sm">
+                        <StatusBadge status={JOB_STATUS_KINDS[job.status]} size="sm">
                           {intl.formatMessage(getJobStatusMessage(job.status))}
-                        </Badge>
+                        </StatusBadge>
                       </Link>
                     </ListItem>
                   ))}

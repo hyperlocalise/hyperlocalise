@@ -64,13 +64,13 @@ export const tmProjectsDialogMessages = defineMessages({
     description: "Shown when the list of projects to add is cut short",
   },
   searchFailed: {
-    defaultMessage: "Unable to load projects to add",
-    id: "JOiceU37Xg",
+    defaultMessage: "Couldn't load projects to add",
+    id: "dmRfcb7ib5",
     description: "Error when the projects that can use a translation memory fail to load",
   },
   loadFailed: {
-    defaultMessage: "Unable to load the projects using this memory",
-    id: "8E5P9N8Rhk",
+    defaultMessage: "Couldn't load the projects using this memory",
+    id: "+/sO6ij7+N",
     description: "Error when the projects of a translation memory fail to load",
   },
   assigned: {
@@ -171,14 +171,9 @@ export const tmProjectsDialogMessages = defineMessages({
     id: "HeUb12SQo5",
     description: "Button that saves every change of the projects dialog at once",
   },
-  saved: {
-    defaultMessage: "Projects saved",
-    id: "8y7rvMJeYq",
-    description: "Toast after the projects of a translation memory were saved",
-  },
   saveFailed: {
-    defaultMessage: "Unable to save the projects",
-    id: "Xdd9hP18NS",
+    defaultMessage: "Couldn't save the projects",
+    id: "27M0qpI/sN",
     description: "Toast when the projects of a translation memory could not be saved",
   },
   stale: {

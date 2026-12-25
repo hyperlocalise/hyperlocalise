@@ -83,6 +83,8 @@ type NotificationEmailRow = {
     errorsChange?: number;
     stringCount?: number;
     proposalCount?: number;
+    /** `guideline_source_failed`: the guideline. */
+    guidelineDocumentId?: string;
     visualWorkflowId?: string;
     dueAt?: string | null;
     previousDueAt?: string | null;
@@ -173,6 +175,7 @@ function subjectKind(row: NotificationEmailRow): EmailNotificationSubjectKind {
   if (row.approvalRequestId) return "approval";
   if (row.type === "source_changed") return "strings";
   if (row.type === "run_failed") return "run";
+  if (row.type === "guideline_source_failed") return "guideline";
   return "qa";
 }
 
@@ -195,6 +198,8 @@ function subjectLabel(row: NotificationEmailRow, kind: EmailNotificationSubjectK
       return "Approval";
     case "run":
       return row.payload.visualWorkflowId ? "Workflow" : "Automation";
+    case "guideline":
+      return "Guideline";
   }
 }
 
@@ -217,6 +222,8 @@ function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubje
       return `approval:${row.approvalRequestId}`;
     case "run":
       return `run:${row.id}`;
+    case "guideline":
+      return `guideline:${row.id}`;
   }
 }
 
@@ -352,6 +359,8 @@ export class IssueNotificationEmailService {
 
   async runDigestTick(database: DatabaseClient = this.database): Promise<{
     recipientsProcessed: number;
+    /** People whose digest hit an error. Their notifications wait for the next run. */
+    recipientsFailed: number;
     emailsEnqueued: number;
     notificationsQueued: number;
   }> {
@@ -379,7 +388,12 @@ export class IssueNotificationEmailService {
       .limit(500);
 
     if (candidateRows.length === 0) {
-      return { recipientsProcessed: 0, emailsEnqueued: 0, notificationsQueued: 0 };
+      return {
+        recipientsProcessed: 0,
+        recipientsFailed: 0,
+        emailsEnqueued: 0,
+        notificationsQueued: 0,
+      };
     }
 
     const byRecipient = new Map<string, string[]>();
@@ -391,65 +405,77 @@ export class IssueNotificationEmailService {
       byRecipient.set(row.recipientUserId, list);
     }
 
+    let recipientsFailed = 0;
     let emailsEnqueued = 0;
     let notificationsQueued = 0;
 
+    const sendDigest = async (recipientUserId: string, notificationIds: string[]) => {
+      const prefs = await userNotificationPreferencesService.getForUser(recipientUserId, database);
+      if (!prefs.emailEnabled || prefs.emailFormat !== "digest") {
+        return;
+      }
+
+      const rows = await this.loadNotificationRows(notificationIds, database);
+      const open = rows.filter((row) => row.readAt == null && row.emailedAt == null);
+      if (open.length === 0) {
+        return;
+      }
+
+      const { accessible, inaccessible } = await this.partitionByProjectAccess(open, database);
+      await this.suppressEmailForInaccessible(
+        inaccessible.map((row) => row.id),
+        database,
+      );
+      if (accessible.length === 0) {
+        return;
+      }
+
+      // One digest email per organization — never mix tenant content or inbox URLs.
+      const byOrganization = new Map<string, NotificationEmailRow[]>();
+      for (const row of accessible) {
+        const list = byOrganization.get(row.organizationId) ?? [];
+        list.push(row);
+        byOrganization.set(row.organizationId, list);
+      }
+
+      for (const orgRows of byOrganization.values()) {
+        const result = await this.enqueueEmailForRows(orgRows, "digest", database);
+        if (result.ok) {
+          emailsEnqueued += 1;
+          notificationsQueued += orgRows.length;
+        } else {
+          logger.warn(
+            {
+              notificationCount: orgRows.length,
+              code: result.error.code,
+              message: result.error.message,
+            },
+            "digest issue notification email enqueue skipped",
+          );
+        }
+      }
+    };
+
+    // An error for one person does not stop the digests of the others.
     await mapWithConcurrency(
       [...byRecipient.entries()],
       DIGEST_USER_CONCURRENCY,
       async ([recipientUserId, notificationIds]) => {
-        const prefs = await userNotificationPreferencesService.getForUser(
-          recipientUserId,
-          database,
-        );
-        if (!prefs.emailEnabled || prefs.emailFormat !== "digest") {
-          return;
-        }
-
-        const rows = await this.loadNotificationRows(notificationIds, database);
-        const open = rows.filter((row) => row.readAt == null && row.emailedAt == null);
-        if (open.length === 0) {
-          return;
-        }
-
-        const { accessible, inaccessible } = await this.partitionByProjectAccess(open, database);
-        await this.suppressEmailForInaccessible(
-          inaccessible.map((row) => row.id),
-          database,
-        );
-        if (accessible.length === 0) {
-          return;
-        }
-
-        // One digest email per organization — never mix tenant content or inbox URLs.
-        const byOrganization = new Map<string, NotificationEmailRow[]>();
-        for (const row of accessible) {
-          const list = byOrganization.get(row.organizationId) ?? [];
-          list.push(row);
-          byOrganization.set(row.organizationId, list);
-        }
-
-        for (const orgRows of byOrganization.values()) {
-          const result = await this.enqueueEmailForRows(orgRows, "digest", database);
-          if (result.ok) {
-            emailsEnqueued += 1;
-            notificationsQueued += orgRows.length;
-          } else {
-            logger.warn(
-              {
-                notificationCount: orgRows.length,
-                code: result.error.code,
-                message: result.error.message,
-              },
-              "digest issue notification email enqueue skipped",
-            );
-          }
+        try {
+          await sendDigest(recipientUserId, notificationIds);
+        } catch (error) {
+          recipientsFailed += 1;
+          logger.error(
+            { recipientUserId, errorName: error instanceof Error ? error.name : "unknown" },
+            "digest for one recipient failed",
+          );
         }
       },
     );
 
     return {
       recipientsProcessed: byRecipient.size,
+      recipientsFailed,
       emailsEnqueued,
       notificationsQueued,
     };
@@ -478,7 +504,9 @@ export class IssueNotificationEmailService {
             { approvalRequestId: row.approvalRequestId, recipientUserId: row.recipientUserId },
             database,
           ))) ||
-        ((row.type === "run_failed" || row.type === "glossary_proposals_waiting") &&
+        ((row.type === "run_failed" ||
+          row.type === "glossary_proposals_waiting" ||
+          row.type === "guideline_source_failed") &&
           (await recipientIsOperator(row, database))) ||
         (row.projectId !== null &&
           (await userHasIssueProjectAccess({

@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   CheckIcon,
   ImageIcon,
@@ -76,6 +77,10 @@ export type ProjectScreenshotEditModeViewProps = {
   markerOverrides?: Record<string, ProjectScreenshotMarker>;
   /** Bindings with a request in flight. */
   busyBindingIds?: ReadonlySet<string>;
+  /** Shown in the side panel, above the strings. */
+  failure?: ReactNode;
+  /** What is happening, or happened, to the tags after the image was replaced. */
+  imageNotice?: ReactNode;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
   onCreateBinding: (
     option: ProjectScreenshotKeyOption,
@@ -103,6 +108,8 @@ export function ProjectScreenshotEditModeView({
   isError,
   markerOverrides = {},
   busyBindingIds = new Set(),
+  failure,
+  imageNotice,
   onSearchKeys,
   onCreateBinding,
   onUpdateMarker,
@@ -203,6 +210,8 @@ export function ProjectScreenshotEditModeView({
       draft={draft}
       onCancelDraft={() => setDraft(null)}
       busyBindingIds={busyBindingIds}
+      failure={failure}
+      imageNotice={imageNotice}
       onSearchKeys={onSearchKeys}
       onPick={(option) => createBinding(option, draft)}
       onRemoveBinding={onRemoveBinding}
@@ -343,6 +352,8 @@ function EditModeSidePanel({
   draft,
   onCancelDraft,
   busyBindingIds,
+  failure,
+  imageNotice,
   onSearchKeys,
   onPick,
   onRemoveBinding,
@@ -359,6 +370,9 @@ function EditModeSidePanel({
   draft: ProjectScreenshotMarker | null;
   onCancelDraft: () => void;
   busyBindingIds: ReadonlySet<string>;
+  failure?: ReactNode;
+  /** What is happening, or happened, to the tags after the image was replaced. */
+  imageNotice?: ReactNode;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
   onPick: (option: ProjectScreenshotKeyOption) => void;
   onRemoveBinding: (id: string) => void;
@@ -461,6 +475,17 @@ function EditModeSidePanel({
           <FormattedMessage {...(canManage ? messages.hint : messages.readOnlyHint)} />
         </Text>
       </Box>
+
+      {failure ? (
+        <Box border="bottom" paddingX="2u" paddingY="1.5u">
+          {failure}
+        </Box>
+      ) : null}
+      {imageNotice ? (
+        <Box border="bottom" paddingX="2u" paddingY="1.5u">
+          {imageNotice}
+        </Box>
+      ) : null}
 
       <Box minHeight="0" flexSize="grow" overflow="scrollY">
         {draft && canManage ? (
@@ -629,7 +654,7 @@ function BindingRow({
           onClick={onSelect}
         >
           <Text tagName="span" lineClamp={2} size="small" weight="medium">
-            {binding.sourceText}
+            <MessageText text={binding.sourceText} />
           </Text>
           <Tooltip whenTruncated>
             <TooltipTrigger
@@ -835,7 +860,7 @@ function StringSearch({
                       {option.key}
                     </Text>
                     <Text tagName="span" lineClamp={2} size="small">
-                      {option.sourceText}
+                      <MessageText text={option.sourceText} />
                     </Text>
                   </Box>
                   {isBound ? (

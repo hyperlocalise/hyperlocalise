@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -16,46 +14,25 @@ import { defineMessages } from "react-intl";
 
 export const deleteProjectDialogMessages = defineMessages({
   title: {
-    defaultMessage: "Delete project?",
-    id: "9u8Sq8abiS",
-    description: "Title of the delete project confirmation dialog",
+    defaultMessage: "Delete {projectName}?",
+    id: "P5DwdV6hEu",
+    description: "Title of the dialog that asks before a project is deleted",
   },
-  descriptionWithName: {
+  description: {
     defaultMessage:
-      "{projectName} will be permanently deleted. Jobs, files, and shared context linked to it will lose their project association.",
-    id: "JKFwC5ViAc",
-    description: "Delete project confirmation when the project name is known",
-  },
-  descriptionWithoutName: {
-    defaultMessage:
-      "This project will be permanently deleted. Jobs, files, and shared context linked to it will lose their project association.",
-    id: "qVzcsOoWpu",
-    description: "Delete project confirmation when the project name is unavailable",
-  },
-  confirmNameLabel: {
-    defaultMessage: "Type {projectName} to confirm. This cannot be undone.",
-    id: "IrciGln9HN",
-    description: "Label asking the user to type the project name to confirm deleting it",
-  },
-  confirmNameAriaLabel: {
-    defaultMessage: "Project name",
-    id: "6x7lLpOVIn",
-    description:
-      "Accessible name of the input where the user types the project name to confirm deletion",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "qdoDJ+aaOm",
-    description: "Cancel button in the delete project dialog",
-  },
-  deleting: {
-    defaultMessage: "Deleting...",
-    id: "gLjdVIWCoD",
-    description: "Delete button label while a project is being deleted",
+      "Its files, strings, translations, screenshots, queries and releases are deleted too, and apps that load translations from it stop getting new ones. Its jobs stay in the list, without a project.",
+    id: "eD/+JXAlFF",
+    description: "What deleting a project takes with it, in the dialog that asks before",
   },
   delete: {
-    defaultMessage: "Delete",
-    id: "aI9OdzlmW1",
-    description: "Confirm button to delete a project",
+    defaultMessage: "Delete project",
+    id: "9urVtmbh0j",
+    description: "Button that deletes a project for good, after its name was typed",
+  },
+  failed: {
+    defaultMessage: "Couldn't delete the project",
+    id: "OrzkZ4A8YX",
+    description:
+      "Title above the reason when deleting a project failed, in the dialog that asks before",
   },
 });

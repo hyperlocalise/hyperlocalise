@@ -16,8 +16,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { IssueAssigneeMenu } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-menu";
 import type { AssignableIssueMember } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
 import { Button } from "@/components/ui/button";
@@ -43,9 +45,9 @@ import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider
 import type { ExternalTmsProjectMemberMetadata } from "@/lib/providers/jobs/tms-provider-types";
 import { cn } from "@/lib/primitives/cn";
 
-import { JobAssigneeOverflowLabel } from "./job-assignee-overflow-label";
-import { getAssigneeOverflowParts } from "./job-assignee-overflow";
-import { jobActivityViewMessages } from "./job-activity-view.messages";
+import { JobAssigneeOverflowLabel } from "@/packages/jobs/editing-jobs/job-assignee-overflow-label";
+import { getAssigneeOverflowParts } from "@/packages/jobs/editing-jobs/job-assignee-overflow";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { jobDetailAssigneeFieldMessages as messages } from "./job-detail-assignee-field.messages";
 
 function toggleValue(values: string[], value: string) {
@@ -78,6 +80,8 @@ export function NativeJobOwnerField({
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
 
   // Who this job can be given to: any active member for a task on a file, a vendor included;
@@ -102,6 +106,7 @@ export function NativeJobOwnerField({
   const teams = membersQuery.data?.teams ?? [];
 
   const saveOwner = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (next: { ownerUserId: string | null } | { ownerTeamId: string }) => {
       if ("ownerTeamId" in next) {
         const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"].$patch({
@@ -146,34 +151,34 @@ export function NativeJobOwnerField({
         };
       });
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
-      toast.success(intl.formatMessage(messages.saveSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
-    },
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
   return (
-    <IssueAssigneeMenu
-      value={assigneeType === "agent" ? "agent" : ownerUserId}
-      members={members}
-      onChange={(next) => saveOwner.mutate({ ownerUserId: next })}
-      teams={teams}
-      selectedTeamId={ownerTeamId}
-      // The team's name comes with the list; until then a task the team holds is not unassigned.
-      unassignedLabel={
-        ownerTeamId && membersQuery.isLoading ? intl.formatMessage(messages.loading) : undefined
-      }
-      onSelectTeam={(teamId) => saveOwner.mutate({ ownerTeamId: teamId })}
-      disabled={disabled || saveOwner.isPending}
-      isLoading={membersQuery.isLoading}
-      currentIcon={assigneeType === "agent" ? <UnicornIcon className="size-4" /> : undefined}
-      currentLabel={
-        assigneeType === "agent"
-          ? intl.formatMessage(jobActivityViewMessages.agentName)
-          : intl.formatMessage(messages.unassigned)
-      }
-    />
+    <WithFailureNotice notice={failure.notice} done={done.markAt()}>
+      <IssueAssigneeMenu
+        value={assigneeType === "agent" ? "agent" : ownerUserId}
+        members={members}
+        onChange={(next) => saveOwner.mutate({ ownerUserId: next })}
+        teams={teams}
+        selectedTeamId={ownerTeamId}
+        // The team's name comes with the list; until then a task the team holds is not unassigned.
+        unassignedLabel={
+          ownerTeamId && membersQuery.isLoading ? intl.formatMessage(messages.loading) : undefined
+        }
+        onSelectTeam={(teamId) => saveOwner.mutate({ ownerTeamId: teamId })}
+        disabled={disabled || saveOwner.isPending}
+        isLoading={membersQuery.isLoading}
+        currentIcon={assigneeType === "agent" ? <UnicornIcon className="size-4" /> : undefined}
+        currentLabel={
+          assigneeType === "agent"
+            ? intl.formatMessage(jobActivityViewMessages.agentName)
+            : intl.formatMessage(messages.unassigned)
+        }
+      />
+    </WithFailureNotice>
   );
 }
 
@@ -195,6 +200,8 @@ export function TeamTaskHandOutField({
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const membersQuery = useQuery({
@@ -214,6 +221,7 @@ export function TeamTaskHandOutField({
   });
 
   const handOut = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (nextOwnerUserId: string | null) => {
       try {
         await goSvcClient.job.handOut(organizationSlug, jobId, { ownerUserId: nextOwnerUserId });
@@ -227,10 +235,10 @@ export function TeamTaskHandOutField({
       // Owning the task, or no longer owning it, changes what the page offers.
       await queryClient.invalidateQueries({ queryKey });
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
-      toast.success(intl.formatMessage(messages.saveSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: async (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
+      failure.show(intl.formatMessage(messages.saveFailed), error);
       // The task may have been finished or taken from the team, or the person may have left it.
       await queryClient.invalidateQueries({ queryKey });
       await queryClient.invalidateQueries({
@@ -240,17 +248,19 @@ export function TeamTaskHandOutField({
   });
 
   return (
-    <IssueAssigneeMenu
-      value={ownerUserId}
-      members={membersQuery.data?.members ?? []}
-      onChange={(next) => handOut.mutate(next)}
-      disabled={disabled || handOut.isPending}
-      isLoading={membersQuery.isLoading}
-      unassignedLabel={intl.formatMessage(messages.notHandedOut)}
-      currentLabel={intl.formatMessage(
-        membersQuery.isLoading ? messages.loading : messages.outsideTeam,
-      )}
-    />
+    <WithFailureNotice notice={failure.notice} done={done.markAt()}>
+      <IssueAssigneeMenu
+        value={ownerUserId}
+        members={membersQuery.data?.members ?? []}
+        onChange={(next) => handOut.mutate(next)}
+        disabled={disabled || handOut.isPending}
+        isLoading={membersQuery.isLoading}
+        unassignedLabel={intl.formatMessage(messages.notHandedOut)}
+        currentLabel={intl.formatMessage(
+          membersQuery.isLoading ? messages.loading : messages.outsideTeam,
+        )}
+      />
+    </WithFailureNotice>
   );
 }
 
@@ -272,6 +282,8 @@ export function CrowdinJobAssigneesField({
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [open, setOpen] = useState(false);
@@ -298,6 +310,7 @@ export function CrowdinJobAssigneesField({
   });
 
   const saveAssignees = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (assigneeExternalUserIds: string[]) => {
       try {
         const body = await goSvcClient.tms.updateJob<TmsProviderLiveJobDetail>(
@@ -331,11 +344,9 @@ export function CrowdinJobAssigneesField({
         };
       });
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
-      toast.success(intl.formatMessage(messages.saveSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
-    },
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
   useEffect(() => {
@@ -399,130 +410,132 @@ export function CrowdinJobAssigneesField({
       : intl.formatMessage(messages.triggerAria);
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
+    <WithFailureNotice notice={failure.notice} done={done.markAt()}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
 
-            disabled={disabled || saveAssignees.isPending || membersQuery.isLoading}
-            width="full"
-            align="between"
-            weight="regular"
-            height="content"
-            flushStart
-          />
-        }
-      >
-        {/* Names everyone, where the visible text shortens the list to "Ada +4". */}
-        <VisuallyHidden>{triggerAria}</VisuallyHidden>
-        <Text
-          tagName="span"
-          minWidth="0"
-          flexSize="grow"
-          alignment="start"
-          size="small"
-          aria-hidden={selectedLabels.length > 0 ? true : undefined}
+              disabled={disabled || saveAssignees.isPending || membersQuery.isLoading}
+              width="full"
+              align="between"
+              weight="regular"
+              height="content"
+              flushStart
+            />
+          }
         >
-          <JobAssigneeOverflowLabel labels={selectedLabels} emptyLabel={emptyLabel} />
-        </Text>
-        <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
-      </PopoverTrigger>
-      <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
-        <Command>
-          <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
-          <CommandList>
-            <CommandGroup>
-              <CommandItem
-                value="clear-all"
-                onSelect={() => {
-                  persistAssignees([]);
-                  setOpen(false);
-                }}
-              >
-                <FormattedMessage {...messages.clearAll} />
-              </CommandItem>
-            </CommandGroup>
-            <CommandSeparator />
-            <CommandGroup>
-              <CommandItems
-                items={members}
-                search={(member) => ({
-                  label: member.displayName || member.username,
-                  keywords: member.role ? [member.username, member.role] : [member.username],
-                })}
-              >
-                {(member) => {
-                  const label = member.displayName || member.username;
-                  const checked = selectedSet.has(member.externalUserId);
-                  return (
-                    <CommandItem
-                      key={member.externalUserId}
-                      value={member.externalUserId}
-                      checked={checked}
-                      onSelect={() => {
-                        const next = toggleValue(
-                          draftSelectedIdsRef.current,
-                          member.externalUserId,
-                        );
-                        persistAssignees(next);
-                      }}
-                    >
-                      <span
-                        className={cn(
-                          "size-3.5 shrink-0 rounded-sm border border-border",
-                          checked && "bg-primary-solid border-primary",
-                        )}
-                        aria-hidden
-                      />
-                      <Text
-                        tagName="span"
-                        minWidth="0"
-                        flexSize="grow"
-                        lineClamp={1}
-                        size="inherit"
+          {/* Names everyone, where the visible text shortens the list to "Ada +4". */}
+          <VisuallyHidden>{triggerAria}</VisuallyHidden>
+          <Text
+            tagName="span"
+            minWidth="0"
+            flexSize="grow"
+            alignment="start"
+            size="small"
+            aria-hidden={selectedLabels.length > 0 ? true : undefined}
+          >
+            <JobAssigneeOverflowLabel labels={selectedLabels} emptyLabel={emptyLabel} />
+          </Text>
+          <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
+        </PopoverTrigger>
+        <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
+          <Command>
+            <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
+            <CommandList>
+              <CommandGroup>
+                <CommandItem
+                  value="clear-all"
+                  onSelect={() => {
+                    persistAssignees([]);
+                    setOpen(false);
+                  }}
+                >
+                  <FormattedMessage {...messages.clearAll} />
+                </CommandItem>
+              </CommandGroup>
+              <CommandSeparator />
+              <CommandGroup>
+                <CommandItems
+                  items={members}
+                  search={(member) => ({
+                    label: member.displayName || member.username,
+                    keywords: member.role ? [member.username, member.role] : [member.username],
+                  })}
+                >
+                  {(member) => {
+                    const label = member.displayName || member.username;
+                    const checked = selectedSet.has(member.externalUserId);
+                    return (
+                      <CommandItem
+                        key={member.externalUserId}
+                        value={member.externalUserId}
+                        checked={checked}
+                        onSelect={() => {
+                          const next = toggleValue(
+                            draftSelectedIdsRef.current,
+                            member.externalUserId,
+                          );
+                          persistAssignees(next);
+                        }}
                       >
-                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                          {label}
+                        <span
+                          className={cn(
+                            "size-3.5 shrink-0 rounded-sm border border-border",
+                            checked && "bg-primary-solid border-primary",
+                          )}
+                          aria-hidden
+                        />
+                        <Text
+                          tagName="span"
+                          minWidth="0"
+                          flexSize="grow"
+                          lineClamp={1}
+                          size="inherit"
+                        >
+                          <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                            {label}
+                          </Text>
+                          {member.role ? (
+                            <Text
+                              tagName="span"
+                              display="block"
+                              lineClamp={1}
+                              size="xsmall"
+                              tone="subtle"
+                            >
+                              {member.username} · {member.role}
+                            </Text>
+                          ) : (
+                            <Text
+                              tagName="span"
+                              display="block"
+                              lineClamp={1}
+                              size="xsmall"
+                              tone="subtle"
+                            >
+                              {member.username}
+                            </Text>
+                          )}
                         </Text>
-                        {member.role ? (
-                          <Text
-                            tagName="span"
-                            display="block"
-                            lineClamp={1}
-                            size="xsmall"
-                            tone="subtle"
-                          >
-                            {member.username} · {member.role}
-                          </Text>
-                        ) : (
-                          <Text
-                            tagName="span"
-                            display="block"
-                            lineClamp={1}
-                            size="xsmall"
-                            tone="subtle"
-                          >
-                            {member.username}
-                          </Text>
-                        )}
-                      </Text>
-                    </CommandItem>
-                  );
-                }}
-              </CommandItems>
-            </CommandGroup>
-          </CommandList>
-          <CommandEmpty>
-            {membersQuery.isLoading ? (
-              <FormattedMessage {...messages.loading} />
-            ) : (
-              <FormattedMessage {...messages.empty} />
-            )}
-          </CommandEmpty>
-        </Command>
-      </PopoverContent>
-    </Popover>
+                      </CommandItem>
+                    );
+                  }}
+                </CommandItems>
+              </CommandGroup>
+            </CommandList>
+            <CommandEmpty>
+              {membersQuery.isLoading ? (
+                <FormattedMessage {...messages.loading} />
+              ) : (
+                <FormattedMessage {...messages.empty} />
+              )}
+            </CommandEmpty>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    </WithFailureNotice>
   );
 }

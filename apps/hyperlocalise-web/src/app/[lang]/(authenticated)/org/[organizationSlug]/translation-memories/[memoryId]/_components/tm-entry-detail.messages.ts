@@ -31,8 +31,8 @@ export const tmEntryDetailMessages = defineMessages({
     description: "Loading state for the translation memory entry detail sheet",
   },
   error: {
-    defaultMessage: "Unable to load this entry.",
-    id: "Jjjtb6X1+r",
+    defaultMessage: "Couldn't load this entry.",
+    id: "coxl9T9hU/",
     description: "Error state when a translation memory entry detail request fails",
   },
   sourceTextLabel: {
@@ -136,13 +136,13 @@ export const tmEntryDetailMessages = defineMessages({
     description: "Button that opens a related translation memory variant",
   },
   auditTitle: {
-    defaultMessage: "Audit timeline",
-    id: "hu3lSudbHb",
+    defaultMessage: "History",
+    id: "L8dq4a+89o",
     description: "Heading for the translation memory entry audit timeline",
   },
   auditEmpty: {
-    defaultMessage: "No audit events yet.",
-    id: "D2baOujkvw",
+    defaultMessage: "No history yet.",
+    id: "+0agpyzrgj",
     description: "Empty state when a translation memory entry has no audit events",
   },
   eventCreated: {
@@ -211,14 +211,9 @@ export const tmEntryDetailMessages = defineMessages({
     id: "gUYTSWGjp1",
     description: "Button that reloads the latest translation memory entry after a conflict",
   },
-  saved: {
-    defaultMessage: "Entry updated",
-    id: "3VvPI125F/",
-    description: "Toast after a translation memory entry is updated from the detail sheet",
-  },
   saveFailed: {
-    defaultMessage: "Unable to save entry",
-    id: "geqPhiQmeR",
+    defaultMessage: "Couldn't save the entry",
+    id: "L84hIsmlT6",
     description:
       "Fallback error when saving a translation memory entry from the detail sheet fails",
   },
@@ -226,5 +221,80 @@ export const tmEntryDetailMessages = defineMessages({
     defaultMessage: "Close",
     id: "GA/at1eIok",
     description: "Button that closes the translation memory entry detail sheet",
+  },
+  usageTitle: {
+    defaultMessage: "Usage",
+    id: "KEZNHiUQW2",
+    description: "Heading for how often a translation memory entry was suggested",
+  },
+  usageCount: {
+    defaultMessage: "{count, plural, one {Suggested # time} other {Suggested # times}}",
+    id: "Jdl6MY6wrO",
+    description:
+      "How often a translation memory entry was offered to people or used by pre-translation",
+  },
+  usageLast: {
+    defaultMessage: "last used {when}",
+    id: "r3cRv5zVZh",
+    description:
+      "Follows the suggestion count of a translation memory entry. The value is a relative time such as: 2 days ago",
+  },
+  usageNone: {
+    defaultMessage: "Not suggested yet",
+    id: "bT8NgY024K",
+    description: "A translation memory entry with no counted suggestion",
+  },
+  usageSince: {
+    defaultMessage: "Counted since {date}. Earlier suggestions are not known.",
+    id: "d0C/diixWy",
+    description: "Below the usage of a translation memory entry that is older than the counting",
+  },
+  keyLabel: {
+    defaultMessage: "Key",
+    id: "aQoafL44NA",
+    description: "Label for the key of the string a translation memory entry came from",
+  },
+  projectLabel: {
+    defaultMessage: "Project",
+    id: "2A5h3R5YQo",
+    description: "Label for the project a translation memory entry came from",
+  },
+  fileLabel: {
+    defaultMessage: "File",
+    id: "Mv+0x4eS76",
+    description: "Label for the file a translation memory entry came from",
+  },
+  automaticActor: {
+    defaultMessage: "Automatic update",
+    id: "TtzZWCxs7+",
+    description:
+      "Actor of a translation memory change that no person made directly, such as a translation that was approved again",
+  },
+  currentVersion: {
+    defaultMessage: "Current version",
+    id: "sVOLocmIzN",
+    description: "Marks the version of a translation memory entry that is in use",
+  },
+  eventRestored: {
+    defaultMessage: "Restored version {version}",
+    id: "eHYw5t30Mb",
+    description: "History label for an entry that got the texts of an earlier version back",
+  },
+  restoreVersion: {
+    defaultMessage: "Restore this version",
+    id: "5yd4W1soZM",
+    description:
+      "Button that gives a translation memory entry the texts of an earlier version back",
+  },
+  restoreFailed: {
+    defaultMessage: "Couldn't restore this version",
+    id: "cXdmuXUjPl",
+    description: "Toast when restoring a version of a translation memory entry failed",
+  },
+  textsNotKept: {
+    defaultMessage: "The texts of this version were not kept.",
+    id: "x3uCmPlZfn",
+    description:
+      "Shown for a change of a translation memory entry from before older texts were stored",
   },
 });

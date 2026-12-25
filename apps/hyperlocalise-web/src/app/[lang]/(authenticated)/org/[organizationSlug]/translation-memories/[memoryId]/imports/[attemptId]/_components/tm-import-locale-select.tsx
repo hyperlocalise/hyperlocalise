@@ -29,10 +29,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Text } from "@/components/ui/typography";
-import {
-  formatLocaleDisplayName,
-  formatLocaleOptionLabel,
-} from "@/lib/i18n/locale-display-names.messages";
+import { Language } from "@/components/ui/language";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 
 import { tmImportReviewMessages as messages } from "./tm-import-review.messages";
@@ -91,9 +89,7 @@ export function TmImportLocaleSelect({
                 <FormattedMessage {...messages.skipLocale} />
               </Text>
             ) : (
-              <Text tagName="span" lineClamp={1} size="inherit">
-                {formatLocaleDisplayName(intl, value)}
-              </Text>
+              <Language locale={value} />
             )}
           </SelectValue>
         </SelectTrigger>
@@ -106,12 +102,7 @@ export function TmImportLocaleSelect({
           </SelectItem>
           {options.map((locale) => (
             <SelectItem key={locale} value={locale} label={formatLocaleOptionLabel(intl, locale)}>
-              <Text tagName="span" lineClamp={1} size="inherit">
-                {formatLocaleDisplayName(intl, locale)}
-              </Text>
-              <Text tagName="span" font="mono" tone="subtle" size="inherit">
-                {locale}
-              </Text>
+              <Language locale={locale} />
             </SelectItem>
           ))}
         </SelectContent>

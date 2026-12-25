@@ -15,10 +15,13 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { ProjectBranchRecord } from "@/lib/go-svc/go-svc-project-branch-api";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -31,6 +34,9 @@ function projectBranchesQueryKey(organizationSlug: string, projectId: string) {
   return ["project-branches", organizationSlug, projectId] as const;
 }
 
+const NO_BRANCHES: ProjectBranchRecord[] = [];
+const branchName = (branch: ProjectBranchRecord) => branch.name;
+
 export function ProjectBranchesPageContent({
   organizationSlug,
   projectId,
@@ -41,6 +47,10 @@ export function ProjectBranchesPageContent({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const done = useDoneMark();
+  const createFailure = useFailureNotice();
+  const protectFailure = useFailureNotice();
+  const mergeFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
   const isProviderProject = Boolean(parseProviderProjectId(projectId));
@@ -58,6 +68,8 @@ export function ProjectBranchesPageContent({
     enabled: !isProviderProject && !loading,
     queryFn: () => client.projectBranch.list(organizationSlug, projectId),
   });
+
+  const branchRows = useRemovedRow(branchesQuery.data?.branches ?? NO_BRANCHES, branchName);
 
   // The branch chosen to copy from may have been deleted or merged since.
   const copyFromBranchName = branchesQuery.data?.branches.some(
@@ -78,6 +90,7 @@ export function ProjectBranchesPageContent({
     ]);
 
   const createBranch = useMutation({
+    onMutate: createFailure.clear,
     mutationFn: () =>
       client.projectBranch.create(organizationSlug, projectId, {
         name,
@@ -88,21 +101,24 @@ export function ProjectBranchesPageContent({
       setName("");
       setTitle("");
       await invalidate();
-      toast.success(intl.formatMessage(messages.createSuccess, { name: body.branch.name }));
+      done.show(intl.formatMessage(doneMarkMessages.created), body.branch.name);
     },
     onError: (error) => {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.loadFailed)));
+      const failed = intl.formatMessage(messages.createFailed);
+      createFailure.show(failed, goSvcErrorMessage(error, failed));
     },
   });
 
   const updateBranch = useMutation({
+    onMutate: protectFailure.clear,
     mutationFn: (input: { name: string; isProtected: boolean }) =>
       client.projectBranch.update(organizationSlug, projectId, input.name, {
         isProtected: input.isProtected,
       }),
     onSuccess: invalidate,
     onError: (error) => {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.loadFailed)));
+      const failed = intl.formatMessage(messages.protectFailed);
+      protectFailure.show(failed, goSvcErrorMessage(error, failed));
     },
   });
 
@@ -114,10 +130,7 @@ export function ProjectBranchesPageContent({
     onSuccess: async (body) => {
       setSyncBranchName(null);
       await invalidate();
-      toast.success(intl.formatMessage(messages.syncSuccess, { name: body.branch.name }));
-    },
-    onError: (error) => {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.loadFailed)));
+      done.show(intl.formatMessage(messages.synced), body.branch.name);
     },
   });
 
@@ -126,15 +139,13 @@ export function ProjectBranchesPageContent({
       await client.projectBranch.delete(organizationSlug, projectId, branchName);
       return branchName;
     },
-    onSuccess: async (branchName) => {
+    onSuccess: async (name) => {
       setDeleteBranchName(null);
+      const deleted = branchRows.rows.find((branch) => branch.name === name);
+      if (deleted) {
+        branchRows.remove(deleted, intl.formatMessage(doneMarkMessages.deleted));
+      }
       await invalidate();
-      toast.success(intl.formatMessage(messages.deleteSuccess, { name: branchName }));
-    },
-    onError: (error) => {
-      // The refusals (protected, or has child branches) need a change on the page first.
-      setDeleteBranchName(null);
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.loadFailed)));
     },
   });
 
@@ -151,6 +162,7 @@ export function ProjectBranchesPageContent({
   });
 
   const mergeBranchMutation = useMutation({
+    onMutate: mergeFailure.clear,
     mutationFn: async () => {
       if (!mergeBranch) {
         throw new Error(intl.formatMessage(messages.loadFailed));
@@ -164,10 +176,11 @@ export function ProjectBranchesPageContent({
       const mergedName = mergeBranch?.name ?? "";
       setMergeBranch(null);
       await invalidate();
-      toast.success(intl.formatMessage(messages.mergeSuccess, { name: mergedName }));
+      done.show(intl.formatMessage(messages.mergedBadge), mergedName);
     },
     onError: (error) => {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.loadFailed)));
+      const failed = intl.formatMessage(messages.mergeFailed);
+      mergeFailure.show(failed, goSvcErrorMessage(error, failed));
     },
   });
 
@@ -193,7 +206,9 @@ export function ProjectBranchesPageContent({
           ? goSvcErrorMessage(branchesQuery.error, intl.formatMessage(messages.loadFailed))
           : undefined
       }
-      branches={branchesQuery.data?.branches ?? []}
+      branches={branchRows.rows}
+      deletedMarkAt={branchRows.markAt}
+      done={done}
       name={name}
       title={title}
       baseBranchName={copyFromBranchName}
@@ -202,15 +217,37 @@ export function ProjectBranchesPageContent({
       onBaseBranchNameChange={setBaseBranchName}
       onCreate={() => createBranch.mutate()}
       isCreating={createBranch.isPending}
+      createFailure={createFailure.notice}
       onProtectChange={(input) => updateBranch.mutate(input)}
+      protectFailure={
+        updateBranch.variables
+          ? { branchName: updateBranch.variables.name, notice: protectFailure.notice }
+          : undefined
+      }
       onSync={setSyncBranchName}
       syncBranch={syncBranchName}
-      onCloseSync={() => setSyncBranchName(null)}
+      onCloseSync={() => {
+        setSyncBranchName(null);
+        syncBranch.reset();
+      }}
+      syncError={
+        syncBranch.isError
+          ? goSvcErrorMessage(syncBranch.error, intl.formatMessage(messages.syncFailed))
+          : undefined
+      }
       onConfirmSync={() => syncBranchName && syncBranch.mutate(syncBranchName)}
       isSyncing={syncBranch.isPending}
       onDelete={setDeleteBranchName}
       deleteBranch={deleteBranchName}
-      onCloseDelete={() => setDeleteBranchName(null)}
+      onCloseDelete={() => {
+        setDeleteBranchName(null);
+        deleteBranch.reset();
+      }}
+      deleteError={
+        deleteBranch.isError
+          ? goSvcErrorMessage(deleteBranch.error, intl.formatMessage(messages.deleteFailed))
+          : undefined
+      }
       onConfirmDelete={() => deleteBranchName && deleteBranch.mutate(deleteBranchName)}
       isDeleting={deleteBranch.isPending}
       mergeBranch={mergeBranch}
@@ -219,11 +256,13 @@ export function ProjectBranchesPageContent({
       onOpenMerge={(branch) => {
         setMergeStrategy("use_base");
         setPropagateRemovals(false);
+        mergeFailure.clear();
         setMergeBranch(branch);
       }}
       onCloseMerge={() => setMergeBranch(null)}
       onConfirmMerge={() => mergeBranchMutation.mutate()}
       isMerging={mergeBranchMutation.isPending}
+      mergeFailure={mergeFailure.notice}
       isMergePreviewLoading={mergePreviewQuery.isLoading}
       previewCounts={previewCounts}
       propagateRemovals={propagateRemovals}

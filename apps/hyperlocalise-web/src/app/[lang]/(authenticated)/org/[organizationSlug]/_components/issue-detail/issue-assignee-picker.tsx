@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { CaretDownIcon, UserIcon } from "@phosphor-icons/react";
 
@@ -85,6 +85,13 @@ function UnassignedAvatar({ className }: { className?: string }) {
   );
 }
 
+const TRIGGER_LOOK = {
+  default: { variant: "field" },
+  sm: { variant: "ghost", size: "icon-sm" },
+  compact: { variant: "quiet", size: "compact", weight: "regular", width: "shrink" },
+  row: { variant: "ghost", size: "sm", weight: "regular", width: "full", align: "start" },
+} as const;
+
 export type IssueAssigneePickerProps = {
   value: string | null;
   onChange: (userId: string | null) => void;
@@ -92,10 +99,12 @@ export type IssueAssigneePickerProps = {
   currentLabel?: string | null;
   disabled?: boolean;
   isLoading?: boolean;
-  className?: string;
-  triggerClassName?: string;
   align?: "start" | "center" | "end";
-  size?: "default" | "sm" | "ghost";
+  /**
+   * `sm` shows only the person's picture. `compact` is for a row of small pickers, and `row` for a
+   * list of fields, where it fills the line.
+   */
+  size?: "default" | "sm" | "compact" | "row";
   /** Replaces "Unassigned" for the option that clears the person. */
   unassignedLabel?: string;
   /** Vendor teams a task can be given to instead of a person. */
@@ -103,6 +112,8 @@ export type IssueAssigneePickerProps = {
   /** The team the task is with, whether or not a person in it has it. */
   selectedTeamId?: string | null;
   onSelectTeam?: (teamId: string) => void;
+  /** Replaces the button, for an action on several things at once, which has no current person. */
+  trigger?: ReactElement;
 };
 
 export function IssueAssigneePicker({
@@ -112,14 +123,13 @@ export function IssueAssigneePicker({
   currentLabel,
   disabled = false,
   isLoading = false,
-  className,
-  triggerClassName,
   align = "start",
   size = "default",
   unassignedLabel,
   teams = [],
   selectedTeamId = null,
   onSelectTeam,
+  trigger,
 }: IssueAssigneePickerProps) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
@@ -157,48 +167,39 @@ export function IssueAssigneePicker({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <Tooltip disabled={!isCompact}>
-        <TooltipTrigger
-          render={
-            <PopoverTrigger
-              render={
-                <Button
-                  type="button"
-                  variant={size === "ghost" ? "ghost" : isCompact ? "ghost" : "outline"}
-                  size={isCompact ? "icon-sm" : size === "ghost" ? "default" : "default"}
-                  disabled={disabled || isLoading}
-                  className={cn(
-                    "justify-between gap-2 font-normal",
-                    // Negative margins line the label up with plain text in property lists.
-                    size === "ghost" && "-ms-2 -my-1.5 h-auto px-2 py-1.5 hover:bg-accent-muted",
-                    isCompact &&
-                      "size-8 shrink-0 justify-center rounded-md border-0 bg-transparent p-0 shadow-none hover:bg-accent-muted",
-                    triggerClassName,
-                  )}
-                />
-              }
-            />
-          }
-        >
-          <VisuallyHidden>
-            <FormattedMessage {...messages.triggerAria} />: {isCompact ? triggerLabel : null}
-          </VisuallyHidden>
-          {isCompact ? (
-            triggerAvatar
-          ) : (
-            <>
-              <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-start", className)}>
-                {triggerAvatar}
-                <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-                  {triggerLabel}
-                </Text>
-              </span>
-              <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
-            </>
-          )}
-        </TooltipTrigger>
-        <TooltipContent>{isCompact ? triggerLabel : undefined}</TooltipContent>
-      </Tooltip>
+      {trigger ? (
+        <PopoverTrigger render={trigger} />
+      ) : (
+        <Tooltip disabled={!isCompact}>
+          <TooltipTrigger
+            render={
+              <PopoverTrigger
+                render={
+                  <Button type="button" {...TRIGGER_LOOK[size]} disabled={disabled || isLoading} />
+                }
+              />
+            }
+          >
+            <VisuallyHidden>
+              <FormattedMessage {...messages.triggerAria} />: {isCompact ? triggerLabel : null}
+            </VisuallyHidden>
+            {isCompact ? (
+              triggerAvatar
+            ) : (
+              <>
+                <span className="flex min-w-0 flex-1 items-center gap-2 text-start">
+                  {triggerAvatar}
+                  <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                    {triggerLabel}
+                  </Text>
+                </span>
+                <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
+              </>
+            )}
+          </TooltipTrigger>
+          <TooltipContent>{isCompact ? triggerLabel : undefined}</TooltipContent>
+        </Tooltip>
+      )}
       <PopoverContent align={align} width="lg" padding="0" sideOffset={4}>
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
@@ -206,7 +207,7 @@ export function IssueAssigneePicker({
             <CommandGroup>
               <CommandItem
                 value={UNASSIGNED_VALUE}
-                checked={value == null && !selectedTeam}
+                checked={value == null && !selectedTeam && !trigger}
                 onSelect={() => {
                   onChange(null);
                   setOpen(false);

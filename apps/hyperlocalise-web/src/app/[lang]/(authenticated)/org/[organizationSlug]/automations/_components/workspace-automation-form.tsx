@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { IntegrationsIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
 import { Grid } from "@/components/ui/layout/grid";
@@ -133,7 +134,6 @@ import {
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-crowdin";
 import { SlackChannelSelect } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/slack-channel-select";
 import { workspaceAutomationFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { getLocaleLabel } from "@/lib/i18n/locales";
 import {
   WORKSPACE_AUTOMATION_MODELS,
   type WorkspaceAutomationRunRecord,
@@ -172,7 +172,7 @@ import {
 import { cn } from "@/lib/primitives/cn";
 import type { ApiProject } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-list";
 
-import { RunHistoryTable } from "./workspace-automation-run-history";
+import { RunHistoryTable } from "@/packages/automations/following-runs/run-history";
 import type { ContentfulConnectionOption } from "./workspace-automation-contentful-trigger";
 import {
   AutomationAssistantLayout,
@@ -185,7 +185,7 @@ import {
   AUTOMATION_ICON_GLYPH_TONES,
   AutomationIconTile,
   type AutomationIconTone,
-} from "./automation-icon-tile";
+} from "@/packages/automations/tracking-automations/automation-icon-tile";
 import { AutomationOwnerField } from "./automation-owner-field";
 import { WorkspaceAutomationKnowledgeFilesPanel } from "./workspace-automation-knowledge-files-panel";
 import {
@@ -209,6 +209,7 @@ import { WorkspaceAutomationZendeskSettings } from "./workspace-automation-zende
 import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
 import type { WebflowConnectionSummary } from "@/lib/webflow/types";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Language } from "@/components/ui/language";
 import { useScrollToFirstFieldError } from "./use-scroll-to-first-field-error";
 
 const api = createApiClient();
@@ -2093,10 +2094,6 @@ function AddToolMenu({
   );
 }
 
-function formatLocalePill(locale: string) {
-  return `${getLocaleLabel(locale)} (${locale})`;
-}
-
 function ContentfulTargetLocalesPicker({
   availableLocales,
   disabled,
@@ -2157,7 +2154,7 @@ function ContentfulTargetLocalesPicker({
               disabled={disabled}
               onClick={() => toggleLocale(locale)}
             >
-              {formatLocalePill(locale)}
+              <Language locale={locale} />
             </Button>
           );
         })}
@@ -4433,6 +4430,8 @@ function ToolsSettings({
 
 export function WorkspaceAutomationEditor({
   actions,
+  actionsFailure,
+  renderStartedRuns,
   assistantApi,
   assistantEnabled = false,
   assistantHasUnsavedChanges,
@@ -4458,6 +4457,10 @@ export function WorkspaceAutomationEditor({
   initialEditorTab,
 }: {
   actions?: ReactNode;
+  /** Says that one of the actions failed, under them. */
+  actionsFailure?: ReactNode;
+  /** The runs the actions started, under them. Gets a way to the run history while that is closed. */
+  renderStartedRuns?: (onShowRuns?: () => void) => ReactNode;
   /** The assistant's calls in place of the server's, for a story. */
   assistantApi?: AutomationAssistantApi;
   /** Offers the automation assistant beside the form. */
@@ -4495,6 +4498,7 @@ export function WorkspaceAutomationEditor({
   initialEditorTab?: WorkspaceAutomationEditorTab;
 }) {
   const intl = useIntl();
+  const ownerFailure = useFailureNotice();
   const [activeTab, setActiveTab] = useState<WorkspaceAutomationEditorTab>(
     initialEditorTab ?? "settings",
   );
@@ -4544,7 +4548,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load GitHub installation");
+        throw new Error("Couldn't load GitHub installation");
       }
       const body = await response.json();
       return body.installation as { githubInstallationId: string } | null;
@@ -4568,7 +4572,7 @@ export function WorkspaceAutomationEditor({
         query: {},
       });
       if (!response.ok) {
-        throw new Error("Failed to load GitHub repositories");
+        throw new Error("Couldn't load GitHub repositories");
       }
       const body = await response.json();
       return body.repositories as GithubRepositoryOption[];
@@ -4583,7 +4587,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Slack settings");
+        throw new Error("Couldn't load Slack settings");
       }
       const body = await response.json();
       return body.slackAgent;
@@ -4597,7 +4601,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, "resend");
         return pipe;
       } catch {
-        throw new Error("Failed to load Resend connection");
+        throw new Error("Couldn't load Resend connection");
       }
     },
   });
@@ -4609,7 +4613,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, "sendgrid");
         return pipe;
       } catch {
-        throw new Error("Failed to load SendGrid connection");
+        throw new Error("Couldn't load SendGrid connection");
       }
     },
   });
@@ -4621,7 +4625,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Contentful connections");
+        throw new Error("Couldn't load Contentful connections");
       }
       const body = await response.json();
       return body.contentfulConnections as ContentfulConnectionOption[];
@@ -4653,7 +4657,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Zendesk connections");
+        throw new Error("Couldn't load Zendesk connections");
       }
       const body = await response.json();
       return body.zendeskConnections;
@@ -4667,7 +4671,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load MCP server connections");
+        throw new Error("Couldn't load MCP server connections");
       }
       const body = await response.json();
       return body.mcpServerConnections as McpServerConnectionOption[];
@@ -4681,7 +4685,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Semrush connections");
+        throw new Error("Couldn't load Semrush connections");
       }
       const body = await response.json();
       return body.semrushConnections as SemrushConnectionOption[];
@@ -4695,7 +4699,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load Zernio connections");
+        throw new Error("Couldn't load Zernio connections");
       }
       const body = await response.json();
       return body.zernioConnections as ZernioConnectionOption[];
@@ -4709,7 +4713,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, BRAZE_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Braze connection");
+        throw new Error("Couldn't load Braze connection");
       }
     },
   });
@@ -4721,7 +4725,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, CUSTOMER_IO_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Customer.io connection");
+        throw new Error("Couldn't load Customer.io connection");
       }
     },
   });
@@ -4733,7 +4737,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, ITERABLE_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Iterable connection");
+        throw new Error("Couldn't load Iterable connection");
       }
     },
   });
@@ -4745,7 +4749,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, LOOPS_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Loops connection");
+        throw new Error("Couldn't load Loops connection");
       }
     },
   });
@@ -4757,7 +4761,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, HUBSPOT_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load HubSpot connection");
+        throw new Error("Couldn't load HubSpot connection");
       }
     },
   });
@@ -4769,7 +4773,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, MAILCHIMP_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Mailchimp connection");
+        throw new Error("Couldn't load Mailchimp connection");
       }
     },
   });
@@ -4781,7 +4785,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, INTERCOM_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Intercom connection");
+        throw new Error("Couldn't load Intercom connection");
       }
     },
   });
@@ -4793,7 +4797,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, SANITY_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Sanity connection");
+        throw new Error("Couldn't load Sanity connection");
       }
     },
   });
@@ -4805,7 +4809,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, GOOGLE_DRIVE_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Google Drive connection");
+        throw new Error("Couldn't load Google Drive connection");
       }
     },
   });
@@ -4817,7 +4821,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, AHREFS_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load Ahrefs connection");
+        throw new Error("Couldn't load Ahrefs connection");
       }
     },
   });
@@ -4829,7 +4833,7 @@ export function WorkspaceAutomationEditor({
         const { pipe } = await goSvcClient.pipes.get(organizationSlug, GITLAB_PIPES_SLUG);
         return pipe;
       } catch {
-        throw new Error("Failed to load GitLab connection");
+        throw new Error("Couldn't load GitLab connection");
       }
     },
   });
@@ -4842,7 +4846,7 @@ export function WorkspaceAutomationEditor({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw new Error("Failed to load GitLab projects");
+        throw new Error("Couldn't load GitLab projects");
       }
       const body = await response.json();
       return body.projects as GitlabProjectOption[];
@@ -5053,6 +5057,8 @@ export function WorkspaceAutomationEditor({
             </Box>
           ) : null}
         </Row>
+        {actionsFailure}
+        {renderStartedRuns?.(activeTab === "history" ? undefined : () => setActiveTab("history"))}
 
         <Row
           spacing="1.5u"
@@ -5092,6 +5098,7 @@ export function WorkspaceAutomationEditor({
                 authorUserId={authorUserId ?? null}
                 authorName={authorName}
                 disabled={disabled}
+                failure={ownerFailure}
               />
             </>
           ) : null}
@@ -5121,6 +5128,7 @@ export function WorkspaceAutomationEditor({
             })}
           </Text>
         </Row>
+        {ownerFailure.notice}
         <FieldError size="xsmall">{errors.projectId}</FieldError>
         {!canActivate ? (
           <Text size="xsmall" tone="subtle">

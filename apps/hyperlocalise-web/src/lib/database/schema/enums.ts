@@ -204,20 +204,6 @@ export const providerSyncIntentStatusEnum = pgEnum("provider_sync_intent_status"
   "cancelled",
 ]);
 /**
- * Represents the setup and health status of provider webhook subscriptions, including automatic setup failures and manual fallback states.
- */
-export const providerWebhookSubscriptionStatusEnum = pgEnum(
-  "provider_webhook_subscription_status",
-  ["pending", "active", "permission_error", "provider_error", "disabled", "manual_required"],
-);
-/**
- * Tracks provider webhook event processing so accepted deliveries can be retried, skipped, or marked complete without losing dedupe history.
- */
-export const providerWebhookEventProcessingStatusEnum = pgEnum(
-  "provider_webhook_event_processing_status",
-  ["pending", "processing", "succeeded", "failed", "skipped"],
-);
-/**
  * Classifies provider-facing agent work such as translation, review, QA fixes, glossary suggestions, or comment-only actions.
  */
 export const agentRunKindEnum = pgEnum("agent_run_kind", [

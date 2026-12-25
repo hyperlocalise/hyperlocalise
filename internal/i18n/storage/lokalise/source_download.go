@@ -8,8 +8,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-
-	lokaliseapi "github.com/lokalise/go-lokalise-api/v5"
 )
 
 const (
@@ -35,7 +33,7 @@ type SourceDownloadResult struct {
 
 // DownloadSourceFile exports source-locale files from Lokalise and downloads the generated bundle.
 func (c *HTTPClient) DownloadSourceFile(ctx context.Context, in SourceDownloadInput) (SourceDownloadResult, error) {
-	if c == nil || c.api == nil {
+	if c == nil || c.tms == nil {
 		return SourceDownloadResult{}, fmt.Errorf("lokalise source download: client is nil")
 	}
 	projectID := strings.TrimSpace(in.ProjectID)
@@ -54,21 +52,16 @@ func (c *HTTPClient) DownloadSourceFile(ctx context.Context, in SourceDownloadIn
 		return SourceDownloadResult{}, fmt.Errorf("lokalise source download: file format is required")
 	}
 
-	originalFilenames := true
-	allPlatforms := in.AllPlatforms
-	filesSvc := c.api.Files()
-	filesSvc.SetContext(ctx)
-	resp, err := filesSvc.Download(projectID, lokaliseapi.FileDownload{
+	bundleURL, _, err := c.exportBundle(ctx, projectID, exportOptions{
 		Format:            format,
-		OriginalFilenames: &originalFilenames,
-		AllPlatforms:      allPlatforms,
+		OriginalFilenames: true,
+		AllPlatforms:      in.AllPlatforms,
 		FilterLangs:       []string{sourceLocale},
 	})
 	if err != nil {
 		return SourceDownloadResult{}, fmt.Errorf("request export bundle: %w", err)
 	}
 
-	bundleURL := strings.TrimSpace(resp.BundleURL)
 	if bundleURL == "" {
 		return SourceDownloadResult{}, fmt.Errorf("lokalise source download: empty bundle URL")
 	}

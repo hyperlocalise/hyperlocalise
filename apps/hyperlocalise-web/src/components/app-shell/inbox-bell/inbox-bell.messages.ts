@@ -37,13 +37,13 @@ export const inboxBellMessages = defineMessages({
     description: "Switch in the vendor's Inbox that turns emails about their tasks on or off",
   },
   emailLoadError: {
-    defaultMessage: "Could not load your email setting.",
-    id: "ZmVC10035X",
+    defaultMessage: "Couldn't load your email setting.",
+    id: "iSGocpFovq",
     description: "Shown in the vendor's Inbox when the email setting fails to load",
   },
   emailSaveError: {
-    defaultMessage: "Could not save your email setting.",
-    id: "j3YcN9yWH/",
+    defaultMessage: "Couldn't save your email setting.",
+    id: "PQp+4/zSIO",
     description: "Toast when the email setting in the vendor's Inbox fails to save",
   },
   assigned: {
@@ -101,8 +101,8 @@ export const inboxBellMessages = defineMessages({
     description: "Says to screen readers that the vendor's Inbox is loading",
   },
   loadError: {
-    defaultMessage: "Could not load your updates.",
-    id: "XyVMAjevI3",
+    defaultMessage: "Couldn't load your updates.",
+    id: "dhkqdkKanf",
     description: "Shown in the vendor's Inbox when the updates fail to load",
   },
   markRead: {
@@ -203,12 +203,6 @@ export const inboxBellMessages = defineMessages({
     defaultMessage: "Done",
     id: "WFZ0MpGo5o",
     description: "Vendor task update: the task has been marked done since the update was sent",
-  },
-  moreLanguages: {
-    defaultMessage: "{languages}\u00a0+{count, number}",
-    id: "BYF7AuZkpH",
-    description:
-      "Languages of a task in the vendor's Inbox: the first two codes, then how many more, such as fr-FR, de-DE +3",
   },
   untitled: {
     defaultMessage: "Your task",
@@ -393,6 +387,18 @@ export const inboxBellMessages = defineMessages({
     id: "hPwb2zIS/O",
     description:
       "Inbox update: a job the reader started, such as an AI translation, ended with an error",
+  },
+  guidelineSourceFailed: {
+    defaultMessage: "Can't read the linked page any more",
+    id: "c7aaiBhZmN",
+    description:
+      "Inbox update: a guideline takes its text from a page in another tool that can't be read now; the guideline's title is shown above",
+  },
+  openGuideline: {
+    defaultMessage: "Open guideline",
+    id: "u/a+uSTj/r",
+    description:
+      "Button on an Inbox update about a guideline whose linked page can't be read: opens the guideline",
   },
   runFailed: {
     defaultMessage: "The latest run failed",

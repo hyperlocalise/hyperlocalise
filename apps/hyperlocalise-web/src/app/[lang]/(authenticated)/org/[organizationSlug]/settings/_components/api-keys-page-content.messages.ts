@@ -72,14 +72,9 @@ export const apiKeysPageContentMessages = defineMessages({
     id: "jPCdUY5rUE",
     description: "Permission update in progress",
   },
-  updated: {
-    defaultMessage: "Permissions updated",
-    id: "zLZYhA0LiE",
-    description: "Confirmation after updating permissions",
-  },
   updateFailed: {
-    defaultMessage: "Failed to update API key permissions",
-    id: "oCG6RAGjhn",
+    defaultMessage: "Couldn't update the API key permissions",
+    id: "yYi8XAoIT2",
     description: "Error when updating permissions fails",
   },
   resource: {
@@ -115,33 +110,28 @@ export const apiKeysPageContentMessages = defineMessages({
     description: "Shown when an API key has never been used",
   },
   loadFailed: {
-    defaultMessage: "Failed to load API keys",
-    id: "sCwvAHmqAI",
+    defaultMessage: "Couldn't load API keys",
+    id: "KoaEK4iOaK",
     description: "Error when the API keys list request fails",
   },
   createFailed: {
-    defaultMessage: "Failed to create API key",
-    id: "vHkuFGKp7T",
+    defaultMessage: "Couldn't create the API key",
+    id: "IKw7xGEcKI",
     description: "Error when creating an API key fails",
   },
   revokeFailed: {
-    defaultMessage: "Failed to revoke API key",
-    id: "NisKtP5fCJ",
+    defaultMessage: "Couldn't revoke the API key",
+    id: "yG+LknAna6",
     description: "Error when revoking an API key fails",
   },
-  revokedToast: {
-    defaultMessage: "API key revoked",
-    id: "4Nb8hxfYt5",
-    description: "Success toast after revoking an API key",
-  },
-  copiedToast: {
-    defaultMessage: "API key copied to clipboard",
-    id: "bXM2sr8gtz",
-    description: "Success toast after copying a newly created API key",
+  revoked: {
+    defaultMessage: "Revoked",
+    id: "acaSYFWdXq",
+    description: "Shown for two seconds beside an API key after it was revoked",
   },
   copyFailedToast: {
-    defaultMessage: "Failed to copy to clipboard",
-    id: "TrnH0+MELk",
+    defaultMessage: "Couldn't copy this to the clipboard",
+    id: "NQNZf8rZTL",
     description: "Error toast when clipboard copy fails",
   },
   pageTitle: {
@@ -180,8 +170,8 @@ export const apiKeysPageContentMessages = defineMessages({
     description: "Loading state while fetching API keys",
   },
   loadErrorTitle: {
-    defaultMessage: "API keys failed to load.",
-    id: "z5++P6iegy",
+    defaultMessage: "Couldn't load API keys.",
+    id: "kcK0S5F6Ea",
     description: "Error title when the API keys list fails to load",
   },
   loadErrorFallback: {

@@ -21,18 +21,18 @@ export const issueRelationshipRowsMessages = defineMessages({
     description: "Accessible label for the remove-relationship button",
   },
   addError: {
-    defaultMessage: "Could not add relationship",
-    id: "WphtFQWMLA",
+    defaultMessage: "Couldn't add the relationship",
+    id: "wXSXIGlN5e",
     description: "Fallback toast when creating a relationship fails",
   },
   removeError: {
-    defaultMessage: "Could not remove relationship",
-    id: "p22y6wrB6M",
+    defaultMessage: "Couldn't remove the relationship",
+    id: "zXwfng7DaZ",
     description: "Fallback toast when removing a relationship fails",
   },
   loadError: {
-    defaultMessage: "Could not load relationships",
-    id: "r3j9bzJdAk",
+    defaultMessage: "Couldn't load relationships",
+    id: "wKx9yd5JVu",
     description: "Shown when the relationships list fails to load",
   },
 });

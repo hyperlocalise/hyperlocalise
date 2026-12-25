@@ -50,11 +50,6 @@ export const domainKeywordsViewMessages = defineMessages({
     id: "3NyprC4I6O",
     description: "Submit seed keywords",
   },
-  seedSuccess: {
-    defaultMessage: "Ideas expanded for this market.",
-    id: "Uq2h47XEsH",
-    description: "Toast after seeding keywords",
-  },
   columnKeyword: {
     defaultMessage: "Keyword",
     id: "rvznxHqIs8",
@@ -85,11 +80,6 @@ export const domainKeywordsViewMessages = defineMessages({
     id: "lnpu+nisbE",
     description: "Open the SERP sheet for a keyword",
   },
-  selectedCount: {
-    defaultMessage: "{count, plural, one {# selected} other {# selected}}",
-    id: "DukW+nZE9G",
-    description: "Count of selected keyword ideas",
-  },
   save: {
     defaultMessage: "Save",
     id: "RvIRC+2k01",
@@ -100,15 +90,16 @@ export const domainKeywordsViewMessages = defineMessages({
     id: "NlEBPcL/uy",
     description: "Send selected keywords to rank tracking",
   },
-  saved: {
-    defaultMessage: "Keywords saved to this domain.",
-    id: "v2T0Wek8yI",
-    description: "Toast after saving keywords",
+  savedCount: {
+    defaultMessage: "{count, plural, one {# keyword saved} other {# keywords saved}}",
+    id: "AIWfutdp0r",
+    description: "Shown in the bar of selected keywords after saving them to the domain",
   },
-  sentToRanks: {
-    defaultMessage: "Keywords sent to rank tracking.",
-    id: "Y/+xOQi7sH",
-    description: "Toast after sending keywords to ranks",
+  sentToRanksCount: {
+    defaultMessage:
+      "{count, plural, one {# keyword sent to rank tracking} other {# keywords sent to rank tracking}}",
+    id: "4rJAao7w9H",
+    description: "Shown in the bar of selected keywords after sending them to rank tracking",
   },
   emptyTitle: {
     defaultMessage: "Seed a query to expand ideas",
@@ -156,23 +147,23 @@ export const domainKeywordsViewMessages = defineMessages({
     description: "Accessible label for selecting a keyword idea",
   },
   seedError: {
-    defaultMessage: "Could not expand ideas for this market.",
-    id: "PQOjJOrlAv",
+    defaultMessage: "Couldn't expand ideas for this market.",
+    id: "UM2FVugFqE",
     description: "Error toast when seed expansion fails",
   },
   saveError: {
-    defaultMessage: "Could not save the selected keywords.",
-    id: "SCGXq3oGQR",
+    defaultMessage: "Couldn't save the selected keywords.",
+    id: "C5auGwDjiu",
     description: "Error toast when saving keywords fails",
   },
   serpError: {
-    defaultMessage: "Could not load a live SERP for this keyword.",
-    id: "SeT4t9aRFg",
+    defaultMessage: "Couldn't load a live SERP for this keyword.",
+    id: "XN6jvJ/MFa",
     description: "Error toast when live SERP fetch fails",
   },
   ranksError: {
-    defaultMessage: "Could not send keywords to rank tracking.",
-    id: "Imew7qccLy",
+    defaultMessage: "Couldn't send keywords to rank tracking.",
+    id: "fVWej+aWbP",
     description: "Error toast when sending keywords to ranks fails",
   },
 });

@@ -19,7 +19,6 @@ import { useContentEditorTaskScope } from "@/components/content-editor/shared/co
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -28,6 +27,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import { Language } from "@/components/ui/language";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatRevisionActorKind } from "@/lib/go-svc/go-svc-cat-revisions.types";
@@ -38,7 +38,7 @@ import {
   activityFilterQuery,
   type ActivityFilters,
 } from "./content-editor-activity-filters";
-import { revisionAuthorMessage, SegmentRevisions } from "./content-editor-segment-revisions";
+import { RevisionActor, SegmentRevisions, VersionStatus } from "./content-editor-segment-revisions";
 import { contentEditorSegmentRevisionsMessages as revisionMessages } from "./content-editor-segment-revisions.messages";
 
 type Scope = {
@@ -61,7 +61,7 @@ type Activity = {
   id: string;
   eventType: string;
   createdAt: string;
-  actor: { displayName: string; kind: CatRevisionActorKind };
+  actor: { displayName: string; kind: CatRevisionActorKind; userId?: string | null };
   payload: Record<string, unknown>;
 };
 const ActivityContext = createContext<((selection: Selection) => void) | null>(null);
@@ -146,6 +146,18 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
         return intl.formatMessage({
           defaultMessage: "Approved translation",
           id: "tqBVZwkSoj",
+          description: "Activity action",
+        });
+      case "string_segment_source_approved":
+        return intl.formatMessage({
+          defaultMessage: "Approved source text",
+          id: "T/9lA0Ztyk",
+          description: "Activity action",
+        });
+      case "string_segment_source_review_requested":
+        return intl.formatMessage({
+          defaultMessage: "Sent source text back to review",
+          id: "Hn1NvYDVPn",
           description: "Activity action",
         });
       case "string_segment_locked":
@@ -233,7 +245,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
           />
         </SheetTitle>
         <SheetDescription>
-          {selection.label} · {query.targetLocale}
+          {selection.label} · <Language locale={query.targetLocale} show="name" />
         </SheetDescription>
       </SheetHeader>
       <Box display="flex" flexDirection="column" spacing="1.5u" paddingX="3u" paddingBottom="3u">
@@ -269,8 +281,8 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
             size="compact"
             title={
               <FormattedMessage
-                defaultMessage="Activity could not be loaded."
-                id="cqaNRGucU0"
+                defaultMessage="Couldn't load activity."
+                id="gcdMIUwSgq"
                 description="Activity load error"
               />
             }
@@ -303,15 +315,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                 constrainChildren={false}
                 textWeight="medium"
               >
-                <Badge variant={event.actor.kind === "user" ? "secondary" : "outline"}>
-                  <FormattedMessage
-                    {...revisionAuthorMessage({
-                      actor: event.actor,
-                      provenance: event.actor.kind === "agent" ? "agent" : "manual",
-                    })}
-                  />
-                </Badge>
-                {event.actor.displayName} · {action(event.eventType)}
+                <RevisionActor actor={event.actor} /> · {action(event.eventType)}
               </Row>
               {typeof event.payload.restoredFromRevisionId === "string" ? (
                 <Text size="xsmall" tone="subtle">
@@ -377,7 +381,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                   </Row>
                   <ActivityTranslationPreview scope={scope} entry={entry} />
                   {typeof entry.payload.nextStatus === "string" ? (
-                    <Text size="xsmall">{entry.payload.nextStatus}</Text>
+                    <VersionStatus status={entry.payload.nextStatus} />
                   ) : null}
                 </Box>
               ))}
@@ -490,8 +494,8 @@ function ActivityTranslationText({
     return (
       <Box tagName="p" textSize="xsmall" textTone="critical" paddingTop="1u" role="alert">
         <FormattedMessage
-          defaultMessage="Translation could not be loaded."
-          id="nS7Aou3HTb"
+          defaultMessage="Couldn't load the translation."
+          id="VrEHWBgfdJ"
           description="Activity load error"
         />
       </Box>

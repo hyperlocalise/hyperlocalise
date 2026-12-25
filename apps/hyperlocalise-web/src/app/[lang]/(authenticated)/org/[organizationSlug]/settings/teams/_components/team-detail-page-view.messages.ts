@@ -65,11 +65,6 @@ export const teamDetailPageViewMessages = defineMessages({
     id: "8Wsdxcak0K",
     description: "Confirm button to update a team member’s role",
   },
-  updatingRole: {
-    defaultMessage: "Updating...",
-    id: "Gk7YcyvJlX",
-    description: "Submit button label while a team member role is being updated",
-  },
   backToTeams: {
     defaultMessage: "Back to teams",
     id: "wtUAi5KCmb",
@@ -112,8 +107,8 @@ export const teamDetailPageViewMessages = defineMessages({
     description: "Loading state for the team detail page",
   },
   loadFailed: {
-    defaultMessage: "Team failed to load.",
-    id: "dWHXPEdP65",
+    defaultMessage: "Couldn't load the team.",
+    id: "zvTy3hhUxm",
     description: "Error heading when a team fails to load",
   },
   loadFailedFallback: {

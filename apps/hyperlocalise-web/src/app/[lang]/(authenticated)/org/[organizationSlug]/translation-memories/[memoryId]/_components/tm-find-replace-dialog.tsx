@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -47,13 +47,13 @@ import {
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Language, LanguageRoute } from "@/components/ui/language";
 import type {
   MemoryEntryReplacePreview,
   MemoryEntryReplaceRequest,
 } from "@/lib/go-svc/go-svc-client.types";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import type { SelectionResult } from "@/components/ui/selection-result";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import {
@@ -92,13 +92,17 @@ export function TmFindReplaceDialog({
   organizationSlug,
   memoryId,
   localeCoverage,
+  onChanged,
   onReplaced,
   onClose,
 }: {
   organizationSlug: string;
   memoryId: string;
   localeCoverage: string[];
-  onReplaced: () => unknown;
+  /** Runs after a failure too, which can have changed some entries. */
+  onChanged: () => unknown;
+  /** What was changed, to show with the entries. */
+  onReplaced: (result: SelectionResult) => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
@@ -157,22 +161,17 @@ export function TmFindReplaceDialog({
       });
     },
     onSuccess: (result) => {
-      const text = [
-        intl.formatMessage(result.stopped ? messages.stopped : messages.replaced, {
-          count: result.updated,
-        }),
-        ...(result.skipped > 0
-          ? [intl.formatMessage(messages.skipped, { count: result.skipped })]
-          : []),
-      ].join(" ");
-      if (result.stopped || result.skipped > 0) {
-        toast.warning(text);
-      } else {
-        toast.success(text);
-      }
+      const changed = intl.formatMessage(result.stopped ? messages.stopped : messages.replaced, {
+        count: result.updated,
+      });
+      const skipped =
+        result.skipped > 0 ? [intl.formatMessage(messages.skipped, { count: result.skipped })] : [];
       onClose();
+      onReplaced(
+        result.stopped ? { reasons: [changed, ...skipped] } : { title: changed, reasons: skipped },
+      );
     },
-    onSettled: () => onReplaced(),
+    onSettled: () => onChanged(),
   });
 
   const change = (patch: Partial<typeof input>) => {
@@ -289,7 +288,7 @@ export function TmFindReplaceDialog({
                       </SelectItem>
                       {locales.map((option) => (
                         <SelectItem key={option} value={option}>
-                          {formatLocaleOptionLabel(intl, option)}
+                          <Language locale={option} />
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -389,31 +388,35 @@ export function TmFindReplaceDialog({
                           <Box key={sample.id} tagName="li" paddingX="1.5u" paddingY="1u">
                             <Rows spacing="0.25u">
                               <Text size="xsmall" tone="subtle" breakBehavior="anywhere">
-                                {`${sample.sourceLocale} → ${sample.targetLocale}`}
+                                <LanguageRoute
+                                  source={sample.sourceLocale}
+                                  targets={[sample.targetLocale]}
+                                  show="code"
+                                />
                                 {found.request.field === "target" ? ` · ${sample.sourceText}` : ""}
                                 {found.request.field === "source" ? ` · ${sample.targetText}` : ""}
                               </Text>
                               {changesOf(sample, found.request.field).map(
                                 ({ text, before, after }) => (
-                                  <Rows key={text} spacing="0.25u">
-                                    <Text
-                                      size="small"
-                                      tone="subtle"
-                                      decoration="line-through"
-                                      breakBehavior="anywhere"
-                                    >
-                                      <VisuallyHidden>
-                                        <FormattedMessage {...messages.before} />{" "}
-                                      </VisuallyHidden>
-                                      {before}
-                                    </Text>
-                                    <Text size="small" breakBehavior="anywhere">
-                                      <VisuallyHidden>
-                                        <FormattedMessage {...messages.after} />{" "}
-                                      </VisuallyHidden>
-                                      {after}
-                                    </Text>
-                                  </Rows>
+                                  <Text
+                                    key={text}
+                                    size="small"
+                                    dir="auto"
+                                    lang={
+                                      text === "source" ? sample.sourceLocale : sample.targetLocale
+                                    }
+                                    breakBehavior="anywhere"
+                                  >
+                                    <RevisionDiffText
+                                      before={before}
+                                      after={after}
+                                      locale={
+                                        text === "source"
+                                          ? sample.sourceLocale
+                                          : sample.targetLocale
+                                      }
+                                    />
+                                  </Text>
                                 ),
                               )}
                             </Rows>

@@ -138,25 +138,10 @@ export const budgetsTabMessages = defineMessages({
     defaultMessage: "No rate card",
     description: "Option for a budget without a rate card",
   },
-  cancel: {
-    id: "5q+QsCb5GP",
-    defaultMessage: "Cancel",
-    description: "Button that closes a dialog without saving",
-  },
   save: {
     id: "wWqBHmfrNT",
     defaultMessage: "Save budget",
     description: "Button that saves the budget",
-  },
-  saving: {
-    id: "labVcE5WnM",
-    defaultMessage: "Saving…",
-    description: "Button text while saving",
-  },
-  saved: {
-    id: "hWXCxydPO+",
-    defaultMessage: "Budget saved.",
-    description: "Message shown after a budget is saved",
   },
   projectRequired: {
     id: "gwUFWWEPWF",
@@ -167,5 +152,25 @@ export const budgetsTabMessages = defineMessages({
     id: "Zuqyt5ss4U",
     defaultMessage: "Enter an amount in US dollars, such as 5000.",
     description: "Error when the amount is not valid",
+  },
+  searchProjects: {
+    defaultMessage: "Search projects…",
+    id: "AwdN/7/1lJ",
+    description: "Search field above the list of projects in the Set a budget dialog",
+  },
+  amountHelp: {
+    defaultMessage: "One amount for all time.",
+    id: "N5o/Npw6GW",
+    description: "Under the budget amount in the Set a budget dialog",
+  },
+  rateCardHelp: {
+    defaultMessage: "Prices the project's unfinished work.",
+    id: "9VUZUOcLRL",
+    description: "Under the rate card in the Set a budget dialog",
+  },
+  saveFailed: {
+    defaultMessage: "Couldn't save the budget",
+    id: "cpGPaB7ZYv",
+    description: "Title of the notice when a project's budget could not be saved",
   },
 });

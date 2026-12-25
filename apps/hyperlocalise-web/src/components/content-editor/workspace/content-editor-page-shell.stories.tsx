@@ -108,7 +108,7 @@ async function selectFileInTree(canvasElement: HTMLElement, sourcePath: string) 
   });
 
   const treeContainer = canvasElement.querySelector("file-tree-container");
-  const fileRow = treeContainer?.shadowRoot?.querySelector(`[data-item-path="${sourcePath}"]`);
+  const fileRow = treeContainer?.shadowRoot?.querySelector(`[data-source-path="${sourcePath}"]`);
   if (!fileRow) {
     throw new Error(`Expected file tree row for ${sourcePath}`);
   }
@@ -191,7 +191,7 @@ export const Default: Story = {
     }
 
     for (const sourcePath of contentEditorPageShellTreeSamplePaths) {
-      await expect(shadowRoot.querySelector(`[data-item-path="${sourcePath}"]`)).toBeTruthy();
+      await expect(shadowRoot.querySelector(`[data-source-path="${sourcePath}"]`)).toBeTruthy();
     }
 
     await expect(await canvas.findByText("Source")).toBeInTheDocument();
@@ -362,6 +362,7 @@ function StoryFilteredQueue(props: ComponentProps<typeof ContentEditorPageShellS
   const [filter, setFilter] = useState(props.queueFilter);
   const [qualifier, setQualifier] = useState(props.queueFilterQualifier);
   const [advanced, setAdvanced] = useState(props.queueAdvanced);
+  const [search, setSearch] = useState(props.queueSearch);
   return (
     <ContentEditorPageShellStoryView
       {...props}
@@ -371,6 +372,8 @@ function StoryFilteredQueue(props: ComponentProps<typeof ContentEditorPageShellS
       onQueueFilterQualifierChange={setQualifier}
       queueAdvanced={advanced}
       onQueueAdvancedChange={setAdvanced}
+      queueSearch={search}
+      onQueueSearchChange={setSearch}
     />
   );
 }
@@ -436,6 +439,53 @@ export const FilteredQueue: Story = {
     ]) {
       await expect(await canvas.findByRole("button", { name })).toBeInTheDocument();
     }
+  },
+};
+
+/** Views people saved in this project, and the form for a new one. */
+export const SavedViews: Story = {
+  ...FilteredQueue,
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("*/v1/orgs/:organizationSlug/saved-views", () =>
+          HttpResponse.json({
+            savedViews: [
+              {
+                id: "view-review",
+                list: "content-editor",
+                projectId: "project-1",
+                name: "Waiting for review",
+                description: "What Linh checks every morning",
+                icon: { type: "icon", name: "eye", color: "peach" },
+                state: { filter: "needs_review" },
+                createdAt: "2026-12-24T00:00:00Z",
+                updatedAt: "2026-12-24T00:00:00Z",
+              },
+            ],
+          }),
+        ),
+        ...FilteredQueue.parameters!.msw.handlers,
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByRole("button", { name: "Waiting for review" }));
+    // Its filters replace the ones that were on.
+    await expect(
+      await canvas.findByRole("button", { name: "Status: Not approved. Change" }),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: /^Translated by/ })).toBeNull();
+
+    await userEvent.click(canvas.getByRole("button", { name: "New view" }));
+    await userEvent.type(await canvas.findByRole("textbox", { name: "View name" }), "Commented");
+    await userEvent.click(canvas.getByRole("button", { name: "Filter queue 1" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: "Comments" }));
+    await userEvent.click(await page.findByRole("menuitemradio", { name: "With comments" }));
+    await userEvent.keyboard("{Escape}{Escape}");
+    await expect(canvas.getByRole("button", { name: "Create view" })).toBeEnabled();
   },
 };
 

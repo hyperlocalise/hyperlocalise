@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useEffect, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -90,6 +91,7 @@ export function ProjectScreenshotsMatchDialog({
   initialScope,
   isSubmitting = false,
   progress,
+  notice,
   onSearchKeys,
   onConfirm,
   onOpenChange,
@@ -103,6 +105,8 @@ export function ProjectScreenshotsMatchDialog({
   isSubmitting?: boolean;
   /** Shown above the buttons while match runs start. */
   progress?: ReactNode;
+  /** The `notice` of `useFailureNotice`, shown above the buttons. */
+  notice?: ReactNode;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
   onConfirm: (scope: ProjectScreenshotMatchScope) => void;
   onOpenChange: (open: boolean) => void;
@@ -263,7 +267,7 @@ export function ProjectScreenshotsMatchDialog({
                         />
                         <Rows tagName="span" spacing="0" minWidth="0">
                           <Text tagName="span" lineClamp={1} size="inherit">
-                            {key.sourceText}
+                            <MessageText text={key.sourceText} />
                           </Text>
                           <Text
                             tagName="span"
@@ -296,6 +300,7 @@ export function ProjectScreenshotsMatchDialog({
         </Rows>
 
         {progress}
+        {notice}
 
         <DialogFooter>
           <Button variant="outline" disabled={isSubmitting} onClick={() => onOpenChange(false)}>

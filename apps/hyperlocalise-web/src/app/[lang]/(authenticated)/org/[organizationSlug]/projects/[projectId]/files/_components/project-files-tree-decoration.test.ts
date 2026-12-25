@@ -17,10 +17,14 @@ import type { ProjectFileProgressRecord } from "@/api/routes/project/project.sch
 
 import { createProjectFileRecord } from "./project-files.fixture";
 import {
-  buildProjectFileProgressDecoration,
   buildProjectFileProgressLookup,
+  describeProjectFolder,
   findProjectFileProgress,
+  projectFileRowDecoration,
+  projectFileWorkLeft,
+  summarizeProjectFolders,
 } from "./project-files-tree-decoration";
+import { arrangeProjectFiles } from "./project-files-tree-rows";
 
 const intl = createIntl({ locale: "en", onError: () => undefined });
 
@@ -53,54 +57,123 @@ describe("project files tree decoration", () => {
     ).toBeNull();
   });
 
-  it("shows the translated percentage with the approved split in the tooltip", () => {
-    const decoration = buildProjectFileProgressDecoration(
-      createProjectFileRecord({ sourcePath: "en.json" }),
-      progress({ translationProgress: 40, approvalProgress: 0 }),
-      intl,
-    );
-
-    expect(decoration).toEqual({
-      text: "40%",
-      title: "Translated 40% · Approved 0% · 12 strings",
-      parts: [{ text: "40%", color: "var(--info)" }],
-    });
-  });
-
-  it("colours untouched files muted and fully approved files green", () => {
+  it("says how many strings are left, then how many to review, then that all is approved", () => {
     const file = createProjectFileRecord({ sourcePath: "en.json" });
-
-    expect(
-      buildProjectFileProgressDecoration(
+    const work = (translated: number, approved: number) =>
+      projectFileWorkLeft(
         file,
-        progress({ translationProgress: 0, approvalProgress: 0 }),
+        progress({
+          translationProgress: 40,
+          approvalProgress: 0,
+          phrases: { total: 1200, translated, approved },
+        }),
         intl,
-      ),
-    ).toMatchObject({ parts: [{ text: "0%", color: "var(--muted-foreground)" }] });
-    expect(
-      buildProjectFileProgressDecoration(file, progress({ approvalProgress: 100 }), intl),
-    ).toMatchObject({ parts: [{ text: "100%", color: "var(--success)" }] });
+      );
+
+    expect(work(0, 0)).toEqual({
+      mark: "queued",
+      text: "1,200 left",
+      detail: "Translated 40% · Approved 0% · 1,200 strings",
+    });
+    expect(work(1199, 20)).toMatchObject({ mark: "running", text: "1 left" });
+    expect(work(1200, 1197)).toMatchObject({ mark: "waiting", text: "3 to review" });
+    expect(work(1200, 1200)).toMatchObject({ mark: "done", text: "Approved" });
   });
 
-  it("replaces progress with a hidden marker on hidden files", () => {
+  it("says that a file is hidden instead of its work", () => {
     const hiddenFile = createProjectFileRecord({ sourcePath: "en.json", isHidden: true });
 
-    expect(buildProjectFileProgressDecoration(hiddenFile, progress({}), intl)).toEqual({
+    expect(projectFileWorkLeft(hiddenFile, progress({}), intl)).toEqual({
+      mark: "hidden",
       text: "Hidden",
-      title: "All strings in this file are hidden from translators",
+      detail: "All strings in this file are hidden from translators",
     });
   });
 
   it("leaves visible files without progress or strings to the caller", () => {
     const file = createProjectFileRecord({ sourcePath: "en.json" });
 
-    expect(buildProjectFileProgressDecoration(file, null, intl)).toBeNull();
+    expect(projectFileWorkLeft(file, null, intl)).toBeNull();
     expect(
-      buildProjectFileProgressDecoration(
+      projectFileWorkLeft(
         file,
         progress({ phrases: { total: 0, translated: 0, approved: 0 } }),
         intl,
       ),
     ).toBeNull();
+  });
+
+  it("adds up the work of a folder, without hidden files", () => {
+    const paths = ["web/a.json", "web/app/b.json", "web/app/c.json", "web/app/d.json"];
+    const rows = arrangeProjectFiles(
+      paths.map((sourcePath) =>
+        createProjectFileRecord({ sourcePath, isHidden: sourcePath === "web/app/d.json" }),
+      ),
+    );
+    const summaries = summarizeProjectFolders(
+      rows.values(),
+      buildProjectFileProgressLookup([
+        progress({ sourcePath: "web/a.json", phrases: { total: 10, translated: 4, approved: 0 } }),
+        progress({
+          sourcePath: "web/app/b.json",
+          phrases: { total: 5, translated: 5, approved: 3 },
+        }),
+        progress({
+          sourcePath: "web/app/d.json",
+          phrases: { total: 9, translated: 0, approved: 0 },
+        }),
+      ]),
+    );
+
+    expect(describeProjectFolder(summaries.get("web/")!, intl)).toEqual({
+      files: "4 files",
+      work: "6 left",
+    });
+    expect(describeProjectFolder(summaries.get("web/app/")!, intl)).toEqual({
+      files: "3 files",
+      work: "2 to review",
+    });
+  });
+
+  it("says what a file is and where, when the tree doesn't show its folders", () => {
+    const [row] = arrangeProjectFiles([
+      createProjectFileRecord({ sourcePath: "ios/App/en.lproj/Localizable.strings" }),
+    ]).values();
+
+    expect(projectFileRowDecoration(row!, null, intl)).toMatchObject({
+      text: "Localizable.strings",
+      title: "ios/App/en.lproj/Localizable.strings\nApp text",
+      parts: [
+        { text: "Localizable.strings" },
+        { text: "" },
+        { text: "App text · ios / … / en.lproj" },
+      ],
+    });
+  });
+
+  it("has a part for each column, and never rounds up to all translated", () => {
+    const [row] = arrangeProjectFiles([
+      createProjectFileRecord({ sourcePath: "ios/App/en.lproj/Localizable.strings" }),
+    ]).values();
+    const decoration = projectFileRowDecoration(row!, { mark: "running", text: "1 left" }, intl, {
+      note: { mark: "problem", text: "Changed since sent", detail: "Sent to Help center" },
+      progress: progress({
+        translationProgress: 100,
+        phrases: { total: 1200, translated: 1199, approved: 0 },
+      }),
+      updated: "yesterday",
+    });
+
+    expect("parts" in decoration && decoration.parts?.map((part) => part.text)).toEqual([
+      "Localizable.strings",
+      "",
+      "ios / … / en.lproj",
+      "Changed since sent",
+      "1 left",
+      "99%",
+      "1,200",
+      "yesterday",
+    ]);
+    expect(decoration.title).toContain("Sent to Help center");
   });
 });

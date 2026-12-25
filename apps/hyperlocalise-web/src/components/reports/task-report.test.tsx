@@ -17,7 +17,6 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
-import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -188,9 +187,7 @@ describe("Task report", () => {
       ],
     };
     renderReport();
-    expect(
-      await screen.findByText(/Reports could not count this task's strings/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't count this task's strings/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "Review" }));
     expect(await screen.findByText(/Some strings have no match band/)).toBeInTheDocument();
   });
@@ -299,7 +296,6 @@ describe("Task report", () => {
     const revoke = vi.fn();
     beforeEach(() => {
       saved.length = 0;
-      vi.mocked(toast.error).mockClear();
       revoke.mockClear();
       vi.stubGlobal(
         "URL",
@@ -345,15 +341,17 @@ describe("Task report", () => {
       };
       await userEvent.click(button);
       await waitFor(() =>
-        expect(toast.error).toHaveBeenCalledWith(
-          "The request took too long; try again, or choose fewer days for a report",
+        expect(screen.getByRole("alert")).toHaveTextContent(
+          "Couldn't download this" +
+            "The request took too long; try again, or choose fewer days for a report",
         ),
       );
       mocks.statuses["task-report"] = 502;
       mocks.bodies["task-report"] = "<html>Bad gateway</html>";
       await userEvent.click(button);
-      await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(2));
-      expect(vi.mocked(toast.error).mock.calls[1][0]).not.toMatch(/go-svc|status/);
+      await waitFor(() =>
+        expect(screen.getByRole("alert").textContent).not.toMatch(/took too long|go-svc|status/),
+      );
       expect(saved).toEqual([]);
     });
 
@@ -367,8 +365,7 @@ describe("Task report", () => {
       mocks.statuses["task-report"] = status;
       mocks.bodies["task-report"] = { error, message };
       await userEvent.click(button);
-      await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
-      expect(vi.mocked(toast.error).mock.calls[0][0]).not.toBe(message);
+      expect(await screen.findByRole("alert")).not.toHaveTextContent(message);
     });
   });
 
@@ -383,12 +380,12 @@ describe("Task report", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Set pricing for the Review step" }));
     await choose("Rate card", "Standard 2026");
-    await userEvent.type(screen.getByLabelText("Fixed fee (USD)"), "twelve");
+    await userEvent.type(screen.getByRole("textbox", { name: "Fixed fee (USD)" }), "twelve");
     await userEvent.click(screen.getByRole("button", { name: "Save pricing" }));
     expect(
       await screen.findByText("Enter an amount in US dollars, such as 250."),
     ).toBeInTheDocument();
-    await userEvent.clear(screen.getByLabelText("Fixed fee (USD)"));
+    await userEvent.clear(screen.getByRole("textbox", { name: "Fixed fee (USD)" }));
     await userEvent.click(screen.getByRole("button", { name: "Save pricing" }));
     await waitFor(() => expect(callsTo("task-rates")).toHaveLength(1));
     expect(callsTo("task-rates")[0].args.json).toEqual({
@@ -420,11 +417,10 @@ describe("Task report", () => {
     const table = await screen.findByRole("table", { name: "Time logged on this task" });
     expect(rowOf(table, "Oct 20, 2026")?.textContent).toContain("Mina Sato");
     await userEvent.click(screen.getByRole("button", { name: "Edit time logged on Oct 20, 2026" }));
-    expect(screen.getByLabelText("Hours")).toHaveValue(2);
-    expect(screen.getByLabelText("Minutes")).toHaveValue(30);
-    await userEvent.clear(screen.getByLabelText("Minutes"));
-    await userEvent.type(screen.getByLabelText("Minutes"), "45");
-    await userEvent.clear(screen.getByLabelText("Note"));
+    expect(screen.getByRole("textbox", { name: "Time" })).toHaveValue("2h 30m");
+    await userEvent.clear(screen.getByRole("textbox", { name: "Time" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Time" }), "2h 45m");
+    await userEvent.clear(screen.getByRole("textbox", { name: "Note" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(callsTo("time-entry")).toHaveLength(1));
     expect(callsTo("time-entry")[0]).toMatchObject({
@@ -439,6 +435,9 @@ describe("Task report", () => {
       await screen.findByRole("button", { name: "Edit time logged on Oct 16, 2026" }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Delete entry" }));
+    const question = await screen.findByRole("alertdialog", { name: /on Oct 16, 2026\?$/ });
+    expect(callsTo("time-entry")).toHaveLength(1);
+    await userEvent.click(within(question).getByRole("button", { name: "Delete entry" }));
     await waitFor(() => expect(callsTo("time-entry")).toHaveLength(2));
     expect(callsTo("time-entry")[1]).toMatchObject({
       method: "delete",

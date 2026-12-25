@@ -164,7 +164,7 @@ describe("WorkWhatLine", () => {
     });
     renderLine(TRANSLATE, { sources });
 
-    expect(await screen.findByText("Could not count this right now.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't count this.")).toBeTruthy();
   });
 
   it("changes the files to every file in the project", async () => {

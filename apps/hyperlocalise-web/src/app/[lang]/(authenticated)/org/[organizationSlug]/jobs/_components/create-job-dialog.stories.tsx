@@ -15,12 +15,8 @@ import type { Editor } from "@tiptap/core";
 import { delay, http, HttpResponse } from "msw";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
-import {
-  initialPreferences,
-  managedMachineTranslationEngines,
-} from "@/lib/providers/shared/model-preferences";
-
 import { CreateJobDialog } from "./create-job-dialog";
+import { createProjectFileRecord } from "../../projects/[projectId]/files/_components/project-files.fixture";
 import { longJobContext } from "./long-job-context.fixture";
 import {
   createJobDialogMswHandlers,
@@ -57,9 +53,13 @@ export const Default: Story = {
     await expect(await screen.findByLabelText("Title")).toBeInTheDocument();
     await expect(await screen.findByLabelText("Description")).toBeInTheDocument();
     await expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
-    await expect(await screen.findByLabelText("Task type")).toHaveTextContent("Translation");
-    await expect(await screen.findByLabelText(/^Target locales:/)).toHaveTextContent("All locales");
-    await expect(await screen.findByLabelText(/^Assignees:/)).toHaveTextContent(
+    await expect(await screen.findByRole("button", { name: /^Task type:/ })).toHaveTextContent(
+      "Translation",
+    );
+    await expect(await screen.findByRole("button", { name: /^Target locales:/ })).toHaveTextContent(
+      "All 3 locales",
+    );
+    await expect(await screen.findByRole("button", { name: /^Assignees:/ })).toHaveTextContent(
       "Hyperlocalise agent",
     );
     await expect(await screen.findByRole("button", { name: "Create job" })).toBeInTheDocument();
@@ -86,17 +86,6 @@ export const LaraSelected: Story = {
   parameters: {
     msw: {
       handlers: [
-        http.get("/api/orgs/:organizationSlug/provider-credential/models", () =>
-          HttpResponse.json({
-            models: {
-              canManage: false,
-              connections: [],
-              engineConnections: [],
-              preferences: initialPreferences(),
-              machineTranslationEngines: managedMachineTranslationEngines,
-            },
-          }),
-        ),
         http.post(
           "/api/orgs/:organizationSlug/projects/:projectId/machine-translation-estimates",
           () =>
@@ -118,9 +107,8 @@ export const LaraSelected: Story = {
     await userEvent.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
     await userEvent.click(await screen.findByRole("combobox", { name: /Model for this job/ }));
     await userEvent.click(await screen.findByRole("option", { name: "Lara" }));
-    await waitFor(async () =>
-      expect(await screen.findByText("Estimated cost: $12.30")).toBeVisible(),
-    );
+    await userEvent.type(screen.getByLabelText("Title"), "Release notes");
+    await userEvent.click(await screen.findByRole("button", { name: "about $12.30" }));
     await waitFor(() => expect(screen.getByText(/20,500 words/)).toBeVisible());
   },
 };
@@ -153,13 +141,15 @@ export const SplitByWords: Story = {
   play: async ({ userEvent }) => {
     await userEvent.type(screen.getByLabelText("Title"), "Handbook");
     await userEvent.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
-    await userEvent.click(screen.getByLabelText(/^Assignees:/));
+    await userEvent.click(screen.getByRole("button", { name: /^Assignees:/ }));
     await userEvent.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await userEvent.click(await screen.findByRole("option", { name: /Otto Berg/ }));
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(await screen.findByRole("button", { name: "Split by words" }));
-    await userEvent.click(screen.getByRole("button", { name: "Then proofread" }));
-    await expect(screen.getByText(/split in file order between 2 people/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: /^Split:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /^Split by words/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Proofreader:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /^Then proofread/ }));
+    await expect(await screen.findByRole("button", { name: /Split by words/ })).toBeInTheDocument();
   },
 };
 
@@ -194,5 +184,230 @@ export const LongContextExpanded: Story = {
     await expect(await screen.findByRole("button", { name: "Create job" })).toBeVisible();
     await expect(screen.getByLabelText("Description")).toHaveTextContent("About this release");
     await userEvent.click(screen.getByRole("button", { name: "Expand" }));
+  },
+};
+
+const member = (id: string, displayName: string, email: string) => ({
+  userId: `id_${id}`,
+  workosUserId: `user_${id}`,
+  displayName,
+  email,
+  status: "active",
+});
+
+const templateHandler = http.get("*/v1/orgs/:organizationSlug/job-templates", () =>
+  HttpResponse.json({
+    jobTemplates: [
+      {
+        id: "tmpl_mtpe",
+        name: "AI translation, post-edit and proofread",
+        description: "",
+        revision: 1,
+        head: "ai_translate",
+        steps: [
+          { id: "pe", step: "post_edit", assignment: { mode: "at_apply" } },
+          { id: "pr", step: "proofread", assignment: { mode: "at_apply" } },
+        ],
+        archivedAt: null,
+        createdAt: "2026-12-01T00:00:00.000Z",
+        updatedAt: "2026-12-01T00:00:00.000Z",
+      },
+    ],
+  }),
+);
+
+const applyHandler = http.post("*/v1/orgs/:organizationSlug/job-templates/:id/apply", () =>
+  HttpResponse.json({
+    application: {
+      jobCount: 6,
+      chains: [1, 2, 3].map((chain) => ({ chainId: `chain_${chain}`, jobs: [] })),
+    },
+  }),
+);
+
+/** Two translators, a proofreader after them and a date: every person has their avatar. */
+export const ForPeople: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("*/v1/orgs/:organizationSlug/members", () =>
+          HttpResponse.json({
+            members: [
+              member("mina", "Mina Chen", "mina@example.com"),
+              member("otto", "Otto Berg", "otto@example.com"),
+              member(
+                "aleksandra",
+                "Aleksandra Wiśniewska-Kowalczyk",
+                "aleksandra.wisniewska-kowalczyk@northwind-holdings.example.com",
+              ),
+            ],
+          }),
+        ),
+        templateHandler,
+        ...createJobDialogMswHandlers,
+      ],
+    },
+  },
+  args: { projectDueAt: "2099-01-09T12:00:00.000Z" },
+  play: async ({ userEvent }) => {
+    await userEvent.type(screen.getByLabelText("Title"), "Release notes · JP + KO");
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Select all files in marketing" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^Assignees:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Mina Chen/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Otto Berg/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: /^Proofreader:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Aleksandra/ }));
+    await expect(
+      await screen.findByRole("button", {
+        name: "Proofreader: Then proofread by Aleksandra Wiśniewska-Kowalczyk",
+      }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** The proofreader also translates. The dialog says so before anything is made. */
+export const ProofreaderTranslates: Story = {
+  play: async ({ userEvent }) => {
+    await userEvent.type(screen.getByLabelText("Title"), "Release notes");
+    await userEvent.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Assignees:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Mina Chen/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: /^Proofreader:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Mina Chen/ }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent(/review their own work/);
+    await expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
+  },
+};
+
+/** The template makes the jobs, so only what it needs is left to choose. */
+export const WithJobTemplate: Story = {
+  parameters: {
+    msw: { handlers: [templateHandler, applyHandler, ...createJobDialogMswHandlers] },
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Job template:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /AI translation/ }));
+    await expect(
+      await screen.findByRole("combobox", { name: "Who does Post-edit" }),
+    ).toBeInTheDocument();
+    await expect(screen.queryByRole("button", { name: /^Assignees:/ })).not.toBeInTheDocument();
+  },
+};
+
+/** What people typed stays, and the dialog says why it didn't work. */
+export const NotCreated: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("/api/orgs/:organizationSlug/projects/:projectId/jobs", () =>
+          HttpResponse.json({ error: "locked", message: "The file is locked." }, { status: 409 }),
+        ),
+        ...createJobDialogMswHandlers,
+      ],
+    },
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.type(screen.getByLabelText("Title"), "Release notes");
+    await userEvent.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create job" }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent("The file is locked.");
+    await expect(screen.getByLabelText("Title")).toHaveValue("Release notes");
+  },
+};
+
+export const FilesNotLoaded: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("*/v1/orgs/:organizationSlug/projects/:projectId/files", () =>
+          HttpResponse.json({ error: "unavailable" }, { status: 500 }),
+        ),
+        ...createJobDialogMswHandlers,
+      ],
+    },
+  },
+};
+
+const WORST_LOCALES = [
+  "fr-FR",
+  "fr-CA",
+  "de-DE",
+  "de-CH",
+  "ja-JP",
+  "ko-KR",
+  "zh-CN",
+  "zh-TW",
+  "zh-HK",
+  "pt-BR",
+  "pt-PT",
+  "es-ES",
+  "es-MX",
+  "it-IT",
+  "nl-NL",
+  "sv-SE",
+  "nb-NO",
+  "da-DK",
+  "fi-FI",
+  "pl-PL",
+];
+
+/** Long names, many files and locales, and files that other jobs already have. */
+export const WorstCase: Story = {
+  args: { targetLocales: WORST_LOCALES },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("*/v1/orgs/:organizationSlug/projects/:projectId/files", () =>
+          HttpResponse.json({
+            files: Array.from({ length: 212 }, (_, index) => {
+              const name = `Q${(index % 4) + 1}-regulatory-disclosures-european-markets-final-reviewed-v${index + 1}.json`;
+              return createProjectFileRecord({
+                sourcePath: `legal/regulatory-affairs-and-customer-communications-emea/${name}`,
+                storedFileId: `file_${index}`,
+                filename: name,
+                inOpenJob: index % 3 === 0,
+              });
+            }),
+          }),
+        ),
+        http.get("*/v1/orgs/:organizationSlug/members", () =>
+          HttpResponse.json({
+            members: [
+              member(
+                "bart",
+                "Bartholomew Fitzgerald-Montgomery of Northwind",
+                "bartholomew.fitzgerald@northwind-industries-holdings.example.com",
+              ),
+              member("jo", "Jo", "jo@example.com"),
+              member("aleksandra", "Aleksandra Wiśniewska-Kowalczyk", "a@example.com"),
+            ],
+          }),
+        ),
+        ...createJobDialogMswHandlers,
+      ],
+    },
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.type(
+      screen.getByLabelText("Title"),
+      "Quarterly regulatory disclosures and checkout copy refresh for all European markets",
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Select all" }));
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Expand regulatory-affairs-and-customer-communications-emea",
+      }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^Assignees:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Bartholomew/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /^Jo/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: /^Proofreader:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Aleksandra/ }));
   },
 };

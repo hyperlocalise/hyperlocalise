@@ -126,13 +126,13 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA finding editor link",
   },
   loadError: {
-    defaultMessage: "Could not load QA reports.",
-    id: "RRjkhCG4Cs",
+    defaultMessage: "Couldn't load QA reports.",
+    id: "D3mRukrXUM",
     description: "Project QA load error",
   },
   runError: {
-    defaultMessage: "Could not start the QA scan.",
-    id: "KxDSgHEwlN",
+    defaultMessage: "Couldn't start the QA scan.",
+    id: "YioTlHkqq1",
     description: "Project QA run error",
   },
   runStarted: {

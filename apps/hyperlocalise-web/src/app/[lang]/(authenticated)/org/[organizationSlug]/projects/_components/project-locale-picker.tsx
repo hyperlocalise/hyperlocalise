@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
@@ -101,7 +102,7 @@ export function ProjectSourceLocalePicker({
           {options.map((locale) => (
             <SelectItem key={locale} value={locale} label={formatLocaleOptionLabel(intl, locale)}>
               <Text tagName="span" lineClamp={1} size="inherit">
-                {formatLocaleOptionLabel(intl, locale)}
+                <Language locale={locale} />
               </Text>
             </SelectItem>
           ))}
@@ -251,9 +252,11 @@ export function ProjectTargetLocalesPicker({
                   />
                 }
               >
-                {formatLocaleDisplayName(intl, locale)}
+                <Language locale={locale} show="name" />
               </TooltipTrigger>
-              <TooltipContent>{formatLocaleOptionLabel(intl, locale)}</TooltipContent>
+              <TooltipContent>
+                <Language locale={locale} />
+              </TooltipContent>
             </Tooltip>
           );
         })}
@@ -274,9 +277,11 @@ export function ProjectTargetLocalesPicker({
                   />
                 }
               >
-                {formatLocaleDisplayName(intl, locale)}
+                <Language locale={locale} show="name" />
               </TooltipTrigger>
-              <TooltipContent>{formatLocaleOptionLabel(intl, locale)}</TooltipContent>
+              <TooltipContent>
+                <Language locale={locale} />
+              </TooltipContent>
             </Tooltip>
           ))}
       </Row>

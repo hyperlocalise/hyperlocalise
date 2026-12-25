@@ -30,11 +30,6 @@ export const multilingualMessages = defineMessages({
     id: "BnVSqljQov",
     description: "Multilingual table key label",
   },
-  source: {
-    defaultMessage: "{language} (source)",
-    id: "1A3oOwAeXf",
-    description: "Multilingual table source label",
-  },
   missing: {
     defaultMessage: "Not translated",
     id: "CuNKMtOPln",
@@ -46,8 +41,8 @@ export const multilingualMessages = defineMessages({
     description: "Multilingual table retry label",
   },
   failed: {
-    defaultMessage: "Could not load translation",
-    id: "2Hftj6qZP3",
+    defaultMessage: "Couldn't load the translation",
+    id: "rueKSSrRS9",
     description: "Multilingual table failed label",
   },
   loading: {

@@ -55,10 +55,11 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { LanguageRoute } from "@/components/ui/language";
 
 import { ProjectAvatar } from "./project-avatar";
-import { isProjectOverdue } from "./project-due-date";
-import { formatProjectLocaleRoute, type ProjectListRow } from "./project-list";
+import { ProjectDueDate } from "./project-due-date";
+import { type ProjectListRow } from "./project-list";
 import { projectsTableMessages } from "./projects-table.messages";
 
 export const PROJECTS_PAGE_SIZE = 12;
@@ -140,7 +141,9 @@ function ProjectRow({
     project.source === "external_tms"
       ? getTmsProviderBranding(project.externalProviderKind).name
       : intl.formatMessage(projectsTableMessages.hyperlocaliseProvider);
-  const localeRoute = formatProjectLocaleRoute(project.sourceLocale, project.targetLocales);
+  const localeRoute = (
+    <LanguageRoute source={project.sourceLocale} targets={project.targetLocales} />
+  );
   const activityLabel = project.lastActivityAt ? (
     <RelativeTime value={project.lastActivityAt} />
   ) : (
@@ -212,23 +215,7 @@ function ProjectRow({
         )}
       </TableCell>
       <TableCell align="end" tone="subtle" overflow="nowrap">
-        {project.dueAt ? (
-          <Text
-            tagName="span"
-            size="inherit"
-            tone={isProjectOverdue(project) ? "critical" : undefined}
-          >
-            {intl.formatDate(project.dueAt, { dateStyle: "medium" })}
-            {isProjectOverdue(project) ? (
-              <VisuallyHidden>
-                {" "}
-                <FormattedMessage {...projectsTableMessages.overdue} />
-              </VisuallyHidden>
-            ) : null}
-          </Text>
-        ) : (
-          "–"
-        )}
+        {project.dueAt ? <ProjectDueDate project={project} /> : "–"}
       </TableCell>
       <TableCell align="end" tone="subtle" overflow="nowrap">
         {activityLabel}

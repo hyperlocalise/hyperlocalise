@@ -24,8 +24,6 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 const mocks = vi.hoisted(() => ({
   getJob: vi.fn(),
   setUrgent: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -49,7 +47,6 @@ vi.mock("next/link", () => ({
     <a href={href} {...props} />
   ),
 }));
-vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }));
 vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
   useAppShellBreadcrumbAppend: () => undefined,
 }));
@@ -123,7 +120,7 @@ describe("urgent jobs and files", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Mark as urgent" }));
     expect(mocks.setUrgent).toHaveBeenCalledWith("acme", "job_1", { urgent: true });
     expect(await screen.findByRole("button", { name: "Urgent, remove the mark" })).toBeTruthy();
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("Marked as urgent");
+    expect(await screen.findByText("Saved")).toBeVisible();
   });
 
   it("lets a manager mark one file, and counts it beside the job", async () => {
@@ -145,7 +142,7 @@ describe("urgent jobs and files", () => {
       name: "Urgent, remove the mark from locales/home.json",
     });
     expect(screen.getByText("1 urgent file")).toBeTruthy();
-    const link = screen.getByRole("link", { name: "locales/home.json" });
+    const link = screen.getByRole("link", { name: "home.json" });
     expect(
       new URL(link.getAttribute("href")!, "https://x.test").searchParams.get("sourcePath"),
     ).toBe("locales/home.json");
@@ -170,7 +167,7 @@ describe("urgent jobs and files", () => {
     renderPage({ canManageAnyJobs: true, canEditJobFields: true });
 
     await openFilesTab();
-    await screen.findByText("locales/home.json");
+    await screen.findByText("home.json");
     expect(screen.queryByText(/urgent/i)).toBeNull();
   });
 
@@ -183,9 +180,11 @@ describe("urgent jobs and files", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Mark as urgent" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        "This job is already finished, so it can't be marked as urgent",
-      ),
+      expect(
+        screen
+          .getByText("This job is already finished, so it can't be marked as urgent")
+          .closest("[role=alert]"),
+      ).toHaveTextContent("Couldn't change the urgent mark"),
     );
   });
 });

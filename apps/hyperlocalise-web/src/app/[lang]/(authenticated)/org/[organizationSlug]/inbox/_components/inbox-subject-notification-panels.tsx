@@ -10,16 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DueDate } from "@/components/ui/due-date";
+import { ChangedText } from "@/components/ui/changed-text";
 import { Badge } from "@/components/ui/badge";
 import { IconTile } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import { createElement, type ReactNode } from "react";
 import { ArrowRightIcon, ChatTextIcon } from "@phosphor-icons/react/ssr";
-import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, type IntlShape, type MessageDescriptor, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
 import { FailedIcon, NeedsReviewIcon } from "@/components/ui/app-icons";
@@ -27,12 +27,15 @@ import { Alert } from "@/components/ui/alert";
 import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { glossaryReviewPath } from "@/lib/notifications/glossary-review-path";
 import { failedRunPath } from "@/lib/notifications/failed-run-path";
+import { guidelineDocumentPath } from "@/lib/notifications/guideline-document-path";
+import { guidelineSourceProblem } from "@/components/guideline-source/guideline-source";
 import { List, ListItem } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Language, LanguageList } from "@/components/ui/language";
 
 import { jobDetailLayoutHelpersMessages as jobKindMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-detail-layout-helpers.messages";
 
@@ -232,21 +235,16 @@ export function InboxJobNotificationPanel({
           ) : null}
           {locales.length > 0 ? (
             <JobFact label={intl.formatMessage(messages.jobFactLanguages)}>
-              {intl.formatList(
-                locales.map((locale) =>
-                  [getLocaleFlagEmoji(locale), formatLocaleDisplayName(intl, locale)]
-                    .filter(Boolean)
-                    .join(" "),
-                ),
-              )}
+              <LanguageList locales={locales} />
             </JobFact>
           ) : null}
-          {dueAt ? (
-            <JobFact label={intl.formatMessage(messages.jobFactDue)}>{dueAt}</JobFact>
-          ) : null}
-          {previousDueAt ? (
-            <JobFact label={intl.formatMessage(messages.jobFactPreviousDue)}>
-              {previousDueAt}
+          {dueAt || previousDueAt ? (
+            <JobFact label={intl.formatMessage(messages.jobFactDue)}>
+              {previousDueAt ? (
+                <ChangedText whole before={previousDueAt} after={dueAt} />
+              ) : (
+                <DueDate value={notification.payload.dueAt} />
+              )}
             </JobFact>
           ) : null}
           {!notification.payload.urgent && notification.payload.urgentFiles?.length ? (
@@ -350,6 +348,53 @@ export function InboxGlossaryReviewPanel({
             width="content"
           >
             {intl.formatMessage(messages.reviewProposals)}
+          </Button>
+        ) : null}
+      </Box>
+    </Box>
+  );
+}
+
+/** A guideline that keeps its last text because its linked page can't be read. */
+export function InboxGuidelineSourceFailedPanel({
+  notification,
+  organizationSlug,
+}: {
+  notification: InboxIssueNotification;
+  organizationSlug: string;
+}) {
+  const intl = useIntl();
+  const { payload } = notification;
+
+  return (
+    <Box
+      tagName="section"
+      aria-label={intl.formatMessage(messages.guidelineSourceFailedPanelLabel)}
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2u"
+    >
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
+        <PanelHeader notification={notification} icon={<FailedIcon className="size-4" />} />
+        <Text size="small" wrapStyle="pretty">
+          {guidelineSourceProblem(payload.errorCode, intl)}{" "}
+          {intl.formatMessage(messages.guidelineSourceFailedPanel)}
+        </Text>
+        {payload.guidelineDocumentId ? (
+          <Button
+            render={
+              <Link href={guidelineDocumentPath(organizationSlug, payload.guidelineDocumentId)} />
+            }
+            size="sm"
+            variant="outline"
+            width="content"
+          >
+            {intl.formatMessage(inboxBellMessages.openGuideline)}
           </Button>
         ) : null}
       </Box>
@@ -532,7 +577,10 @@ export function InboxStringCommentNotificationPanel({
           ) : null}
           {targetLocale ? (
             <Text size="xsmall" tone="subtle">
-              {intl.formatMessage(messages.stringLocale, { locale: targetLocale })}
+              <FormattedMessage
+                {...messages.stringLocale}
+                values={{ locale: <Language locale={targetLocale} show="code" /> }}
+              />
             </Text>
           ) : null}
         </div>

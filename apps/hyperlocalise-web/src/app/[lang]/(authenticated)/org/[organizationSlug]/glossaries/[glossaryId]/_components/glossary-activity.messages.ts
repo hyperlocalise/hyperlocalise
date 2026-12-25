@@ -331,16 +331,6 @@ export const glossaryActivityMessages = defineMessages({
     id: "qBbRqR/lJ6",
     description: "A glossary field without a value",
   },
-  changeBefore: {
-    defaultMessage: "Before",
-    id: "X9GJ3Pi2cH",
-    description: "Accessible label before the old value of a changed field",
-  },
-  changeAfter: {
-    defaultMessage: "After",
-    id: "Dl4580L0GH",
-    description: "Accessible label before the new value of a changed field",
-  },
   today: {
     defaultMessage: "Today",
     id: "oCY0sQ2/vI",
@@ -437,8 +427,8 @@ export const glossaryActivityMessages = defineMessages({
     description: "Button that downloads the filtered activity as a CSV file",
   },
   exportFailed: {
-    defaultMessage: "Unable to export the activity log",
-    id: "DjDnOfNWYS",
+    defaultMessage: "Couldn't export the activity log",
+    id: "JpMLKukvDQ",
     description: "Toast when the activity log could not be downloaded",
   },
   noMatches: {

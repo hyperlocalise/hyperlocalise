@@ -12,7 +12,7 @@
  */
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -154,7 +154,8 @@ export function ReportSelect({
 }: {
   label: string;
   value: string;
-  options: { value: string; label: string }[];
+  /** `content` is what people see, when it is more than the label, such as a language. */
+  options: { value: string; label: string; content?: ReactNode }[];
   onChange: (value: string) => void;
   disabled?: boolean;
   width?: FieldWidth;
@@ -164,6 +165,7 @@ export function ReportSelect({
   placeholder?: string;
 }) {
   const id = useId();
+  const chosen = options.find((option) => option.value === value);
   return (
     <Field width={width}>
       <FieldLabel htmlFor={id} visuallyHidden={hideLabel}>
@@ -178,7 +180,8 @@ export function ReportSelect({
       >
         <SelectTrigger id={id} aria-label={label} width="full">
           <SelectValue>
-            {options.find((option) => option.value === value)?.label ??
+            {chosen?.content ??
+              chosen?.label ??
               (value || (
                 <Text tagName="span" tone="subtle" size="inherit">
                   {placeholder}
@@ -190,7 +193,7 @@ export function ReportSelect({
           <SelectGroup>
             {options.map((option) => (
               <SelectItem key={option.value} value={option.value} label={option.label}>
-                {option.label}
+                {option.content ?? option.label}
               </SelectItem>
             ))}
           </SelectGroup>
@@ -283,6 +286,7 @@ function TaskPicker({
   value,
   onChange,
   placeholder,
+  hideLabel,
   width = "md",
 }: {
   organizationSlug: string;
@@ -290,6 +294,8 @@ function TaskPicker({
   value: string | null;
   onChange: (jobId: string | null) => void;
   placeholder: string;
+  /** In a dialog's row, which already says what the field is. */
+  hideLabel?: boolean;
   width?: FieldWidth;
 }) {
   const intl = useIntl();
@@ -310,7 +316,9 @@ function TaskPicker({
   const text = intl.formatMessage(messages.task);
   return (
     <Field width={width}>
-      <FieldLabel htmlFor={id}>{text}</FieldLabel>
+      <FieldLabel htmlFor={id} visuallyHidden={hideLabel}>
+        {text}
+      </FieldLabel>
       <Combobox<ReportTask>
         items={search.tasks}
         value={selected}

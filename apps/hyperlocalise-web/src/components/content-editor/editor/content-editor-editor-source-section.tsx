@@ -18,12 +18,14 @@ import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
+import { Language } from "@/components/ui/language";
 
-import { ContentEditorMessagePreview } from "./content-editor-target-editor";
+import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
 
 export function ContentEditorEditorSourceSection({
   sourceText,
   targetText,
+  translations,
   sourceLocale,
   segmentKey,
   sourcePath,
@@ -31,6 +33,8 @@ export function ContentEditorEditorSourceSection({
 }: {
   sourceText: string;
   targetText?: string;
+  /** The saved translation and the one being typed: a tag that both lack turns red. */
+  translations?: readonly string[];
   sourceLocale: string;
   segmentKey: string;
   sourcePath?: string | null;
@@ -43,7 +47,7 @@ export function ContentEditorEditorSourceSection({
         <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.sourceHeading}
-            values={{ locale: sourceLocale }}
+            values={{ locale: <Language locale={sourceLocale} show="code" /> }}
           />
         </Title>
       </Rows>
@@ -51,6 +55,7 @@ export function ContentEditorEditorSourceSection({
         <ContentEditorMessagePreview
           message={sourceText}
           companionMessage={targetText}
+          translations={translations}
           placeholderPatterns={placeholderPatterns}
         />
       </p>

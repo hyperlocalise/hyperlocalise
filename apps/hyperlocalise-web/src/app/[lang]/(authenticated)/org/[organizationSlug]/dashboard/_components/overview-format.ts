@@ -17,7 +17,7 @@ import { calendarDaysBetween, displayTimeZone } from "@/lib/time-zone/calendar-d
 
 import { overviewStateMessages as messages } from "./overview-state.messages";
 
-const VISIBLE_LANGUAGES = 3;
+export const VISIBLE_LANGUAGES = 3;
 const DAYS_NAMED_BY_WEEKDAY = 7;
 
 /** Calendar days from now to a date in the reader's time zone; negative once it has passed. */
@@ -36,29 +36,6 @@ export function formatNextDelivery(value: string, now: number, intl: IntlShape) 
   if (days <= 0) return intl.formatMessage(messages.nextDeliveryToday);
   if (days === 1) return intl.formatMessage(messages.nextDeliveryTomorrow);
   return intl.formatMessage(messages.nextDeliveryOn, { date: formatDay(value, days, intl) });
-}
-
-export function formatDueLabel(
-  value: string,
-  now: number,
-  intl: IntlShape,
-  { withTime = false }: { withTime?: boolean } = {},
-) {
-  const days = calendarDaysUntil(value, now, intl);
-  if (Date.parse(value) < now) {
-    return days < 0
-      ? intl.formatMessage(messages.daysOverdue, { count: -days })
-      : intl.formatMessage(messages.overdue);
-  }
-  if (days === 0) {
-    return withTime
-      ? intl.formatMessage(messages.dueTodayAt, {
-          time: intl.formatTime(value, { hour: "numeric", minute: "2-digit" }),
-        })
-      : intl.formatMessage(messages.dueToday);
-  }
-  if (days === 1) return intl.formatMessage(messages.dueTomorrow);
-  return intl.formatMessage(messages.dueOn, { date: formatDay(value, days, intl) });
 }
 
 /** Up to three language names, then how many more there are. */

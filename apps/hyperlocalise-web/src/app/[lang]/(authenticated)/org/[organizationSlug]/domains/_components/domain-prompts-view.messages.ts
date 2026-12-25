@@ -25,11 +25,6 @@ export const domainPromptsViewMessages = defineMessages({
     id: "7mHM45p5Gr",
     description: "Run the prompt across engines",
   },
-  ran: {
-    defaultMessage: "Answers refreshed for this market.",
-    id: "uJhgTrf87d",
-    description: "Toast after running a prompt",
-  },
   emptyTitle: {
     defaultMessage: "No prompt sampled yet",
     id: "4w/GI31xOr",

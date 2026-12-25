@@ -48,10 +48,12 @@ import { ListItem } from "@/components/ui/list";
 import { RelativeTime } from "@/components/ui/relative-time";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Text } from "@/components/ui/typography";
+import { LanguageList } from "@/components/ui/language";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { glossaryReviewPath } from "@/lib/notifications/glossary-review-path";
 import { failedRunPath } from "@/lib/notifications/failed-run-path";
+import { guidelineDocumentPath } from "@/lib/notifications/guideline-document-path";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 
@@ -80,6 +82,11 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   late: { label: messages.overdue, icon: OverdueIcon, tone: "destructive" },
   failed: { label: messages.failed, icon: FailedIcon, tone: "destructive" },
   runFailed: { label: messages.runFailed, icon: FailedIcon, tone: "destructive" },
+  guidelineSourceFailed: {
+    label: messages.guidelineSourceFailed,
+    icon: FailedIcon,
+    tone: "destructive",
+  },
   restarted: { label: messages.restarted, icon: PlayIcon, tone: "subtle" },
   dueSoon: { label: messages.dueSoon, icon: CalendarBlankIcon, tone: "warning" },
   dueLater: { label: messages.dueRemoved, icon: CalendarBlankIcon, tone: "subtle" },
@@ -88,7 +95,7 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   answered: { label: messages.queryAnswered, icon: QueriesIcon, tone: "success" },
   assigned: { label: messages.assigned, icon: BriefcaseIcon, tone: "info" },
   claimed: { label: messages.claimed, icon: BriefcaseIcon, tone: "info" },
-  readyForReview: { label: messages.readyForReview, icon: NeedsReviewIcon, tone: "success" },
+  readyForReview: { label: messages.readyForReview, icon: NeedsReviewIcon, tone: "warning" },
   opened: { label: messages.opened, icon: PlayIcon, tone: "info" },
   available: { label: messages.available, icon: UsersIcon, tone: "category-2" },
   changedSince: { label: messages.changedSince, icon: DoneIcon, tone: "subtle" },
@@ -106,7 +113,7 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   qaFailed: { label: messages.qaFailed, icon: WarningIcon, tone: "destructive" },
   termApproved: { label: messages.termApproved, icon: DoneIcon, tone: "success" },
   termRejected: { label: messages.termRejected, icon: XCircleIcon, tone: "destructive" },
-  termsWaiting: { label: messages.termsWaiting, icon: NeedsReviewIcon, tone: "info" },
+  termsWaiting: { label: messages.termsWaiting, icon: NeedsReviewIcon, tone: "warning" },
   approvalWaiting: { label: messages.approvalWaiting, icon: UserCheckIcon, tone: "info" },
   approved: { label: messages.approved, icon: DoneIcon, tone: "success" },
   rejected: { label: messages.rejected, icon: XCircleIcon, tone: "destructive" },
@@ -207,12 +214,6 @@ export function formatUrgent(
       });
 }
 
-function formatLanguages(locales: readonly string[], intl: IntlShape) {
-  const languages = locales.slice(0, SHOWN_LANGUAGES).join(", ");
-  const count = locales.length - SHOWN_LANGUAGES;
-  return count > 0 ? intl.formatMessage(messages.moreLanguages, { languages, count }) : languages;
-}
-
 /** Whoever acted, when they have a name. go-svc names a person without one by their id. */
 function namedActor(notification: InboxNotification) {
   const { actor } = notification;
@@ -296,7 +297,8 @@ function UpdateStatus({
   const locales = notification.task?.targetLocales ?? payload.targetLocales ?? [];
   const about = isAboutString(notification)
     ? notification.task?.title
-    : payload.glossaryName || formatLanguages(locales, intl);
+    : payload.glossaryName ||
+      (locales.length > 0 ? <LanguageList locales={locales} limit={SHOWN_LANGUAGES} /> : null);
 
   return (
     <Text size="xsmall" tone="subtle" breakBehavior="anywhere" lineClamp={3}>
@@ -308,7 +310,7 @@ function UpdateStatus({
       >
         {status}
       </Text>
-      {about ? ` · ${about}` : null}
+      {about ? <> · {about}</> : null}
     </Text>
   );
 }
@@ -352,25 +354,29 @@ export function InboxUpdateRow({
     audience === "member"
       ? `/org/${organizationSlug}/inbox/notifications/${notification.id}`
       : taskHref;
-  // Members get a shortcut only to a string that waits for its fix, a failed run and proposed terms.
+  // Members get a shortcut only to a string that waits for its fix, a failed run, a guideline that lost its page and proposed terms.
   const actionHref =
     kind === "runFailed"
       ? failedRunPath(organizationSlug, payload)
-      : kind === "termsWaiting" && notification.glossaryId
-        ? glossaryReviewPath(organizationSlug, notification.glossaryId)
-        : audience === "vendor" || kind === "sentBack" || kind === "sourceChanged"
-          ? taskHref
-          : null;
+      : kind === "guidelineSourceFailed" && payload.guidelineDocumentId
+        ? guidelineDocumentPath(organizationSlug, payload.guidelineDocumentId)
+        : kind === "termsWaiting" && notification.glossaryId
+          ? glossaryReviewPath(organizationSlug, notification.glossaryId)
+          : audience === "vendor" || kind === "sentBack" || kind === "sourceChanged"
+            ? taskHref
+            : null;
   const action =
     kind === "sentBack"
       ? messages.fix
       : kind === "runFailed"
         ? messages.openRun
-        : kind === "termsWaiting"
-          ? messages.reviewTerms
-          : aboutString || kind === "sourceChanged"
-            ? messages.openString
-            : messages.openTask;
+        : kind === "guidelineSourceFailed"
+          ? messages.openGuideline
+          : kind === "termsWaiting"
+            ? messages.reviewTerms
+            : aboutString || kind === "sourceChanged"
+              ? messages.openString
+              : messages.openTask;
 
   return (
     <ListItem>

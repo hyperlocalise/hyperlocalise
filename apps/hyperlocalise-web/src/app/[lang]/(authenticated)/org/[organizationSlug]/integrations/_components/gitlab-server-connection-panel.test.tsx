@@ -26,15 +26,6 @@ const mocks = vi.hoisted(() => ({
   checkGet: vi.fn(),
   defaultPost: vi.fn(),
   egressOrg: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: (...args: unknown[]) => mocks.toastSuccess(...args),
-    error: (...args: unknown[]) => mocks.toastError(...args),
-  },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -171,11 +162,12 @@ describe("GitLabServerConnectionPanel", () => {
       target: { value: "https://git.acme.example" },
     });
     expect(save).toHaveProperty("disabled", false);
+    listing([webConnection]);
     fireEvent.click(save);
 
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("GitLab connection saved."),
-    );
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Added"),
+    ).toBeInTheDocument();
     expect(mocks.connectionsPost).toHaveBeenCalledWith({
       param: { organizationSlug: "acme" },
       json: { name: "Website", serverUrl: "https://git.acme.example", accessToken: "glpat-secret" },
@@ -225,9 +217,12 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.change(screen.getByLabelText("Access token"), {
       target: { value: "glpat-secret" },
     });
+    listing([webConnection]);
     fireEvent.click(screen.getByRole("button", { name: "Check and save" }));
 
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Added"),
+    ).toBeInTheDocument();
     expect(mocks.connectionsPost).toHaveBeenCalledWith({
       param: { organizationSlug: "acme" },
       json: { name: "", serverUrl: "https://gitlab.com", accessToken: "glpat-secret" },
@@ -251,7 +246,7 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check and save" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("The server refused this token."),
+      expect(screen.getByRole("alert")).toHaveTextContent("The server refused this token."),
     );
     expect(screen.getByLabelText("Access token")).toHaveProperty("value", "glpat-bad");
   });
@@ -340,9 +335,9 @@ describe("GitLabServerConnectionPanel", () => {
     const code = await screen.findByRole("listitem", { name: "Code" });
     fireEvent.click(within(code).getByRole("button", { name: "Use for chat and automations" }));
 
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Chat and automations now use Code."),
-    );
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
     expect(mocks.defaultPost).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: codeConnection.id },
     });
@@ -372,7 +367,9 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "glpat-new" } });
     fireEvent.click(save);
 
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
     expect(mocks.connectionPut).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: webConnection.id },
       json: { name: "Web", serverUrl: "https://git.acme.example", accessToken: "glpat-new" },
@@ -401,7 +398,9 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "glpat-new" } });
     fireEvent.click(screen.getByRole("button", { name: "Check and save" }));
 
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
     // The host is never stored as a name.
     expect(mocks.connectionPut).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: unnamed.id },
@@ -415,20 +414,29 @@ describe("GitLabServerConnectionPanel", () => {
     await openRow();
 
     const website = await screen.findByRole("listitem", { name: "Website" });
-    fireEvent.click(within(website).getByRole("button", { name: "Remove" }));
-    expect(within(website).getByText(/Chat and automations will use Code instead/)).toBeTruthy();
-    fireEvent.click(within(website).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(within(website).getByRole("button", { name: "Disconnect Website" }));
+    expect(
+      within(screen.getByRole("alertdialog")).getByText(
+        /Chat and automations will use Code instead/,
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     const code = screen.getByRole("listitem", { name: "Code" });
-    fireEvent.click(within(code).getByRole("button", { name: "Remove" }));
-    expect(within(code).queryByText(/Chat and automations will use/)).toBeNull();
+    fireEvent.click(within(code).getByRole("button", { name: "Disconnect Code" }));
+    const question = await screen.findByRole("alertdialog", { name: "Disconnect Code?" });
+    expect(within(question).queryByText(/Chat and automations will use/)).toBeNull();
     cleanup();
 
     listing([webConnection]);
     renderPanel();
     await openRow();
     const only = await screen.findByRole("listitem", { name: "Website" });
-    fireEvent.click(within(only).getByRole("button", { name: "Remove" }));
-    expect(within(only).getByText(/go back to members' own GitLab.com sign-ins/)).toBeTruthy();
+    fireEvent.click(within(only).getByRole("button", { name: "Disconnect Website" }));
+    expect(
+      within(screen.getByRole("alertdialog")).getByText(
+        /go back to members' own GitLab.com sign-ins/,
+      ),
+    ).toBeTruthy();
   });
 
   it("keeps a Change form open for another connection when one is removed", async () => {
@@ -440,10 +448,12 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.click(within(website).getByRole("button", { name: "Change" }));
     fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "glpat-typed" } });
     const code = screen.getByRole("listitem", { name: "Code" });
-    fireEvent.click(within(code).getByRole("button", { name: "Remove" }));
-    fireEvent.click(within(code).getByRole("button", { name: "Remove connection" }));
+    fireEvent.click(within(code).getByRole("button", { name: "Disconnect Code" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect GitLab" }));
 
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Access token")).toHaveProperty("value", "glpat-typed");
   });
 
@@ -462,7 +472,9 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "glpat-new" } });
     fireEvent.click(screen.getByRole("button", { name: "Check and save" }));
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
     await screen.findByText(/The connection is working/);
     expect(mocks.checkGet).toHaveBeenCalledTimes(1);
 
@@ -471,43 +483,30 @@ describe("GitLabServerConnectionPanel", () => {
     await waitFor(() => expect(mocks.checkGet).toHaveBeenCalledTimes(2));
   });
 
-  it("asks before removing a connection, says how many syncs use it, and can be cancelled", async () => {
+  it("asks before disconnecting, says how many syncs use it, and can be cancelled", async () => {
     listing([webConnection, codeConnection]);
     renderPanel();
     await openRow();
 
     const code = await screen.findByRole("listitem", { name: "Code" });
-    fireEvent.click(within(code).getByRole("button", { name: "Remove" }));
+    fireEvent.click(within(code).getByRole("button", { name: "Disconnect Code" }));
+    const question = screen.getByRole("alertdialog", { name: "Disconnect Code?" });
     expect(
-      within(code).getByText(/2 project syncs use it and will stop until they are given another/),
+      within(question).getByText(/2 project syncs use it and stop until they are given another/),
     ).toBeTruthy();
+
+    fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(mocks.connectionDelete).not.toHaveBeenCalled();
 
-    fireEvent.click(within(code).getByRole("button", { name: "Cancel" }));
-    expect(within(code).queryByRole("button", { name: "Remove connection" })).toBeNull();
-
-    fireEvent.click(within(code).getByRole("button", { name: "Remove" }));
-    fireEvent.click(within(code).getByRole("button", { name: "Remove connection" }));
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("GitLab connection removed."),
-    );
+    fireEvent.click(within(code).getByRole("button", { name: "Disconnect Code" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect GitLab" }));
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
+    ).toBeInTheDocument();
     expect(mocks.connectionDelete).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: codeConnection.id },
     });
-  });
-
-  it("forgets a started removal when the row is closed", async () => {
-    listing([webConnection]);
-    renderPanel();
-    await openRow();
-    const website = await screen.findByRole("listitem", { name: "Website" });
-    fireEvent.click(within(website).getByRole("button", { name: "Remove" }));
-    expect(screen.getByRole("button", { name: "Remove connection" })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: /^(Manage|Connect|View)/ }));
-    await openRow();
-
-    expect(screen.queryByRole("button", { name: "Remove connection" })).toBeNull();
   });
 
   it("treats a connection already removed elsewhere as removed", async () => {
@@ -516,13 +515,13 @@ describe("GitLabServerConnectionPanel", () => {
     renderPanel();
     await openRow();
     const website = await screen.findByRole("listitem", { name: "Website" });
-    fireEvent.click(within(website).getByRole("button", { name: "Remove" }));
-    fireEvent.click(within(website).getByRole("button", { name: "Remove connection" }));
+    fireEvent.click(within(website).getByRole("button", { name: "Disconnect Website" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect GitLab" }));
 
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("GitLab connection removed."),
-    );
-    expect(mocks.toastError).not.toHaveBeenCalled();
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows the server's reason when removing fails", async () => {
@@ -533,10 +532,10 @@ describe("GitLabServerConnectionPanel", () => {
     renderPanel();
     await openRow();
     const website = await screen.findByRole("listitem", { name: "Website" });
-    fireEvent.click(within(website).getByRole("button", { name: "Remove" }));
-    fireEvent.click(within(website).getByRole("button", { name: "Remove connection" }));
+    fireEvent.click(within(website).getByRole("button", { name: "Disconnect Website" }));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect GitLab" }));
 
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith("Still in use."));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Still in use."));
   });
 
   it("stops live checks still running when the row is closed", async () => {
@@ -567,7 +566,7 @@ describe("GitLabServerConnectionPanel", () => {
 
     await screen.findByRole("listitem", { name: "Website" });
     expect(screen.queryByRole("button", { name: "Add connection" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Disconnect/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
     expect(screen.queryByLabelText("Access token")).toBeNull();
   });
@@ -579,14 +578,14 @@ describe("GitLabServerConnectionPanel", () => {
     expect(
       await screen.findByText(/Connect GitLab.com or your company's own GitLab server/),
     ).toBeTruthy();
-    expect(screen.queryByText(/Unable to load/)).toBeNull();
+    expect(screen.queryByText(/Couldn't load/)).toBeNull();
   });
 
   it("offers no form when it can't tell what exists", async () => {
     mocks.connectionsGet.mockImplementation(async () => new Response("{}", { status: 500 }));
     renderPanel();
 
-    await screen.findByText(/Unable to load/);
+    await screen.findByText(/Couldn't load/);
     await openRow();
 
     expect(screen.queryByRole("button", { name: "Add connection" })).toBeNull();
@@ -599,6 +598,6 @@ describe("GitLabServerConnectionPanel", () => {
     renderPanel();
     await openRow();
 
-    expect(await screen.findByText("Couldn't check this connection just now.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't check this connection.")).toBeTruthy();
   });
 });

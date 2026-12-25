@@ -117,19 +117,28 @@ export async function findOwnedFileTask(input: {
   };
 }
 
-/** The open tasks on a file that cover the string in the language, oldest first. */
-export async function listOpenFileTasksOfString(input: {
+/**
+ * The open tasks on files that cover any of the strings in any of the languages, oldest first: one
+ * row for each task, string and language.
+ */
+export async function listOpenFileTasksOfStrings(input: {
   organizationId: string;
   projectId: string;
-  translationKeyId: string;
-  targetLocale: string;
+  translationKeyIds: string[];
+  targetLocales: string[];
   /** Only this person's tasks. */
   userId?: string;
-  limit?: number;
   database?: DatabaseClient;
-}): Promise<Array<{ id: string; ownerUserId: string | null }>> {
+}): Promise<
+  Array<{ id: string; ownerUserId: string | null; translationKeyId: string; targetLocale: string }>
+> {
   return (input.database ?? db)
-    .select({ id: schema.jobs.id, ownerUserId: schema.jobs.ownerUserId })
+    .select({
+      id: schema.jobs.id,
+      ownerUserId: schema.jobs.ownerUserId,
+      translationKeyId: schema.projectTranslationKeys.id,
+      targetLocale: sql<string>`task_locale.locale`,
+    })
     .from(schema.jobs)
     .innerJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
     .innerJoin(
@@ -147,22 +156,23 @@ export async function listOpenFileTasksOfString(input: {
         schema.repositorySourceFileVersions.repositorySourceFileId,
       ),
     )
+    .innerJoin(
+      sql`lateral (
+        select distinct btrim(value) as locale
+        from jsonb_array_elements_text(coalesce(${schema.jobs.inputPayload}->'targetLocales', '[]'::jsonb))
+      ) task_locale`,
+      sql`task_locale.locale = any(${sql.param(input.targetLocales)}::text[])`,
+    )
     .where(
       and(
         eq(schema.jobs.projectId, input.projectId),
         input.userId === undefined
           ? openFileTaskWhere(input)
           : ownedFileTaskWhere({ ...input, userId: input.userId }),
-        eq(schema.projectTranslationKeys.id, input.translationKeyId),
-        sql`exists (
-          select 1
-          from jsonb_array_elements_text(coalesce(${schema.jobs.inputPayload}->'targetLocales', '[]'::jsonb)) tl(locale)
-          where btrim(tl.locale) = ${input.targetLocale}::text
-        )`,
+        sql`${schema.projectTranslationKeys.id} = any(${sql.param(input.translationKeyIds)}::uuid[])`,
       ),
     )
-    .orderBy(asc(schema.jobs.createdAt), asc(schema.jobs.id))
-    .limit(input.limit ?? 20);
+    .orderBy(asc(schema.jobs.createdAt), asc(schema.jobs.id));
 }
 
 /**
@@ -178,7 +188,11 @@ export async function findOwnedFileTaskOfString(input: {
   targetLocale: string;
   database?: DatabaseClient;
 }): Promise<string | null> {
-  const [task] = await listOpenFileTasksOfString({ ...input, limit: 1 });
+  const [task] = await listOpenFileTasksOfStrings({
+    ...input,
+    translationKeyIds: [input.translationKeyId],
+    targetLocales: [input.targetLocale],
+  });
   return task?.id ?? null;
 }
 

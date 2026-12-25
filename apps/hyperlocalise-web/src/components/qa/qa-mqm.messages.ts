@@ -430,19 +430,14 @@ export const qaMqmMessages = defineMessages({
   },
   annotateFailed: {
     defaultMessage:
-      "Could not add the error. Run a new scan if the translation changed, then try again.",
+      "Couldn't add the error. Run a new scan if the translation changed, then try again.",
     description: "QA review: marking an MQM error failed",
-    id: "3Fs5ILIOD+",
-  },
-  classificationSaved: {
-    defaultMessage: "Classification saved. The score is updated.",
-    description: "QA review: toast after changing an MQM classification",
-    id: "JRlnpTTnjn",
+    id: "lckFNeTg6W",
   },
   classifyFailed: {
-    defaultMessage: "Could not change the classification. Refresh and try again.",
+    defaultMessage: "Couldn't change the classification. Refresh and try again.",
     description: "QA review: changing an MQM classification failed",
-    id: "vdTkQzlMsl",
+    id: "0MzQNIB2Yu",
   },
   reclassify: {
     defaultMessage: "Change type or severity",
@@ -459,20 +454,10 @@ export const qaMqmMessages = defineMessages({
     description: "QA review: removes an MQM error a reviewer marked",
     id: "xFvWFYfmZH",
   },
-  errorRemoved: {
-    defaultMessage: "Error removed. The score is updated.",
-    description: "QA review: toast after removing a marked MQM error",
-    id: "N2VB+3aJYb",
-  },
-  undoRemove: {
-    defaultMessage: "Undo",
-    description: "QA review: toast action that marks a removed MQM error again",
-    id: "a/2EcZNbGs",
-  },
   removeFailed: {
-    defaultMessage: "Could not remove the error. Refresh and try again.",
+    defaultMessage: "Couldn't remove the error. Refresh and try again.",
     description: "QA review: removing a marked MQM error failed",
-    id: "h1ggLeJYsH",
+    id: "EtckD7Ws2X",
   },
   moreActions: {
     defaultMessage: "More actions for this finding",

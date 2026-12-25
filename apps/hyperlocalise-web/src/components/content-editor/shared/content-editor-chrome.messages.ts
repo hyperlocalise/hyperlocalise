@@ -171,30 +171,20 @@ export const contentEditorImportDialogMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Re-import a CSV, DOCX, TMX, XLF, XLIFF, or XLSX file exported from this queue to apply tag and translation fixes for {locale}. Matching keys are updated. Empty targets are skipped.",
-    id: "FVkhHLajcl",
+      "Updates the {locale} translations of this queue from a file you exported here. Keys are matched, and empty translations are skipped.",
+    id: "Xx9Wvvdjm9",
     description:
       "Description of the Content Editor bilingual import dialog. {locale} is the current target locale",
   },
-  fileLabel: {
-    defaultMessage: "Bilingual file",
-    id: "EOTMIMF/c9",
-    description: "Label for the bilingual file picker in the import dialog",
+  fileTypes: {
+    defaultMessage: "CSV, DOCX, TMX, XLIFF or XLSX",
+    id: "uMrQhlHLOT",
+    description: "Hint in the drop area of the bilingual import dialog: the file types it takes",
   },
-  chooseFile: {
-    defaultMessage: "Choose file",
-    id: "MyCHJKVL+S",
-    description: "Button that opens the bilingual file picker",
-  },
-  noFileSelected: {
-    defaultMessage: "No file selected",
-    id: "14fjm7KS5p",
-    description: "Placeholder when no bilingual file has been chosen",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "/846Cme9F7",
-    description: "Closes the bilingual import dialog without uploading",
+  done: {
+    defaultMessage: "Done",
+    id: "+JINYR1SI1",
+    description: "Button that closes the bilingual import dialog once it lists what was imported",
   },
   import: {
     defaultMessage: "Import",
@@ -202,8 +192,8 @@ export const contentEditorImportDialogMessages = defineMessages({
     description: "Starts the bilingual file import",
   },
   importFailed: {
-    defaultMessage: "Could not import the bilingual file.",
-    id: "57vdPa03Kj",
+    defaultMessage: "Couldn't import the bilingual file.",
+    id: "B3+L2GKTUb",
     description: "Toast when bilingual import fails",
   },
   noneImported: {
@@ -449,8 +439,8 @@ export const contentEditorSegmentActionsMessages = defineMessages({
     description: "Toast after copying a link to a string",
   },
   linkCopyFailed: {
-    defaultMessage: "Could not copy link",
-    id: "99GL6BjW2r",
+    defaultMessage: "Couldn't copy the link",
+    id: "S2D08C1/V7",
     description: "Toast when copying a link to a string fails",
   },
   activity: {
@@ -504,5 +494,11 @@ export const contentEditorBulkProgressMessages = defineMessages({
     defaultMessage: "{count, plural, one {Unlocking # string} other {Unlocking # strings}}",
     id: "qrNR1BnHwp",
     description: "Content Editor bulk bar, while the selected strings are being unlocked",
+  },
+  approveSource: {
+    defaultMessage:
+      "{count, plural, one {Approving source text of # string} other {Approving source text of # strings}}",
+    id: "NKZDNsqfbc",
+    description: "Content Editor bulk bar, while the selected strings' source text is approved",
   },
 });

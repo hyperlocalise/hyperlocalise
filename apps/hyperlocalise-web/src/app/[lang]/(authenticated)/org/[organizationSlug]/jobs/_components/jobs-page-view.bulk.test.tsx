@@ -21,10 +21,6 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 const mocks = vi.hoisted(() => ({
   bulk: vi.fn(),
   listMembers: vi.fn(async () => ({ members: [] })),
-  toastSuccess: vi.fn(),
-  toastWarning: vi.fn(),
-  toastError: vi.fn(),
-  toastInfo: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -32,14 +28,6 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     client: { member: { list: mocks.listMembers }, job: { bulk: mocks.bulk } },
     loading: false,
   }),
-}));
-vi.mock("sonner", () => ({
-  toast: {
-    success: mocks.toastSuccess,
-    warning: mocks.toastWarning,
-    error: mocks.toastError,
-    info: mocks.toastInfo,
-  },
 }));
 
 import { JobsPageStore } from "./jobs-page-store";
@@ -111,32 +99,54 @@ describe("jobs list bulk actions", () => {
     mocks.bulk.mockResolvedValue({
       jobs: [
         { id: "job_queued", outcome: "deleted" },
-        { id: "job_running", outcome: "failed", error: "job_action_unavailable" },
+        { id: "job_started", outcome: "failed", error: "job_action_unavailable" },
       ],
     });
-    const store = renderJobs({ canManageJobs: true });
+    const store = renderJobs({
+      canManageJobs: true,
+      nativeJobs: [
+        job("job_queued", "queued"),
+        job("job_running", "running"),
+        // Starts to run while the question is open.
+        job("job_started", "queued"),
+      ],
+    });
 
     await userEvent.click(screen.getByRole("checkbox", { name: "Select Copy job_queued" }));
-    expect(screen.getByRole("toolbar")).toHaveTextContent("1 job selected");
+    expect(screen.getByRole("toolbar")).toHaveTextContent("1 selected");
     await userEvent.click(screen.getByRole("checkbox", { name: "Select Copy job_running" }));
-    expect(screen.getByRole("toolbar")).toHaveTextContent("2 jobs selected");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select Copy job_started" }));
+    expect(screen.getByRole("toolbar")).toHaveTextContent("3 selected");
 
     await userEvent.click(
       within(screen.getByRole("toolbar")).getByRole("button", { name: "Delete" }),
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Delete 2 jobs" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete 2 jobs?" });
+    expect(
+      within(dialog)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      expect.stringContaining("Copy job_queued"),
+      expect.stringContaining("Copy job_started"),
+    ]);
+    expect(dialog).toHaveTextContent("1 job stays, because it's running");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete 2 jobs" }));
 
     await waitFor(() =>
       expect(mocks.bulk).toHaveBeenCalledWith("acme", {
         action: "delete",
-        jobIds: ["job_queued", "job_running"],
+        jobIds: ["job_queued", "job_started"],
       }),
     );
-    await waitFor(() => expect(store.selectedJobIds).toEqual(["job_running"]));
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("1 job deleted");
-    expect(mocks.toastWarning).toHaveBeenCalledWith(
-      "1 job is running or from a connected TMS and is still selected",
-    );
+    await waitFor(() => expect(store.selectedJobIds).toEqual(["job_running", "job_started"]));
+    const bar = screen.getByRole("toolbar");
+    expect(bar).toHaveTextContent("1 job deleted");
+    expect(bar).toHaveTextContent("1 job is running or from a connected TMS and is still selected");
+
+    // Clearing the selection closes the result with it.
+    await userEvent.click(within(bar).getByRole("button", { name: "Clear selection" }));
+    expect(screen.queryByRole("toolbar")).toBeNull();
   });
 
   it("marks the ticked jobs as urgent", async () => {
@@ -172,7 +182,10 @@ describe("jobs list bulk actions", () => {
 
     expect(screen.getByText("Updating 1 job")).toBeInTheDocument();
     request.resolve({ jobs: [{ id: "job_queued", outcome: "updated" }] });
-    await waitFor(() => expect(screen.queryByRole("toolbar")).not.toBeInTheDocument());
+    const bar = await screen.findByRole("toolbar");
+    await waitFor(() => expect(bar).toHaveTextContent("1 job updated"));
+    expect(within(bar).queryByRole("button", { name: "Assign" })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull(), { timeout: 5000 });
   });
 
   const manyJobs = Array.from({ length: 12 }, (_, index) => job(`job_${index}`, "queued"));
@@ -193,7 +206,7 @@ describe("jobs list bulk actions", () => {
 
     await waitFor(() => expect(store.selectedJobIds).toEqual(selected.slice(10)));
     expect(mocks.bulk).toHaveBeenCalledTimes(1);
-    expect(mocks.toastInfo).toHaveBeenCalledWith(
+    expect(screen.getByRole("toolbar")).toHaveTextContent(
       "Stopped. 10 jobs were changed. The rest are still selected.",
     );
   });
@@ -215,8 +228,8 @@ describe("jobs list bulk actions", () => {
 
     await waitFor(() => expect(store.selectedJobIds).toEqual([]));
     expect(mocks.bulk.mock.calls[1]![1].jobIds).toEqual([selected[10]]);
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("12 jobs cancelled");
-    expect(mocks.toastWarning).not.toHaveBeenCalled();
+    expect(screen.getByRole("toolbar")).toHaveTextContent("12 jobs cancelled");
+    expect(screen.getByRole("toolbar")).not.toHaveTextContent("still selected");
   });
 
   it("selects across statuses within a date group and clears selection on the TMS tab", async () => {
@@ -230,6 +243,33 @@ describe("jobs list bulk actions", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Native" }));
     expect(screen.getByText("Copy job_running")).toBeVisible();
     expect(screen.queryByRole("toolbar")).toBeNull();
+  });
+
+  it("says on the bar that an action failed, and in the dialog when it is open", async () => {
+    mocks.bulk.mockRejectedValue(new Error("The server is busy."));
+    renderJobs({ canManageJobs: true });
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select Copy job_queued" }));
+    const bar = within(screen.getByRole("toolbar"));
+    await userEvent.click(bar.getByRole("button", { name: "Urgent" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Mark as urgent" }));
+    await waitFor(() =>
+      expect(bar.getByRole("alert")).toHaveTextContent(
+        "Couldn't update the selected jobsThe server is busy.",
+      ),
+    );
+    await userEvent.click(bar.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(mocks.bulk).toHaveBeenCalledTimes(2));
+    expect(mocks.bulk.mock.calls[1]).toEqual(mocks.bulk.mock.calls[0]);
+    await waitFor(() => expect(bar.getByRole("alert")).toBeVisible());
+
+    await userEvent.click(bar.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete 1 job" }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("The server is busy."),
+    );
   });
 
   it("keeps the TMS tab in the store and finds a titled job by its source file name", async () => {
@@ -296,11 +336,11 @@ describe("jobs list bulk actions", () => {
         },
       ],
     });
-    expect(screen.getByText("Unfinished: ja-JP, it-IT")).toBeVisible();
-    const dueChip = document.querySelector("[data-slot='due-chip']")!;
-    expect(dueChip).toBeVisible();
-    await userEvent.hover(dueChip);
-    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Due /);
+    expect(screen.getByText(/^Unfinished: Japanese.*Italian/)).toBeVisible();
+    const dueDate = document.querySelector("[data-slot='due-date']")!;
+    expect(dueDate).toBeVisible();
+    await userEvent.hover(dueDate);
+    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Nov 21, 2026/);
   });
 
   it.each([

@@ -243,8 +243,11 @@ export async function loginWithRole(
 }
 
 /** Provisions a user with its own workspace without signing in; cleaned up with the suite. */
-export async function provisionWorkspaceIdentity(role: OrganizationMembershipRole = "admin") {
-  const identity = await provisionEmulatorIdentity({ mode: "admin", role });
+export async function provisionWorkspaceIdentity(
+  role: OrganizationMembershipRole = "admin",
+  options: { emailDomain?: string } = {},
+) {
+  const identity = await provisionEmulatorIdentity({ mode: "admin", role, ...options });
   trackIdentity(identity);
   return identity;
 }
@@ -317,14 +320,11 @@ export async function loginAsIdentity(
     });
   }
 
-  const isSharedPageContext = sharedContext?.browserContext === page.context();
-  const alreadyDismissed =
-    isSharedPageContext && sharedContext.dismissedAnnouncerUserIds.has(identity.workosUserId);
+  const shared = sharedContext?.browserContext === page.context() ? sharedContext : null;
+  const alreadyDismissed = shared?.dismissedAnnouncerUserIds.has(identity.workosUserId);
   if (!alreadyDismissed) {
     await dismissUpdateAnnouncer(page);
-    if (isSharedPageContext) {
-      sharedContext.dismissedAnnouncerUserIds.add(identity.workosUserId);
-    }
+    shared?.dismissedAnnouncerUserIds.add(identity.workosUserId);
   }
 
   return identity;

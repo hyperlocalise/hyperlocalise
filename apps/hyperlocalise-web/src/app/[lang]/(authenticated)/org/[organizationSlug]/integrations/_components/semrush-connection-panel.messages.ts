@@ -56,40 +56,20 @@ export const semrushConnectionPanelMessages = defineMessages({
     id: "uYwF7v8b0H",
     description: "Cancel adding Semrush connection",
   },
-  delete: {
-    defaultMessage: "Delete",
-    id: "CSG8FIAxsD",
-    description: "Delete Semrush connection button",
-  },
   fetchFailed: {
-    defaultMessage: "Failed to load Semrush connections.",
-    id: "l+wMmn4Krw",
+    defaultMessage: "Couldn't load Semrush connections.",
+    id: "WimcPcAPQz",
     description: "Error when Semrush connections cannot be loaded",
   },
   saveFailed: {
-    defaultMessage: "Failed to save Semrush connection.",
-    id: "o9256BhMtE",
+    defaultMessage: "Couldn't save the Semrush connection.",
+    id: "sn7QJ0ioPE",
     description: "Error when Semrush connection save fails",
   },
-  saveSucceeded: {
-    defaultMessage: "Semrush connection saved.",
-    id: "zGlv2WTv64",
-    description: "Toast when Semrush connection is saved",
-  },
-  deleteFailed: {
-    defaultMessage: "Failed to delete Semrush connection.",
-    id: "xs2JNm6T2w",
-    description: "Error when Semrush connection delete fails",
-  },
   deleteInUse: {
-    defaultMessage: "Remove this Semrush connection from automations before deleting it.",
-    id: "h2M/vw0KN9",
+    defaultMessage: "Remove this Semrush connection from automations before disconnecting it.",
+    id: "ZsgF85SauK",
     description: "Error when deleting a Semrush connection still used by automations",
-  },
-  deleteSucceeded: {
-    defaultMessage: "Semrush connection deleted.",
-    id: "Qiz/awCu+C",
-    description: "Toast when Semrush connection is deleted",
   },
   emptyState: {
     defaultMessage: "No Semrush connections yet.",
@@ -110,5 +90,16 @@ export const semrushConnectionPanelMessages = defineMessages({
     defaultMessage: "Enabled",
     id: "i7F4qIlR4E",
     description: "Badge shown when a Semrush connection is enabled",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "Automations can no longer get SEO and traffic data with it. Nothing changes in Semrush.",
+    id: "mw/Kue71c6",
+    description: "What happens after a Semrush connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage: "To connect again, you need the API key.",
+    id: "qyf/aHIt6I",
+    description: "What people need to connect Semrush again, in the question before it is removed",
   },
 });

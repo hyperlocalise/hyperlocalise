@@ -26,9 +26,9 @@
 //
 // Test controls, on the same port:
 //
-//   POST /_e2e/accounts    { login, repositories: [{ name, private, defaultBranch, files }] }
-//                          makes an organization. `files` is text by path. Answers each repository's
-//                          { id, fullName }
+//   POST /_e2e/accounts    { login, repositories: [{ name, private, defaultBranch, files, date }] }
+//                          makes an organization. `files` is text by path, committed at `date` or
+//                          else now. Answers each repository's { id, fullName }
 //   GET  /_e2e/repositories/{owner}/{name}          { branches, pullRequests }
 //   GET  /_e2e/repositories/{owner}/{name}/files?ref=<branch or commit>   every file, as text by path
 //   POST /_e2e/repositories/{owner}/{name}/commits  { branch, message, files } from a colleague. A
@@ -722,9 +722,9 @@ async function createAccount({ login, repositories = [] }) {
     })),
   });
   const created = [];
-  for (const { name, files, defaultBranch } of repositories) {
+  for (const { name, files, defaultBranch, date } of repositories) {
     const { id, full_name: fullName } = findRepository(`${login}/${name}`);
-    await git.create(fullName, { files, defaultBranch });
+    await git.create(fullName, { files, defaultBranch, date });
     created.push({ id: String(id), fullName });
   }
   return { login, repositories: created };

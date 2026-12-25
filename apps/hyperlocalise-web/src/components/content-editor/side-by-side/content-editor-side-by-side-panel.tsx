@@ -12,9 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Column } from "@/components/ui/layout/column";
-import { ArrowLeftIcon, ArrowRightIcon, FileIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useCallback, useMemo, type ComponentProps } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -52,11 +54,10 @@ import { ContentEditorDensityPrompt } from "@/components/content-editor/workspac
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/content-editor-row-size-menu";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
@@ -73,15 +74,10 @@ function LocaleTag({ locale }: { locale?: string }) {
   if (!locale) {
     return null;
   }
-  const flag = getLocaleFlagEmoji(locale);
+
   return (
     <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-1 py-px font-mono text-2xs font-normal tracking-normal normal-case">
-      {flag ? (
-        <Text tagName="span" size="inherit" aria-hidden="true">
-          {flag}
-        </Text>
-      ) : null}
-      {locale}
+      <Language locale={locale} show="code" />
     </span>
   );
 }
@@ -178,13 +174,14 @@ function SideBySideFileToolbar({
       paddingX="2u"
       paddingY="1u"
     >
-      <FileIcon className="size-4 shrink-0 text-muted-foreground" />
-      <Tooltip whenTruncated>
-        <TooltipTrigger render={<Text minWidth="0" lineClamp={1} size="small" weight="medium" />}>
-          {filename}
-        </TooltipTrigger>
-        <TooltipContent>{filename}</TooltipContent>
-      </Tooltip>
+      {filename ? (
+        <>
+          <FileKindIcon path={filename} />
+          <Text tagName="div" minWidth="0" size="small" weight="medium">
+            <MiddleCutText>{filename}</MiddleCutText>
+          </Text>
+        </>
+      ) : null}
       {totalCount !== null ? (
         <Badge variant="outline" font="mono" numeric="tabular">
           <FormattedMessage

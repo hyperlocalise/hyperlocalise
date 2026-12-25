@@ -26,8 +26,8 @@ export const inboxListMessages = defineMessages({
     description: "Keyboard shortcut that opens the previous row of the inbox",
   },
   loadError: {
-    defaultMessage: "Unable to load conversations.",
-    id: "O3w0wyu0VQ",
+    defaultMessage: "Couldn't load conversations.",
+    id: "tPxSCfKylh",
     description: "Error message when the inbox conversation list fails to load",
   },
   empty: {
@@ -70,20 +70,10 @@ export const inboxListMessages = defineMessages({
     id: "tI6FJ9DXvD",
     description: "Inbox filter that shows read notifications and conversations",
   },
-  filterTypeAria: {
-    defaultMessage: "Filter by type",
-    id: "XosmLLsDOK",
-    description: "Accessible label for the inbox type filter menu",
-  },
-  filterPriorityAria: {
-    defaultMessage: "Filter by priority",
-    id: "i+L328OqBg",
-    description: "Accessible label for the inbox priority filter menu",
-  },
-  filterPriorityAll: {
-    defaultMessage: "All priorities",
-    id: "ZWsiVHYRoy",
-    description: "Inbox priority filter that shows all priorities",
+  filterPriority: {
+    defaultMessage: "Priority",
+    id: "qytEn9M2H/",
+    description: "Inbox filter field: the priority of a query",
   },
   filterPriorityP0: {
     defaultMessage: "P0",
@@ -105,30 +95,25 @@ export const inboxListMessages = defineMessages({
     id: "ipXlmfoH58",
     description: "Inbox priority filter for issues without a priority",
   },
-  filterTypeAll: {
-    defaultMessage: "All types",
-    id: "N8oWpgtVSh",
-    description: "Inbox type filter that shows conversations and notifications",
-  },
   filterTypeConversations: {
-    defaultMessage: "Conversations",
-    id: "XXNo1BDzd9",
+    defaultMessage: "All conversations",
+    id: "p3ZCepFTc4",
     description: "Inbox type filter that shows every conversation source",
   },
   filterTypeNotifications: {
-    defaultMessage: "Notifications",
-    id: "g75t7EocMr",
+    defaultMessage: "All notifications",
+    id: "pVrSa6moYP",
     description: "Inbox type filter that shows every issue notification",
   },
   filterTypeGroupConversations: {
     defaultMessage: "Conversations",
-    id: "XxZFsAWbq3",
-    description: "Group label for conversation sources in the inbox type filter",
+    id: "JnYwS1yQSP",
+    description: "Inbox filter field: conversations, by where they came from",
   },
   filterTypeGroupNotifications: {
     defaultMessage: "Notifications",
-    id: "ocGV6u6MPq",
-    description: "Group label for notification types in the inbox type filter",
+    id: "t+6ODQRvmG",
+    description: "Inbox filter field: notifications, by what they are about",
   },
   filterEmpty: {
     defaultMessage: "No inbox items match these filters.",
@@ -211,6 +196,11 @@ export const inboxListMessages = defineMessages({
     defaultMessage: "Glossary",
     id: "41BeFKAs2T",
     description: "Inbox type filter that shows decisions on proposed glossary terms",
+  },
+  filterTypeGuidelines: {
+    defaultMessage: "Guidelines",
+    id: "XROfUuFIMB",
+    description: "Inbox type filter: guidelines whose linked page can't be read",
   },
   filterTypeAutomations: {
     defaultMessage: "Automations",

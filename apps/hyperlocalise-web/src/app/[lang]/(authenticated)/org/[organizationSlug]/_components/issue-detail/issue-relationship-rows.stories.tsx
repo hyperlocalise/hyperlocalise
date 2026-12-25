@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { http, HttpResponse } from "msw";
+import { expect, userEvent, within } from "storybook/test";
 
 import { StatusPanel, StatusPanelGroup } from "@/components/ui/status-panel";
 
@@ -101,6 +102,27 @@ export const LoadError: Story = {
   args: { isError: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Could not load relationships")).toBeInTheDocument();
+    await expect(canvas.getByText("Couldn't load relationships")).toBeInTheDocument();
+  },
+};
+
+export const NotRemoved: Story = {
+  args: { relationships: allKinds },
+  parameters: {
+    msw: {
+      handlers: [
+        http.delete(
+          "*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet/:issueId/relationships/:id",
+          () => HttpResponse.error(),
+        ),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const [remove] = await canvas.findAllByRole("button", { name: "Remove relationship" });
+    await userEvent.click(remove!);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't remove the relationship",
+    );
   },
 };

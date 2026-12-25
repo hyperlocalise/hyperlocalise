@@ -126,8 +126,8 @@ export const issueCommentMessages = defineMessages({
     description: "Activity line when the inverse duplicate relationship is removed",
   },
   loadError: {
-    defaultMessage: "Could not load comments.",
-    id: "f8cyzFEbV0",
+    defaultMessage: "Couldn't load comments.",
+    id: "T9CP/LDMGQ",
     description: "Error when issue comments fail to load",
   },
   loadMore: {
@@ -156,19 +156,25 @@ export const issueCommentMessages = defineMessages({
     description: "Button to delete an issue comment",
   },
   deleteConfirmTitle: {
-    defaultMessage: "Delete comment?",
-    id: "q94QnHzO33",
+    defaultMessage: "Delete the comment from {author}?",
+    id: "R5ioBjZRdD",
     description: "Title for the delete issue comment confirmation dialog",
   },
   deleteConfirmDescription: {
-    defaultMessage: "This cannot be undone. Any replies to this comment will also be deleted.",
-    id: "5mb6txBSWX",
+    defaultMessage:
+      "{count, plural, =0 {It has no replies yet. The query stays.} one {Its reply is deleted too. The query stays.} other {Its # replies are deleted too. The query stays.}}",
+    id: "iXDtj6vKPN",
     description: "Description for the delete issue comment confirmation dialog",
   },
   deleteConfirmAction: {
     defaultMessage: "Delete comment",
     id: "ZSs7hAN64v",
     description: "Confirm button to permanently delete an issue comment",
+  },
+  deleteFailed: {
+    defaultMessage: "Couldn't delete the comment",
+    id: "llvQDyopHW",
+    description: "Error in the question that deletes an issue comment",
   },
   save: {
     defaultMessage: "Save",
@@ -214,11 +220,6 @@ export const issueCommentMessages = defineMessages({
     defaultMessage: "Comment posted",
     id: "CJ1Pudssld",
     description: "Toast after posting an issue comment",
-  },
-  updated: {
-    defaultMessage: "Comment updated",
-    id: "TMJ+v5h6o1",
-    description: "Toast after updating an issue comment",
   },
   agentName: {
     defaultMessage: "Agent",

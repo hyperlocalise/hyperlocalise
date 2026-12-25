@@ -30,7 +30,9 @@ import { e2eUrl, organizationPath } from "../constants";
 import { waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { BACKGROUND_WORK } from "./public-api";
+import { chooseProperty } from "./property-menu";
 import { uiText } from "./ui-text";
+import { waitForDone } from "./done-mark";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
 /** Time for an AI job on a file, and the follow-up it starts when it fails, to end. */
@@ -99,7 +101,12 @@ export async function waitForFilesBranch(page: Page, branch: string) {
 
 /** The row of the file at this path in the Files page tree. */
 export function fileRow(page: Page, sourcePath: string): Locator {
-  return page.locator(`[data-item-path="${sourcePath}"]`);
+  return page.locator(`[data-source-path="${sourcePath}"]`);
+}
+
+/** What the row of a file says: its name, the folders the tree leaves out, and its status. */
+export function fileRowText(row: Locator): Locator {
+  return row.locator('[data-item-section="decoration"]');
 }
 
 /** Chooses an action from a file's menu. */
@@ -207,12 +214,9 @@ export async function uploadPickedFile(page: Page, filename: string) {
 export async function uploadPickedFiles(page: Page, filenames: string[]) {
   await uploadButton(page).click();
   // The row of a file that was there before shows at once, so it does not prove the upload.
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({
-      hasText: uiText(projectFilesPageContentMessages.uploadSuccess, { count: filenames.length }),
-    })
-    .waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
+  await waitForDone(page, projectFilesPageContentMessages.uploadSuccess, {
+    count: filenames.length,
+  });
   for (const filename of filenames) {
     await fileRow(page, filename).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
   }
@@ -342,6 +346,18 @@ export async function readPlaywrightDownload(download: Download): Promise<Buffer
   }
 }
 
+/** Leaves out translations that are not approved, in the open Download translations dialog. */
+export async function chooseApprovedOnly(dialog: Locator) {
+  await dialog
+    .getByRole("combobox", { name: uiText(downloadTranslationsDialogMessages.stringsLabel) })
+    .click();
+  // The row goes on with a line that explains it.
+  await dialog
+    .page()
+    .getByRole("option", { name: uiText(downloadTranslationsDialogMessages.approvedOnly) })
+    .click();
+}
+
 /** Downloads one language of a file from its menu, with only approved translations in it. */
 export async function downloadApprovedTranslations(page: Page, sourcePath: string, locale: string) {
   return downloadTranslations(page, sourcePath, locale, { approvedOnly: true });
@@ -358,10 +374,14 @@ export async function downloadTranslations(
   const dialog = page.getByRole("dialog", {
     name: uiText(downloadTranslationsDialogMessages.title),
   });
-  await dialog.getByRole("radio", { name: locale, exact: true }).check();
-  await dialog
-    .getByRole("checkbox", { name: uiText(downloadTranslationsDialogMessages.approvedOnly) })
-    .setChecked(approvedOnly);
+  await chooseProperty(
+    dialog,
+    uiText(downloadTranslationsDialogMessages.targetLocaleLabel),
+    locale,
+  );
+  if (approvedOnly) {
+    await chooseApprovedOnly(dialog);
+  }
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     dialog

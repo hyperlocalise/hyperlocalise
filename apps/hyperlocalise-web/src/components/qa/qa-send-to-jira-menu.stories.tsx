@@ -44,6 +44,7 @@ const meta = {
     organizationSlug: "acme",
     findingIds: ["f1"],
     disabled: false,
+    failure: { show: fn(), clear: fn() },
     onSent: fn(),
   },
   play: async ({ canvas }) => {
@@ -119,7 +120,7 @@ export const LoadFailed: Story = {
   parameters: { msw: { handlers: projectsErrorHandlers("jira_request_failed", 503) } },
   play: async (context) => {
     await meta.play(context);
-    await expectShown("Could not load Jira projects.");
+    await expectShown("Couldn't load Jira projects.");
   },
 };
 

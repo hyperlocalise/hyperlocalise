@@ -12,35 +12,29 @@
  */
 "use client";
 
-import { DateInput } from "@/components/ui/date-input";
-import { useId, useState } from "react";
+import { useState } from "react";
+import { ClockIcon, TranslateIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Grid } from "@/components/ui/layout/grid";
+import { LocaleMenu } from "@/components/locale-menu/locale-menu";
+import { NeedsReviewIcon } from "@/components/ui/app-icons";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
-import { Textarea } from "@/components/ui/textarea";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { isApiResponseErrorCode } from "@/lib/api-error";
 import { REPORT_STEPS, type ReportStep } from "@/lib/reporting/report-units";
 
 import { stepLabel } from "./report-format";
-import { ReportSelect, TaskPicker } from "./reports-filter-bar";
+import { TaskPicker } from "./reports-filter-bar";
 import { useLogTime, useReportTasks, type ReportSettings } from "./reports-queries";
+import { readLoggedMinutes, TimeEntryFields } from "./time-entry-fields";
 import { timeTabMessages as messages } from "./time-tab.messages";
-import { FloppyDiskIcon } from "@phosphor-icons/react";
 
-const MAX_MINUTES = 24 * 60;
+const STEP_ICONS = {
+  translation: <TranslateIcon aria-hidden className="size-4 text-info" />,
+  review: <NeedsReviewIcon aria-hidden className="size-4 text-warning" />,
+} satisfies Record<ReportStep, unknown>;
 
 /** Logs time spent on a task, for the person signed in. */
 export function LogTimeDialog({
@@ -50,6 +44,7 @@ export function LogTimeDialog({
   jobId: fixedJobId,
   languages: fixedLanguages,
   step: initialStep = "translation",
+  onSaved,
   onClose,
 }: {
   organizationSlug: string;
@@ -61,6 +56,8 @@ export function LogTimeDialog({
   languages?: string[];
   /** The step the dialog opens on: the fixed task's own step, so time lands on the right line. */
   step?: ReportStep;
+  /** Called once the page has the new figures. */
+  onSaved: () => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
@@ -69,11 +66,10 @@ export function LogTimeDialog({
   const [step, setStep] = useState<ReportStep>(initialStep);
   const [targetLocale, setTargetLocale] = useState<string | null>(null);
   const [workDate, setWorkDate] = useState(settings.today);
-  const [hours, setHours] = useState("1");
-  const [minutes, setMinutes] = useState("0");
+  const [time, setTime] = useState("1h");
   const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const ids = { date: useId(), hours: useId(), minutes: useId(), note: useId() };
+  const [errors, setErrors] = useState<{ task?: string; language?: string; time?: string }>({});
+  const failure = useFailureNotice();
   const task = useReportTasks({
     organizationSlug,
     projectId: null,
@@ -85,137 +81,112 @@ export function LogTimeDialog({
     (project) => project.id === (task?.projectId ?? projectId),
   );
   const languages = fixedLanguages?.length ? fixedLanguages : (taskProject?.targetLocales ?? []);
-  const total = Number(hours || 0) * 60 + Number(minutes || 0);
 
   async function save() {
-    setError(null);
-    if (!jobId) return setError(intl.formatMessage(messages.taskRequired));
-    if (!targetLocale) return setError(intl.formatMessage(messages.languageRequired));
-    if (!Number.isInteger(total) || total < 1 || total > MAX_MINUTES)
-      return setError(intl.formatMessage(messages.durationInvalid));
+    failure.clear();
+    const minutes = readLoggedMinutes(time);
+    setErrors({
+      task: jobId ? undefined : intl.formatMessage(messages.taskRequired),
+      language: targetLocale ? undefined : intl.formatMessage(messages.languageRequired),
+      time: minutes === null ? intl.formatMessage(messages.timeInvalid) : undefined,
+    });
+    if (!jobId || !targetLocale || minutes === null) return;
     try {
       await logTime.mutateAsync({
         jobId,
         step,
         targetLocale,
         workDate,
-        minutes: total,
+        minutes,
         ...(note.trim() ? { note: note.trim() } : {}),
       });
-      toast.success(intl.formatMessage(messages.saved));
+      onSaved();
       onClose();
-    } catch (failure) {
-      setError(
-        isApiResponseErrorCode(failure, "native_job_required")
+    } catch (cause) {
+      failure.show(
+        intl.formatMessage(messages.saveFailed),
+        isApiResponseErrorCode(cause, "native_job_required")
           ? intl.formatMessage(messages.nativeTaskRequired)
-          : failure instanceof Error
-            ? failure.message
-            : String(failure),
+          : cause,
       );
     }
   }
 
+  const saving = logTime.isPending;
+  const stepName = intl.formatMessage(messages.stepColumn);
+  const languageName = intl.formatMessage(messages.languageColumn);
+
   return (
-    <Dialog open onOpenChange={(open) => (open || logTime.isPending ? null : onClose())}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{intl.formatMessage(messages.dialogTitle)}</DialogTitle>
-          <DialogDescription>{intl.formatMessage(messages.dialogDescription)}</DialogDescription>
-        </DialogHeader>
-        <Box display="grid" spacing="2u">
-          {fixedJobId ? null : (
-            <TaskPicker
-              width="full"
-              placeholder={intl.formatMessage(messages.chooseTask)}
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              value={jobId}
-              onChange={(next) => {
-                setJobId(next);
-                setTargetLocale(null);
-              }}
-            />
-          )}
-          <Grid columns={{ small: 2, base: 1 }} spacing="2u">
-            <ReportSelect
-              width="full"
-              label={intl.formatMessage(messages.stepColumn)}
-              value={step}
-              options={REPORT_STEPS.map((value) => ({ value, label: stepLabel(intl, value) }))}
-              onChange={(value) => setStep(value as ReportStep)}
-            />
-            <ReportSelect
-              width="full"
-              label={intl.formatMessage(messages.languageColumn)}
-              placeholder={intl.formatMessage(messages.chooseLanguage)}
-              value={targetLocale ?? ""}
-              disabled={languages.length === 0}
-              options={languages.map((locale) => ({ value: locale, label: locale }))}
-              onChange={setTargetLocale}
-            />
-          </Grid>
-          <Grid columns={{ small: 3, base: 1 }} spacing="2u">
-            <Field>
-              <FieldLabel htmlFor={ids.date}>{intl.formatMessage(messages.date)}</FieldLabel>
-              <DateInput
-                id={ids.date}
-                value={workDate}
-                max={settings.today}
-                today={settings.today}
-                clearable={false}
-                onValueChange={setWorkDate}
+    <FormDialog
+      open
+      onOpenChange={(open) => (open || saving ? null : onClose())}
+      title={intl.formatMessage(messages.dialogTitle)}
+      description={intl.formatMessage(messages.dialogDescription)}
+      submitLabel={intl.formatMessage(messages.save)}
+      submitIcon={<ClockIcon data-icon="inline-start" />}
+      pending={saving}
+      failure={failure.notice}
+      onSubmit={() => void save()}
+    >
+      <Box>
+        {fixedJobId ? null : (
+          <OptionRow label={intl.formatMessage(messages.taskColumn)} error={errors.task}>
+            <Box width="full" paddingStart="1u" paddingY="0.5u">
+              <TaskPicker
+                hideLabel
+                width="full"
+                placeholder={intl.formatMessage(messages.chooseTask)}
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                value={jobId}
+                onChange={(next) => {
+                  setJobId(next);
+                  setTargetLocale(null);
+                }}
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={ids.hours}>{intl.formatMessage(messages.hours)}</FieldLabel>
-              <Input
-                id={ids.hours}
-                type="number"
-                min={0}
-                max={24}
-                inputMode="numeric"
-                value={hours}
-                onChange={(event) => setHours(event.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={ids.minutes}>{intl.formatMessage(messages.minutes)}</FieldLabel>
-              <Input
-                id={ids.minutes}
-                type="number"
-                min={0}
-                max={59}
-                inputMode="numeric"
-                value={minutes}
-                onChange={(event) => setMinutes(event.target.value)}
-              />
-            </Field>
-          </Grid>
-          <Field>
-            <FieldLabel htmlFor={ids.note}>{intl.formatMessage(messages.note)}</FieldLabel>
-            <Textarea
-              id={ids.note}
-              maxLength={2000}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </Field>
-          {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-        </Box>
-        <DialogFooter>
-          <Button variant="outline" disabled={logTime.isPending} onClick={onClose}>
-            {intl.formatMessage(messages.cancel)}
-          </Button>
-          <Button
-            pending={logTime.isPending}
-            pendingLabel={intl.formatMessage(messages.saving)}
-            onClick={() => void save()}
-          >
-            <FloppyDiskIcon data-icon="inline-start" />
-            {intl.formatMessage(messages.save)}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            </Box>
+          </OptionRow>
+        )}
+        <OptionRow label={stepName}>
+          <OptionSelect
+            label={stepName}
+            value={step}
+            disabled={saving}
+            onValueChange={setStep}
+            options={REPORT_STEPS.map((value) => ({
+              value,
+              label: stepLabel(intl, value),
+              icon: STEP_ICONS[value],
+            }))}
+          />
+        </OptionRow>
+        <OptionRow label={languageName} error={errors.language}>
+          <LocaleMenu
+            showCaret
+            name={languageName}
+            icon={<TranslateIcon />}
+            placeholder={intl.formatMessage(messages.chooseLanguage)}
+            value={targetLocale}
+            locales={languages}
+            disabled={saving || languages.length === 0}
+            onValueChange={(locale) => {
+              setTargetLocale(locale);
+              setErrors((current) => ({ ...current, language: undefined }));
+            }}
+          />
+        </OptionRow>
+        <TimeEntryFields
+          workDate={workDate}
+          today={settings.today}
+          time={time}
+          timeError={errors.time}
+          disabled={saving}
+          onWorkDateChange={setWorkDate}
+          onTimeChange={setTime}
+          note={note}
+          onNoteChange={setNote}
+        />
+      </Box>
+    </FormDialog>
   );
 }

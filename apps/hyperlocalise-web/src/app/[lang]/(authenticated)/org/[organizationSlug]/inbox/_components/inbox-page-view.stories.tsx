@@ -25,6 +25,7 @@ import {
   currentUserFixture,
   issueNotificationsFixture,
   glossaryProposalsWaitingFixture,
+  guidelineSourceFailedNotificationFixture,
   runFailedNotificationFixture,
   sourceChangedNotificationFixture,
   taskNotificationsFixture,
@@ -147,9 +148,7 @@ export const MixedConversationAndNotifications: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: "All" })).toBeInTheDocument();
-    await expect(
-      await canvas.findByRole("button", { name: /^Filter by type:/ }),
-    ).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Filter" })).toBeInTheDocument();
     await expect(
       (await canvas.findAllByText("Translate homepage hero copy")).length,
     ).toBeGreaterThan(0);
@@ -212,7 +211,7 @@ export const ConversationsLoadError: Story = {
     conversationsIsError: true,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Unable to load inbox.")).toBeInTheDocument();
+    await expect(canvas.getByText("Couldn't load the inbox.")).toBeInTheDocument();
   },
 };
 
@@ -333,7 +332,7 @@ export const TaskNotificationSelected: Story = {
       within(panel).getByRole("heading", { name: "Post-edit page-1-0-1.json" }),
     ).toBeInTheDocument();
     await expect(within(panel).getByText("Overdue by 6h")).toBeInTheDocument();
-    await expect(within(panel).getByText("🇩🇪 German (Germany)")).toBeInTheDocument();
+    await expect(within(panel).getAllByText("German (Germany)")).not.toHaveLength(0);
     await expect(within(panel).getByText("Otto Klein")).toBeInTheDocument();
     await expect(within(panel).getByRole("link", { name: "Open task" })).toBeInTheDocument();
     await expect(within(panel).getByRole("heading", { name: "History" })).toBeInTheDocument();
@@ -378,6 +377,24 @@ export const RunFailedNotificationSelected: Story = {
       "href",
       `/org/acme/automations/visual-workflows/${visualWorkflowId}?run=${runId}`,
     );
+  },
+};
+
+export const GuidelineSourceFailedNotificationSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [guidelineSourceFailedNotificationFixture, ...taskNotificationsFixture],
+    unreadNotificationCount: 4,
+    selection: { kind: "notification", id: guidelineSourceFailedNotificationFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: guidelineSourceFailedNotificationFixture,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("region", { name: "Guideline with a page that can't be read" }),
+    ).toBeVisible();
   },
 };
 

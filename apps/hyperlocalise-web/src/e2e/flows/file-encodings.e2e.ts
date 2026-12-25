@@ -373,17 +373,12 @@ describe("a CSV that Excel saved in Windows-1252", () => {
       const { page, project, projectId } = await provisionProject();
       await uploadFileInBrowser(page, project, upload(CSV, windows1252Csv(SOURCE_ROWS)));
 
-      const badge = fileRow(page, CSV).getByText(
-        uiText(projectFilesTreeMessages.extractionFailed),
-        { exact: true },
-      );
+      const badge = fileRow(page, CSV).getByText(uiText(projectFilesTreeMessages.extractionFailed));
       await badge.waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       const error = await readIngestError(projectId, CSV);
       expect(error).toContain(NOT_UTF8_REASON);
       await fileRow(page, CSV)
-        .getByTitle(uiText(projectFilesTreeMessages.extractionFailedTitle, { error: error! }), {
-          exact: true,
-        })
+        .getByTitle(uiText(projectFilesTreeMessages.extractionFailedTitle, { error: error! }))
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // Not even the string without an accent, so nobody translates half of a file.
       expect(await readFileStrings(projectId, CSV)).toEqual({});
@@ -415,7 +410,7 @@ describe("a CSV that Excel saved in Windows-1252", () => {
       });
       await dialog.waitFor({ state: "visible" });
       const filename = `${FRENCH}.csv`;
-      await dialog.locator('input[type="file"]').setInputFiles({
+      await dialog.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
         name: filename,
         mimeType: "text/csv",
         buffer: windows1252Csv([

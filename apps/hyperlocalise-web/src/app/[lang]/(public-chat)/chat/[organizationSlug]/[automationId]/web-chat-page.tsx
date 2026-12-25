@@ -96,7 +96,7 @@ export function WebChatPage({
         `/api/public/web-chat/${encodeURIComponent(organizationSlug)}/${encodeURIComponent(automationId)}/conversation`,
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to load conversation");
+        throw await readApiResponseError(response, "Couldn't load conversation");
       }
       return response.json() as Promise<{
         conversation: { id: string; title: string } | null;
@@ -122,7 +122,7 @@ export function WebChatPage({
         },
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to send message");
+        throw await readApiResponseError(response, "Couldn't send the message");
       }
 
       const body = (await response.json()) as {
@@ -325,10 +325,10 @@ export function WebChatPage({
                     />
                     <Button
                       type="button"
-                      size="icon-sm"
+                      size="icon-xs"
                       variant="secondary"
                       shape="pill"
-                      className="absolute -top-2 -right-2 size-6"
+                      corner="outside"
                       aria-label={intl.formatMessage(webChatPageMessages.removeImage, {
                         filename: preview.file.name,
                       })}

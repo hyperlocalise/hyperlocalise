@@ -14,6 +14,7 @@ import { createIntl, type MessageDescriptor } from "react-intl";
 
 import { getAppMessages } from "@/lib/app-i18n/intl";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 type MessageValues = Record<string, string | number>;
 
@@ -38,6 +39,16 @@ export function uiText(
   }).formatMessage(message, values);
 }
 
+/** A language's name as the app shows it, such as "French (France)". */
+export function languageNameText(locale: string): string {
+  return formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, locale);
+}
+
+/** What a checkbox, radio button or option for a language is called: its name, then its code. */
+export function languageOptionText(locale: string): string {
+  return `${languageNameText(locale)} ${locale}`;
+}
+
 /**
  * Matches text that contains a message, for one with values the test does not know: any
  * `{value}` left out matches anything. Plurals need their count.
@@ -57,6 +68,6 @@ export function uiPattern(
   return new RegExp(parts.map(escapeRegExp).join(".*"));
 }
 
-function escapeRegExp(text: string) {
+export function escapeRegExp(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

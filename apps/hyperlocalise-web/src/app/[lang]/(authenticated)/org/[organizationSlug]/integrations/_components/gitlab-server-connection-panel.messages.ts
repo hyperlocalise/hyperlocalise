@@ -103,14 +103,9 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     id: "16jzdfV84U",
     description: "Badge on the GitLab connection that chat and automations use",
   },
-  defaultSaved: {
-    defaultMessage: "Chat and automations now use {name}.",
-    id: "LQPCUXFTmO",
-    description: "Toast after marking a GitLab connection as the default",
-  },
   defaultFailed: {
-    defaultMessage: "Unable to change the default GitLab connection.",
-    id: "y1usr5qWfu",
+    defaultMessage: "Couldn't change the default GitLab connection.",
+    id: "2D+ErZZrHX",
     description: "Toast when marking a GitLab connection as the default fails",
   },
   usedBySyncs: {
@@ -118,46 +113,14 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     id: "yJtQmL9RYq",
     description: "How many project syncs run with a GitLab connection",
   },
-  remove: {
-    defaultMessage: "Remove",
-    id: "CEvOadGE6K",
-    description: "Button that starts removing one GitLab connection",
-  },
-  removeConfirm: {
-    defaultMessage:
-      "Removing this connection affects everyone in the workspace. {count, plural, =0 {} one {# project sync uses it and will stop until it is given another connection.} other {# project syncs use it and will stop until they are given another connection.}}",
-    id: "HxWOvKpnhC",
-    description:
-      "Asks for confirmation before removing a GitLab connection, with how many project syncs use it",
-  },
-  removeNow: {
-    defaultMessage: "Remove connection",
-    id: "GqszOf+J5n",
-    description: "Button that removes a GitLab connection after confirmation",
-  },
-  removing: {
-    defaultMessage: "Removing…",
-    id: "r2eGswphgY",
-    description: "Button text while a GitLab connection is being removed",
-  },
-  removed: {
-    defaultMessage: "GitLab connection removed.",
-    id: "/ayzi+h3Zt",
-    description: "Toast after a GitLab connection is removed",
-  },
-  removeFailed: {
-    defaultMessage: "Unable to remove the GitLab connection.",
-    id: "33J0ngE9lx",
-    description: "Toast when removing a GitLab connection fails",
-  },
   connectedDescription: {
     defaultMessage: "Connected to {serverUrl} as {username}.",
     id: "TYbrzdSaf3",
     description: "Integration row description once a GitLab server is connected",
   },
   loadError: {
-    defaultMessage: "Unable to load the GitLab connections right now.",
-    id: "zHdfx9LT12",
+    defaultMessage: "Couldn't load the GitLab connections.",
+    id: "ZVyGSb8UXz",
     description: "Integration row description when the connection fails to load",
   },
   checkFailed: {
@@ -166,8 +129,8 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     description: "Shown when the saved GitLab server connection fails a live check",
   },
   checkUnavailable: {
-    defaultMessage: "Couldn't check this connection just now.",
-    id: "f28BtwGbZV",
+    defaultMessage: "Couldn't check this connection.",
+    id: "G8kFPtt+7Z",
     description: "Shown when the live check of a saved GitLab server connection can't run",
   },
   checking: {
@@ -287,14 +250,9 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     id: "WC0JBz+4vU",
     description: "Button label while a GitLab server connection is being checked",
   },
-  saved: {
-    defaultMessage: "GitLab connection saved.",
-    id: "C0fLYasN09",
-    description: "Toast after a GitLab server connection is saved",
-  },
   saveFailed: {
-    defaultMessage: "Unable to save the GitLab connection.",
-    id: "Gz+qUGue0p",
+    defaultMessage: "Couldn't save the GitLab connection.",
+    id: "Ya8S7rkCt/",
     description: "Toast when saving a GitLab server connection fails without a reason",
   },
   cancel: {
@@ -340,13 +298,30 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     description: "Shown while the fixed outgoing addresses are being loaded",
   },
   egressUnavailable: {
-    defaultMessage: "Couldn't load the outgoing addresses just now.",
-    id: "A67WV6RpeZ",
+    defaultMessage: "Couldn't load the outgoing addresses.",
+    id: "j5T7Ek3A10",
     description: "Shown when the fixed outgoing addresses can't be loaded",
   },
   egressCopyAddress: {
     defaultMessage: "Copy {address}",
     id: "PB265CvM2+",
     description: "Accessible label for copying one fixed outgoing address",
+  },
+  disconnect: {
+    defaultMessage: "Disconnect",
+    id: "szPOjEl4Tn",
+    description: "Button that starts removing one GitLab connection",
+  },
+  disconnectBody: {
+    defaultMessage:
+      "It is removed for everyone in the workspace. {count, plural, =0 {} one {# project sync uses it and stops until it is given another connection.} other {# project syncs use it and stop until they are given another connection.}}",
+    id: "cifeiE5VlP",
+    description:
+      "What happens after a GitLab connection is removed, with how many project syncs use it",
+  },
+  disconnectWarning: {
+    defaultMessage: "To connect again, you need an access token.",
+    id: "F2MzO4DGHb",
+    description: "What people need to connect GitLab again, in the question before it is removed",
   },
 });

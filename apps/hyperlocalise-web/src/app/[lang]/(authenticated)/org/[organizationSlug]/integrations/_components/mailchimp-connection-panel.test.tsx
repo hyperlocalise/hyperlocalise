@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -24,12 +24,6 @@ const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   authorizeUrl: vi.fn(),
   disconnect: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -84,9 +78,7 @@ describe("MailchimpConnectionPanel", () => {
     mocks.get.mockRejectedValue(new Error("down"));
     renderPanel();
 
-    expect(
-      await screen.findByText("Unable to load the Mailchimp connection right now."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load the Mailchimp connection.")).toBeInTheDocument();
   });
 
   it("sends the sign-in window to the address go-svc gives", async () => {
@@ -108,7 +100,7 @@ describe("MailchimpConnectionPanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Connect" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Could not start Mailchimp authorization."),
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't start Mailchimp authorization"),
     );
   });
 
@@ -122,9 +114,9 @@ describe("MailchimpConnectionPanel", () => {
   });
 
   it.each([
-    [true, "toastSuccess", "Mailchimp disconnected."],
-    [false, "toastError", "Could not disconnect Mailchimp."],
-  ] as const)("reports a disconnect (worked: %s)", async (worked, toast, text) => {
+    [true, "Disconnected"],
+    [false, "Couldn't disconnect Mailchimp"],
+  ] as const)("reports a disconnect (worked: %s)", async (worked, text) => {
     answer({ connected: true });
     if (worked) {
       mocks.disconnect.mockResolvedValue(undefined);
@@ -136,7 +128,13 @@ describe("MailchimpConnectionPanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Manage" }));
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
 
-    await waitFor(() => expect(mocks[toast]).toHaveBeenCalledWith(text));
+    if (worked) {
+      expect(
+        await within(screen.getByTestId("integration-row")).findByText(text),
+      ).toBeInTheDocument();
+    } else {
+      expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    }
     expect(mocks.disconnect).toHaveBeenCalledWith("acme", "mailchimp");
   });
 

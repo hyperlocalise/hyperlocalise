@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const reportsPageMessages = defineMessages({
   loadFailed: {
-    id: "M40zw/nsoU",
-    defaultMessage: "This report could not be loaded.",
+    id: "qe1BXDJ/y3",
+    defaultMessage: "Couldn't load this report.",
     description: "Error shown when a section of the Reports page fails to load",
   },
   refreshFailed: {
-    id: "m6d0KfiqLJ",
-    defaultMessage: "These figures could not be refreshed, so they may be out of date.",
+    id: "IM65+Fn8Lw",
+    defaultMessage: "Couldn't refresh these figures, so they may be out of date.",
     description: "Warning above figures on the Reports page when reloading them fails",
   },
   reportsBusy: {
@@ -36,13 +36,13 @@ export const reportsPageMessages = defineMessages({
     description: "Error shown when a section of the Reports page took too long to read",
   },
   saveFailed: {
-    id: "onN6IuR7qo",
-    defaultMessage: "This could not be saved.",
+    id: "aD8zjTBAZD",
+    defaultMessage: "Couldn't save this.",
     description: "Error shown when saving something on the Reports page fails",
   },
   downloadFailed: {
-    id: "VGEYYw48AE",
-    defaultMessage: "This could not be downloaded.",
+    id: "2XD4nAvE+b",
+    defaultMessage: "Couldn't download this.",
     description: "Error shown when a CSV download from the Reports page fails",
   },
   retry: {
@@ -264,13 +264,13 @@ export const reportsPageMessages = defineMessages({
     description: "Shown in the task search's list until the search has answered",
   },
   tasksLoadFailed: {
-    id: "ZWJreBXSj3",
-    defaultMessage: "Tasks could not be loaded.",
+    id: "5J7y8GhV2u",
+    defaultMessage: "Couldn't load tasks.",
     description: "Error under the task search box when searching or looking up chosen tasks fails",
   },
   chosenTaskLoadFailed: {
-    id: "XoKxgFHRSN",
-    defaultMessage: "The chosen task could not be loaded.",
+    id: "7Y6EFekqXl",
+    defaultMessage: "Couldn't load the chosen task.",
     description: "Error under the Reports filters when the task filter's task cannot be looked up",
   },
   taskNameLoading: {
@@ -528,9 +528,9 @@ export const reportsPageMessages = defineMessages({
     description: "Title shown when a report has no rows",
   },
   notCounted: {
-    id: "bFTfiu1OIR",
+    id: "AnOJcVyMRA",
     defaultMessage:
-      "{count, plural, one {# string} other {# strings}} could not be counted, so they are left out.",
+      "{count, plural, one {# string} other {# strings}} couldn't be counted, so they are left out.",
     description: "Note under a table when some strings' words or characters could not be counted",
   },
 });

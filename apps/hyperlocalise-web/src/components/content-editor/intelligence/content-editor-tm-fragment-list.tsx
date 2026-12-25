@@ -17,7 +17,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { insertTextIntoActiveContentEditorTarget } from "@/components/content-editor/editor/content-editor-target-insert";
 import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
+import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
 import { contentEditorIntelligencePanelMessages as messages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorTranslationMemoryFragment } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
@@ -56,10 +57,10 @@ export function ContentEditorTmFragmentList({
                 <Column width="fluid">
                   <Rows spacing="0.25u" align="start">
                     <Text size="small" tone="content" wrapStyle="pretty" breakBehavior="anywhere">
-                      {formatInternalMarkupForDisplay(fragment.targetText)}
+                      <MessageText text={fragment.targetText} />
                     </Text>
                     <Text size="xsmall" tone="subtle" wrapStyle="pretty" breakBehavior="anywhere">
-                      {source}
+                      <MessageText text={fragment.sourceText} />
                     </Text>
                     {fragment.needsReview ? <ContentEditorTmNeedsReviewBadge /> : null}
                   </Rows>

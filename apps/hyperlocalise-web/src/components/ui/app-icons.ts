@@ -48,19 +48,20 @@ export {
   ChatTextIcon as CommentIcon,
   ClockCounterClockwiseIcon as ActivityIcon,
   PlugIcon as IntegrationsIcon,
+  UploadSimpleIcon as ImportIcon,
+  UserIcon as PersonIcon,
   UsersIcon as MembersIcon,
   UsersThreeIcon as TeamsIcon,
 } from "@phosphor-icons/react/ssr";
 
-/** Statuses, as the job board shows them. */
+/** Statuses. `StatusBadge` and `StatusMark` show them in the right color. */
 export {
-  AlarmIcon as OverdueIcon,
-  CheckCircleIcon as DoneIcon,
-  CircleDashedIcon as QueuedIcon,
-  CircleHalfIcon as InProgressIcon,
-  EyeIcon as NeedsReviewIcon,
-  FireIcon as UrgentIcon,
-  ProhibitIcon as CancelledIcon,
-  WarningCircleIcon as ProblemIcon,
-  XCircleIcon as FailedIcon,
-} from "@phosphor-icons/react/ssr";
+  CancelledIcon,
+  DoneIcon,
+  FailedIcon,
+  InProgressIcon,
+  NeedsReviewIcon,
+  ProblemIcon,
+  QueuedIcon,
+} from "./status-icons";
+export { AlarmIcon as OverdueIcon, FireIcon as UrgentIcon } from "@phosphor-icons/react/ssr";

@@ -41,8 +41,8 @@ export const automationOwnerFieldMessages = defineMessages({
     description: "Shown while workspace members are loading",
   },
   loadFailed: {
-    defaultMessage: "Unable to load people",
-    id: "ILxiPF+Jsq",
+    defaultMessage: "Couldn't load people",
+    id: "r9Jm4jnDBI",
     description: "Shown when workspace members fail to load",
   },
   empty: {
@@ -50,14 +50,9 @@ export const automationOwnerFieldMessages = defineMessages({
     id: "9O2htVwbFg",
     description: "Shown when no assignable workspace operators exist",
   },
-  saveSuccess: {
-    defaultMessage: "Owner updated",
-    id: "Y5QGYzW/72",
-    description: "Toast after the automation owner is changed",
-  },
   saveFailed: {
-    defaultMessage: "Could not update owner",
-    id: "6vMOUGk1n4",
+    defaultMessage: "Couldn't update the owner",
+    id: "nk3byMhyGx",
     description: "Toast when changing the automation owner fails",
   },
 });

@@ -258,36 +258,61 @@ type CarouselButtonProps = WithoutStyling<React.ComponentProps<typeof Button>> &
   placement?: "sides" | "inline";
 };
 
+/** Puts an arrow beside the slides, and turns it when they run downwards. */
+function CarouselArrow({
+  placement,
+  side,
+  children,
+}: {
+  placement: "sides" | "inline";
+  side: "start" | "end";
+  children: React.ReactNode;
+}) {
+  const { orientation } = useCarousel();
+  return (
+    <div
+      className={cn(
+        "flex",
+        orientation === "vertical" && "rotate-90",
+        placement === "sides" &&
+          (orientation === "horizontal"
+            ? cn("absolute top-1/2 -translate-y-1/2", side === "start" ? "-start-12" : "-end-12")
+            : cn(
+                "absolute start-1/2 -translate-x-1/2 rtl:translate-x-1/2",
+                side === "start" ? "-top-12" : "-bottom-12",
+              )),
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
 function CarouselPrevious({
   placement = "sides",
   variant = "outline",
   size = "icon-sm",
   ...props
 }: CarouselButtonProps) {
-  const { orientation, scrollPrev, canScrollPrev } = useCarousel();
+  const { scrollPrev, canScrollPrev } = useCarousel();
 
   return (
-    <Button
-      disabled={!canScrollPrev}
-      onClick={scrollPrev}
-      {...withoutLayoutOverrides(props)}
-      data-slot="carousel-previous"
-      variant={variant}
-      size={size}
-      className={cn(
-        "touch-manipulation rounded-full",
-        orientation === "vertical" && "rotate-90",
-        placement === "sides" &&
-          (orientation === "horizontal"
-            ? "absolute top-1/2 -start-12 -translate-y-1/2"
-            : "absolute -top-12 start-1/2 -translate-x-1/2 rtl:translate-x-1/2"),
-      )}
-    >
-      <ArrowLeftIcon className="rtl:rotate-180" />
-      <span className="sr-only">
-        <FormattedMessage {...carouselMessages.previousSlide} />
-      </span>
-    </Button>
+    <CarouselArrow placement={placement} side="start">
+      <Button
+        disabled={!canScrollPrev}
+        onClick={scrollPrev}
+        {...withoutLayoutOverrides(props)}
+        data-slot="carousel-previous"
+        variant={variant}
+        size={size}
+        shape="pill"
+      >
+        <ArrowLeftIcon className="rtl:rotate-180" />
+        <span className="sr-only">
+          <FormattedMessage {...carouselMessages.previousSlide} />
+        </span>
+      </Button>
+    </CarouselArrow>
   );
 }
 
@@ -297,30 +322,25 @@ function CarouselNext({
   size = "icon-sm",
   ...props
 }: CarouselButtonProps) {
-  const { orientation, scrollNext, canScrollNext } = useCarousel();
+  const { scrollNext, canScrollNext } = useCarousel();
 
   return (
-    <Button
-      disabled={!canScrollNext}
-      onClick={scrollNext}
-      {...withoutLayoutOverrides(props)}
-      data-slot="carousel-next"
-      variant={variant}
-      size={size}
-      className={cn(
-        "touch-manipulation rounded-full",
-        orientation === "vertical" && "rotate-90",
-        placement === "sides" &&
-          (orientation === "horizontal"
-            ? "absolute top-1/2 -end-12 -translate-y-1/2"
-            : "absolute -bottom-12 start-1/2 -translate-x-1/2 rtl:translate-x-1/2"),
-      )}
-    >
-      <ArrowRightIcon className="rtl:rotate-180" />
-      <span className="sr-only">
-        <FormattedMessage {...carouselMessages.nextSlide} />
-      </span>
-    </Button>
+    <CarouselArrow placement={placement} side="end">
+      <Button
+        disabled={!canScrollNext}
+        onClick={scrollNext}
+        {...withoutLayoutOverrides(props)}
+        data-slot="carousel-next"
+        variant={variant}
+        size={size}
+        shape="pill"
+      >
+        <ArrowRightIcon className="rtl:rotate-180" />
+        <span className="sr-only">
+          <FormattedMessage {...carouselMessages.nextSlide} />
+        </span>
+      </Button>
+    </CarouselArrow>
   );
 }
 

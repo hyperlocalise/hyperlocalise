@@ -34,8 +34,10 @@ import {
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
 import {
   findIssueSheetTemplate,
@@ -75,9 +77,9 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
 import { IssueAssigneePicker } from "../../../../_components/issue-detail/issue-assignee-picker";
 import {
@@ -115,9 +117,6 @@ import {
 const CREATE_COMPACT_COLUMN_TYPES = new Set(["select", "user", "text"]);
 const CREATE_EXCLUDED_COLUMN_KEYS = new Set(["priority", "owner_note"]);
 const NO_TEMPLATE_VALUE = "__no_template__";
-
-const propertyTriggerClassName =
-  "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-accent-muted hover:text-foreground";
 
 function isCreateCompactCustomColumn(column: IssueSheetColumn) {
   return (
@@ -210,7 +209,7 @@ export function IssueSheetCreateIssueDialog({
   projectId?: string;
   projects?: { id: string; name: string; targetLocales?: string[] }[];
   stringLink?: IssueSheetCreateStringLink;
-  onCreated: () => Promise<void>;
+  onCreated: (issue: { id: string }) => Promise<void>;
   defaultCreateMore?: boolean;
   // A fixed starting template that outranks the project's configured default (e.g. CAT always
   // preselects "tpl_context_request"). Still swappable/removable like any other template pick;
@@ -619,6 +618,8 @@ export function IssueSheetCreateIssueDialog({
     }
   }
 
+  // Only seen with "Create more", which keeps the dialog open.
+  const created = useDoneMark();
   const createIssue = useMutation({
     mutationFn: async () => {
       if (!resolvedProjectId) {
@@ -677,10 +678,12 @@ export function IssueSheetCreateIssueDialog({
         });
       }
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.issueAdded));
-      await onCreated();
+    onSuccess: async ({ issue }) => {
+      // The lists of queries say it themselves. The Content Editor has no place for it yet.
+      if (stringLink) toast.success(intl.formatMessage(messages.issueAdded));
+      await onCreated(issue);
       if (createMore) {
+        created.show(intl.formatMessage(doneMarkMessages.created));
         resetAfterCreateMore();
         return;
       }
@@ -713,7 +716,7 @@ export function IssueSheetCreateIssueDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="xl" scroll="body" padding="0" spacing="0">
+      <DialogContent size="xl" scroll="body" padding="0" spacing="0" closeCorner="snug">
         <form
           onSubmit={submit}
           onKeyDown={handleFormKeyDown}
@@ -882,8 +885,7 @@ export function IssueSheetCreateIssueDialog({
                       assigneeManuallySetRef.current = true;
                       setAssigneeUserId(userId);
                     }}
-                    size="ghost"
-                    triggerClassName={propertyTriggerClassName}
+                    size="compact"
                   />
                 ) : null}
 
@@ -978,7 +980,7 @@ export function IssueSheetCreateIssueDialog({
                             </DropdownMenuRadioItem>
                             {buildIssueLocaleOptions(localeOptions, targetLocale).map((locale) => (
                               <DropdownMenuRadioItem key={locale} value={locale}>
-                                {formatLocaleOptionLabel(intl, locale)}
+                                <Language locale={locale} />
                               </DropdownMenuRadioItem>
                             ))}
                           </DropdownMenuRadioGroup>
@@ -1212,7 +1214,12 @@ export function IssueSheetCreateIssueDialog({
               >
                 <FormattedMessage {...messages.cancel} />
               </Button>
-              <Button type="submit" pending={createIssue.isPending} disabled={!canSubmit}>
+              <Button
+                type="submit"
+                pending={createIssue.isPending}
+                done={created.labelAt()}
+                disabled={!canSubmit}
+              >
                 <PlusIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.submit} />
               </Button>

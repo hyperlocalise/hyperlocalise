@@ -42,26 +42,27 @@ export function useViewToolbarExtension(
 }
 
 /**
- * The view strip, built from every registered extension's views. Saving, renaming, and
- * deleting show when an extension handles them.
+ * The view strip, built from every registered extension's views. Making, editing and
+ * deleting views show when an extension handles them.
  */
 export const ViewToolbarExtensionViews = observer(function ViewToolbarExtensionViews({
   store,
   ...props
 }: { store: ViewToolbarStore } & Pick<
   ViewToolbarViewsProps,
-  "savePlaceholder" | "maxSavedViewNameLength"
+  "maxSavedViewNameLength" | "maxVisibleSavedViews"
 >) {
   const views = store.views.map((view) =>
     view.kind === "saved"
       ? {
           ...view,
+          canEdit: view.canEdit !== false && store.canEditView(view.id),
           canRename: view.canRename !== false && store.canRenameView(view.id),
           canDelete: view.canDelete !== false && store.canDeleteView(view.id),
         }
       : view,
   );
-  if (views.length === 0 && !store.canSaveView) {
+  if (views.length === 0 && !store.newView && !store.viewsFailedToLoad) {
     return null;
   }
   return (
@@ -70,7 +71,14 @@ export const ViewToolbarExtensionViews = observer(function ViewToolbarExtensionV
       views={views}
       selectedViewId={store.selectedViewId}
       onSelectView={(viewId) => store.selectView(viewId)}
-      onSaveView={store.canSaveView ? (name) => store.saveView(name) : undefined}
+      onNewView={store.newView?.onStart}
+      hasUnsavedState={store.newView?.unsaved}
+      viewEditor={store.viewEditor}
+      onCloseViewEditor={() => store.closeViewEditor()}
+      onEditSavedView={store.canEditViews ? (viewId) => store.editView(viewId) : undefined}
+      onUpdateSavedView={store.canUpdateViews ? (viewId) => store.updateView(viewId) : undefined}
+      savedViewResult={store.savedViewResult}
+      onRetrySavedViews={store.viewsFailedToLoad ? () => store.retryViews() : undefined}
       onRenameSavedView={
         store.canRenameViews ? (viewId, name) => store.renameView(viewId, name) : undefined
       }

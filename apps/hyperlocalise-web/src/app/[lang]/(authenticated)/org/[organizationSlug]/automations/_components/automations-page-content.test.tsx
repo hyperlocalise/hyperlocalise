@@ -25,7 +25,7 @@ import { takeAutomationAssistantHandoff } from "@/lib/automation-assistant/hando
 import {
   defaultProjectIcon,
   PROJECT_ICON_SWATCHES,
-} from "@/packages/choosing-project-icons/project-icon";
+} from "@/packages/projects/choosing-project-icons/project-icon";
 
 import { createAutomationSummary, createVisualWorkflowSummary } from "./automations.fixture";
 import { AutomationsPageContent } from "./automations-page-content";
@@ -57,7 +57,10 @@ vi.mock("@/lib/api-client-instance", () => ({ apiClient: {} }));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     loading: false,
-    client: { project: { list: mocks.listProjects } },
+    client: {
+      project: { list: mocks.listProjects },
+      savedView: { list: () => Promise.resolve([]) },
+    },
   }),
 }));
 
@@ -214,7 +217,9 @@ describe("AutomationsPageContent", () => {
     await listLoaded();
 
     expect(mocks.listVisualWorkflows).not.toHaveBeenCalled();
-    expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Filter" }));
+    await screen.findByRole("menuitem", { name: /^Project/ });
+    expect(screen.queryByRole("menuitem", { name: /^Type/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Draft/ })).toBeNull();
   });
 

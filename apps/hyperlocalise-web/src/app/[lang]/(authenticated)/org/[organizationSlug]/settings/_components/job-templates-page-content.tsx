@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { useId, useMemo, useState } from "react";
 import {
@@ -23,7 +24,9 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
@@ -60,6 +63,9 @@ type DialogState =
   | { mode: "edit" | "view"; template: JobTemplateRecord; conflict?: boolean }
   | null;
 
+const NO_TEMPLATES: JobTemplateRecord[] = [];
+const templateKey = (template: JobTemplateRecord) => template.id;
+
 export function JobTemplatesPageContent({
   organizationSlug,
   canManage,
@@ -68,11 +74,15 @@ export function JobTemplatesPageContent({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const archiveFailure = useFailureNotice();
+  const saveFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const showArchivedId = useId();
   const [showArchived, setShowArchived] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(null);
+
+  const done = useDoneMark();
 
   const templatesQuery = useQuery({
     queryKey: jobTemplatesQueryKey(organizationSlug, { archived: showArchived }),
@@ -88,8 +98,9 @@ export function JobTemplatesPageContent({
     },
   });
 
-  const assigneeOptionsQuery = useJobTemplateAssigneeOptions(organizationSlug, dialog !== null);
-  const assigneeOptions = assigneeOptionsQuery.data ?? { people: [], teams: [] };
+  const assigneeOptions = useJobTemplateAssigneeOptions(organizationSlug, dialog !== null);
+
+  const removed = useRemovedRow(templatesQuery.data ?? NO_TEMPLATES, templateKey);
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: allJobTemplatesQueryKey(organizationSlug) });
@@ -103,6 +114,7 @@ export function JobTemplatesPageContent({
   }
 
   const saveTemplate = useMutation({
+    onMutate: saveFailure.clear,
     mutationFn: async ({
       body,
       template,
@@ -118,10 +130,13 @@ export function JobTemplatesPageContent({
         : await client.jobTemplate.create(organizationSlug, body);
       return saved.jobTemplate;
     },
-    onSuccess: () => {
-      void invalidate();
+    onSuccess: async (saved, { template }) => {
       setDialog(null);
-      toast.success(intl.formatMessage(messages.saved));
+      await invalidate();
+      done.show(
+        intl.formatMessage(template ? doneMarkMessages.saved : doneMarkMessages.added),
+        saved.id,
+      );
     },
     onError: async (error, { template }) => {
       const code = error instanceof GoSvcClientError ? error.code : null;
@@ -134,15 +149,15 @@ export function JobTemplatesPageContent({
           return;
         }
       }
-      toast.error(
-        code === "job_template_name_taken"
-          ? intl.formatMessage(messages.nameTaken)
-          : goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)),
-      );
+      // The dialog says so under the name.
+      if (code === "job_template_name_taken") return;
+      const title = intl.formatMessage(messages.saveFailed);
+      saveFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
   const setArchived = useMutation({
+    onMutate: archiveFailure.clear,
     mutationFn: async ({
       template,
       archived,
@@ -164,12 +179,37 @@ export function JobTemplatesPageContent({
       }
       return archived;
     },
-    onSuccess: (archived) => {
-      void invalidate();
-      toast.success(intl.formatMessage(archived ? messages.archived : messages.restored));
+    onSuccess: async (archived, { template }) => {
+      if (archived) {
+        // It stays in its place with Undo, also when the list hides archived templates.
+        removed.remove(
+          { ...template, archivedAt: new Date().toISOString() },
+          intl.formatMessage(doneMarkMessages.archived),
+          { canUndo: true },
+        );
+        await invalidate();
+        return;
+      }
+      await invalidate();
+      removed.clear();
+      done.show(intl.formatMessage(doneMarkMessages.restored), template.id);
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error, { archived }) =>
+      archiveFailure.show(
+        intl.formatMessage(archived ? messages.archiveFailed : messages.restoreFailed),
+        error,
+      ),
   });
+
+  const nameTaken =
+    saveTemplate.error instanceof GoSvcClientError &&
+    saveTemplate.error.code === "job_template_name_taken";
+
+  function openDialog(next: DialogState) {
+    saveTemplate.reset();
+    saveFailure.clear();
+    setDialog(next);
+  }
 
   const initialValues = useMemo(
     () =>
@@ -178,7 +218,7 @@ export function JobTemplatesPageContent({
         : createJobTemplatePreset("blank"),
     [dialog],
   );
-  const templates = templatesQuery.data ?? [];
+  const templates = removed.rows;
 
   return (
     <SettingsPageBody data-testid="page-job-templates">
@@ -192,14 +232,17 @@ export function JobTemplatesPageContent({
               <Switch
                 id={showArchivedId}
                 checked={showArchived}
-                onCheckedChange={(checked) => setShowArchived(checked)}
+                onCheckedChange={(checked) => {
+                  removed.clear();
+                  setShowArchived(checked);
+                }}
               />
               <Label htmlFor={showArchivedId} weight="regular">
                 <FormattedMessage {...messages.showArchived} />
               </Label>
             </Row>
             {canManage ? (
-              <Button type="button" onClick={() => setDialog({ mode: "create" })}>
+              <Button type="button" onClick={() => openDialog({ mode: "create" })}>
                 <PlusIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.addButton} />
               </Button>
@@ -230,6 +273,7 @@ export function JobTemplatesPageContent({
         <List spacing="1.5u">
           {templates.map((template) => {
             const isArchived = Boolean(template.archivedAt);
+            const archivedMark = removed.markAt(template.id);
             return (
               <ListItem key={template.id}>
                 <Box borderRadius="panel" border="standard" padding="2u">
@@ -252,7 +296,8 @@ export function JobTemplatesPageContent({
                         <Text lineClamp={1} weight="medium" size="inherit">
                           {template.name}
                         </Text>
-                        {isArchived ? (
+                        {archivedMark ?? done.markAt(template.id)}
+                        {isArchived && !archivedMark ? (
                           <Badge variant="outline">
                             <FormattedMessage {...messages.archivedBadge} />
                           </Badge>
@@ -310,7 +355,7 @@ export function JobTemplatesPageContent({
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setDialog({ mode: "edit", template })}
+                          onClick={() => openDialog({ mode: "edit", template })}
                         >
                           <PencilSimpleIcon data-icon="inline-start" />
                           <FormattedMessage {...messages.edit} />
@@ -320,7 +365,7 @@ export function JobTemplatesPageContent({
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setDialog({ mode: "view", template })}
+                          onClick={() => openDialog({ mode: "view", template })}
                         >
                           <EyeIcon data-icon="inline-start" />
                           <FormattedMessage {...messages.view} />
@@ -340,12 +385,19 @@ export function JobTemplatesPageContent({
                             <ArchiveIcon data-icon="inline-start" />
                           )}
                           <FormattedMessage
-                            {...(isArchived ? messages.restore : messages.archive)}
+                            {...(archivedMark
+                              ? doneMarkMessages.undo
+                              : isArchived
+                                ? messages.restore
+                                : messages.archive)}
                           />
                         </Button>
                       ) : null}
                     </Box>
                   </Row>
+                  {setArchived.variables?.template.id === template.id && archiveFailure.notice ? (
+                    <Box paddingTop="1.5u">{archiveFailure.notice}</Box>
+                  ) : null}
                 </Box>
               </ListItem>
             );
@@ -360,6 +412,8 @@ export function JobTemplatesPageContent({
         assigneeOptions={assigneeOptions}
         isSaving={saveTemplate.isPending}
         conflict={dialog?.mode === "edit" && Boolean(dialog.conflict)}
+        takenName={nameTaken ? saveTemplate.variables?.body.name : null}
+        failure={saveFailure.notice}
         onOpenChange={(open) => {
           if (!open) setDialog(null);
         }}

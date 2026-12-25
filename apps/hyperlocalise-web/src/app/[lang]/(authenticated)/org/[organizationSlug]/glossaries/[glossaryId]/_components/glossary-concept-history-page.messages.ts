@@ -70,14 +70,9 @@ export const glossaryConceptHistoryMessages = defineMessages({
     id: "0CRx2JWi42",
     description: "Accessible label of the Restore button on one history entry",
   },
-  restored: {
-    defaultMessage: "The earlier values are back",
-    id: "ECFdo+OgIj",
-    description: "Toast after a change in the concept history was undone",
-  },
   restoreFailed: {
-    defaultMessage: "Unable to restore this version",
-    id: "dJWQUP8rtQ",
+    defaultMessage: "Couldn't restore this version",
+    id: "soDUvmd8A7",
     description: "Toast when a change in the concept history could not be undone",
   },
   showMore: {
@@ -121,8 +116,8 @@ export const glossaryConceptHistoryMessages = defineMessages({
     description: "Comparison table column with the field or language",
   },
   compareFailed: {
-    defaultMessage: "Unable to load these versions",
-    id: "GblR8eUL7j",
+    defaultMessage: "Couldn't load these versions",
+    id: "wTYp7yYnHm",
     description: "Error when the versions to compare could not be loaded",
   },
   compareSame: {

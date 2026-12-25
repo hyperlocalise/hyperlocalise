@@ -169,16 +169,6 @@ export async function fetchContentEditorMailchimpPushCandidates(input: {
   return details.filter((entry): entry is ContentEditorMailchimpPushCandidate => entry != null);
 }
 
-export function defaultSelectedMailchimpPushSourcePaths(
-  items: readonly ContentEditorMailchimpPushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorMailchimpPushItems(input: {
   organizationSlug: string;
   automationId: string;
@@ -193,7 +183,7 @@ export async function fetchContentEditorMailchimpPushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Mailchimp push items");
+    throw new Error("Couldn't load Mailchimp push items");
   }
   const body = await response.json();
   return ("mailchimpPush" in body ? body.mailchimpPush?.items : undefined) ?? [];

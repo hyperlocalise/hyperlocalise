@@ -77,13 +77,19 @@ export function useIssueDetailMutations({
   issueId,
   actorUserId,
   onSaved,
+  onSaveStarted,
+  onSaveFailed,
   onDeleted,
 }: {
   organizationSlug: string;
   projectId: string;
   issueId: string;
   actorUserId?: string;
-  onSaved?: () => void;
+  /** `field` is the first one of the change, as for `onSaveFailed`. */
+  onSaved?: (field: string) => void;
+  onSaveStarted?: () => void;
+  /** `field` is the first one of the change: a key of the query, or of one of its columns. */
+  onSaveFailed?: (field: string, error: Error) => void;
   onDeleted?: () => void;
 }) {
   const intl = useIntl();
@@ -95,7 +101,7 @@ export function useIssueDetailMutations({
   const updateAbortControllersRef = useRef<Set<AbortController>>(new Set());
   const setValueAbortControllersRef = useRef<Set<AbortController>>(new Set());
 
-  const invalidate = async (body?: Record<string, unknown>) => {
+  const invalidate = async (body: Record<string, unknown>) => {
     const tasks = [
       queryClient.invalidateQueries({
         queryKey: issueDetailQueryKey(organizationSlug, projectId, issueId),
@@ -103,7 +109,7 @@ export function useIssueDetailMutations({
       queryClient.invalidateQueries({ queryKey: ["issue-sheet", organizationSlug, projectId] }),
       queryClient.invalidateQueries({ queryKey: ["organization-issues", organizationSlug] }),
     ];
-    if (body && FIELDS_IN_FEED.some((field) => Object.hasOwn(body, field))) {
+    if (FIELDS_IN_FEED.some((field) => Object.hasOwn(body, field))) {
       // The page may be open under the query's identifier, but its activity loads under the ID.
       const issue = queryClient.getQueryData<IssueDetailIssue>(
         issueDetailQueryKey(organizationSlug, projectId, issueId),
@@ -115,7 +121,7 @@ export function useIssueDetailMutations({
       );
     }
     await Promise.all(tasks);
-    onSaved?.();
+    onSaved?.(Object.keys(body)[0] ?? "");
   };
 
   const patchListCachesForAssignee = (issue: IssueDetailIssue) => {
@@ -141,6 +147,7 @@ export function useIssueDetailMutations({
   const updateIssue = useMutation({
     // Without this a status set offline would wait in the page, and be lost with it.
     networkMode: reads ? "always" : "online",
+    onMutate: () => onSaveStarted?.(),
     mutationFn: async (patch: Record<string, unknown>) => {
       // The page may be open under the query's identifier.
       const current = queryClient.getQueryData<IssueDetailIssue>(
@@ -155,6 +162,7 @@ export function useIssueDetailMutations({
       ) {
         const value = { queryId: current.id, status };
         await sendQueryEdit(reads, projectId, { case: "setQueryStatus", value }, (error) =>
+          // Comes much later, once the connection is back.
           toast.error(error.message),
         );
         return { issue: { ...current, status } };
@@ -193,15 +201,16 @@ export function useIssueDetailMutations({
       }
       await invalidate(patch);
     },
-    onError: (error) => {
+    onError: (error, patch) => {
       if (isAbortError(error)) {
         return;
       }
-      toast.error(error instanceof Error ? error.message : requestFailed);
+      onSaveFailed?.(Object.keys(patch)[0] ?? "", error);
     },
   });
 
   const setValue = useMutation({
+    onMutate: () => onSaveStarted?.(),
     mutationFn: async ({ columnKey, value }: { columnKey: string; value: unknown }) => {
       const controller = new AbortController();
       trackAbortController(setValueAbortControllersRef.current, controller);
@@ -223,11 +232,11 @@ export function useIssueDetailMutations({
       }
     },
     onSuccess: (_result, { columnKey, value }) => invalidate({ [columnKey]: value }),
-    onError: (error) => {
+    onError: (error, { columnKey }) => {
       if (isAbortError(error)) {
         return;
       }
-      toast.error(error instanceof Error ? error.message : requestFailed);
+      onSaveFailed?.(columnKey, error);
     },
   });
 
@@ -257,9 +266,6 @@ export function useIssueDetailMutations({
       ]);
       toast.success(intl.formatMessage(messages.deleted));
       onDeleted?.();
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : deleteFailed);
     },
   });
 

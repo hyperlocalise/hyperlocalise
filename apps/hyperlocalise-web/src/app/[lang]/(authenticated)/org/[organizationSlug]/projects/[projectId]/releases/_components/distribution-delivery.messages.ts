@@ -15,6 +15,21 @@
 import { defineMessages } from "react-intl";
 
 export const distributionDeliveryMessages = defineMessages({
+  turnedOff: {
+    defaultMessage: "Apps stop loading it after their next refresh.",
+    id: "T8eldIR8+f",
+    description: "Under the switch of a language that was just turned off",
+  },
+  turnedOn: {
+    defaultMessage: "Apps can load it after their next refresh.",
+    id: "lWvWnsQuUG",
+    description: "Under the switch of a language that was just turned on",
+  },
+  appliesNextRelease: {
+    defaultMessage: "Applies from the next release.",
+    id: "lykP9aYqFN",
+    description: "Under the switch of a language that is not live, after the switch changed",
+  },
   tab: {
     defaultMessage: "Delivery",
     id: "Ht2yZnn6Jg",
@@ -143,8 +158,8 @@ export const distributionDeliveryMessages = defineMessages({
     description: "Title after turning a language on failed",
   },
   unconfirmedTitle: {
-    defaultMessage: "Could not confirm the change to {language}",
-    id: "eUCgsNgRVQ",
+    defaultMessage: "Couldn't confirm the change to {language}",
+    id: "d1x8UfqLHf",
     description: "Title when no answer came back for an availability change",
   },
   unconfirmedDescription: {
@@ -159,35 +174,21 @@ export const distributionDeliveryMessages = defineMessages({
     description: "Button that repeats a failed action",
   },
   loadFailed: {
-    defaultMessage: "Could not load delivery settings.",
-    id: "GGPPosHH4e",
+    defaultMessage: "Couldn't load the delivery settings.",
+    id: "hZ982XP7u7",
     description: "Error on the Delivery tab",
   },
-  turnedOff: {
-    defaultMessage: "{language} is off. Apps stop loading it after their next manifest refresh.",
-    id: "PSjm3dUMS3",
-    description: "Toast after turning a language off",
-  },
-  turnedOn: {
-    defaultMessage: "{language} is on. Apps can load it after their next manifest refresh.",
-    id: "WZbXx8yy6X",
-    description: "Toast after turning a language on",
-  },
-  savedForNextRelease: {
-    defaultMessage: "Saved. {language} follows this setting from the next release.",
-    id: "p2c/gBiq3e",
-    description: "Toast after changing a language that is not live",
-  },
   purgeFailed: {
-    defaultMessage:
-      "Saved, but the CDN cache was not cleared. Apps may get the previous languages for up to an hour.",
-    id: "yF3eG1WSDb",
-    description: "Toast when clearing the cache failed after an availability change",
+    defaultMessage: "Couldn't clear the CDN cache",
+    id: "BFKp4GjY3S",
+    description:
+      "Title of the message above the languages when the cache was not cleared after an availability change",
   },
-  undo: {
-    defaultMessage: "Undo",
-    id: "eNdutEQq2e",
-    description: "Button in a toast that turns a language back on",
+  purgeFailedReason: {
+    defaultMessage:
+      "Your change is saved, but apps may get the previous languages for up to an hour.",
+    id: "mg62WKvGcr",
+    description: "What it means that the CDN cache was not cleared after an availability change",
   },
   disableTitle: {
     defaultMessage: "Turn off {language}?",
@@ -261,14 +262,9 @@ export const distributionDeliveryMessages = defineMessages({
     description: "Button label while saving",
   },
   saveFailed: {
-    defaultMessage: "Could not save. Nothing was changed.",
-    id: "DfzMBFFe9z",
+    defaultMessage: "Couldn't save. Nothing was changed.",
+    id: "64cOAYLKnJ",
     description: "Error when saving delivery settings fails",
-  },
-  nameSaved: {
-    defaultMessage: "Display name saved.",
-    id: "2edmAx99um",
-    description: "Toast after saving a display name",
   },
   back: {
     defaultMessage: "Language availability",
@@ -466,6 +462,11 @@ export const distributionDeliveryMessages = defineMessages({
     id: "nP13W6w4+5",
     description: "Error when no more mapping rules can be added",
   },
+  saveRuleFailed: {
+    defaultMessage: "Couldn't save the mapping",
+    id: "5YlVXVmm8Z",
+    description: "Title of the notice when a language mapping of a distribution was not saved",
+  },
   editExisting: {
     defaultMessage: "Edit existing",
     id: "86NVWCD8V0",
@@ -487,26 +488,6 @@ export const distributionDeliveryMessages = defineMessages({
     id: "hXrwtWblFk",
     description: "Shown when the chosen target is turned off",
   },
-  mappingSaved: {
-    defaultMessage: "Mapping saved. Apps follow it after the next release.",
-    id: "/hTz8L8rC2",
-    description: "Toast after saving a mapping rule",
-  },
-  mappingRemoved: {
-    defaultMessage: "Mapping removed. Apps follow the live rule until the next release.",
-    id: "YYMMfgH/Xl",
-    description: "Toast after deleting a mapping rule",
-  },
-  removeTitle: {
-    defaultMessage: "Remove the mapping for {alias}?",
-    id: "Aw3vbuFDw9",
-    description: "Title of the dialog that deletes a mapping rule",
-  },
-  removeDescription: {
-    defaultMessage: "The live rule stays until you publish. After that, apps use the next match.",
-    id: "WODM9achDM",
-    description: "Text of the dialog that deletes a mapping rule",
-  },
   liveNow: {
     defaultMessage: "Live",
     id: "YrcgC+vx8M",
@@ -516,16 +497,6 @@ export const distributionDeliveryMessages = defineMessages({
     defaultMessage: "After next release",
     id: "Cm+fS9JKcX",
     description: "Label of what apps get after the next release",
-  },
-  removeConfirm: {
-    defaultMessage: "Remove mapping",
-    id: "LKidz7ozDz",
-    description: "Button that deletes a mapping rule",
-  },
-  removing: {
-    defaultMessage: "Removing…",
-    id: "apGvBad9de",
-    description: "Button label while deleting",
   },
   testTitle: {
     defaultMessage: "Test a locale",
@@ -601,5 +572,31 @@ export const distributionDeliveryMessages = defineMessages({
     defaultMessage: "The rule points to {target}, which is off.",
     id: "NaxpY898Og",
     description: "Why a mapping rule was skipped",
+  },
+  undoRemoveLabel: {
+    defaultMessage: "Undo removing the mapping for {alias}",
+    id: "iFpkNmjpDp",
+    description: "Accessible name of the Undo button of a mapping rule that was removed",
+  },
+  removeFailed: {
+    defaultMessage: "Couldn't remove this mapping",
+    id: "QZOqFKCGgq",
+    description: "Title of the failure when a mapping rule could not be removed",
+  },
+  restoreFailed: {
+    defaultMessage: "Couldn't bring this mapping back",
+    id: "lwr8erU0Q5",
+    description: "Title of the failure when a removed mapping rule could not be restored",
+  },
+  removedNext: {
+    defaultMessage: "After the next release, apps that ask for it get {language}.",
+    id: "Ec8gc1JqL2",
+    description: "Under a removed mapping rule: the language apps get once the next release is out",
+  },
+  removedNextBundled: {
+    defaultMessage:
+      "After the next release, apps that ask for it use their bundled strings, if they have them.",
+    id: "ANs2YD2rzq",
+    description: "Under a removed mapping rule when no language matches",
   },
 });

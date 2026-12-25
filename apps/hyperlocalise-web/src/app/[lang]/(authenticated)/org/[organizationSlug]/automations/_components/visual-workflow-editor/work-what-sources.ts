@@ -82,7 +82,7 @@ export async function listLanguageGroups(
     { param: { organizationSlug } },
     { init: { signal } },
   );
-  if (!response.ok) throw await readApiResponseError(response, "Unable to load language groups");
+  if (!response.ok) throw await readApiResponseError(response, "Couldn't load language groups");
   return (await response.json()).languageGroups;
 }
 
@@ -92,7 +92,7 @@ const hostedSources: Omit<WorkWhatSources, "listFiles"> = {
       { param: { organizationSlug }, json: { projectId, scope } },
       { init: { signal } },
     );
-    if (!response.ok) throw await readApiResponseError(response, "Unable to count the work");
+    if (!response.ok) throw await readApiResponseError(response, "Couldn't count the work");
     return (await response.json()).preview;
   },
   listGroups: listLanguageGroups,
@@ -101,7 +101,7 @@ const hostedSources: Omit<WorkWhatSources, "listFiles"> = {
       param: { organizationSlug },
       json: body,
     });
-    if (!response.ok) throw await readApiResponseError(response, "Unable to create the group");
+    if (!response.ok) throw await readApiResponseError(response, "Couldn't create the group");
     return (await response.json()).languageGroup;
   },
   updateGroup: async (organizationSlug, groupId, body) => {
@@ -109,14 +109,14 @@ const hostedSources: Omit<WorkWhatSources, "listFiles"> = {
       param: { organizationSlug, groupId },
       json: body,
     });
-    if (!response.ok) throw await readApiResponseError(response, "Unable to save the group");
+    if (!response.ok) throw await readApiResponseError(response, "Couldn't save the group");
     return (await response.json()).languageGroup;
   },
   deleteGroup: async (organizationSlug, groupId) => {
     const response = await org["language-groups"][":groupId"].$delete({
       param: { organizationSlug, groupId },
     });
-    if (!response.ok) throw await readApiResponseError(response, "Unable to delete the group");
+    if (!response.ok) throw await readApiResponseError(response, "Couldn't delete the group");
   },
 };
 

@@ -13,49 +13,37 @@
  * Version 2.0 or later.
  */
 import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
-import { ArrowsClockwiseIcon, PlugIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
 import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { ProjectsIcon } from "@/components/ui/app-icons";
-import {
-  ViewToolbarActiveFilters,
-  ViewToolbarFilterMenu,
-  type ViewToolbarFilterCategory,
-} from "@/components/ui/view-toolbar";
-import { activeFiltersOf } from "@/components/ui/view-toolbar-filter-values";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
-import { Textarea } from "@/components/ui/textarea";
 
 import {
   MEMORY_IMPORT_ACCEPT,
   MEMORY_IMPORT_MAX_MEGABYTES,
 } from "@/lib/memory/interchange-formats";
 
-import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
-import { groupByTmsProvider } from "../../_components/tms-resource-groups";
 import { GroupedTable } from "@/components/ui/grouped-table";
-import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
+import type { MemorySourceTotals } from "@/lib/go-svc/go-svc-client.types";
 import { PageShell } from "@/components/ui/page-shell";
 import {
   withMemoryImportFile,
   type MemoryCreateForm,
+  type MemoryLibraryFilters as Filters,
 } from "../store/translation-memories-page-store";
-import type { MemoryListRow } from "./memory-list";
-import { providerLabel } from "./memory-list";
+import {
+  MemoryLibraryActiveFilters,
+  MemoryLibraryFilterMenu,
+  type MemoryLibraryFilterOptions,
+} from "./memory-library-filters";
+import { memoryLibraryFiltersMessages } from "./memory-library-filters.messages";
+import { MemoryLibraryTotals, type MemoryLibraryTotalsState } from "./memory-library-totals";
+import { providerLabel, type MemoryListRow } from "./memory-list";
 import { TranslationMemoriesEmptyState } from "./translation-memories-empty-state";
 import {
   TranslationMemoriesEmptyAction,
@@ -64,232 +52,128 @@ import {
 } from "./translation-memories-table";
 import { translationMemoriesPageViewMessages } from "./translation-memories-page-view.messages";
 
-export const MEMORIES_PAGE_SIZE = 100;
-
-export type { MemoryCreateForm } from "../store/translation-memories-page-store";
-
-type MemoryFilterField = "project" | "provider" | "sync";
-
-/** A field without anything to pick is left out. */
-function memoryFilterCategories({
-  intl,
-  projects,
-  providerKinds,
-  offersSync,
-}: {
-  intl: IntlShape;
-  projects: readonly { id: string; name: string }[];
-  providerKinds: readonly string[];
-  offersSync: boolean;
-}): ViewToolbarFilterCategory<MemoryFilterField>[] {
-  const categories: ViewToolbarFilterCategory<MemoryFilterField>[] = [
-    {
-      id: "project",
-      label: intl.formatMessage(translationMemoriesPageViewMessages.projectLabel),
-      icon: <ProjectsIcon className="size-4" aria-hidden />,
-      choice: "one",
-      options: projects.map((project) => ({ value: project.id, label: project.name })),
-    },
-    {
-      id: "provider",
-      label: intl.formatMessage(translationMemoriesPageViewMessages.providerLabel),
-      icon: <PlugIcon className="size-4" aria-hidden />,
-      choice: "one",
-      options: providerKinds.map((kind) => ({
-        value: kind,
-        label: providerLabel(kind),
-        icon: <TmsProviderGroupIcon providerKind={kind} />,
-      })),
-    },
-    {
-      id: "sync",
-      label: intl.formatMessage(translationMemoriesPageViewMessages.syncLabel),
-      icon: <ArrowsClockwiseIcon className="size-4" aria-hidden />,
-      choice: "one",
-      options: offersSync
-        ? [
-            {
-              value: "synced",
-              label: intl.formatMessage(translationMemoriesPageViewMessages.syncSynced),
-            },
-            {
-              value: "stale",
-              label: intl.formatMessage(translationMemoriesPageViewMessages.syncStale),
-            },
-            {
-              value: "syncing",
-              label: intl.formatMessage(translationMemoriesPageViewMessages.syncSyncing),
-            },
-            {
-              value: "error",
-              label: intl.formatMessage(translationMemoriesPageViewMessages.syncError),
-            },
-          ]
-        : [],
-    },
-  ];
-  return categories.filter((category) => category.options.length > 0);
-}
-
 export function TranslationMemoriesPageView({
   organizationSlug,
-  nativeMemories,
-  externalMemories,
-  nativeTotal,
-  externalTotal: _externalTotal,
-  nativeQuery,
-  externalQuery,
+  memories,
+  query,
+  hasMore,
+  isLoadingMore,
+  onLoadMore,
+  sourceCounts,
+  totals,
+  filters,
+  onFiltersChange,
+  onClearFilters,
+  hasActiveFilters,
+  projects,
+  tmsProjects,
+  providerKinds,
   allowCreateMemories,
   hasConnectedProvider,
-  useLiveProviderMemories,
-  connectedProviderKinds,
-  selectedExternalProjectId,
-  onSelectedExternalProjectIdChange,
-  searchQuery,
-  onSearchQueryChange,
-  sourceFilter,
-  onSourceFilterChange,
-  projectFilter,
-  onProjectFilterChange,
-  projects,
-  providerFilter,
-  onProviderFilterChange,
-  syncFilter,
-  onSyncFilterChange,
-  providerKinds,
-  hasExternalMemories,
-  hasMemories,
-  showNoFilterMatches,
-  hasActiveFilters,
-  onClearFilters,
-  nativeHasMore,
-  nativeIsLoadingMore,
-  onNativeLoadMore,
-  externalHasMore,
-  externalIsLoadingMore,
-  onExternalLoadMore,
+  liveProviderKind,
+  needsTmsProject,
   importDialogOpen,
   onImportDialogOpenChange,
   createForm,
   onCreateFormChange,
   createErrors,
+  createFailure,
   isCreating,
   onSubmitCreateMemory,
   onCreateMemory,
   onImportMemory,
   onRenameMemory,
   onDeleteMemory,
+  markAt,
+  isDeleted,
 }: {
   organizationSlug: string;
-  nativeMemories: MemoryListRow[];
-  externalMemories: MemoryListRow[];
-  nativeTotal: number;
-  externalTotal: number;
-  nativeQuery: TranslationMemoriesTableQuery;
-  externalQuery: TranslationMemoriesTableQuery;
+  /** The memories that match the filters, of every source. */
+  memories: MemoryListRow[];
+  query: TranslationMemoriesTableQuery;
+  hasMore: boolean;
+  isLoadingMore: boolean;
+  onLoadMore: () => void;
+  /** How many memories match in each source. A source is left out while that is not known. */
+  sourceCounts: Partial<MemorySourceTotals>;
+  totals: MemoryLibraryTotalsState;
+  filters: Filters;
+  onFiltersChange: (changes: Partial<Filters>) => void;
+  onClearFilters: () => void;
+  hasActiveFilters: boolean;
+  projects: MemoryLibraryFilterOptions["projects"];
+  tmsProjects: MemoryLibraryFilterOptions["tmsProjects"];
+  providerKinds: MemoryLibraryFilterOptions["providerKinds"];
   allowCreateMemories: boolean;
   hasConnectedProvider: boolean;
-  useLiveProviderMemories: boolean;
-  connectedProviderKinds?: readonly string[];
-  selectedExternalProjectId: string;
-  onSelectedExternalProjectIdChange: (value: string) => void;
-  searchQuery: string;
-  onSearchQueryChange: (value: string) => void;
-  sourceFilter: string;
-  onSourceFilterChange: (value: string) => void;
-  projectFilter: string;
-  onProjectFilterChange: (value: string) => void;
-  projects: readonly { id: string; name: string }[];
-  providerFilter: string;
-  onProviderFilterChange: (value: string) => void;
-  syncFilter: string;
-  onSyncFilterChange: (value: string) => void;
-  providerKinds: string[];
-  hasExternalMemories: boolean;
-  hasMemories: boolean;
-  showNoFilterMatches: boolean;
-  hasActiveFilters: boolean;
-  onClearFilters: () => void;
-  nativeHasMore: boolean;
-  nativeIsLoadingMore: boolean;
-  onNativeLoadMore: () => void;
-  externalHasMore: boolean;
-  externalIsLoadingMore: boolean;
-  onExternalLoadMore: () => void;
+  /** The TMS whose memories are read live, or null when none is. */
+  liveProviderKind: string | null;
+  /** That TMS lists memories by project only, and none is chosen. */
+  needsTmsProject: boolean;
   importDialogOpen: boolean;
   onImportDialogOpenChange: (open: boolean) => void;
   createForm: MemoryCreateForm;
   onCreateFormChange: (form: MemoryCreateForm) => void;
   createErrors: { name?: string; importFile?: string };
+  /** Why the memory could not be made, as the notice of `useFailureNotice`. */
+  createFailure?: ReactNode;
   isCreating: boolean;
   onSubmitCreateMemory: () => void;
   onCreateMemory: () => void;
   onImportMemory: () => void;
   onRenameMemory: (memory: MemoryListRow) => void;
   onDeleteMemory: (memory: MemoryListRow) => void;
+  /** What just happened to a memory, beside its name. */
+  markAt?: (memoryId: string) => ReactNode;
+  /** The row of a memory that was just deleted stays for a moment, without links or actions. */
+  isDeleted?: (memoryId: string) => boolean;
 }) {
   const intl = useIntl();
   const columns = useTranslationMemoriesTableColumns(organizationSlug, {
     onRename: onRenameMemory,
     onDelete: onDeleteMemory,
+    markAt,
+    isDeleted,
   });
-  const liveProjectSelectionRequired = useLiveProviderMemories && !selectedExternalProjectId;
-  const showNativeSection = sourceFilter === "all" || sourceFilter === "native";
-  const showExternalSection = sourceFilter === "all" || sourceFilter === "external_tms";
-  const nativeSectionTitle = intl.formatMessage(
-    translationMemoriesPageViewMessages.nativeSectionTitle,
-  );
-  const sourceFilterLabels = {
-    all: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceAll)} (${intl.formatNumber(nativeTotal + _externalTotal)})`,
-    native: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceNative)} (${intl.formatNumber(nativeTotal)})`,
-    external_tms: `${intl.formatMessage(translationMemoriesPageViewMessages.sourceExternalTms)} (${intl.formatNumber(_externalTotal)})`,
-  } as const;
-  const filtersReady =
-    (!showNativeSection || nativeQuery.isSuccess) &&
-    (!showExternalSection || externalQuery.isSuccess);
-  const categories = memoryFilterCategories({
-    intl,
-    projects: useLiveProviderMemories ? [] : projects,
-    providerKinds: hasExternalMemories && sourceFilter !== "native" ? providerKinds : [],
-    offersSync: hasExternalMemories && sourceFilter !== "native" && !useLiveProviderMemories,
-  });
-  const filterValues = { project: projectFilter, provider: providerFilter, sync: syncFilter };
-  const changeFilter = {
-    project: onProjectFilterChange,
-    provider: onProviderFilterChange,
-    sync: onSyncFilterChange,
+  const filterOptions: MemoryLibraryFilterOptions = {
+    filters,
+    onChange: onFiltersChange,
+    projects,
+    tmsProjects,
+    providerKinds,
   };
-  const selectedValues = Object.fromEntries(
-    Object.entries(filterValues).map(([field, value]) => [field, value === "all" ? [] : [value]]),
-  );
-  const activeFilters = activeFiltersOf(categories, selectedValues);
-  const onToggleValue = (field: MemoryFilterField, value: string) =>
-    changeFilter[field](filterValues[field] === value ? "all" : value);
-  const providerGroups = groupByTmsProvider({
-    items: liveProjectSelectionRequired ? [] : externalMemories,
-    connectedKinds: connectedProviderKinds ?? [],
-  });
-  const liveProviderKind = useLiveProviderMemories ? (connectedProviderKinds?.[0] ?? null) : null;
-  const groupNoResults = {
-    title: intl.formatMessage(translationMemoriesPageViewMessages.groupNoFilterMatches),
-  };
-  const nativeEmptyTitle = allowCreateMemories
-    ? intl.formatMessage(translationMemoriesPageViewMessages.emptyTitle)
-    : intl.formatMessage(translationMemoriesPageViewMessages.nativeEmptyTitle);
-  const nativeEmptyDescription = allowCreateMemories
-    ? intl.formatMessage(translationMemoriesPageViewMessages.emptyDescriptionCreate)
-    : intl.formatMessage(translationMemoriesPageViewMessages.nativeEmptyDescription);
-  const providerConnectAction = !hasConnectedProvider ? (
+  const { native, external_tms: external } = sourceCounts;
+  const allCount = native === undefined || external === undefined ? undefined : native + external;
+  const matchCount =
+    filters.sourceFilter === "native"
+      ? native
+      : filters.sourceFilter === "external_tms"
+        ? external
+        : allCount;
+  const viewLabel = (
+    message: (typeof translationMemoriesPageViewMessages)["sourceAll"],
+    count: number | undefined,
+  ) =>
+    count === undefined
+      ? intl.formatMessage(message)
+      : `${intl.formatMessage(message)} (${intl.formatNumber(count)})`;
+
+  const isEmpty = query.isSuccess && memories.length === 0 && !hasMore;
+  const showNoFilterMatches = isEmpty && hasActiveFilters && !needsTmsProject;
+  const showFirstRunExplainer =
+    isEmpty && !hasActiveFilters && allowCreateMemories && !liveProviderKind;
+  const connectAction = !hasConnectedProvider ? (
     <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
   ) : undefined;
-  // A live provider lists its memories per TMS project, and the picker for it is in the table.
-  const showFirstRunExplainer =
-    allowCreateMemories &&
-    filtersReady &&
-    !hasMemories &&
-    !hasActiveFilters &&
-    !useLiveProviderMemories;
-  const showTable = !showFirstRunExplainer && (!showNoFilterMatches || useLiveProviderMemories);
+  const emptyDescription = liveProviderKind
+    ? intl.formatMessage(translationMemoriesPageViewMessages.emptyDescriptionWithProvider, {
+        provider: providerLabel(liveProviderKind),
+      })
+    : intl.formatMessage(
+        hasConnectedProvider
+          ? translationMemoriesPageViewMessages.nativeEmptyDescription
+          : translationMemoriesPageViewMessages.emptyDescriptionWithoutProvider,
+      );
   return (
     <PageShell spacing="3u" data-testid="page-translation-memories">
       <WorkspaceListHeader
@@ -316,46 +200,54 @@ export function TranslationMemoriesPageView({
           ) : null
         }
         views={[
-          { value: "all", label: sourceFilterLabels.all },
-          { value: "native", label: sourceFilterLabels.native },
-          { value: "external_tms", label: sourceFilterLabels.external_tms },
+          {
+            value: "all",
+            label: viewLabel(translationMemoriesPageViewMessages.sourceAll, allCount),
+          },
+          {
+            value: "native",
+            label: viewLabel(translationMemoriesPageViewMessages.sourceNative, native),
+          },
+          {
+            value: "external_tms",
+            label: viewLabel(translationMemoriesPageViewMessages.sourceExternalTms, external),
+          },
         ]}
-        selectedView={sourceFilter}
-        onViewChange={(value) => {
-          onSourceFilterChange(value);
-          if (value === "native") {
-            onProviderFilterChange("all");
-            onSyncFilterChange("all");
-          }
-        }}
+        selectedView={filters.sourceFilter}
+        onViewChange={(sourceFilter) => onFiltersChange({ sourceFilter })}
         search={{
-          value: searchQuery,
-          onChange: onSearchQueryChange,
+          value: filters.searchQuery,
+          onChange: (searchQuery) => onFiltersChange({ searchQuery }),
           placeholder: intl.formatMessage(translationMemoriesPageViewMessages.searchPlaceholder),
         }}
-        filters={
-          categories.length > 0 ? (
-            <ViewToolbarFilterMenu<MemoryFilterField>
-              categories={categories}
-              selectedValues={selectedValues}
-              onToggleValue={onToggleValue}
-              activeCount={activeFilters.length}
-            />
-          ) : undefined
+        statusLabel={
+          hasActiveFilters && query.isSuccess && matchCount !== undefined
+            ? intl.formatMessage(memoryLibraryFiltersMessages.matchCount, { count: matchCount })
+            : undefined
         }
+        filters={<MemoryLibraryFilterMenu {...filterOptions} />}
       />
-      {activeFilters.length > 0 ? (
-        <ViewToolbarActiveFilters<MemoryFilterField>
-          filters={activeFilters}
-          categories={categories}
-          selectedValues={selectedValues}
-          onToggleValue={onToggleValue}
-          onRemove={(field) => changeFilter[field]("all")}
-          onClearAll={() => {
-            for (const { field } of activeFilters) changeFilter[field]("all");
-          }}
-          variant="page"
+      <MemoryLibraryActiveFilters {...filterOptions} />
+
+      {showFirstRunExplainer ? null : (
+        <MemoryLibraryTotals
+          totals={totals}
+          liveProviderName={liveProviderKind ? providerLabel(liveProviderKind) : null}
         />
+      )}
+
+      {needsTmsProject && liveProviderKind ? (
+        <Alert intent="info" announce="static">
+          <AlertTitle>
+            <FormattedMessage {...translationMemoriesPageViewMessages.chooseTmsProjectTitle} />
+          </AlertTitle>
+          <AlertDescription>
+            <FormattedMessage
+              {...translationMemoriesPageViewMessages.chooseTmsProjectDescription}
+              values={{ provider: providerLabel(liveProviderKind) }}
+            />
+          </AlertDescription>
+        </Alert>
       ) : null}
 
       {showNoFilterMatches ? (
@@ -375,204 +267,89 @@ export function TranslationMemoriesPageView({
         <TranslationMemoriesEmptyState
           onCreate={onCreateMemory}
           onImport={onImportMemory}
-          connectAction={providerConnectAction}
+          connectAction={connectAction}
         />
       ) : null}
 
-      {showTable ? (
+      {showNoFilterMatches || showFirstRunExplainer ? null : (
         <GroupedTable
           ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
           columns={columns}
           getRowId={(memory) => memory.id}
+          showGroupHeaders={false}
           groups={[
-            ...(showNativeSection
-              ? [
-                  {
-                    id: "hyperlocalise",
-                    title: nativeSectionTitle,
-                    icon: <TmsProviderGroupIcon providerKind="native" />,
-                    count: nativeTotal,
-                    items: nativeMemories,
-                    query: nativeQuery,
-                    emptyTitle: nativeEmptyTitle,
-                    isFiltered: hasActiveFilters,
-                    noResults: groupNoResults,
-                    emptyDescription: nativeEmptyDescription,
-                    emptyAction: allowCreateMemories ? (
-                      <Row
-                        spacing="1u"
-                        alignY="center"
-                        wrap="wrap"
-                        constrainChildren={false}
-                        width="auto"
-                      >
-                        <Button type="button" size="sm" onClick={onCreateMemory}>
-                          <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
-                        </Button>
-                        <Button type="button" size="sm" variant="outline" onClick={onImportMemory}>
-                          <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
-                        </Button>
-                      </Row>
-                    ) : !hasConnectedProvider ? (
-                      <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
-                    ) : undefined,
-                    hasMore: nativeHasMore,
-                    isLoadingMore: nativeIsLoadingMore,
-                    onLoadMore: onNativeLoadMore,
-                  },
-                ]
-              : []),
-            ...(showExternalSection
-              ? providerGroups.map((group, index) => ({
-                  id: group.id,
-                  title: group.title,
-                  icon: <TmsProviderGroupIcon providerKind={group.id} />,
-                  isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
-                  noResults: groupNoResults,
-                  count: liveProjectSelectionRequired ? 0 : group.items.length,
-                  items: group.items,
-                  query: liveProjectSelectionRequired
-                    ? { isLoading: false, isError: false, isSuccess: true, error: null }
-                    : externalQuery,
-                  emptyTitle: liveProjectSelectionRequired
-                    ? intl.formatMessage(translationMemoriesPageViewMessages.chooseTmsProjectTitle)
-                    : !hasConnectedProvider
-                      ? intl.formatMessage(
-                          translationMemoriesPageViewMessages.emptyTitleConnectProvider,
-                        )
-                      : intl.formatMessage(translationMemoriesPageViewMessages.externalEmptyTitle, {
-                          provider: group.title,
-                        }),
-                  emptyDescription: liveProjectSelectionRequired
-                    ? intl.formatMessage(
-                        translationMemoriesPageViewMessages.chooseTmsProjectDescription,
-                      )
-                    : !hasConnectedProvider
-                      ? intl.formatMessage(
-                          translationMemoriesPageViewMessages.emptyDescriptionWithoutProvider,
-                        )
-                      : intl.formatMessage(
-                          translationMemoriesPageViewMessages.emptyDescriptionWithProvider,
-                          {
-                            provider: group.title,
-                          },
-                        ),
-                  emptyAction: liveProjectSelectionRequired ? undefined : providerConnectAction,
-                  headerActions:
-                    liveProviderKind && group.id === liveProviderKind ? (
-                      <TmsLiveProjectPicker
-                        organizationSlug={organizationSlug}
-                        value={selectedExternalProjectId}
-                        onValueChange={onSelectedExternalProjectIdChange}
-                      />
-                    ) : undefined,
-                  hasMore:
-                    !liveProjectSelectionRequired &&
-                    externalHasMore &&
-                    index === providerGroups.length - 1,
-                  isLoadingMore: externalIsLoadingMore,
-                  onLoadMore: onExternalLoadMore,
-                }))
-              : []),
+            {
+              id: "memories",
+              title: intl.formatMessage(translationMemoriesPageViewMessages.pageTitle),
+              count: matchCount ?? memories.length,
+              items: memories,
+              query,
+              emptyTitle: intl.formatMessage(translationMemoriesPageViewMessages.emptyTitle),
+              emptyDescription,
+              emptyAction: connectAction,
+              hasMore,
+              isLoadingMore,
+              onLoadMore,
+            },
           ]}
         />
-      ) : null}
+      )}
 
-      <Dialog open={importDialogOpen} onOpenChange={onImportDialogOpenChange}>
-        <DialogContent size="lg">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...translationMemoriesPageViewMessages.importDialogTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...translationMemoriesPageViewMessages.importDialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <Box display="grid" spacing="2u">
-            <Field density="compact">
-              <FieldLabel>
-                <FormattedMessage {...translationMemoriesPageViewMessages.nameLabel} />
-              </FieldLabel>
-              <Input
-                value={createForm.name}
-                onChange={(event) =>
-                  onCreateFormChange({ ...createForm, name: event.target.value })
-                }
-                disabled={isCreating}
-                placeholder={intl.formatMessage(
-                  translationMemoriesPageViewMessages.namePlaceholder,
-                )}
+      <FormDialog
+        open={importDialogOpen}
+        onOpenChange={onImportDialogOpenChange}
+        title={<FormattedMessage {...translationMemoriesPageViewMessages.importDialogTitle} />}
+        description={
+          <FormattedMessage {...translationMemoriesPageViewMessages.importDialogDescription} />
+        }
+        failure={createFailure}
+        note={<FormattedMessage {...translationMemoriesPageViewMessages.importNote} />}
+        submitLabel={<FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />}
+        submitIcon={<PlusIcon data-icon="inline-start" />}
+        pending={isCreating}
+        onSubmit={onSubmitCreateMemory}
+      >
+        <FormDialogName
+          label={intl.formatMessage(translationMemoriesPageViewMessages.nameLabel)}
+          placeholder={intl.formatMessage(translationMemoriesPageViewMessages.namePlaceholder)}
+          value={createForm.name}
+          error={createErrors.name}
+          disabled={isCreating}
+          onValueChange={(name) => onCreateFormChange({ ...createForm, name })}
+        />
+        <FormDialogText
+          label={intl.formatMessage(translationMemoriesPageViewMessages.descriptionLabel)}
+          placeholder={intl.formatMessage(
+            translationMemoriesPageViewMessages.descriptionPlaceholder,
+          )}
+          value={createForm.description}
+          disabled={isCreating}
+          onValueChange={(description) => onCreateFormChange({ ...createForm, description })}
+        />
+        {createForm.importFile ? (
+          <FileRow
+            file={createForm.importFile}
+            problem={createErrors.importFile}
+            disabled={isCreating}
+            onRemove={() => onCreateFormChange(withMemoryImportFile(createForm, null))}
+          />
+        ) : (
+          <FileDropArea
+            accept={MEMORY_IMPORT_ACCEPT}
+            // Otherwise Create would make an empty memory, without the file that was refused.
+            includeRefused
+            disabled={isCreating}
+            hint={
+              <FormattedMessage
+                {...translationMemoriesPageViewMessages.importFileHint}
+                values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
               />
-              <FieldError
-                errors={createErrors.name ? [{ message: createErrors.name }] : undefined}
-              />
-            </Field>
-            <Field density="compact">
-              <FieldLabel>
-                <FormattedMessage {...translationMemoriesPageViewMessages.descriptionLabel} />
-              </FieldLabel>
-              <Textarea
-                value={createForm.description}
-                onChange={(event) =>
-                  onCreateFormChange({ ...createForm, description: event.target.value })
-                }
-                disabled={isCreating}
-                placeholder={intl.formatMessage(
-                  translationMemoriesPageViewMessages.descriptionPlaceholder,
-                )}
-              />
-            </Field>
-            <Field density="compact">
-              <FieldLabel htmlFor="create-translation-memory-file">
-                <FormattedMessage {...translationMemoriesPageViewMessages.importFileLabel} />
-              </FieldLabel>
-              {createForm.importFile ? (
-                <FileRow
-                  file={createForm.importFile}
-                  disabled={isCreating}
-                  onRemove={() => onCreateFormChange(withMemoryImportFile(createForm, null))}
-                />
-              ) : (
-                <FileDropArea
-                  id="create-translation-memory-file"
-                  accept={MEMORY_IMPORT_ACCEPT}
-                  // Otherwise Create would make an empty memory, without the file that was refused.
-                  includeRefused
-                  size="compact"
-                  disabled={isCreating}
-                  hint={
-                    <FormattedMessage
-                      {...translationMemoriesPageViewMessages.importFileHint}
-                      values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
-                    />
-                  }
-                  onFiles={([file]) =>
-                    onCreateFormChange(withMemoryImportFile(createForm, file ?? null))
-                  }
-                />
-              )}
-              <FieldError
-                errors={
-                  createErrors.importFile ? [{ message: createErrors.importFile }] : undefined
-                }
-              />
-            </Field>
-          </Box>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => onImportDialogOpenChange(false)}
-              disabled={isCreating}
-            >
-              <FormattedMessage {...translationMemoriesPageViewMessages.cancel} />
-            </Button>
-            <Button onClick={onSubmitCreateMemory} pending={isCreating}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            }
+            error={createErrors.importFile}
+            onFiles={([file]) => onCreateFormChange(withMemoryImportFile(createForm, file ?? null))}
+          />
+        )}
+      </FormDialog>
     </PageShell>
   );
 }

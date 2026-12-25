@@ -25,9 +25,8 @@ export const issueAgentReplyMessages = defineMessages({
     description: "Why the AI agent did not reply in a query: no code repository is connected",
   },
   repositoryUnreachable: {
-    defaultMessage:
-      "The connected repository couldn't be opened. Check its access, then try again.",
-    id: "F1h4R+nkkY",
+    defaultMessage: "Couldn't open the connected repository. Check its access, then try again.",
+    id: "fc7M/cfoLo",
     description: "Why the AI agent did not reply in a query: access to the repository failed",
   },
   creditsExhausted: {
@@ -51,8 +50,8 @@ export const issueAgentReplyMessages = defineMessages({
     description: "Why the AI agent did not reply in a query: it ran out of time",
   },
   failed: {
-    defaultMessage: "The context couldn't be found this time.",
-    id: "cwyLuGcmQx",
+    defaultMessage: "Couldn't find the context this time.",
+    id: "uLabnvonRd",
     description: "Why the AI agent did not reply in a query: an error without a known cause",
   },
   repositorySettings: {

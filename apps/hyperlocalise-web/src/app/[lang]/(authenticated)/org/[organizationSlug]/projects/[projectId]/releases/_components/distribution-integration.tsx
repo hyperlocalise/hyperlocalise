@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowSquareOutIcon, ArticleIcon, FileTextIcon } from "@phosphor-icons/react";
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import { ArrowSquareOutIcon, ArticleIcon } from "@phosphor-icons/react";
 import { Grid } from "@/components/ui/layout/grid";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -22,7 +24,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { LoadError } from "@/components/ui/load-error";
 import { buildHyperlabKeysPath, buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton, CopyField } from "@/components/ui/copy-button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -42,6 +44,7 @@ import { DEFAULT_OTA_PUBLIC_BASE_URL } from "@/lib/ota/default-base-url";
 import type { OtaAccessCheck, OtaAccessStatus, OtaIntegration } from "@/lib/ota/integration";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { Language } from "@/components/ui/language";
 
 import { HYPERLOCALISE_DOCS_ORIGIN } from "../../../../_components/overview/overview-developer-resource-urls";
 import { storageSettingsPath } from "../../../../settings/_components/cdn-destination-paths";
@@ -424,9 +427,9 @@ function LiveRelease({
         <Title tagName="h3" typographyRole="group-title">
           <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
         </Title>
-        <Badge intent="success">
+        <StatusBadge status="done">
           <FormattedMessage {...messages.live} />
-        </Badge>
+        </StatusBadge>
       </Row>
       <Field>
         <FieldLabel htmlFor="integration-locale">
@@ -464,16 +467,9 @@ function LiveRelease({
             return (
               <ListItem key={file.path}>
                 <Row spacing="1u" alignY="center">
-                  <FileTextIcon aria-hidden className="shrink-0" />
-                  <Text
-                    tagName="span"
-                    minWidth="0"
-                    flexSize="grow"
-                    font="mono"
-                    size="xsmall"
-                    breakBehavior="all"
-                  >
-                    {name}
+                  <FileKindIcon path={name} />
+                  <Text tagName="span" minWidth="0" flexSize="grow" size="inherit">
+                    <MiddleCutText>{name}</MiddleCutText>
                   </Text>
                   <a
                     href={`${file.url}?t=${integration.timestamp}`}
@@ -602,7 +598,10 @@ function AccessResult({
           {blocksBrowsers ? (
             <FormattedMessage {...messages.accessCors} />
           ) : (
-            <FormattedMessage {...messages.accessOkBody} values={{ locale }} />
+            <FormattedMessage
+              {...messages.accessOkBody}
+              values={{ locale: <Language locale={locale} show="code" /> }}
+            />
           )}
         </AlertDescription>
       </Alert>

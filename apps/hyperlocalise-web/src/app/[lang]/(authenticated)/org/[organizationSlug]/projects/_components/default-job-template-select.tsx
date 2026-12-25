@@ -17,6 +17,7 @@ import { useId } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -40,6 +41,7 @@ export function DefaultJobTemplateSelect({
   disabled,
   description,
   error,
+  done,
   onChange,
 }: {
   value: string | null;
@@ -47,6 +49,8 @@ export function DefaultJobTemplateSelect({
   disabled?: boolean;
   description?: ReactNode;
   error?: string;
+  /** "Saved" beside the label, where a choice saves by itself. */
+  done?: ReactNode;
   onChange: (value: string | null) => void;
 }) {
   const intl = useIntl();
@@ -61,9 +65,12 @@ export function DefaultJobTemplateSelect({
 
   return (
     <Field density="compact">
-      <FieldLabel htmlFor={fieldId}>
-        <FormattedMessage {...messages.label} />
-      </FieldLabel>
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+        <FieldLabel htmlFor={fieldId}>
+          <FormattedMessage {...messages.label} />
+        </FieldLabel>
+        {done}
+      </Row>
       <Select
         value={value ?? NONE_VALUE}
         items={items}

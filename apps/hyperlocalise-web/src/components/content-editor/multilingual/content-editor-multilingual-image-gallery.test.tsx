@@ -205,7 +205,7 @@ describe("multilingual image gallery", () => {
       signal: expect.any(AbortSignal),
     });
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not localise this image. Try again.",
+      "Couldn't localise this image. Try again.",
     );
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });

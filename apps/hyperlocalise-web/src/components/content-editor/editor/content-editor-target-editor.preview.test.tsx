@@ -22,12 +22,11 @@ import {
   typeIntoActiveContentEditorTarget,
 } from "@/components/content-editor/shared/content-editor-test-utils";
 
-import { recoverMarkdownMarkupTokens } from "@/components/content-editor/message-format/content-editor-markdown-markup";
+import { recoverMarkdownMarkupTokens } from "@/packages/strings/showing-messages/markdown-markup";
 
-import {
-  ContentEditorMessagePreview,
-  ContentEditorTargetEditor,
-} from "./content-editor-target-editor";
+import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
+
+import { ContentEditorTargetEditor } from "./content-editor-target-editor";
 import { insertTextIntoActiveContentEditorTarget } from "./content-editor-target-insert";
 
 const md0 = "\u001eHLMDPH_8E6DFE8F53EA_0\u001f";

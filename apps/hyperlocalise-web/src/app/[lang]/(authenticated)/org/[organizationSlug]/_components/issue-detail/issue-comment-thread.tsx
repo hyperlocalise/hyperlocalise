@@ -12,19 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useState, type ReactNode } from "react";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import {
   extractMentionIdsFromMarkdown,
   type MarkdownMentions,
   type ParsedMarkdownMention,
-} from "@/packages/editing-markdown/mention-links";
+} from "@/packages/documents/editing-markdown/mention-links";
 import { organizationImages } from "@/lib/files/organization-images";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
@@ -37,6 +39,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { RelativeTime } from "@/components/ui/relative-time";
 
 import { IssueAgentReplyStatus } from "./issue-agent-reply-status";
@@ -108,12 +111,20 @@ function IssueCommentBody({
   organizationSlug,
   projectId,
   issueId,
+  replyCount,
+  deletedMark,
+  onDeleted,
 }: {
   comment: IssueComment;
+  /** Its own replies and theirs, which are deleted with it. */
+  replyCount: number;
   searchMentions: MarkdownMentions["search"];
   organizationSlug: string;
   projectId: string;
   issueId: string;
+  /** The `markAt()` of `useRemovedRow`: the comment is gone and stays for a moment to say so. */
+  deletedMark: ReactNode;
+  onDeleted: (comment: IssueComment) => void;
 }) {
   const intl = useIntl();
   const navigateGuarded = useIssueDetailGuardedNavigate();
@@ -122,7 +133,12 @@ function IssueCommentBody({
     organizationSlug,
     projectId,
     issueId,
+    onDeleted: () => {
+      setIsDeleteOpen(false);
+      onDeleted(comment);
+    },
   });
+  const saved = useDoneMark();
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(comment.body);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -141,13 +157,7 @@ function IssueCommentBody({
       mentionedIssueIds: mentions.mentionedIssueIds,
     });
     setIsEditing(false);
-    toast.success(intl.formatMessage(messages.updated));
-  };
-
-  const confirmDelete = async () => {
-    await deleteComment.mutateAsync(comment.id);
-    setIsDeleteOpen(false);
-    toast.success(intl.formatMessage(messages.deleted));
+    saved.show(intl.formatMessage(doneMarkMessages.saved));
   };
 
   const handleMentionNavigate = (mention: ParsedMarkdownMention) => {
@@ -179,13 +189,14 @@ function IssueCommentBody({
         </Avatar>
       )}
       <Column alignY="start">
-        <Row spacing="1u" spacingY="0.25u" alignY="baseline" wrap="wrap" constrainChildren={false}>
+        <Row spacing="1u" spacingY="0.25u" alignY="center" wrap="wrap" constrainChildren={false}>
           <Text tagName="span" size="small" weight="medium" tone="content">
             {authorName}
           </Text>
           <Text tagName="span" size="xsmall" tone="subtle">
             <RelativeTime value={comment.createdAt} />
           </Text>
+          {deletedMark ?? saved.markAt()}
         </Row>
 
         {isEditing ? (
@@ -231,7 +242,7 @@ function IssueCommentBody({
           />
         )}
 
-        {!isEditing && (comment.canEdit || comment.canDelete) ? (
+        {!isEditing && !deletedMark && (comment.canEdit || comment.canDelete) ? (
           <Box display="flex" alignY="center" spacing="0.25u" paddingTop="0.5u">
             {comment.canEdit ? (
               <Button
@@ -265,17 +276,29 @@ function IssueCommentBody({
         ) : null}
       </Column>
 
-      <ConfirmDialog
+      <DeleteDialog
         open={isDeleteOpen}
-        onOpenChange={setIsDeleteOpen}
-        title={<FormattedMessage {...messages.deleteConfirmTitle} />}
-        description={<FormattedMessage {...messages.deleteConfirmDescription} />}
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        onOpenChange={(open) => {
+          setIsDeleteOpen(open);
+          if (!open) deleteComment.reset();
+        }}
+        title={
+          <FormattedMessage {...messages.deleteConfirmTitle} values={{ author: authorName }} />
+        }
+        description={
+          <FormattedMessage {...messages.deleteConfirmDescription} values={{ count: replyCount }} />
+        }
         confirmLabel={<FormattedMessage {...messages.deleteConfirmAction} />}
-        icon={TrashIcon}
-        destructive
         pending={deleteComment.isPending}
-        onConfirm={() => void confirmDelete()}
+        failure={
+          deleteComment.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.deleteFailed)}
+              reason={deleteComment.error.message}
+            />
+          ) : null
+        }
+        onConfirm={() => deleteComment.mutate(comment.id)}
       />
     </IssueCommentRow>
   );
@@ -301,6 +324,8 @@ function threadRows(root: IssueComment, replies: readonly IssueComment[]) {
   return rows;
 }
 
+const commentKey = (comment: IssueComment) => comment.id;
+
 function isWithin(comment: IssueComment, ancestor: IssueComment) {
   return comment.id === ancestor.id || comment.path.startsWith(`${ancestor.path}.`);
 }
@@ -312,6 +337,8 @@ function IssueCommentThreadCard({
   projectId,
   issueId,
   searchMentions,
+  deletedMark,
+  onDeleted,
   onReply,
 }: {
   root: IssueComment;
@@ -320,6 +347,9 @@ function IssueCommentThreadCard({
   projectId: string;
   issueId: string;
   searchMentions: MarkdownMentions["search"];
+  /** For the first comment, which `IssueCommentThread` keeps for a moment once it is deleted. */
+  deletedMark: ReactNode;
+  onDeleted: (root: IssueComment) => void;
   onReply: (input: {
     body: string;
     parentId?: string;
@@ -327,6 +357,8 @@ function IssueCommentThreadCard({
     mentionedIssueIds: string[];
   }) => Promise<void>;
 }) {
+  const intl = useIntl();
+  const shownReplies = useRemovedRow(replies, commentKey);
   return (
     <Box
       tagName="article"
@@ -337,7 +369,7 @@ function IssueCommentThreadCard({
       shadow="resting"
     >
       <Box display="grid" spacing="1u" padding="1.5u">
-        {threadRows(root, replies).map(({ comment, part }) =>
+        {threadRows(root, shownReplies.rows).map(({ comment, part }) =>
           part === "agentReply" ? (
             <IssueCommentRow
               key={`agent:${comment.id}`}
@@ -355,10 +387,20 @@ function IssueCommentThreadCard({
             <IssueCommentBody
               key={comment.id}
               comment={comment}
+              replyCount={
+                replies.filter((reply) => reply.id !== comment.id && isWithin(reply, comment))
+                  .length
+              }
               searchMentions={searchMentions}
               organizationSlug={organizationSlug}
               projectId={projectId}
               issueId={issueId}
+              deletedMark={comment.id === root.id ? deletedMark : shownReplies.markAt(comment.id)}
+              onDeleted={(deleted) =>
+                deleted.id === root.id
+                  ? onDeleted(deleted)
+                  : shownReplies.remove(deleted, intl.formatMessage(messages.deleted))
+              }
             />
           ),
         )}
@@ -641,6 +683,13 @@ function IssueActivityRow({
   );
 }
 
+type IssueFeedItem = NonNullable<
+  ReturnType<typeof useIssueFeedQuery>["data"]
+>["pages"][number]["items"][number];
+
+const feedItemKey = (item: IssueFeedItem) =>
+  item.kind === "activity" ? `activity:${item.activity.id}` : `comment:${item.root.id}`;
+
 export function IssueCommentThread({
   organizationSlug,
   projectId,
@@ -660,11 +709,15 @@ export function IssueCommentThread({
 
   const searchMentions = useIssueMentionSearch({ organizationSlug, projectId, issueId });
 
-  const feedItems = feedQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const feedItems = useMemo(
+    () => feedQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [feedQuery.data?.pages],
+  );
+  const shownItems = useRemovedRow(feedItems, feedItemKey);
   const hasMore = Boolean(feedQuery.hasNextPage);
   const isLoading = feedQuery.isLoading;
   const isError = feedQuery.isError;
-  const isEmpty = !isLoading && !isError && feedItems.length === 0;
+  const isEmpty = !isLoading && !isError && shownItems.rows.length === 0;
 
   const handleCreate = async (input: {
     body: string;
@@ -673,7 +726,6 @@ export function IssueCommentThread({
     mentionedIssueIds: string[];
   }) => {
     await createComment.mutateAsync(input);
-    toast.success(intl.formatMessage(messages.posted));
   };
 
   return (
@@ -702,12 +754,12 @@ export function IssueCommentThread({
           </TypographyP>
         ) : null}
 
-        {feedItems.length > 0 ? (
+        {shownItems.rows.length > 0 ? (
           <Rows spacing="1u">
-            {feedItems.map((item, index) => {
+            {shownItems.rows.map((item, index) => {
               if (item.kind === "activity") {
-                const connectAbove = feedItems[index - 1]?.kind === "activity";
-                const connectBelow = feedItems[index + 1]?.kind === "activity";
+                const connectAbove = shownItems.rows[index - 1]?.kind === "activity";
+                const connectBelow = shownItems.rows[index + 1]?.kind === "activity";
                 return (
                   <div key={`activity:${item.activity.id}`} className={cn(connectBelow && "-mb-2")}>
                     <IssueActivityRow
@@ -728,6 +780,8 @@ export function IssueCommentThread({
                   projectId={projectId}
                   issueId={issueId}
                   searchMentions={searchMentions}
+                  deletedMark={shownItems.markAt(feedItemKey(item))}
+                  onDeleted={() => shownItems.remove(item, intl.formatMessage(messages.deleted))}
                   onReply={handleCreate}
                 />
               );
@@ -753,6 +807,7 @@ export function IssueCommentThread({
         ) : null}
 
         <IssueCommentComposer
+          key={issueId}
           organizationSlug={organizationSlug}
           projectId={projectId}
           issueId={issueId}

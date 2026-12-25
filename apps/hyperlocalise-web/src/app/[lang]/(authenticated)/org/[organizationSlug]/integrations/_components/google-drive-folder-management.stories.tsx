@@ -57,7 +57,7 @@ export const LoadFailed: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
       expect(
-        await canvas.findByText("Could not load Google Drive folders.", {}, { timeout: 15_000 }),
+        await canvas.findByText("Couldn't load Google Drive folders.", {}, { timeout: 15_000 }),
       ).toBeVisible(),
     );
   },

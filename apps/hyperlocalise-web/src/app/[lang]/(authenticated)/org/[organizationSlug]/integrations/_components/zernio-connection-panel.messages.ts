@@ -57,40 +57,20 @@ export const zernioConnectionPanelMessages = defineMessages({
     id: "vAB5ykBgcy",
     description: "Cancel adding Zernio connection",
   },
-  delete: {
-    defaultMessage: "Delete",
-    id: "/IjuPrxPne",
-    description: "Delete Zernio connection button",
-  },
   fetchFailed: {
-    defaultMessage: "Failed to load Zernio connections.",
-    id: "iohP8x/4Gk",
+    defaultMessage: "Couldn't load Zernio connections.",
+    id: "eAeoKBkZpF",
     description: "Error when Zernio connections cannot be loaded",
   },
   saveFailed: {
-    defaultMessage: "Failed to save Zernio connection.",
-    id: "xF8a5VYwdT",
+    defaultMessage: "Couldn't save the Zernio connection.",
+    id: "K8/IHPildR",
     description: "Error when Zernio connection save fails",
   },
-  saveSucceeded: {
-    defaultMessage: "Zernio connection saved.",
-    id: "+7Ium7kICt",
-    description: "Toast when Zernio connection is saved",
-  },
-  deleteFailed: {
-    defaultMessage: "Failed to delete Zernio connection.",
-    id: "NXpHw/fqLM",
-    description: "Error when Zernio connection delete fails",
-  },
   deleteInUse: {
-    defaultMessage: "Remove this Zernio connection from automations before deleting it.",
-    id: "VGmQfcA1bL",
+    defaultMessage: "Remove this Zernio connection from automations before disconnecting it.",
+    id: "2++aQtgqm2",
     description: "Error when deleting a Zernio connection still used by automations",
-  },
-  deleteSucceeded: {
-    defaultMessage: "Zernio connection deleted.",
-    id: "AWg8odjknZ",
-    description: "Toast when Zernio connection is deleted",
   },
   tokenConfigured: {
     defaultMessage: "API key ending in {suffix}",
@@ -106,5 +86,15 @@ export const zernioConnectionPanelMessages = defineMessages({
     defaultMessage: "Enabled",
     id: "Pq7Qwu7wbl",
     description: "Badge shown when a Zernio connection is enabled",
+  },
+  disconnectBody: {
+    defaultMessage: "Automations can no longer create ads with it. Nothing changes in Zernio.",
+    id: "lOWAOZ54lw",
+    description: "What happens after a Zernio connection is removed, in the question before it",
+  },
+  disconnectWarning: {
+    defaultMessage: "To connect again, you need the API key.",
+    id: "Qd7uACL9g4",
+    description: "What people need to connect Zernio again, in the question before it is removed",
   },
 });

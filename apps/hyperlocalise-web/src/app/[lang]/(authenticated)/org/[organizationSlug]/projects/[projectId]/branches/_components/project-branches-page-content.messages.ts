@@ -56,6 +56,11 @@ export const projectBranchesPageContentMessages = defineMessages({
     id: "01DpQsWZLJ",
     description: "Badge on a protected native version branch",
   },
+  synced: {
+    defaultMessage: "Synced",
+    id: "Ou6FACzw1T",
+    description: "Shown for two seconds in the row of a version branch after it was synced",
+  },
   mergedBadge: {
     defaultMessage: "Merged",
     id: "r5eYlj7f/E",
@@ -98,8 +103,8 @@ export const projectBranchesPageContentMessages = defineMessages({
   },
   deleteDescription: {
     defaultMessage:
-      "This deletes the branch with its files, strings, translations and screenshots. Other branches stay as they are. You can't undo this.",
-    id: "pvs+Cv+z9s",
+      "Its files, strings, translations and screenshots go with it. Other branches stay as they are.",
+    id: "Z8QsQrGdXV",
     description: "Body of the dialog that confirms deleting a version branch",
   },
   confirmDelete: {
@@ -186,29 +191,9 @@ export const projectBranchesPageContentMessages = defineMessages({
     id: "k6O7Ly9fi8",
     description: "Cancel button in the merge dialog",
   },
-  createSuccess: {
-    defaultMessage: "Created {name}",
-    id: "uCMCJhcwPt",
-    description: "Toast after creating a version branch",
-  },
-  mergeSuccess: {
-    defaultMessage: "Merged {name}",
-    id: "MzfREch3Lh",
-    description: "Toast after merging a version branch",
-  },
-  syncSuccess: {
-    defaultMessage: "Synced {name}",
-    id: "s3kobLkcTu",
-    description: "Toast after syncing a version branch",
-  },
-  deleteSuccess: {
-    defaultMessage: "Deleted {name}",
-    id: "Z/7R8tGL/5",
-    description: "Toast after deleting a version branch",
-  },
   loadFailed: {
-    defaultMessage: "Could not load branches.",
-    id: "GXW9eoJ4Xx",
+    defaultMessage: "Couldn't load branches.",
+    id: "6LMwEDjuvB",
     description: "Error when version branches fail to load",
   },
   empty: {
@@ -220,5 +205,32 @@ export const projectBranchesPageContentMessages = defineMessages({
     defaultMessage: "Version branches are available on native projects.",
     id: "bJhCJCWUxf",
     description: "Message when opening branches on a connected TMS project",
+  },
+  createFailed: {
+    defaultMessage: "Couldn't create the branch",
+    id: "2hSLY/rjoV",
+    description: "Title of the message under the form when a project branch was not created",
+  },
+  protectFailed: {
+    defaultMessage: "Couldn't change the protection",
+    id: "dchNi2EEKt",
+    description:
+      "Title of the message in a branch row when protecting it or taking its protection away failed",
+  },
+  syncFailed: {
+    defaultMessage: "Couldn't sync the branch",
+    id: "ON0wbYd2Fu",
+    description:
+      "Shown in the sync confirmation when a project branch was not synced from its parent",
+  },
+  mergeFailed: {
+    defaultMessage: "Couldn't merge the branch",
+    id: "gv5yhpVaj8",
+    description: "Title of the message in the merge dialog when a project branch was not merged",
+  },
+  deleteFailed: {
+    defaultMessage: "Couldn't delete the branch",
+    id: "c0bdMrobd9",
+    description: "Shown in the delete confirmation when a project branch was not deleted",
   },
 });

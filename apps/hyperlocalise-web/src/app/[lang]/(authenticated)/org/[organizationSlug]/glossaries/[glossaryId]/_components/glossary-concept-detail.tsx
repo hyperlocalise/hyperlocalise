@@ -12,12 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { SearchField } from "@/components/ui/search-field";
 import { StatusDot } from "@/components/ui/status-dot";
 import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { Fragment, useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -27,6 +30,7 @@ import {
   LinkIcon,
   PlusIcon,
   TrashIcon,
+  ArrowCounterClockwiseIcon,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -70,6 +74,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import {
   GenderDisplay,
   GenderPicker,
@@ -83,7 +88,6 @@ import {
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { getLocaleLabel } from "@/lib/i18n/locales";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { cn } from "@/lib/primitives/cn";
 import { glossaryTermStatusValues } from "@/lib/glossary/glossary";
@@ -240,6 +244,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   canManageGlossaries: boolean;
 }) {
   const intl = useIntl();
+  const saveFailure = useFailureNotice();
   const router = useOrgRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -351,7 +356,9 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
     queryClient.invalidateQueries({
       queryKey: ["glossary-concept", organizationSlug, glossaryId, conceptId],
     });
+  const savedMark = useDoneMark();
   const saveConcept = useMutation({
+    onMutate: saveFailure.clear,
     mutationFn: async () => {
       if (!store.sourceTermText.trim()) {
         throw new Error(intl.formatMessage(messages.saveConceptFailed));
@@ -388,18 +395,15 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
     onSuccess: async ({ concept, created }) => {
       await Promise.all([invalidateConcepts(), invalidateConceptDetail()]);
       store.applySavedConcept(concept);
-      if (created) leaveTo(store.conceptHref(concept.id));
-      toast.success(
-        intl.formatMessage(
-          !created
-            ? messages.conceptSaved
-            : canReview
-              ? messages.conceptAdded
-              : messages.conceptSentForReview,
-        ),
-      );
+      if (!created) {
+        savedMark.show(intl.formatMessage(doneMarkMessages.saved));
+        return;
+      }
+      leaveTo(store.conceptHref(concept.id));
+      // The new page shows the concept, but not that a manager still has to approve it.
+      if (!canReview) toast.success(intl.formatMessage(messages.conceptSentForReview));
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => saveFailure.show(intl.formatMessage(messages.saveConceptFailed), error),
   });
 
   const deleteConcept = useMutation({
@@ -418,7 +422,6 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
       leaveTo(glossaryHref);
       toast.success(intl.formatMessage(messages.conceptDeleted));
     },
-    onError: (error) => toast.error(error.message),
   });
 
   const matchingDefaults = {
@@ -428,7 +431,8 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   const termGroups = store.termGroups;
   const reviewTerm = termGroups
     .filter((group) => group.locale !== glossary?.sourceLocale)
-    .flatMap((group) => group.terms)[0];
+    .flatMap((group) => group.terms)
+    .find((term) => !store.deletedTermIds.has(term.id));
   const reviewDraft = reviewTerm ? store.termDraftFor(reviewTerm) : null;
   // The review panel only takes a column when it has a term to review.
   const showReviewPanel = Boolean(!isCreatingConcept && canContribute && reviewTerm && reviewDraft);
@@ -514,6 +518,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                   type="button"
 
                   pending={saveConcept.isPending}
+                  done={savedMark.labelAt()}
                   disabled={!store.canSave}
                   onClick={() => saveConcept.mutate()}
                 >
@@ -526,6 +531,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
           </>
         }
       />
+      {saveFailure.notice}
       <Box
         tagName="section"
         display="grid"
@@ -692,12 +698,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                             }
                           }}
                         >
-                          <Text tagName="span" size="inherit">
-                            {getLocaleLabel(locale)}
-                          </Text>
-                          <Text tagName="span" size="xsmall" tone="subtle">
-                            {locale}
-                          </Text>
+                          <Language locale={locale} />
                         </Button>
                       ))}
                     </Box>
@@ -730,10 +731,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                               background="faint"
                             >
                               <Text tagName="span" size="inherit">
-                                {getLocaleLabel(group.locale)}{" "}
-                                <Text tagName="span" size="xsmall" tone="subtle">
-                                  {group.locale}
-                                </Text>
+                                <Language locale={group.locale} />
                                 {isSource ? " " : null}
                                 {isSource ? (
                                   <Badge intent="success" appearance="outline">
@@ -1051,10 +1049,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                           background="faint"
                         >
                           <Text tagName="span" size="inherit">
-                            {getLocaleLabel(group.locale)}{" "}
-                            <Text tagName="span" size="xsmall" tone="subtle">
-                              {group.locale}
-                            </Text>
+                            <Language locale={group.locale} />
                             {isSource ? " " : null}
                             {isSource ? (
                               <Badge intent="success" appearance="outline">
@@ -1103,6 +1098,15 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                               const draft = store.termDraftFor(term);
                               const isTermDirty = store.isTermDirty(term);
                               const isExpanded = store.expandedTermIds.has(term.id);
+                              if (store.deletedTermIds.has(term.id)) {
+                                return (
+                                  <RemovedTermRow
+                                    key={term.id}
+                                    term={draft.term}
+                                    onUndo={() => store.restoreTerm(term.id)}
+                                  />
+                                );
+                              }
                               return (
                                 <Fragment key={term.id}>
                                   <TableRow>
@@ -1194,6 +1198,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                           </SelectContent>
                                         </Select>
                                       ) : (
+                                        // oxlint-disable-next-line hyperlocalise/status-badge -- How a term may be used, not how far work is.
                                         <Badge
                                           intent={GLOSSARY_TERM_STATUS_INTENTS[term.status]}
                                           appearance="muted"
@@ -1352,7 +1357,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                               <Button
                                                 type="button"
                                                 variant="destructive"
-                                                onClick={() => store.setTermToDeleteId(term.id)}
+                                                onClick={() => store.markTermForDeletion(term.id)}
                                               >
                                                 <TrashIcon />
                                                 <FormattedMessage {...messages.deleteTerm} />
@@ -1583,7 +1588,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                   </Badge>
                 </Row>
                 <Text size="xsmall" tone="subtle">
-                  {getLocaleLabel(reviewTerm.locale)} · {reviewTerm.locale}
+                  <Language locale={reviewTerm.locale} />
                 </Text>
                 <Text size="small" weight="medium" tone="content">
                   {reviewDraft.term || intl.formatMessage(messages.termLabel)}
@@ -1620,43 +1625,71 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
         </div>
         {canContribute ? (
           <Box display="flex" width="full" alignX="end" border="top" paddingTop="2u">
-            <ConfirmDialog
+            <DeleteDialog
               trigger={
                 <Button type="button" variant="destructive">
                   <TrashIcon />
                   <FormattedMessage {...messages.deleteConcept} />
                 </Button>
               }
-              title={<FormattedMessage {...messages.confirmDeleteConceptTitle} />}
+              title={
+                <FormattedMessage
+                  {...messages.confirmDeleteConceptTitle}
+                  values={{ name: conceptBreadcrumbLabel }}
+                />
+              }
               description={<FormattedMessage {...messages.confirmDeleteConceptDescription} />}
-              cancelLabel={<FormattedMessage {...messages.cancelDeleteConcept} />}
               confirmLabel={<FormattedMessage {...messages.deleteConcept} />}
-              icon={TrashIcon}
-              destructive
               pending={deleteConcept.isPending}
+              failure={
+                deleteConcept.error ? (
+                  <FailureNotice
+                    title={intl.formatMessage(messages.deleteConceptFailed)}
+                    reason={deleteConcept.error.message}
+                  />
+                ) : null
+              }
+              onOpenChange={(open) => {
+                if (!open) deleteConcept.reset();
+              }}
               onConfirm={() => deleteConcept.mutate(conceptId)}
             />
           </Box>
         ) : null}
       </Box>
 
-      <ConfirmDialog
-        open={Boolean(store.termToDeleteId)}
-        onOpenChange={(open) => {
-          if (!open) store.setTermToDeleteId(null);
-        }}
-        title={<FormattedMessage {...messages.confirmDeleteTermTitle} />}
-        description={<FormattedMessage {...messages.confirmDeleteTermDescription} />}
-        cancelLabel={<FormattedMessage {...messages.cancelEdit} />}
-        confirmLabel={<FormattedMessage {...messages.deleteTerm} />}
-        icon={TrashIcon}
-        destructive
-        onConfirm={() => {
-          if (store.termToDeleteId) store.markTermForDeletion(store.termToDeleteId);
-        }}
-      />
-
       {leaveGuardDialog}
     </Box>
   );
 });
+
+/** A term that goes on Save. It keeps its place, so people can take it back. */
+function RemovedTermRow({ term, onUndo }: { term: string; onUndo: () => void }) {
+  const intl = useIntl();
+  return (
+    <TableRow background="muted">
+      <TableCell colSpan={6}>
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+          <TrashIcon className="shrink-0 text-destructive" aria-hidden />
+          <Text tagName="span" size="inherit" tone="subtle" decoration="line-through">
+            {term}
+          </Text>
+          <Text tagName="span" size="inherit" role="status">
+            <FormattedMessage {...messages.termRemovedOnSave} />
+          </Text>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            autoFocus
+            aria-label={intl.formatMessage(messages.undoRemoveTerm, { term })}
+            onClick={onUndo}
+          >
+            <ArrowCounterClockwiseIcon />
+            <FormattedMessage {...doneMarkMessages.undo} />
+          </Button>
+        </Row>
+      </TableCell>
+    </TableRow>
+  );
+}

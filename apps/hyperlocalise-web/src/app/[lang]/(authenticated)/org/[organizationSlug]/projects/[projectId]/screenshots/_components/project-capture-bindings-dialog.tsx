@@ -12,12 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState } from "react";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
+import { useEffect, useState, type ReactNode } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,14 +48,11 @@ import type { ProjectScreenshotKeyOption } from "./project-screenshots-match-dia
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-const STATUS: Record<
-  ProjectCaptureNodeStatus,
-  { label: MessageDescriptor; variant: "secondary" | "warning" | "destructive" | "outline" }
-> = {
-  bound: { label: messages.statusBound, variant: "secondary" },
-  unbound: { label: messages.statusUnbound, variant: "outline" },
-  ambiguous: { label: messages.statusAmbiguous, variant: "warning" },
-  not_found: { label: messages.statusNotFound, variant: "destructive" },
+const STATUS: Record<ProjectCaptureNodeStatus, { label: MessageDescriptor; kind: StatusKind }> = {
+  bound: { label: messages.statusBound, kind: "done" },
+  unbound: { label: messages.statusUnbound, kind: "queued" },
+  ambiguous: { label: messages.statusAmbiguous, kind: "problem" },
+  not_found: { label: messages.statusNotFound, kind: "failed" },
 };
 
 export type ProjectCaptureBindingsDialogProps = {
@@ -74,6 +72,8 @@ export type ProjectCaptureBindingsDialogProps = {
    * waits while one is.
    */
   pendingNodeId: string | null;
+  /** The `notice` of `useFailureNotice`, shown above the buttons. */
+  failure?: ReactNode;
   onBind: (nodeId: string, translationKeyId: string | null) => void;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
 };
@@ -131,6 +131,7 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
             </List>
           )}
         </ScrollArea>
+        {props.failure}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.close} />
@@ -146,7 +147,7 @@ function StringLine({ value }: { value: ProjectCaptureNodeString }) {
     <Box minWidth="0" flexSize="grow">
       <Tooltip whenTruncated>
         <TooltipTrigger render={<Text lineClamp={1} size="small" />}>
-          {value.sourceText}
+          <MessageText text={value.sourceText} />
         </TooltipTrigger>
         <TooltipContent>{value.sourceText}</TooltipContent>
       </Tooltip>
@@ -201,9 +202,9 @@ function NodeRow({
           <Text tagName="span" font="mono" size="xsmall" tone="subtle">
             #{node.nodeId}
           </Text>
-          <Badge variant={status.variant}>
+          <StatusBadge status={status.kind}>
             <FormattedMessage {...status.label} />
-          </Badge>
+          </StatusBadge>
         </Row>
         {node.binding ? (
           <Row spacing="1u" alignY="center">
@@ -317,7 +318,7 @@ export function ProjectCaptureStringSearch({
               <Row spacing="1u" alignY="center">
                 <Column alignY="center">
                   <Text lineClamp={1} size="small">
-                    {option.sourceText}
+                    <MessageText text={option.sourceText} />
                   </Text>
                   <Text lineClamp={1} font="mono" size="xsmall" tone="subtle">
                     {option.key}

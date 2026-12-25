@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
@@ -244,6 +245,13 @@ func (api *editorCatAPI) restoreSegmentRevision(r *http.Request, actor editorCat
 	if locked[canonicalEditorCatID(keyID)] {
 		return nil, 0, editorCatFailure(409, "cat_segment_locked", "This string is locked")
 	}
+	waiting, err := sourcereview.Awaiting(r.Context(), tx, project.ID, []string{keyID})
+	if err != nil {
+		return nil, 0, err
+	}
+	if waiting[canonicalEditorCatID(keyID)] {
+		return nil, 0, editorCatFailure(409, sourcereview.PendingCode, sourcereview.PendingMessage)
+	}
 	before, err := lockEditorCatTranslation(r.Context(), tx, actor.OrganizationID, keyID, targetLocale)
 	if err != nil {
 		return nil, 0, err
@@ -310,7 +318,7 @@ func latestEditorCatRevision(ctx context.Context, db dictionaryDB, translationID
 
 // undoOperation puts every translation an operation (a group save, translation job, import or
 // earlier undo) wrote back to its version from before the operation. Translations changed since,
-// or locked, are left alone and counted; ones the operation created become untranslated again.
+// locked, or whose source text waits for review, are left alone and counted; ones the operation created become untranslated again.
 func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
@@ -417,15 +425,23 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 		}
 		lockedByLocale[locale] = locked
 	}
+	waiting, err := sourcereview.Awaiting(r.Context(), tx, project.ID, keyIDs)
+	if err != nil {
+		return nil, 0, err
+	}
 
 	undoID := "undo:" + uuid.NewString()
 	if err := synctag.Tag(r.Context(), tx, synctag.UserOrSystem(actor.UserID).WithOperation(undoID)); err != nil {
 		return nil, 0, err
 	}
-	restored, skippedChanged, skippedLocked := 0, 0, 0
+	restored, skippedChanged, skippedLocked, skippedSourceReview := 0, 0, 0, 0
 	for _, member := range members {
 		if lockedByLocale[member.targetLocale][canonicalEditorCatID(member.keyID)] {
 			skippedLocked++
+			continue
+		}
+		if waiting[canonicalEditorCatID(member.keyID)] {
+			skippedSourceReview++
 			continue
 		}
 		before, err := lockEditorCatTranslation(r.Context(), tx, actor.OrganizationID, member.keyID, member.targetLocale)
@@ -472,12 +488,14 @@ func (api *editorCatAPI) undoOperation(r *http.Request, actor editorCatActor, pr
 	if err := tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
-	noteRequest(r, "restored", restored, "skipped_changed", skippedChanged, "skipped_locked", skippedLocked)
+	noteRequest(r, "restored", restored, "skipped_changed", skippedChanged, "skipped_locked", skippedLocked,
+		"skipped_source_review", skippedSourceReview)
 	return map[string]any{
-		"operationId":         undoID,
-		"restoredCount":       restored,
-		"skippedChangedCount": skippedChanged,
-		"skippedLockedCount":  skippedLocked,
+		"operationId":              undoID,
+		"restoredCount":            restored,
+		"skippedChangedCount":      skippedChanged,
+		"skippedLockedCount":       skippedLocked,
+		"skippedSourceReviewCount": skippedSourceReview,
 	}, 200, nil
 }
 

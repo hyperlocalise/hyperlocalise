@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import type { Page, Request, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -30,6 +31,7 @@ import {
   type GlossaryTermStatuses,
 } from "../helpers/glossary-bulk-fixture";
 import { localIds, seedGlossary, type GlossaryContent } from "../helpers/library-fixture";
+import { clearSelection, selectionBar } from "../helpers/selection-bar";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
@@ -112,21 +114,16 @@ function conceptRow(page: Page, concept: string) {
   return page.getByRole("row").filter({ has: conceptCheckbox(page, concept) });
 }
 
-/** The bulk action bar, named by how many concepts are selected. */
-function bulkBar(page: Page, count: number) {
-  return page.getByRole("toolbar", { name: uiText(messages.selectedCount, { count }) });
-}
-
 async function selectConcepts(page: Page, concepts: readonly string[]) {
   for (const concept of concepts) {
     await conceptCheckbox(page, concept).check();
   }
-  await bulkBar(page, concepts.length).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await selectionBar(page, concepts.length).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 /** Sets the selected concepts' term status in one language from the bulk action bar. */
 async function changeStatus(page: Page, count: number, locale: string, status: string) {
-  await bulkBar(page, count)
+  await selectionBar(page, count)
     .getByRole("button", { name: uiText(messages.changeStatus) })
     .click();
   const language = page.getByRole("menuitem", { name: new RegExp(locale) });
@@ -217,34 +214,27 @@ describe("glossary bulk actions", () => {
 
       await page.getByRole("checkbox", { name: uiText(messages.selectAllOnPage) }).check();
       // The page has ten of the twelve concepts.
-      await bulkBar(page, CONCEPT_PAGE_SIZE).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await selectionBar(page, CONCEPT_PAGE_SIZE).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
       for (const concept of FIRST_PAGE) {
         expect(await conceptCheckbox(page, concept).isChecked()).toBe(true);
       }
 
-      await bulkBar(page, CONCEPT_PAGE_SIZE)
+      await selectionBar(page, CONCEPT_PAGE_SIZE)
         .getByRole("button", { name: uiText(messages.deleteSelected), exact: true })
         .click();
       const dialog = page.getByRole("alertdialog", {
         name: uiText(messages.deleteDialogTitle, { count: CONCEPT_PAGE_SIZE }),
       });
       await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      // The dialog names the first three concepts with their term counts, then the rest.
-      for (const concept of FIRST_PAGE.slice(0, 3)) {
-        await dialog
-          .getByRole("listitem")
-          .filter({ hasText: concept })
-          .getByText(
-            uiText(messages.deleteDialogTermCount, {
-              count: Object.keys(SEED[concept]!).length,
-            }),
-            { exact: true },
-          )
-          .waitFor({ state: "visible" });
-      }
-      await dialog
-        .getByText(uiPattern(messages.deleteDialogMore, { count: CONCEPT_PAGE_SIZE - 3 }))
-        .waitFor({ state: "visible" });
+      // The dialog names every concept with its term count.
+      expect(await dialog.getByRole("listitem").allTextContents()).toEqual(
+        FIRST_PAGE.map((name) =>
+          uiText(messages.deleteDialogConcept, { name, count: Object.keys(SEED[name]!).length }),
+        ),
+      );
 
       await dialog
         .getByRole("button", {
@@ -315,25 +305,20 @@ describe("glossary bulk actions", () => {
       const selected = ["apple", "door", "juice"];
 
       await selectConcepts(page, selected);
-      await bulkBar(page, selected.length)
+      await selectionBar(page, selected.length)
         .getByRole("button", { name: uiText(messages.deleteSelected), exact: true })
         .click();
       const dialog = page.getByRole("alertdialog", {
         name: uiText(messages.deleteDialogTitle, { count: selected.length }),
       });
       await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await dialog.getByRole("button", { name: uiText(messages.deleteDialogCancel) }).click();
+      await dialog.getByRole("button", { name: uiText(deleteDialogMessages.cancel) }).click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 
       // Cancelling keeps the selection.
-      await bulkBar(page, selected.length).waitFor({ state: "visible" });
-      await bulkBar(page, selected.length)
-        .getByRole("button", { name: uiText(messages.clearSelection) })
-        .click();
-      await bulkBar(page, selected.length).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-      await page
-        .getByRole("toolbar", { name: uiPattern(messages.selectedCount) })
-        .waitFor({ state: "hidden" });
+      await selectionBar(page, selected.length).waitFor({ state: "visible" });
+      await clearSelection(page);
+      await selectionBar(page).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(
         await page.getByRole("checkbox", { name: uiText(messages.selectAllOnPage) }).isChecked(),
       ).toBe(false);

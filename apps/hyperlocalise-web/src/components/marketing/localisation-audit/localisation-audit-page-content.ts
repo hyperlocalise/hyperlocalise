@@ -94,8 +94,8 @@ export function getLocalisationAuditPageCopy(locale: string) {
         values,
       ),
     startError: intl.formatMessage({
-      defaultMessage: "Could not start the audit. Check the URL and try again.",
-      id: "tBmWE9rsb2",
+      defaultMessage: "Couldn't start the audit. Check the URL and try again.",
+      id: "TNHT82Z4fc",
       description: "Error shown when the localisation audit form fails to start an audit",
     }),
     notices: [
@@ -569,8 +569,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
       description: "Body when a public localisation audit fails",
     }),
     failedFallback: intl.formatMessage({
-      defaultMessage: "The audit could not finish for this domain.",
-      id: "dIHTtzU056",
+      defaultMessage: "Couldn't finish the audit for this domain.",
+      id: "EfRQawN1W5",
       description: "Fallback error when a failed localisation audit has no error message",
     }),
     blockedTitle: intl.formatMessage({
@@ -610,8 +610,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
       description: "Button label while retrying a localisation audit",
     }),
     retryError: intl.formatMessage({
-      defaultMessage: "Could not retry the audit.",
-      id: "ZT0ZLYbp16",
+      defaultMessage: "Couldn't retry the audit.",
+      id: "yqu2glNPzy",
       description: "Error shown when retrying a localisation audit fails",
     }),
     rerun: intl.formatMessage({
@@ -625,8 +625,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
       description: "Button label while re-running a localisation audit",
     }),
     rerunError: intl.formatMessage({
-      defaultMessage: "Could not re-run the audit.",
-      id: "x7lBWitDFc",
+      defaultMessage: "Couldn't re-run the audit.",
+      id: "trouKXHHPj",
       description: "Error shown when re-running a localisation audit fails",
     }),
     rerunCooldown: (values: { when: string }) =>
@@ -750,8 +750,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
       description: "Success message after requesting a completed-audit summary email",
     }),
     requestEmailError: intl.formatMessage({
-      defaultMessage: "Could not request the report email.",
-      id: "BBEyVbRR3L",
+      defaultMessage: "Couldn't request the report email.",
+      id: "rA/nqt+YVi",
       description: "Error shown when requesting a localisation audit summary email fails",
     }),
     companyProductLabel: intl.formatMessage({

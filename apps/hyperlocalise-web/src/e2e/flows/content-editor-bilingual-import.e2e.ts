@@ -19,7 +19,13 @@ import { contentEditorImportDialogMessages } from "@/components/content-editor/s
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
-import { editTargets, exportXliff, importXliff, toast } from "../helpers/bilingual-files";
+import {
+  editTargets,
+  exportXliff,
+  importResult,
+  importXliff,
+  toast,
+} from "../helpers/bilingual-files";
 import {
   editorRow,
   filterQueue,
@@ -33,6 +39,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 
@@ -123,9 +130,10 @@ describe("importing a bilingual XLIFF file in the editor", () => {
 
       await importXliff(page, xliff);
 
-      await toast(page, uiPattern(contentEditorImportDialogMessages.noneImported))
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      await importResult(page, uiPattern(contentEditorImportDialogMessages.noneImported)).waitFor({
+        state: "visible",
+        timeout: BACKGROUND_WORK.timeout,
+      });
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,
@@ -148,7 +156,7 @@ describe("importing a bilingual XLIFF file in the editor", () => {
       await importXliff(page, xliff);
 
       // Either answer is a refusal: none imported, or the file is turned away.
-      await toast(
+      await importResult(
         page,
         new RegExp(
           `${uiPattern(contentEditorImportDialogMessages.noneImported).source}|${uiPattern(contentEditorImportDialogMessages.importFailed).source}`,
@@ -172,11 +180,8 @@ describe("importing a bilingual XLIFF file in the editor", () => {
 
       await importXliff(page, xliff.slice(0, Math.floor(xliff.length / 2)));
 
-      // The toast shows go-svc's reason when it gives one, else "Could not import…".
-      await page
-        .locator('[data-sonner-toast][data-type="error"]')
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      // The page shows go-svc's reason when it gives one, else "Could not import…".
+      await expectFailure(page, undefined, { timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,

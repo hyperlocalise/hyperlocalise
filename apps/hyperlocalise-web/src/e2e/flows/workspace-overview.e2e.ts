@@ -249,7 +249,7 @@ describe("workspace overview", () => {
         .getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) })
         .fill("First project");
       await dialog
-        .getByRole("button", { name: uiText(projectDialogMessages.saveProject), exact: true })
+        .getByRole("button", { name: uiText(projectDialogMessages.createProject), exact: true })
         .click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       const [project] = await db
@@ -348,7 +348,7 @@ describe("workspace overview", () => {
         }),
       );
       await row(page, overdueTitle)
-        .getByText(uiText(messages.daysOverdue, { count: 2 }), { exact: true })
+        .locator('[data-slot="due-date"][data-urgency="overdue"]')
         .waitFor({ state: "visible" });
       await row(page, failedTitle)
         .getByText(uiText(messages.jobFailed), { exact: true })

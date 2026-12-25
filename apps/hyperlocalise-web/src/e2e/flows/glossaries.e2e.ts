@@ -10,14 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { glossaryConceptStatusTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
+import { deleteGlossaryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/delete-glossary-dialog.messages";
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossariesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-content.messages";
 import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
-import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -31,6 +33,7 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
+import { deleteDialog } from "../helpers/delete-dialog";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import {
   addConceptInApp,
@@ -54,10 +57,11 @@ import {
   waitForPathId,
   type GlossaryContent,
 } from "../helpers/library-fixture";
-import { uiText } from "../helpers/ui-text";
+import { languageOptionText, uiText } from "../helpers/ui-text";
 
 const libraryMessages = glossariesPageViewMessages;
 const detailMessages = glossaryDetailPageContentMessages;
+const deleteMessages = deleteGlossaryDialogMessages;
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
 const DB_WAIT = { timeout: 30_000, interval: 500 };
@@ -183,18 +187,19 @@ async function expectNotFound(page: Page, path: string) {
 }
 
 /** Opens the glossary's delete confirmation from its "more actions" menu. */
-async function openDeleteConfirmation(page: Page) {
+async function openDeleteConfirmation(page: Page, glossaryName: string) {
   await dismissUpdateAnnouncer(page, 1_000);
   await chooseMenuItem(
     page,
     page.getByRole("button", { name: uiText(detailMessages.moreActions) }),
     uiText(detailMessages.deleteGlossary),
   );
-  const dialog = page.getByRole("alertdialog", {
-    name: uiText(detailMessages.confirmDeleteGlossaryTitle),
+  const parts = deleteDialog(page, {
+    title: uiText(deleteMessages.title, { glossaryName }),
+    confirm: uiText(deleteMessages.confirm),
   });
-  await dialog.waitFor({ state: "visible" });
-  return dialog;
+  await parts.dialog.waitFor({ state: "visible" });
+  return parts;
 }
 
 /** Opens the library's create dialog. */
@@ -257,15 +262,16 @@ describe("glossary creation, rename and deletion", () => {
 
       const dialog = await openCreateDialog(page, slug);
       await dialog.getByPlaceholder(uiText(libraryMessages.namePlaceholder)).fill(name);
-      await dialog.getByLabel(uiText(projectLocalePickerMessages.sourceLocaleLabel)).click();
-      await page.getByRole("option", { name: /\(de-DE\)$/ }).click();
+      await dialog
+        .getByRole("button", { name: `${uiText(libraryMessages.sourceLocaleLabel)}:` })
+        .click();
+      await page.getByRole("option", { name: languageOptionText("de-DE") }).click();
       await dialog
         .getByPlaceholder(uiText(libraryMessages.descriptionPlaceholder))
         .fill(description);
       await dialog.getByRole("button", { name: uiText(libraryMessages.createGlossary) }).click();
 
       const glossaryId = await waitForPathId(page, /\/glossaries\/[^/]+$/);
-      await waitForText(page, uiText(glossariesPageContentMessages.glossaryCreated));
       expect(await readGlossaryRow(glossaryId)).toEqual({
         name,
         description,
@@ -317,7 +323,7 @@ describe("glossary creation, rename and deletion", () => {
       expect(await field.inputValue()).toBe(oldName);
       await field.fill(newName);
       await field.press("Enter");
-      await waitForText(page, uiText(detailMessages.glossaryNameUpdated));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readGlossaryRow(glossary.id))?.name).toBe(newName);
       }, DB_WAIT);
@@ -369,18 +375,18 @@ describe("glossary creation, rename and deletion", () => {
       expect(await countGlossaryTermRows(glossary.id)).toBe(1);
 
       await openGlossary(page, slug, glossary.id);
-      const dialog = await openDeleteConfirmation(page);
-      await dialog
-        .getByText(uiText(detailMessages.confirmDeleteGlossaryDescription, { glossaryName: name }))
+      const question = await openDeleteConfirmation(page, name);
+      await question.dialog
+        .getByText(uiText(deleteMessages.noProjects), { exact: true })
         .waitFor({ state: "visible" });
+      expect(await question.confirm.isEnabled()).toBe(false);
+      await question.name.fill(name);
       const deleteCall = page.waitForResponse(
         (response) =>
           isGoSvcCall(response.request(), "DELETE", goSvcGlossaryPath(slug, glossary.id)),
         { timeout: UI_TIMEOUT_MS },
       );
-      await dialog
-        .getByRole("button", { name: uiText(detailMessages.deleteGlossary), exact: true })
-        .click();
+      await question.confirm.click({ timeout: UI_TIMEOUT_MS });
       expect((await deleteCall).status()).toBe(204);
       await waitForText(page, uiText(detailMessages.glossaryDeleted));
       await page.waitForURL((url) => url.pathname.endsWith("/glossaries"), {
@@ -436,7 +442,6 @@ describe("glossary creation, rename and deletion", () => {
         await nameInput.fill(name);
         await create.click();
         const glossaryId = await waitForPathId(page, /\/glossaries\/[^/]+$/);
-        await waitForText(page, uiText(glossariesPageContentMessages.glossaryCreated));
 
         expect(creates.calls).toHaveLength(1);
         expect(await glossaryIdsInWorkspace(workspace.organizationId, name)).toEqual([glossaryId]);
@@ -484,10 +489,8 @@ describe("glossary creation, rename and deletion", () => {
         expect(await readGlossary(glossary.id)).toEqual({ dashboard: OWN_CONCEPT });
 
         // Cancel dismisses the delete confirmation.
-        const dialog = await openDeleteConfirmation(page);
-        await dialog
-          .getByRole("button", { name: uiText(detailMessages.cancelEdit), exact: true })
-          .click();
+        const { dialog, cancel } = await openDeleteConfirmation(page, name);
+        await cancel.click();
         await dialog.waitFor({ state: "hidden" });
         await page.reload({ waitUntil: "domcontentloaded" });
         await nameField(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -548,7 +551,7 @@ describe("glossary creation, rename and deletion", () => {
       } finally {
         await route.remove();
       }
-      await waitForText(page, uiText(detailMessages.glossaryNameUpdated));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readGlossaryRow(glossary.id))?.name).toBe(newName);
       }, DB_WAIT);

@@ -15,9 +15,11 @@
 import { useState } from "react";
 import { ArrowsLeftRightIcon, PencilSimpleIcon, WarningIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -54,6 +56,7 @@ import {
   resolveOtaLocale,
 } from "@/lib/ota/locale-delivery";
 import { List, ListItem } from "@/components/ui/list";
+import { Language } from "@/components/ui/language";
 
 import {
   deliveryQueryKey,
@@ -110,6 +113,9 @@ export function requestsAffectedByTurningOff(delivery: OtaDelivery, locale: stri
     .map((request) => ({ requested: request, locale: resolveOtaLocale(after, request).locale }));
 }
 
+/** Where "Saved" shows after a new display name. The switch uses the locale itself. */
+const namePlace = (locale: string) => `name:${locale}`;
+
 /** Which languages apps may load. A change reaches the live manifest without a release. */
 export function DistributionDelivery({
   scope,
@@ -125,6 +131,10 @@ export function DistributionDelivery({
   onChanged: () => Promise<void>;
 }) {
   const intl = useIntl();
+  const purgeFailure = useFailureNotice();
+  const done = useDoneMark();
+  /** What the last change means for apps, under the switch until the next change. */
+  const [effect, setEffect] = useState<{ locale: string; text: MessageDescriptor } | null>(null);
   const queryClient = useQueryClient();
   const query = useDeliveryQuery(scope, distribution.id);
   const [turningOff, setTurningOff] = useState<string | null>(null);
@@ -132,6 +142,10 @@ export function DistributionDelivery({
   const param = { ...scope, distributionId: distribution.id };
 
   const availability = useMutation({
+    onMutate: () => {
+      purgeFailure.clear();
+      setEffect(null);
+    },
     mutationFn: ({ locale, enabled }: AvailabilityChange) =>
       updateLocale(param, locale, { enabled }, intl.formatMessage(messages.saveFailed)),
     onSuccess: (result, change) => {
@@ -142,26 +156,25 @@ export function DistributionDelivery({
   });
 
   function announce(result: LocaleChangeResult, { locale, enabled }: AvailabilityChange) {
-    const values = { language: getLocaleLabel(locale) };
-    if (!result.appliedToLiveRelease) {
-      toast.success(intl.formatMessage(messages.savedForNextRelease, values));
+    if (
+      result.appliedToLiveRelease &&
+      (result.cachePurge === "failed" || result.cachePurge === "not_configured")
+    ) {
+      purgeFailure.show(
+        intl.formatMessage(messages.purgeFailed),
+        intl.formatMessage(messages.purgeFailedReason),
+      );
       return;
     }
-    if (result.cachePurge === "failed" || result.cachePurge === "not_configured") {
-      toast.warning(intl.formatMessage(messages.purgeFailed));
-      return;
-    }
-    toast.success(
-      intl.formatMessage(enabled ? messages.turnedOn : messages.turnedOff, values),
-      enabled
-        ? undefined
-        : {
-            action: {
-              label: intl.formatMessage(messages.undo),
-              onClick: () => availability.mutate({ locale, enabled: true }),
-            },
-          },
-    );
+    done.show(intl.formatMessage(doneMarkMessages.saved), locale);
+    setEffect({
+      locale,
+      text: !result.appliedToLiveRelease
+        ? messages.appliesNextRelease
+        : enabled
+          ? messages.turnedOn
+          : messages.turnedOff,
+    });
   }
 
   if (!query.data) {
@@ -210,7 +223,7 @@ export function DistributionDelivery({
           <Title tagName="h3" typographyRole="group-title">
             <FormattedMessage {...messages.availabilityTitle} />
           </Title>
-          <Badge intent="info">
+          <Badge intent="info" appearance="muted">
             <FormattedMessage
               {...messages.enabledCount}
               values={{ enabled: enabled.length, total: delivery.locales.length }}
@@ -233,6 +246,7 @@ export function DistributionDelivery({
         </TypographyP>
       </Box>
 
+      {purgeFailure.notice}
       {failed ? (
         <AvailabilityProblem
           change={failed.change}
@@ -257,7 +271,7 @@ export function DistributionDelivery({
         </Alert>
       ) : null}
 
-      <Table minWidth="medium" frame="outline">
+      <Table minWidth="large" frame="outline">
         <TableHeader background="muted">
           <TableRow>
             <TableHead>
@@ -291,16 +305,13 @@ export function DistributionDelivery({
                     constrainChildren={false}
                     width="auto"
                   >
-                    {language}
-                    <Text tagName="span" font="mono" size="xsmall" weight="regular" tone="subtle">
-                      {locale.locale}
-                    </Text>
+                    <Language locale={locale.locale} />
                     {!locale.isInNextRelease ? (
-                      <Badge intent="warning">
+                      <Badge intent="warning" appearance="muted">
                         <FormattedMessage {...messages.dropped} />
                       </Badge>
                     ) : delivery.live && !locale.isInLiveRelease ? (
-                      <Badge intent="info">
+                      <Badge intent="info" appearance="muted">
                         <FormattedMessage {...messages.nextRelease} />
                       </Badge>
                     ) : null}
@@ -328,6 +339,7 @@ export function DistributionDelivery({
                         <PencilSimpleIcon />
                       </Button>
                     ) : null}
+                    {done.markAt(namePlace(locale.locale))}
                   </Row>
                 </TableCell>
                 <TableCell numeric>
@@ -361,11 +373,17 @@ export function DistributionDelivery({
                       />
                     </Text>
                     {isLast ? (
-                      <Badge intent="warning">
+                      <Badge intent="warning" appearance="muted">
                         <FormattedMessage {...messages.required} />
                       </Badge>
                     ) : null}
+                    {done.markAt(locale.locale)}
                   </Row>
+                  {effect?.locale === locale.locale ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage {...effect.text} />
+                    </TypographyP>
+                  ) : null}
                 </TableCell>
               </TableRow>
             );
@@ -392,7 +410,10 @@ export function DistributionDelivery({
           distributionName={distribution.name}
           locale={renaming}
           onClose={() => setRenaming(null)}
-          onChanged={onChanged}
+          onSaved={() => {
+            done.show(intl.formatMessage(doneMarkMessages.saved), namePlace(renaming.locale));
+            void onChanged().catch(() => undefined);
+          }}
         />
       ) : null}
     </Box>
@@ -486,7 +507,12 @@ function TurnOffDialog({
                 <ListItem key={request.requested}>
                   <FormattedMessage
                     {...(request.locale ? messages.requestFallsBackTo : messages.requestBundled)}
-                    values={{ requested: request.requested, locale: request.locale }}
+                    values={{
+                      requested: request.requested,
+                      locale: request.locale ? (
+                        <Language locale={request.locale} show="code" />
+                      ) : null,
+                    }}
                   />
                 </ListItem>
               ))}
@@ -517,13 +543,13 @@ function DisplayNameDialog({
   distributionName,
   locale,
   onClose,
-  onChanged,
+  onSaved,
 }: {
   param: DistributionsScope & { distributionId: string };
   distributionName: string;
   locale: DeliveryLocale;
   onClose: () => void;
-  onChanged: () => Promise<void>;
+  onSaved: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -538,9 +564,8 @@ function DisplayNameDialog({
       ),
     onSuccess: (result) => {
       queryClient.setQueryData(deliveryQueryKey(param, param.distributionId), result.delivery);
-      toast.success(intl.formatMessage(messages.nameSaved));
       onClose();
-      void onChanged().catch(() => undefined);
+      onSaved();
     },
   });
   return (
@@ -560,7 +585,10 @@ function DisplayNameDialog({
             <DialogDescription>
               <FormattedMessage
                 {...messages.nameDescription}
-                values={{ locale: locale.locale, distribution: distributionName }}
+                values={{
+                  locale: <Language locale={locale.locale} show="code" />,
+                  distribution: distributionName,
+                }}
               />
             </DialogDescription>
           </DialogHeader>

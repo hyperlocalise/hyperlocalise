@@ -42,11 +42,6 @@ export const projectsTableMessages = defineMessages({
     id: "CSCkzgYLyx",
     description: "Column of the projects table: when the whole project is due",
   },
-  overdue: {
-    defaultMessage: "overdue",
-    id: "vudKK6tezU",
-    description: "Read by screen readers after a project's due date once it has passed",
-  },
   inactiveBadge: {
     defaultMessage: "Inactive",
     id: "6hZ0OrRvp2",
@@ -144,8 +139,8 @@ export const projectsTableMessages = defineMessages({
     description: "Accessible label while project cards are loading",
   },
   loadFailedTitle: {
-    defaultMessage: "Projects failed to load.",
-    id: "4x93Ph/+pf",
+    defaultMessage: "Couldn't load projects.",
+    id: "Jype4d8end",
     description: "Error title when the projects list fails to load",
   },
   loadFailedFallback: {

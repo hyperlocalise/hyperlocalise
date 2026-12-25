@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -23,8 +23,6 @@ const mocks = vi.hoisted(() => ({
   addReferenceFile: vi.fn(),
   removeReferenceFile: vi.fn(),
   uploadProjectFile: vi.fn(),
-  toastError: vi.fn(),
-  toastWarning: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -39,9 +37,6 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => {
 });
 vi.mock("@/lib/projects/files/project-upload-client", () => ({
   uploadProjectFile: mocks.uploadProjectFile,
-}));
-vi.mock("sonner", () => ({
-  toast: { error: mocks.toastError, warning: mocks.toastWarning, success: vi.fn() },
 }));
 
 import { JobReferenceFiles } from "./job-reference-files";
@@ -108,18 +103,15 @@ describe("JobReferenceFiles", () => {
     await screen.findByRole("button", { name: "Add reference files" });
     await pick(container, [new File(["a"], "a.txt"), new File(["b"], "b.txt")]);
 
-    await waitFor(() =>
-      expect(mocks.toastWarning).toHaveBeenCalledWith(
-        "1 of 2 reference files added.",
-        expect.anything(),
-      ),
-    );
-    mocks.toastWarning.mock.calls[0]![1].action.onClick();
+    const problem = await screen.findByRole("alert");
+    expect(problem).toHaveTextContent("1 of 2 reference files added");
+    await userEvent.click(within(problem).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(mocks.addReferenceFile).toHaveBeenCalledTimes(2));
     expect(mocks.addReferenceFile.mock.calls.map(([, , body]) => body)).toEqual([
       { uploadId: "up_b", jobIds: ["job_1"] },
       { uploadId: "up_a", jobIds: ["job_1"] },
     ]);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
   it("offers to load the files again when they don't load", async () => {
@@ -141,6 +133,19 @@ describe("JobReferenceFiles", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Remove file" }));
     await waitFor(() =>
       expect(mocks.removeReferenceFile).toHaveBeenCalledWith("acme", "job_1", "file_1"),
+    );
+  });
+
+  it("keeps the question open when the file can't be removed", async () => {
+    mocks.listReferenceFiles.mockResolvedValue({ files: [brief] });
+    mocks.removeReferenceFile.mockRejectedValue(new Error("The server is busy."));
+    renderFiles(true);
+
+    await userEvent.click(await screen.findByRole("button", { name: /Remove brief\.pdf/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove file" }));
+    const dialog = screen.getByRole("alertdialog");
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("The server is busy."),
     );
   });
 });

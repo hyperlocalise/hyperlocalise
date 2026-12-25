@@ -99,7 +99,9 @@ export const DeleteDialogOpen: Story = {
     deletingTeam: teamsFixture[0],
   },
   play: async () => {
-    await expect(await screen.findByRole("dialog", { name: "Delete team" })).toBeInTheDocument();
+    await expect(
+      await screen.findByRole("alertdialog", { name: `Delete ${teamsFixture[0]!.name}?` }),
+    ).toBeInTheDocument();
   },
 };
 

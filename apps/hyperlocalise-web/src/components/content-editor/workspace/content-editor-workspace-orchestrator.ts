@@ -911,6 +911,7 @@ export class ContentEditorWorkspaceOrchestrator {
 
   markSegmentSaved(segmentId: string, targetText: string, status?: ContentEditorSegmentStatus) {
     this.targets.markSaved(segmentId, targetText, status);
+    this.removeFormatCheck(segmentId, `save-failed-${segmentId}`);
   }
 
   /**
@@ -1054,6 +1055,10 @@ export class ContentEditorWorkspaceOrchestrator {
 
   setSegmentsLocked(segmentIds: string[], isLocked: boolean) {
     this.queue.setLocked(segmentIds, isLocked);
+  }
+
+  setSegmentsSourceApproved(segmentIds: string[]) {
+    this.queue.setSourceApproved(segmentIds);
   }
 
   pruneCheckedToVisible(visibleIds: ReadonlySet<string>) {

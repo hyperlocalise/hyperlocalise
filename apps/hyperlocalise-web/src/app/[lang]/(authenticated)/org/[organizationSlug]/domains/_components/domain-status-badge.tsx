@@ -14,7 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import type { DomainResearchStatus } from "@/lib/domains/research-prototype";
 
 import { formatDomainStatus } from "./domain-research-format";
@@ -22,8 +22,8 @@ import { formatDomainStatus } from "./domain-research-format";
 export function DomainStatusBadge({ status }: { status: DomainResearchStatus }) {
   const intl = useIntl();
   return (
-    <Badge variant={status === "verified" ? "success" : "warning"}>
+    <StatusBadge status={status === "verified" ? "done" : "waiting"}>
       {formatDomainStatus(intl, status)}
-    </Badge>
+    </StatusBadge>
   );
 }

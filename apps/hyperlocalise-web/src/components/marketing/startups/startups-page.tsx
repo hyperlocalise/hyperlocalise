@@ -84,7 +84,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button
               size="lg"
-              className="bg-white text-ink hover:bg-white/90"
+              surface="dark"
               render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
             >
               {copy.applyCta}
@@ -92,7 +92,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
             <Button
               size="lg"
               variant="outline"
-              className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              surface="dark"
               render={<Link href={rewriteAppLocalePath("/pricing", locale)} />}
             >
               {copy.seePricingCta}

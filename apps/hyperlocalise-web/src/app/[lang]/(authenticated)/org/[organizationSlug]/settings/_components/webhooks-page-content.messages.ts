@@ -43,8 +43,8 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Shown while webhook endpoints load",
   },
   loadFailed: {
-    defaultMessage: "Could not load webhook endpoints.",
-    id: "Y9uN+w96On",
+    defaultMessage: "Couldn't load webhook endpoints.",
+    id: "RzjX+gwiSr",
     description: "Error shown when webhook endpoints fail to load",
   },
   emptyTitle: {
@@ -201,14 +201,21 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Status of a webhook delivery that failed for good",
   },
   testSucceeded: {
-    defaultMessage: "Test event delivered.",
-    id: "hoakqYsbr6",
-    description: "Toast after a test webhook event is delivered",
+    defaultMessage: "Delivered",
+    id: "YGM7a3zf26",
+    description:
+      "Replaces the words on the Send test button for two seconds after the test event was delivered",
   },
   testFailed: {
-    defaultMessage: "Test event failed: {reason}",
-    id: "ERGECKyMdD",
-    description: "Toast after a test webhook event fails, with a short error code",
+    defaultMessage: "Couldn't deliver the test event",
+    id: "cLv5xC2dPt",
+    description: "Title of the message shown when a test webhook event was not delivered",
+  },
+  testFailedReason: {
+    defaultMessage: "Reason: {reason}",
+    id: "EKeN0DMUm6",
+    description:
+      "Why a test webhook event was not delivered. The reason is a short error code or an HTTP status",
   },
   actionFailed: {
     defaultMessage: "Something went wrong. Try again.",
@@ -318,8 +325,8 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Button label after the webhook signing secret is copied",
   },
   copyFailed: {
-    defaultMessage: "Could not copy the secret.",
-    id: "cKuOYFO8W2",
+    defaultMessage: "Couldn't copy the secret.",
+    id: "Sg29DCMNYC",
     description: "Toast when copying the webhook signing secret fails",
   },
   done: {
@@ -332,15 +339,20 @@ export const webhooksPageContentMessages = defineMessages({
     id: "c2gGM7FI2X",
     description: "Title of the dialog that confirms deleting a webhook endpoint",
   },
-  deleteDialogDescription: {
-    defaultMessage: "It stops receiving events at once, and its delivery history is removed.",
-    id: "7hn7lpQ8FF",
-    description: "Description of the dialog that confirms deleting a webhook endpoint",
+  deleteAddress: {
+    defaultMessage: "This address stops getting events",
+    id: "5EbxXijydZ",
+    description: "Above the address of the webhook endpoint, in the question before deleting it",
   },
-  deleted: {
-    defaultMessage: "Endpoint deleted.",
-    id: "udK74uH/OP",
-    description: "Toast after a webhook endpoint is deleted",
+  deleteFailed: {
+    defaultMessage: "Couldn't delete the endpoint",
+    id: "Nv8UCcVxPu",
+    description: "In the question before deleting a webhook endpoint, when it fails",
+  },
+  deleteDialogDescription: {
+    defaultMessage: "It stops receiving events at once, and its delivery history goes with it.",
+    id: "kCJQFWqneA",
+    description: "Description of the dialog that confirms deleting a webhook endpoint",
   },
   contentEventsLabel: {
     defaultMessage: "Content changes",
@@ -428,8 +440,24 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Button that queues a finished webhook delivery to be sent again",
   },
   redeliverQueued: {
-    defaultMessage: "Delivery queued. It is sent within a minute.",
-    id: "3ZPFa/dMsh",
-    description: "Toast after a webhook delivery is queued to be sent again",
+    defaultMessage: "Queued",
+    id: "l5dPVVIJni",
+    description:
+      "Shown for two seconds beside a webhook delivery after it was queued to be sent again",
+  },
+  updateFailed: {
+    defaultMessage: "Couldn't update the webhook endpoint",
+    id: "4Qaz91fIXl",
+    description: "Title of the message shown when switching a webhook endpoint on or off fails",
+  },
+  rotateFailed: {
+    defaultMessage: "Couldn't rotate the signing secret",
+    id: "r2tLhmZ2X4",
+    description: "Title of the message shown when a new webhook signing secret could not be made",
+  },
+  redeliverFailed: {
+    defaultMessage: "Couldn't send the delivery again",
+    id: "oq0IXtvVSO",
+    description: "Title of the message shown when a webhook delivery could not be queued again",
   },
 });

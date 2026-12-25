@@ -114,6 +114,6 @@ describe("Undo after removing a string detail", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remove context" }));
     edit.onSetContext.mockRejectedValueOnce(new Error("Offline"));
     await undo("Context removed.");
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Could not put it back."));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't put it back."));
   });
 });

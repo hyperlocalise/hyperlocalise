@@ -12,13 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { Grid } from "@/components/ui/layout/grid";
 import { useDomainResearchCatalog } from "./domain-research-context";
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useQueryClient } from "@tanstack/react-query";
+import { BookmarkIcon, ChartLineUpIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useSelectionResult } from "@/components/ui/selection-result";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +33,8 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
+import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import {
   Select,
   SelectContent,
@@ -97,11 +103,18 @@ const KeywordScreen = observer(function KeywordScreen({
   live: boolean;
 }) {
   const intl = useIntl();
+  const searchFailure = useFailureNotice();
+  const serpFailure = useFailureNotice();
+  const saveFailure = useFailureNotice();
+  const saveResult = useSelectionResult();
+  const done = useDoneMark();
   const t = intl.formatMessage;
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const researchKey = liveDomainResearchQueryKey(organizationSlug ?? "", linkedDomainId);
   const { domains } = goSvcClient;
+  const showFailure = (place: FailureNoticeState, title: string, error: unknown) =>
+    place.show(title, goSvcErrorMessage(error, title));
   const ports: DomainKeywordsPorts = {
     api:
       organizationSlug && live
@@ -115,17 +128,20 @@ const KeywordScreen = observer(function KeywordScreen({
             reloadResearch: () => queryClient.invalidateQueries({ queryKey: researchKey }),
           }
         : null,
-    onExpanded: () => toast.success(t(shared.seedSuccess)),
-    onExpandFailed: (error) => toast.error(goSvcErrorMessage(error, t(shared.seedError))),
-    onSerpFailed: (error) => toast.error(goSvcErrorMessage(error, t(shared.serpError))),
-    onSaved: (destination) =>
-      toast.success(t(destination === "keywords" ? shared.saved : shared.sentToRanks)),
+    onExpanded: () => done.show(t(doneMarkMessages.updated)),
+    onExpandFailed: (error) => showFailure(searchFailure, t(shared.seedError), error),
+    onSerpFailed: (error) => showFailure(serpFailure, t(shared.serpError), error),
+    onSaved: (destination, count) =>
+      saveResult.show({
+        title: t(destination === "keywords" ? shared.savedCount : shared.sentToRanksCount, {
+          count,
+        }),
+      }),
     onSaveFailed: (destination, error) =>
-      toast.error(
-        goSvcErrorMessage(
-          error,
-          t(destination === "keywords" ? shared.saveError : shared.ranksError),
-        ),
+      showFailure(
+        saveFailure,
+        t(destination === "keywords" ? shared.saveError : shared.ranksError),
+        error,
       ),
   };
   // The page mounts this again for another locale, so the store starts fresh there.
@@ -143,6 +159,13 @@ const KeywordScreen = observer(function KeywordScreen({
   const active = store.active(catalog, live);
   const selectedRows = store.selectedRows(catalog, live);
   const allSelected = store.allSelected(catalog, live);
+  const select = useRangeSelection({
+    ids: rows.map((row) => row.id),
+    selectedCount: selectedRows.length,
+    onSelect: (ids, selected) => {
+      for (const id of ids) store.toggleSelected(id, selected);
+    },
+  });
   const activeFilterCount = store.activeFilterCount;
   const columns = [
     { field: "keyword", label: shared.columnKeyword },
@@ -153,8 +176,8 @@ const KeywordScreen = observer(function KeywordScreen({
   ] as const;
   const serpResults = store.serpResults(catalog, live);
 
-  function exportCsv() {
-    const csv = keywordIdeasCsv(selectedRows.length ? selectedRows : rows, catalog.cpcCurrency);
+  function exportCsv(exported: KeywordIdea[]) {
+    const csv = keywordIdeasCsv(exported, catalog.cpcCurrency);
     const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" }));
     const link = document.createElement("a");
     link.href = url;
@@ -176,6 +199,8 @@ const KeywordScreen = observer(function KeywordScreen({
         className="flex flex-wrap items-end gap-3 rounded-lg border border-border p-4"
         onSubmit={(event) => {
           event.preventDefault();
+          searchFailure.clear();
+          serpFailure.clear();
           void controller.search(catalog);
         }}
       >
@@ -193,6 +218,7 @@ const KeywordScreen = observer(function KeywordScreen({
           {t(messages.search)}
         </Button>
       </form>
+      {searchFailure.notice}
       <Text size="xsmall" tone="subtle">
         {t(live ? messages.live : messages.preview)}
       </Text>
@@ -270,14 +296,15 @@ const KeywordScreen = observer(function KeywordScreen({
               <Text tagName="span" size="xsmall" tone="subtle">
                 {t(messages.results, { count: rows.length })}
               </Text>
+              {done.markAt()}
               <Button
                 size="sm"
                 variant="ghost"
                 selfAlign="end"
                 disabled={!rows.length}
-                onClick={exportCsv}
+                onClick={() => exportCsv(rows)}
               >
-                {t(selectedRows.length ? messages.exportSelected : messages.export)}
+                {t(messages.export)}
               </Button>
             </Box>
             {store.showFilters ? (
@@ -346,56 +373,17 @@ const KeywordScreen = observer(function KeywordScreen({
                       </SelectContent>
                     </Select>
                   </Field>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="self-end"
-                    onClick={() => store.clearFilters()}
-                  >
-                    {t(messages.clear)}
-                  </Button>
+                  <Box display="flex" alignY="end">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+
+                      onClick={() => store.clearFilters()}
+                    >
+                      {t(messages.clear)}
+                    </Button>
+                  </Box>
                 </Grid>
-              </Box>
-            ) : null}
-            {selectedRows.length ? (
-              <Box
-                display="flex"
-                flexWrap="wrap"
-                alignY="center"
-                alignX="spaceBetween"
-                spacing="1u"
-                border="bottom"
-                background="faint"
-                paddingX="2u"
-                paddingY="1u"
-              >
-                <Text tagName="span" size="xsmall">
-                  {t(shared.selectedCount, { count: selectedRows.length })}
-                </Text>
-                <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                  <Button size="sm" variant="ghost" onClick={() => store.clearSelection()}>
-                    {t(messages.clearSelection)}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={store.isSaving}
-                    onClick={() => {
-                      void controller.saveSelected(catalog, "keywords");
-                    }}
-                  >
-                    {t(shared.save)}
-                  </Button>
-                  <Button
-                    size="sm"
-                    disabled={store.isSaving}
-                    onClick={() => {
-                      void controller.saveSelected(catalog, "ranks");
-                    }}
-                  >
-                    {t(shared.sendToRanks)}
-                  </Button>
-                </Row>
               </Box>
             ) : null}
             <Table density="comfortable" rowHover>
@@ -442,8 +430,8 @@ const KeywordScreen = observer(function KeywordScreen({
                       <Checkbox
                         checked={store.selected.includes(row.id)}
                         aria-label={t(shared.selectKeyword, { keyword: row.keyword })}
-                        onCheckedChange={(checked) =>
-                          store.toggleSelected(row.id, checked === true)
+                        onCheckedChange={(checked, { shiftKey }) =>
+                          select(row.id, checked === true, shiftKey)
                         }
                       />
                     </TableCell>
@@ -452,6 +440,7 @@ const KeywordScreen = observer(function KeywordScreen({
                         type="button"
                         aria-pressed={active?.id === row.id}
                         onClick={() => {
+                          serpFailure.clear();
                           void controller.showKeyword(catalog, row);
                         }}
                         className="min-w-40 text-start font-medium underline-offset-4 hover:underline"
@@ -488,11 +477,49 @@ const KeywordScreen = observer(function KeywordScreen({
               </TableBody>
             </Table>
           </Box>
+          <SelectionBar
+            count={selectedRows.length}
+            total={rows.length}
+            onSelectAll={() => store.setSelectedIds(rows.map((row) => row.id))}
+            onClear={() => store.clearSelection()}
+            busy={store.isSaving}
+            failure={saveFailure.notice}
+            result={saveResult}
+          >
+            <SelectionBarAction
+              icon={<BookmarkIcon />}
+              onClick={() => {
+                saveFailure.clear();
+                saveResult.clear();
+                void controller.saveSelected(catalog, "keywords");
+              }}
+            >
+              {t(shared.save)}
+            </SelectionBarAction>
+            <SelectionBarAction
+              icon={<ChartLineUpIcon />}
+              tone="success"
+              onClick={() => {
+                saveFailure.clear();
+                saveResult.clear();
+                void controller.saveSelected(catalog, "ranks");
+              }}
+            >
+              {t(shared.sendToRanks)}
+            </SelectionBarAction>
+            <SelectionBarAction
+              icon={<DownloadSimpleIcon />}
+              onClick={() => exportCsv(selectedRows)}
+            >
+              {t(messages.exportSelected)}
+            </SelectionBarAction>
+          </SelectionBar>
         </Rows>
         <DomainKeywordAnalysis
           keyword={active}
           results={serpResults}
           loading={store.isLoadingSerp}
+          failure={serpFailure.notice}
         />
       </Grid>
     </Rows>

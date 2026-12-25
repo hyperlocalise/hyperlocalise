@@ -206,6 +206,8 @@ func TestValidateMessageAcceptsConfigurationEvents(t *testing.T) {
 		{"team_member_added", "team"},
 		{"dictionary_project_detached", "project"},
 		{"guideline_document_uploaded", "guideline_document"},
+		{"guideline_document_linked", "guideline_document"},
+		{"guideline_document_source_failed", "guideline_document"},
 		{"guideline_document_project_attached", "project"},
 		{"project_branch_merged", "project"},
 		{"project_template_deleted", "project_template"},

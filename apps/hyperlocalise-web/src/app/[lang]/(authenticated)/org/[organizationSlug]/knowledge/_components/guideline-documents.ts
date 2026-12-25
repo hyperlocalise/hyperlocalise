@@ -10,14 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-
-import { guidelineDocumentsSectionMessages as messages } from "./guideline-documents-section.messages";
 
 export const PROCESSING_POLL_MS = 3000;
 const ENQUEUE_RECOVERY_POLL_MS = 15_000;
@@ -66,13 +62,45 @@ export function guidelineDocumentsQueryKey(organizationSlug: string, projectId?:
   return ["guideline-documents", organizationSlug, projectId ?? null] as const;
 }
 
-/** Uploads one file and refreshes the matching document list. */
-export function useGuidelineDocumentUpload(organizationSlug: string, projectId?: string) {
-  const intl = useIntl();
+function addedGuidelinesKey(organizationSlug: string) {
+  return ["guidelines-just-added", organizationSlug] as const;
+}
+
+/** Keeps which guidelines were just added, for the list that opens next to say so. */
+export function rememberAddedGuidelines(
+  queryClient: QueryClient,
+  organizationSlug: string,
+  documentIds: string[],
+) {
+  queryClient.setQueryData(addedGuidelinesKey(organizationSlug), documentIds);
+}
+
+/** The guidelines that were just added, once: the next call finds none. */
+export function takeAddedGuidelines(queryClient: QueryClient, organizationSlug: string): string[] {
+  const queryKey = addedGuidelinesKey(organizationSlug);
+  const documentIds = queryClient.getQueryData<string[]>(queryKey) ?? [];
+  queryClient.removeQueries({ queryKey });
+  return documentIds;
+}
+
+/** Uploads one file and refreshes the matching document list. The caller shows a failure. */
+export function useGuidelineDocumentUpload(
+  organizationSlug: string,
+  {
+    projectId,
+    onStart,
+    onError,
+  }: {
+    projectId?: string;
+    onStart: () => void;
+    onError: (error: Error, file: File) => void;
+  },
+) {
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
 
   return useMutation({
+    onMutate: onStart,
     mutationFn: (
       input: File | { file: File; title?: string; locales?: string[]; isGlobal?: boolean },
     ) => {
@@ -93,16 +121,7 @@ export function useGuidelineDocumentUpload(organizationSlug: string, projectId?:
         undefined,
       );
     },
-    onSuccess: (_document, input) => {
-      const file = input instanceof File ? input : input.file;
-      toast.success(intl.formatMessage(messages.uploadStarted, { filename: file.name }));
-    },
-    onError: (error, input) => {
-      const file = input instanceof File ? input : input.file;
-      toast.error(intl.formatMessage(messages.uploadFailed, { filename: file.name }), {
-        description: error.message,
-      });
-    },
+    onError: (error, input) => onError(error, input instanceof File ? input : input.file),
     onSettled: () =>
       queryClient.invalidateQueries({
         queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),

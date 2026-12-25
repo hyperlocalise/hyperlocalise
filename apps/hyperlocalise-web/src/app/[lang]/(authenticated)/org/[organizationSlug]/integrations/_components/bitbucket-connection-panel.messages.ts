@@ -50,8 +50,8 @@ export const bitbucketConnectionPanelMessages = defineMessages({
       "Integration row description when the admin who connected Bitbucket is no longer a member",
   },
   loadError: {
-    defaultMessage: "Bitbucket's status couldn't be loaded. Refresh the page to try again.",
-    id: "BRe6NIwj7J",
+    defaultMessage: "Couldn't load Bitbucket's status. Refresh the page to try again.",
+    id: "EI8hgTkets",
     description: "Integration row description when the Bitbucket connection status failed to load",
   },
   sharedHint: {
@@ -59,6 +59,12 @@ export const bitbucketConnectionPanelMessages = defineMessages({
       "Every project sync in this workspace uses this Bitbucket account and reaches the repositories it can see. Use an account that belongs only to the repositories you sync.",
     id: "c1kHhl0GZ4",
     description: "Note in the open Bitbucket row about what the shared connection reaches",
+  },
+  disconnectHint: {
+    defaultMessage:
+      "If you disconnect, project syncs that use this account stop until Bitbucket is connected again.",
+    id: "YXsn8FOkiO",
+    description: "Note above the button that disconnects Bitbucket, about what stops",
   },
   disconnect: {
     defaultMessage: "Disconnect",
@@ -70,20 +76,14 @@ export const bitbucketConnectionPanelMessages = defineMessages({
     id: "YSJXvZU9UJ",
     description: "Button label while Bitbucket is being disconnected",
   },
-  disconnectedToast: {
-    defaultMessage:
-      "Bitbucket disconnected. Project syncs that use it stop until it is connected again.",
-    id: "6UMF+SVEkB",
-    description: "Toast after Bitbucket was disconnected from the workspace",
-  },
   disconnectFailed: {
-    defaultMessage: "Bitbucket couldn't be disconnected. Try again.",
-    id: "/YJ7SRIxSt",
+    defaultMessage: "Couldn't disconnect Bitbucket. Try again.",
+    id: "k7+g8PCWr/",
     description: "Toast when disconnecting Bitbucket failed",
   },
   connectFailed: {
-    defaultMessage: "Bitbucket sign-in couldn't be started. Try again.",
-    id: "4HUdoLH/wM",
+    defaultMessage: "Couldn't start Bitbucket sign-in. Try again.",
+    id: "eAfRotIaUc",
     description: "Toast when the Bitbucket sign-in page couldn't be opened",
   },
   popupBlocked: {

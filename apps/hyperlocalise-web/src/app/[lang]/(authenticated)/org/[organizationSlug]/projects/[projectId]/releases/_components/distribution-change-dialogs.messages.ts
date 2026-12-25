@@ -36,8 +36,8 @@ export const distributionChangeDialogsMessages = defineMessages({
     description: "Tells how to see the new hash after someone else rotated it",
   },
   unconfirmedTitle: {
-    defaultMessage: "We could not confirm the result",
-    id: "1+SOzp5ik+",
+    defaultMessage: "Couldn't confirm the result",
+    id: "6WJuFeFjJQ",
     description: "Title shown when the answer to a move, rotation or revoke never came back",
   },
   unconfirmedDescription: {
@@ -47,8 +47,8 @@ export const distributionChangeDialogsMessages = defineMessages({
     description: "Tells how to see whether a move, rotation or revoke happened",
   },
   impactFailed: {
-    defaultMessage: "Could not load what this affects",
-    id: "TC58vv4AnL",
+    defaultMessage: "Couldn't load what this affects",
+    id: "A9Spc3lhL7",
     description: "Error when the experiments a change reaches could not be loaded",
   },
   retry: {

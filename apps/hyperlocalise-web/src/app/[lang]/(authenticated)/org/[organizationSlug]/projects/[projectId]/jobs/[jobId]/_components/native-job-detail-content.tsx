@@ -18,7 +18,6 @@ import {
   ArrowSquareOutIcon,
   ArrowUUpLeftIcon,
   CheckCircleIcon,
-  CheckIcon,
   CubeIcon,
   DotsThreeIcon,
   HandGrabbingIcon,
@@ -29,32 +28,26 @@ import {
   UsersIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { CancelledIcon } from "@/components/ui/app-icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusPanel } from "@/components/ui/status-panel";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
-import { modelPickerMessages } from "@/packages/choosing-models/model-picker.messages";
-import { ProviderLogo } from "@/packages/choosing-models/provider-logo";
+import { modelPickerMessages } from "@/packages/ai/choosing-models/model-picker.messages";
+import { ProviderLogo } from "@/packages/ai/choosing-models/provider-logo";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -62,7 +55,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
 import { TaskReport } from "@/components/reports/task-report";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { apiClient } from "@/lib/api-client-instance";
@@ -74,46 +67,55 @@ import {
 } from "@/lib/projects/job-content-editor-routing";
 import {
   isAgentAssignedJob,
+  formatJobFailureReason,
   readJobFailureDetails,
   shouldShowJobFailureDetails,
 } from "@/lib/projects/jobs/job-failure-details";
 
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
-import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
-import { urgentBadgeMessages } from "../../../../../jobs/_components/urgent-badge.messages";
 
-import { isJobStatusActive } from "./build-job-activity";
+import { isJobStatusActive } from "@/packages/jobs/following-jobs/job-activity";
 import { hasJobActivityFeed, JobActivitySection } from "./job-activity-section";
-import type { JobStatusAction } from "./job-status-control";
+import type { JobStatusAction } from "@/packages/jobs/completing-jobs/job-status-control";
 import {
   AGENT_JOB_PANEL_PROPERTY_IDS,
   JobAgentStatusPanel,
   jobStatusIcon,
-} from "./job-agent-status-panel";
-import { jobActivityViewMessages } from "./job-activity-view.messages";
-import { jobAgentStatusPanelMessages } from "./job-agent-status-panel.messages";
+} from "@/packages/jobs/following-jobs/job-agent-status-panel";
+import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
+import { jobAgentStatusPanelMessages } from "@/packages/jobs/following-jobs/job-agent-status-panel.messages";
 import {
   JOB_PANEL_PROPERTY_IDS,
   JobPropertiesGroup,
   type JobPanelField,
-} from "./job-properties-group";
+} from "@/packages/jobs/completing-jobs/job-properties-group";
 import { NativeJobOwnerField, TeamTaskHandOutField } from "./job-detail-assignee-field";
-import { JobDetailEditableTitle } from "./job-detail-editable-title";
+import { JobDetailEditableTitle } from "@/packages/jobs/editing-jobs/job-detail-editable-title";
+import { jobDetailEditableTitleMessages as titleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
 import {
   getInputPayloadMetadataDescription,
   jobDetailTaskLayoutFromRecord,
   shortJobTitle,
 } from "./job-detail-layout-helpers";
-import { JobDetailTaskView } from "./job-detail-task-view";
+import { JobDetailTaskView } from "@/packages/jobs/viewing-jobs/job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
-import { JobFailureNotice } from "./job-failure-notice";
+import {
+  CancelJobDialog,
+  JobStatusChange,
+  MarkTaskDoneDialog,
+  type JobStatusMove,
+  type MarkDoneBlock,
+  type UntranslatedLinkRenderer,
+} from "@/packages/jobs/completing-jobs/job-status-dialogs";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
+import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
 import { JobProviderDetailSection } from "./job-provider-detail-section";
 import { NativeJobDescriptionField } from "./native-job-description-field";
-import { JobComesAfterField } from "./job-comes-after-field";
-import { jobComesAfterFieldMessages } from "./job-comes-after-field.messages";
+import { WorkspaceJobComesAfterField } from "./workspace-job-comes-after-field";
+import { jobComesAfterFieldMessages } from "@/packages/jobs/editing-jobs/job-comes-after-field.messages";
 import { JobFilesSection } from "./job-files-section";
-import { JobUrgentField } from "./job-urgent-field";
+import { WorkspaceJobUrgentField } from "./workspace-job-urgent-field";
 import { NativeJobDueDateField } from "./native-job-due-date-field";
 import {
   isNativeFileTranslationJob,
@@ -126,12 +128,16 @@ import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { isClosedJobStatus, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
+import { urgentBadgeMessages } from "@/packages/jobs/tracking-jobs/urgent-badge.messages";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
 import { JobReferenceFiles } from "./job-reference-files";
-import { JobOpenQueriesNotice } from "./job-open-queries-notice";
-import { TaskAnswerActions, type TaskAnswerState } from "./task-answer-actions";
-import { taskAnswerMessages } from "./task-answer.messages";
-import { TaskAudienceDialog } from "./task-audience-dialog";
+import { WorkspaceJobOpenQueriesNotice } from "./workspace-job-open-queries-notice";
+import type { TaskAnswerState } from "@/packages/jobs/completing-jobs/task-answer-actions";
+import { workspaceJobLink } from "./workspace-job-link";
+import { WorkspaceTaskAnswerActions } from "./workspace-task-answer-actions";
+import { taskAnswerMessages } from "@/packages/jobs/completing-jobs/task-answer.messages";
+import { WorkspaceTaskAudienceDialog } from "./workspace-task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
 import { readJobModel } from "./job-model";
 import {
@@ -142,26 +148,6 @@ import {
   canRetryJob,
   isProviderBackedJob,
 } from "./job-detail-types";
-
-async function parseActionError(response: Response, fallback: string) {
-  let error: string | undefined;
-
-  try {
-    const body = (await response.json()) as { error?: string };
-    error = body.error;
-  } catch {
-    error = undefined;
-  }
-
-  return error ? `${fallback}: ${error}` : `${fallback} (${response.status})`;
-}
-
-/** What to show when go-svc refused a job action or did not answer. */
-function jobActionError(error: unknown, fallback: string) {
-  if (!(error instanceof GoSvcClientError)) return new Error(fallback, { cause: error });
-  const detail = error.status === null ? "" : `: ${error.code}`;
-  return new Error(`${fallback}${detail}`, { cause: error });
-}
 
 /**
  * go-svc refuses retry, cancel and mark failed with `job_action_unavailable` once the job is no
@@ -175,6 +161,9 @@ function errorCount(error: GoSvcClientError) {
   const { count } = (error.details ?? {}) as { count?: number };
   return count ?? 1;
 }
+
+/** The job changed under the reader, so its confirmation has nothing left to confirm. */
+class JobChangedError extends Error {}
 
 /** The task behind a task owner's page is finished, cancelled or was given to someone else. */
 class TaskNoLongerOpenError extends Error {}
@@ -247,12 +236,33 @@ export function NativeJobDetailContent({
   const [markDoneDialogOpen, setMarkDoneDialogOpen] = useState(false);
   const [reopenDialogOpen, setReopenDialogOpen] = useState(false);
   const [audienceDialogOpen, setAudienceDialogOpen] = useState(false);
-  // Set when Mark done stopped on open queries; the dialog then offers to finish anyway.
-  const [openQueriesBlockingCount, setOpenQueriesBlockingCount] = useState<number | null>(null);
-  // Set when Mark done stopped on untranslated strings; a reviewer or manager may then complete
+  // Set when Mark done stopped on unfinished work. The dialog then says so, and may offer to finish
   // the task anyway.
-  const [untranslatedBlockingCount, setUntranslatedBlockingCount] = useState<number | null>(null);
+  const [markDoneBlock, setMarkDoneBlock] = useState<MarkDoneBlock | null>(null);
   const intl = useIntl();
+  // Under the header's buttons, or in the confirmation that is open.
+  const failure = useFailureNotice();
+  const done = useDoneMark();
+  // The header's buttons and the status menu in the side panel do the same things.
+  const actedIn = useRef<"header" | "status">("header");
+  const showActionDone = (label: string) => done.show(label, actedIn.current);
+  const [dialogFailure, setDialogFailure] = useState<string>();
+  const clearFailures = () => {
+    failure.clear();
+    setDialogFailure(undefined);
+  };
+  const showDialogFailure = (title: string, error: Error, closeDialog: () => void) => {
+    if (error instanceof JobChangedError) {
+      closeDialog();
+      failure.show(title, error);
+    } else {
+      setDialogFailure(error.message);
+    }
+  };
+  const openMarkDoneDialog = () => {
+    setMarkDoneBlock(null);
+    setMarkDoneDialogOpen(true);
+  };
   const { client: goSvcClient } = useGoSvcClient();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -309,74 +319,80 @@ export function NativeJobDetailContent({
   });
 
   const retryJob = useMutation({
+    onMutate: clearFailures,
     mutationFn: async () => {
       try {
         const body = await goSvcClient.job.retry<JobDetailRecord>(organizationSlug, jobId);
         return body.job;
       } catch (error) {
         if (isJobAlreadyClosed(error)) {
-          throw new Error(intl.formatMessage(messages.taskAlreadyClosed), { cause: error });
+          throw new JobChangedError(intl.formatMessage(messages.taskAlreadyClosed), {
+            cause: error,
+          });
         }
-        throw jobActionError(error, intl.formatMessage(messages.failedToRetryJob));
+        throw new Error(intl.formatMessage(messages.failedToRetryJob), { cause: error });
       }
     },
     onSuccess: async (updatedJob) => {
       queryClient.setQueryData(jobQueryKey, updatedJob);
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
-      toast.success(intl.formatMessage(messages.jobQueuedForRetry));
+      showActionDone(intl.formatMessage(messages.jobQueuedForRetry));
     },
     onError: async (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.failedToRetryJob),
-      );
+      failure.show(intl.formatMessage(messages.failedToRetryJob), error);
       // Show the job as it is now, in case someone else changed it.
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
   const markJobFailed = useMutation({
+    onMutate: clearFailures,
     mutationFn: async () => {
       try {
         const body = await goSvcClient.job.markFailed<JobDetailRecord>(organizationSlug, jobId);
         return body.job;
       } catch (error) {
         if (isJobAlreadyClosed(error)) {
-          throw new Error(intl.formatMessage(messages.taskAlreadyClosed), { cause: error });
+          throw new JobChangedError(intl.formatMessage(messages.taskAlreadyClosed), {
+            cause: error,
+          });
         }
-        throw jobActionError(error, intl.formatMessage(messages.failedToMarkJobFailed));
+        throw new Error(intl.formatMessage(messages.failedToMarkJobFailed), { cause: error });
       }
     },
     onSuccess: async (updatedJob) => {
       queryClient.setQueryData(jobQueryKey, updatedJob);
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
       setMarkFailedDialogOpen(false);
-      toast.success(intl.formatMessage(messages.jobMarkedAsFailed));
+      showActionDone(intl.formatMessage(messages.jobMarkedAsFailed));
     },
     onError: async (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.failedToMarkJobFailed),
+      showDialogFailure(intl.formatMessage(messages.failedToMarkJobFailed), error, () =>
+        setMarkFailedDialogOpen(false),
       );
-      setMarkFailedDialogOpen(false);
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
   const cancelJob = useMutation({
+    onMutate: clearFailures,
     mutationFn: async ({ cascade }: { cascade: boolean }) => {
       try {
         return await goSvcClient.job.cancel<JobDetailRecord>(organizationSlug, jobId, { cascade });
       } catch (error) {
         if (isJobAlreadyClosed(error)) {
-          throw new Error(intl.formatMessage(messages.taskAlreadyClosed), { cause: error });
+          throw new JobChangedError(intl.formatMessage(messages.taskAlreadyClosed), {
+            cause: error,
+          });
         }
-        throw jobActionError(error, intl.formatMessage(messages.failedToCancelJob));
+        throw new Error(intl.formatMessage(messages.failedToCancelJob), { cause: error });
       }
     },
     onSuccess: async ({ job: updatedJob, cancelledLaterJobIds = [] }) => {
       queryClient.setQueryData(jobQueryKey, { ...updatedJob, laterOpenJobCount: 0 });
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
       setCancelDialogOpen(false);
-      toast.success(
+      showActionDone(
         cancelledLaterJobIds.length > 0
           ? intl.formatMessage(messages.cancelledWithLaterSteps, {
               count: cancelledLaterJobIds.length,
@@ -385,15 +401,15 @@ export function NativeJobDetailContent({
       );
     },
     onError: async (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.failedToCancelJob),
+      showDialogFailure(intl.formatMessage(messages.failedToCancelJob), error, () =>
+        setCancelDialogOpen(false),
       );
-      setCancelDialogOpen(false);
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
   const reopenTask = useMutation({
+    onMutate: clearFailures,
     mutationFn: async () => {
       try {
         return await goSvcClient.job.reopen<JobDetailRecord>(organizationSlug, jobId);
@@ -401,31 +417,32 @@ export function NativeJobDetailContent({
         if (error instanceof GoSvcClientError && error.code === "later_step_finished") {
           throw new Error(intl.formatMessage(messages.laterStepFinished), { cause: error });
         }
-        throw jobActionError(error, intl.formatMessage(messages.failedToReopenTask));
+        throw new Error(intl.formatMessage(messages.failedToReopenTask), { cause: error });
       }
     },
     onSuccess: async ({ job: updatedJob, requeuedLaterJobIds = [] }) => {
       queryClient.setQueryData(jobQueryKey, updatedJob);
       setReopenDialogOpen(false);
-      toast.success(
+      await queryClient.invalidateQueries({ queryKey: jobQueryKey });
+      await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+      showActionDone(
         requeuedLaterJobIds.length > 0
           ? intl.formatMessage(messages.taskReopenedWithLaterSteps, {
               count: requeuedLaterJobIds.length,
             })
           : intl.formatMessage(messages.taskReopened),
       );
-      await queryClient.invalidateQueries({ queryKey: jobQueryKey });
-      await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
     },
     onError: async (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.failedToReopenTask),
+      showDialogFailure(intl.formatMessage(messages.failedToReopenTask), error, () =>
+        setReopenDialogOpen(false),
       );
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
   const markTaskDone = useMutation({
+    onMutate: clearFailures,
     mutationFn: async (input?: {
       acknowledgeOpenQueries?: boolean;
       completeWithUntranslated?: boolean;
@@ -452,13 +469,15 @@ export function NativeJobDetailContent({
             );
           }
           if (error.status === 409) {
-            throw new Error(intl.formatMessage(messages.taskAlreadyClosed), { cause: error });
+            throw new JobChangedError(intl.formatMessage(messages.taskAlreadyClosed), {
+              cause: error,
+            });
           }
           if (error.status === 403) {
             throw new Error(intl.formatMessage(messages.taskNotAssignedToYou), { cause: error });
           }
         }
-        throw jobActionError(error, intl.formatMessage(messages.failedToMarkTaskDone));
+        throw new Error(intl.formatMessage(messages.failedToMarkTaskDone), { cause: error });
       }
     },
     onSuccess: async (updatedJob) => {
@@ -475,33 +494,35 @@ export function NativeJobDetailContent({
       setMarkDoneDialogOpen(false);
       // The task's Report tab shows its fee and pricing lock, which marking done changes.
       await queryClient.invalidateQueries({ queryKey: reportsQueryKey(organizationSlug) });
-      toast.success(intl.formatMessage(messages.taskMarkedDone));
+      showActionDone(intl.formatMessage(messages.taskMarkedDone));
     },
     onError: async (error) => {
       if (error instanceof UntranslatedStringsBlockMarkDoneError) {
         // Keep the dialog open: it now says how many are left and links to them.
-        setUntranslatedBlockingCount(error.count);
+        setMarkDoneBlock({ kind: "untranslated", count: error.count });
         return;
       }
       if (error instanceof OpenQueriesBlockMarkDoneError) {
         // Keep the dialog open: it now lists the open queries and offers to finish anyway.
-        setOpenQueriesBlockingCount(error.count);
+        setMarkDoneBlock({ kind: "openQueries", count: error.count });
         await queryClient.invalidateQueries({ queryKey: ["job-open-queries", organizationSlug] });
         return;
       }
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.failedToMarkTaskDone),
-      );
       // Someone else may have finished or cancelled the task meanwhile.
-      setMarkDoneDialogOpen(false);
+      showDialogFailure(intl.formatMessage(messages.failedToMarkTaskDone), error, () =>
+        setMarkDoneDialogOpen(false),
+      );
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
+  // Someone who gives a task back may not be able to open it any more.
+  const gaveBack = useRef(false);
   const taskNoLongerOpen = jobQuery.error instanceof TaskNoLongerOpenError;
   useEffect(() => {
     if (taskNoLongerOpen) {
-      toast.info(intl.formatMessage(messages.taskNoLongerYours));
+      if (gaveBack.current) toast.success(intl.formatMessage(messages.taskReleased));
+      else toast.info(intl.formatMessage(messages.taskNoLongerYours));
       router.replace(myJobsHref);
     }
   }, [intl, myJobsHref, router, taskNoLongerOpen]);
@@ -516,12 +537,14 @@ export function NativeJobDetailContent({
   });
   const showAgentPanel = Boolean(job && hasActivity && isAgentAssignedJob(job));
   const claimTask = useMutation({
+    onMutate: clearFailures,
     mutationFn: async (action: "claim" | "release") => {
       try {
         if (action === "claim") {
           await goSvcClient.job.claim(organizationSlug, jobId);
         } else {
           await goSvcClient.job.release(organizationSlug, jobId);
+          gaveBack.current = true;
         }
       } catch (error) {
         if (error instanceof GoSvcClientError && error.status === 409) {
@@ -534,29 +557,29 @@ export function NativeJobDetailContent({
             { cause: error },
           );
         }
-        const fallback = intl.formatMessage(
-          action === "claim" ? messages.failedToClaimTask : messages.failedToReleaseTask,
-        );
         throw new Error(
-          error instanceof GoSvcClientError && error.status !== null
-            ? `${fallback}: ${error.code}`
-            : fallback,
+          intl.formatMessage(
+            action === "claim" ? messages.failedToClaimTask : messages.failedToReleaseTask,
+          ),
           { cause: error },
         );
       }
       return action;
     },
     onSuccess: async (action) => {
-      toast.success(
-        intl.formatMessage(action === "claim" ? messages.taskClaimed : messages.taskReleased),
-      );
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+      showActionDone(
+        intl.formatMessage(action === "claim" ? messages.taskClaimed : messages.taskReleased),
+      );
       router.refresh();
     },
-    onError: async (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.failedToClaimTask),
+    onError: async (error, action) => {
+      failure.show(
+        intl.formatMessage(
+          action === "claim" ? messages.failedToClaimTask : messages.failedToReleaseTask,
+        ),
+        error,
       );
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
@@ -578,10 +601,6 @@ export function NativeJobDetailContent({
     ((job.status === "failed" && job.assigneeType !== "user") ||
       shouldShowJobFailureDetails(job, failureDetails)),
   );
-  const followUpHref =
-    job && failureDetails?.followUpJobId
-      ? buildJobDetailHref(organizationSlug, projectId, failureDetails.followUpJobId)
-      : null;
   const contentEditorHref = job
     ? buildJobContentEditorHref(organizationSlug, projectId, job)
     : null;
@@ -612,9 +631,7 @@ export function NativeJobDetailContent({
         json: { title: nextTitle },
       });
       if (!response.ok) {
-        throw new Error(
-          await parseActionError(response, intl.formatMessage(messages.failedToUpdateJob)),
-        );
+        throw new Error(intl.formatMessage(titleMessages.saveFailed));
       }
       const body = (await response.json()) as { job: JobDetailRecord };
       return body.job;
@@ -659,7 +676,10 @@ export function NativeJobDetailContent({
       return { ...property, value: intl.formatMessage(messages.taskUnclaimed) };
     }
     if (!isNativeEditable || !job) {
-      return property;
+      // Who may not change the assignee still reads who it is.
+      return property.id === "assignees" && !isProviderBacked && job?.ownerName
+        ? { ...property, value: job.ownerName }
+        : property;
     }
     if (property.id === "due-date") {
       return {
@@ -669,6 +689,7 @@ export function NativeJobDetailContent({
             organizationSlug={organizationSlug}
             jobId={jobId}
             dueAt={job.dueAt}
+            closed={isClosedJobStatus(job.status)}
             queryKey={jobQueryKey}
             disabled={propertyEditDisabled}
           />
@@ -749,6 +770,7 @@ export function NativeJobDetailContent({
                     <FormattedMessage {...messages.editTaskAudience} />
                   </Button>
                 ) : null}
+                {done.markAt("audience")}
               </Row>
             ),
           },
@@ -783,6 +805,7 @@ export function NativeJobDetailContent({
         },
       ]
     : [];
+  const jobName = layout?.title ?? jobId;
   const laterOpenJobCount = job?.laterOpenJobCount ?? 0;
   // A manager may make an open or waiting proofread or edit task wait for another task of the
   // project, or stop it waiting (`waiting-task.ts`: only those tasks can wait).
@@ -803,7 +826,7 @@ export function NativeJobDetailContent({
             icon: LinkIcon,
             label: intl.formatMessage(jobComesAfterFieldMessages.label),
             value: (
-              <JobComesAfterField
+              <WorkspaceJobComesAfterField
                 organizationSlug={organizationSlug}
                 projectId={projectId}
                 afterJobId={job.afterJobId ?? null}
@@ -851,8 +874,8 @@ export function NativeJobDetailContent({
           {
             id: "mark-done",
             icon: CheckCircleIcon,
-            label: <FormattedMessage {...messages.markTaskDone} />,
-            onSelect: () => setMarkDoneDialogOpen(true),
+            label: <FormattedMessage {...jobStatusDialogsMessages.markTaskDone} />,
+            onSelect: openMarkDoneDialog,
           },
         ]
       : []),
@@ -881,7 +904,7 @@ export function NativeJobDetailContent({
           {
             id: "cancel",
             icon: CancelledIcon,
-            label: <FormattedMessage {...messages.cancelJob} />,
+            label: <FormattedMessage {...jobStatusDialogsMessages.cancelJob} />,
             onSelect: () => setCancelDialogOpen(true),
           },
         ]
@@ -912,7 +935,7 @@ export function NativeJobDetailContent({
       : canMarkUrgent
         ? {
             control: (
-              <JobUrgentField
+              <WorkspaceJobUrgentField
                 organizationSlug={organizationSlug}
                 jobId={jobId}
                 urgent={job.urgent ?? false}
@@ -940,7 +963,14 @@ export function NativeJobDetailContent({
   const mayAssign = canHandOutTask || (isNativeEditable && !taskOwnerOnly);
   const panelProperties = {
     statusLabel: job ? intl.formatMessage(getJobDisplayStatusMessage(job)) : "",
-    statusActions,
+    statusActions: statusActions.map((action) => ({
+      ...action,
+      onSelect: () => {
+        actedIn.current = "status";
+        action.onSelect();
+      },
+    })),
+    statusDone: done.markAt("status"),
     assignee:
       job?.assigneeType === "agent" && !mayAssign
         ? {
@@ -976,17 +1006,29 @@ export function NativeJobDetailContent({
   const failureNotice =
     showFailureNotice && failureDetails
       ? {
-          details: failureDetails,
-          followUpHref,
+          details: {
+            ...failureDetails,
+            reason: failureDetails.reason && formatJobFailureReason(failureDetails.reason),
+          },
+          renderJobLink: workspaceJobLink(organizationSlug, projectId),
           variant: isFailed ? ("failed" as const) : ("partial" as const),
           action: retryInNotice ? retryButton : null,
+          actionNotice: retryInNotice ? failure.notice : null,
         }
       : null;
 
   // One filled button per status: Retry on a failed job, the editor otherwise.
   // Destructive and rare actions sit in the overflow menu.
   const headerActions = job ? (
-    <>
+    <Box
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="1u"
+      onClickCapture={() => {
+        actedIn.current = "header";
+      }}
+    >
       {job.externalUrl ? (
         <Button
           render={
@@ -1014,19 +1056,28 @@ export function NativeJobDetailContent({
         </Button>
       ) : null}
       {answerState ? (
-        <TaskAnswerActions
+        <WorkspaceTaskAnswerActions
           organizationSlug={organizationSlug}
           jobId={jobId}
           state={answerState}
           disabled={jobActionPending}
+          failure={failure}
           onAnswered={async (answer) => {
             await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
             if (answer === "declined" && taskOwnerOnly) {
               // The task was all they could see of the project, so the page ends here.
+              toast.success(intl.formatMessage(taskAnswerMessages.declined));
               router.replace(myJobsHref);
               return;
             }
             await queryClient.invalidateQueries({ queryKey: jobQueryKey });
+            if (answer !== "refused") {
+              showActionDone(
+                intl.formatMessage(
+                  answer === "accepted" ? taskAnswerMessages.accepted : taskAnswerMessages.declined,
+                ),
+              );
+            }
             router.refresh();
           }}
         />
@@ -1051,10 +1102,10 @@ export function NativeJobDetailContent({
           size="sm"
           variant="outline"
           disabled={jobActionPending}
-          onClick={() => setMarkDoneDialogOpen(true)}
+          onClick={openMarkDoneDialog}
         >
           <CheckCircleIcon />
-          <FormattedMessage {...messages.markTaskDone} />
+          <FormattedMessage {...jobStatusDialogsMessages.markTaskDone} />
         </Button>
       ) : null}
       {showReopen ? (
@@ -1102,7 +1153,7 @@ export function NativeJobDetailContent({
             {showCancel ? (
               <DropdownMenuItem onClick={() => setCancelDialogOpen(true)}>
                 <CancelledIcon />
-                <FormattedMessage {...messages.cancelJob} />
+                <FormattedMessage {...jobStatusDialogsMessages.cancelJob} />
               </DropdownMenuItem>
             ) : null}
             {showMarkFailed ? (
@@ -1114,18 +1165,18 @@ export function NativeJobDetailContent({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
-    </>
+    </Box>
   ) : null;
 
   return (
     <>
       <JobDetailTaskView
         jobId={jobId}
-        organizationSlug={organizationSlug}
-        projectId={projectId}
+        headerDone={done.markAt("header")}
+        headerNotice={retryInNotice ? null : failure.notice}
         title={
           <JobDetailEditableTitle
-            title={layout?.title ?? jobId}
+            title={jobName}
             editable={isNativeEditable}
             disabled={jobActionPending || saveTitle.isPending}
             onSave={async (nextTitle) => {
@@ -1160,7 +1211,7 @@ export function NativeJobDetailContent({
         canEditDescription={isNativeEditable}
         renderDescriptionField={
           isNativeEditable
-            ? ({ description: fieldDescription, editable, startEditing, onCancel }) => (
+            ? ({ description: fieldDescription, editable, startEditing, onCancel, onSaved }) => (
                 <NativeJobDescriptionField
                   organizationSlug={organizationSlug}
                   jobId={jobId}
@@ -1169,6 +1220,7 @@ export function NativeJobDetailContent({
                   queryKey={jobQueryKey}
                   startEditing={startEditing}
                   onCancel={onCancel}
+                  onSaved={onSaved}
                 />
               )
             : description.trim().length > 0
@@ -1233,7 +1285,7 @@ export function NativeJobDetailContent({
             ? () => (
                 <>
                   {openQueryLocales.length > 0 ? (
-                    <JobOpenQueriesNotice
+                    <WorkspaceJobOpenQueriesNotice
                       organizationSlug={organizationSlug}
                       projectId={projectId}
                       targetLocales={openQueryLocales}
@@ -1267,7 +1319,10 @@ export function NativeJobDetailContent({
 
       <ConfirmDialog
         open={markFailedDialogOpen}
-        onOpenChange={setMarkFailedDialogOpen}
+        onOpenChange={(open) => {
+          setMarkFailedDialogOpen(open);
+          setDialogFailure(undefined);
+        }}
         title={<FormattedMessage {...messages.markFailedTitle} />}
         description={<FormattedMessage {...messages.markFailedDescription} />}
         cancelLabel={<FormattedMessage {...messages.cancel} />}
@@ -1275,11 +1330,14 @@ export function NativeJobDetailContent({
         icon={StopCircleIcon}
         destructive
         pending={markJobFailed.isPending}
+        error={dialogFailure}
         onConfirm={() => markJobFailed.mutate()}
-      />
+      >
+        {job ? <JobStatusChange name={jobName} {...jobStatusMove(job, "failed", intl)} /> : null}
+      </ConfirmDialog>
 
       {job && audienceDialogOpen ? (
-        <TaskAudienceDialog
+        <WorkspaceTaskAudienceDialog
           open={audienceDialogOpen}
           onOpenChange={setAudienceDialogOpen}
           organizationSlug={organizationSlug}
@@ -1291,158 +1349,96 @@ export function NativeJobDetailContent({
             audience: job.audience ?? [],
           }}
           queryKey={jobQueryKey}
+          onSaved={() => done.show(intl.formatMessage(doneMarkMessages.saved), "audience")}
         />
       ) : null}
 
-      <AlertDialog
-        open={markDoneDialogOpen}
-        onOpenChange={(open) => {
-          if (!markTaskDone.isPending) {
+      {job ? (
+        <MarkTaskDoneDialog
+          open={markDoneDialogOpen}
+          onOpenChange={(open) => {
             setMarkDoneDialogOpen(open);
-            if (!open) {
-              setOpenQueriesBlockingCount(null);
-              setUntranslatedBlockingCount(null);
-            }
+            setDialogFailure(undefined);
+          }}
+          name={jobName}
+          change={jobStatusMove(job, "succeeded", intl)}
+          pending={markTaskDone.isPending}
+          error={dialogFailure}
+          block={markDoneBlock}
+          canCompleteUntranslated={canMarkAnyTaskDone}
+          renderUntranslatedLink={
+            contentEditorHref
+              ? untranslatedLinkRenderer(untranslatedStringsHref(contentEditorHref))
+              : null
           }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.markTaskDoneTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {untranslatedBlockingCount !== null ? (
-                <FormattedMessage
-                  {...(canMarkAnyTaskDone
-                    ? messages.markTaskDoneUntranslatedManager
-                    : messages.markTaskDoneUntranslated)}
-                  values={{ count: untranslatedBlockingCount }}
-                />
-              ) : openQueriesBlockingCount !== null ? (
-                <FormattedMessage
-                  {...messages.markTaskDoneOpenQueries}
-                  values={{ count: openQueriesBlockingCount }}
-                />
-              ) : (
-                <FormattedMessage {...messages.markTaskDoneDescription} />
-              )}
-            </AlertDialogDescription>
-            {untranslatedBlockingCount !== null && contentEditorHref ? (
-              <Link
-                href={untranslatedStringsHref(contentEditorHref)}
-                className="w-fit text-sm font-medium text-foreground underline underline-offset-4"
-              >
-                <FormattedMessage {...messages.showUntranslatedStrings} />
-              </Link>
-            ) : null}
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={markTaskDone.isPending}>
-              <FormattedMessage {...messages.keepTaskOpen} />
-            </AlertDialogCancel>
-            {untranslatedBlockingCount === null || canMarkAnyTaskDone ? (
-              <Button
-                pending={markTaskDone.isPending}
-                pendingLabel={<FormattedMessage {...messages.markingTaskDone} />}
-                onClick={() =>
-                  markTaskDone.mutate({
-                    acknowledgeOpenQueries: openQueriesBlockingCount !== null,
-                    ...(untranslatedBlockingCount !== null
-                      ? { completeWithUntranslated: true }
-                      : {}),
-                  })
-                }
-              >
-                <CheckIcon data-icon="inline-start" />
-                {untranslatedBlockingCount !== null ? (
-                  <FormattedMessage {...messages.completeTaskAnyway} />
-                ) : openQueriesBlockingCount !== null ? (
-                  <FormattedMessage {...messages.markTaskDoneAnyway} />
-                ) : (
-                  <FormattedMessage {...messages.markTaskDone} />
-                )}
-              </Button>
-            ) : null}
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          onMarkDone={(block) =>
+            markTaskDone.mutate({
+              acknowledgeOpenQueries: block?.kind === "openQueries",
+              ...(block?.kind === "untranslated" ? { completeWithUntranslated: true } : {}),
+            })
+          }
+        />
+      ) : null}
 
       <ConfirmDialog
         open={reopenDialogOpen}
-        onOpenChange={setReopenDialogOpen}
+        onOpenChange={(open) => {
+          setReopenDialogOpen(open);
+          setDialogFailure(undefined);
+        }}
         title={<FormattedMessage {...messages.reopenTaskTitle} />}
         description={<FormattedMessage {...messages.reopenTaskDescription} />}
         cancelLabel={<FormattedMessage {...messages.cancel} />}
         confirmLabel={<FormattedMessage {...messages.reopenTask} />}
         icon={ArrowCounterClockwiseIcon}
         pending={reopenTask.isPending}
+        error={dialogFailure}
         onConfirm={() => reopenTask.mutate()}
-      />
-
-      <AlertDialog
-        open={cancelDialogOpen}
-        onOpenChange={(open) => {
-          if (!cancelJob.isPending) {
-            setCancelDialogOpen(open);
-          }
-        }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.cancelJobTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {laterOpenJobCount > 0 ? (
-                <FormattedMessage
-                  {...messages.cancelChainedJobDescription}
-                  values={{ count: laterOpenJobCount }}
-                />
-              ) : (
-                <FormattedMessage {...messages.cancelJobDescription} />
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={cancelJob.isPending}>
-              <FormattedMessage {...messages.keepJob} />
-            </AlertDialogCancel>
-            {laterOpenJobCount > 0 ? (
-              <>
-                <Button
-                  variant="outline"
-                  disabled={cancelJob.isPending}
-                  onClick={() => cancelJob.mutate({ cascade: false })}
-                >
-                  <FormattedMessage {...messages.skipThisStep} />
-                </Button>
-                <Button
-                  variant="destructive"
-                  pending={cancelJob.isPending}
-                  pendingLabel={<FormattedMessage {...messages.cancelling} />}
-                  onClick={() => cancelJob.mutate({ cascade: true })}
-                >
-                  <CancelledIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.cancelWithLaterSteps} />
-                </Button>
-              </>
-            ) : (
-              <Button
-                variant="destructive"
-                pending={cancelJob.isPending}
-                pendingLabel={<FormattedMessage {...messages.cancelling} />}
-                onClick={() => cancelJob.mutate({ cascade: false })}
-              >
-                <CancelledIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.cancelJob} />
-              </Button>
-            )}
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        {job ? (
+          <JobStatusChange name={jobName} {...jobStatusMove(job, "waiting_for_review", intl)} />
+        ) : null}
+      </ConfirmDialog>
+
+      {job ? (
+        <CancelJobDialog
+          open={cancelDialogOpen}
+          onOpenChange={(open) => {
+            setCancelDialogOpen(open);
+            setDialogFailure(undefined);
+          }}
+          name={jobName}
+          change={jobStatusMove(job, "cancelled", intl)}
+          pending={cancelJob.isPending}
+          error={dialogFailure}
+          laterCount={laterOpenJobCount}
+          onCancelJob={cancelJob.mutate}
+        />
+      ) : null}
     </>
   );
+}
+
+function jobStatusMove(job: JobDetailRecord, to: JobStatus, intl: IntlShape): JobStatusMove {
+  const step = (status: JobStatus) => ({
+    status,
+    label: intl.formatMessage(getJobDisplayStatusMessage({ ...job, status })),
+  });
+  return { from: step(job.status), to: step(to) };
+}
+
+function untranslatedLinkRenderer(href: string): UntranslatedLinkRenderer {
+  return function renderUntranslatedLink({ kind, children }) {
+    return kind === "button" ? (
+      <Button autoFocus render={<Link href={href} />}>
+        {children}
+      </Button>
+    ) : (
+      <Link href={href} className="w-fit font-medium underline underline-offset-4">
+        {children}
+      </Link>
+    );
+  };
 }
 
 /** A task given to a group that nobody has claimed yet. */

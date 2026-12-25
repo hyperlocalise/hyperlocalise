@@ -33,7 +33,10 @@ import { cn } from "@/lib/primitives/cn";
 import type { VisualWorkflowStatus } from "@/lib/visual-workflows/visual-workflow-types";
 
 import { AutomationAssistantOpenButton } from "../automation-assistant-panel";
-import { AutomationShortcutAffordance, ShortcutHintAnchor } from "../automation-shortcut-hint";
+import {
+  AutomationShortcutAffordance,
+  ShortcutHintAnchor,
+} from "@/packages/automations/editing-automations/automation-shortcut-hint";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 
 // The workflow's status and the switch that changes it, as one pill.
@@ -49,6 +52,8 @@ export function VisualWorkflowChrome({
   onCopy,
   onSave,
   isSaving = false,
+  savedLabel,
+  statusMark,
   saveDisabled = false,
   previewMode = false,
   playgroundMode = false,
@@ -69,6 +74,10 @@ export function VisualWorkflowChrome({
   onCopy: () => void;
   onSave?: () => void;
   isSaving?: boolean;
+  /** Said by the Save button just after it saved. */
+  savedLabel?: string | null;
+  /** Shown in place of the status just after the switch changed it. */
+  statusMark?: ReactNode;
   saveDisabled?: boolean;
   previewMode?: boolean;
   playgroundMode?: boolean;
@@ -134,15 +143,17 @@ export function VisualWorkflowChrome({
               onCheckedChange={(checked) => onStatusChange(checked)}
             />
             {/* On a phone the switch alone shows the status, and leaves the row to the name. */}
-            <span className="sr-only sm:not-sr-only">
-              {isActive ? (
-                <FormattedMessage {...messages.activeLabel} />
-              ) : workflowStatus === "paused" ? (
-                <FormattedMessage {...messages.pausedLabel} />
-              ) : (
-                <FormattedMessage {...messages.inactiveLabel} />
-              )}
-            </span>
+            {statusMark ?? (
+              <span className="sr-only sm:not-sr-only">
+                {isActive ? (
+                  <FormattedMessage {...messages.activeLabel} />
+                ) : workflowStatus === "paused" ? (
+                  <FormattedMessage {...messages.pausedLabel} />
+                ) : (
+                  <FormattedMessage {...messages.inactiveLabel} />
+                )}
+              </span>
+            )}
           </label>
         )}
         <Input
@@ -223,6 +234,7 @@ export function VisualWorkflowChrome({
               size="sm"
               pending={isSaving}
               pendingLabel={<FormattedMessage {...messages.saving} />}
+              done={savedLabel}
               disabled={saveDisabled}
               onClick={onSave}
             >

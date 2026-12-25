@@ -45,6 +45,11 @@ import {
   formatJobFailureReason,
 } from "@/lib/projects/jobs/job-failure-details";
 import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
+import {
   assertOrganizationCanEnqueueTranslationJobInTransaction,
   OrganizationJobBudgetExceededError,
 } from "@/lib/security/organization-operation-budget";
@@ -290,8 +295,13 @@ async function enqueueFileTranslationJobEvent(input: {
   }
 }
 
+/**
+ * `startsAtOnce` refuses a file with nothing approved to translate. Without it the job waits for
+ * someone to start it, by when the source text can be approved.
+ */
 export async function createFileTranslationJob(
   input: CreateFileTranslationJobInput,
+  options: { startsAtOnce?: boolean } = {},
 ): Promise<CreateFileTranslationJobResult> {
   const findReplay = async () => {
     if (!input.idempotency) return null;
@@ -432,6 +442,20 @@ export async function createFileTranslationJob(
       : null;
 
   const branchName = input.branchName?.trim() || undefined;
+  if (
+    options.startsAtOnce &&
+    (await isFileAwaitingSourceReview({
+      projectId: input.projectId,
+      storedFileId: input.sourceFileId,
+      branchName,
+    }))
+  ) {
+    return {
+      ok: false,
+      code: SOURCE_REVIEW_PENDING_CODE,
+      message: SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+    };
+  }
   const excelTargetCheck = await checkExcelTargetColumns({
     organizationId: input.organizationId,
     projectId: input.projectId,
@@ -685,7 +709,7 @@ export async function enqueueExistingFileTranslationJob(
 export async function enqueueFileTranslationJob(
   input: EnqueueFileTranslationJobInput,
 ): Promise<EnqueueFileTranslationJobResult> {
-  const created = await createFileTranslationJob(input);
+  const created = await createFileTranslationJob(input, { startsAtOnce: true });
   if (!created.ok) {
     return created;
   }

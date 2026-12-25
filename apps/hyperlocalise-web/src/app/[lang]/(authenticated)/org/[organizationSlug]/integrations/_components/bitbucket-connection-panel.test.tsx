@@ -14,7 +14,7 @@
 
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -28,12 +28,6 @@ const mocks = vi.hoisted(() => ({
   getBitbucketConnection: vi.fn(),
   bitbucketAuthorizeUrl: vi.fn(),
   disconnectBitbucket: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -104,9 +98,7 @@ describe("BitbucketConnectionPanel", () => {
     renderWithProviders(<BitbucketConnectionPanel organizationSlug="acme" />);
 
     expect(
-      await screen.findByText(
-        "Bitbucket's status couldn't be loaded. Refresh the page to try again.",
-      ),
+      await screen.findByText("Couldn't load Bitbucket's status. Refresh the page to try again."),
     ).toBeInTheDocument();
   });
 
@@ -118,7 +110,7 @@ describe("BitbucketConnectionPanel", () => {
 
     await waitFor(() => expect(mocks.getBitbucketConnection).toHaveBeenCalled());
     expect(screen.getByText("Admins can connect")).toBeInTheDocument();
-    expect(screen.queryByText(/status couldn't be loaded/)).toBeNull();
+    expect(screen.queryByText(/Couldn't load Bitbucket's status/)).toBeNull();
   });
 
   it("sends the sign-in window to the address go-svc gives", async () => {
@@ -144,19 +136,15 @@ describe("BitbucketConnectionPanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Connect" }));
 
     await waitFor(() => expect(popup.close).toHaveBeenCalled());
-    expect(mocks.toastError).toHaveBeenCalledWith(
-      "Bitbucket sign-in couldn't be started. Try again.",
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't start Bitbucket sign-in. Try again.",
     );
   });
 
   it.each([
-    [
-      true,
-      "toastSuccess",
-      "Bitbucket disconnected. Project syncs that use it stop until it is connected again.",
-    ],
-    [false, "toastError", "Bitbucket couldn't be disconnected. Try again."],
-  ] as const)("reports a disconnect (worked: %s)", async (worked, toast, text) => {
+    [true, "Disconnected"],
+    [false, "Couldn't disconnect Bitbucket. Try again."],
+  ] as const)("reports a disconnect (worked: %s)", async (worked, text) => {
     if (worked) {
       mocks.disconnectBitbucket.mockResolvedValue(undefined);
     } else {
@@ -167,7 +155,13 @@ describe("BitbucketConnectionPanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Manage" }));
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
 
-    await waitFor(() => expect(mocks[toast]).toHaveBeenCalledWith(text));
+    if (worked) {
+      expect(
+        await within(screen.getByTestId("integration-row")).findByText(text),
+      ).toBeInTheDocument();
+    } else {
+      expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    }
     expect(mocks.disconnectBitbucket).toHaveBeenCalledWith("acme");
   });
 });

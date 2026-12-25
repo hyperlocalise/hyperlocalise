@@ -15,6 +15,8 @@
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
@@ -33,6 +35,7 @@ import { LogTimeDialog } from "./log-time-dialog";
 import { formatDuration, statCardChange, stepLabel, taskStepLabel } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportPager, ReportSectionState } from "./report-section";
 import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
+import { Language } from "@/components/ui/language";
 import { useReportCsv, useLoggedTime, type ReportSettings } from "./reports-queries";
 import { loggedTimeQuery, type SectionInput } from "./reports-section-queries";
 import type { ReportsUrlState } from "./reports-url-state";
@@ -50,6 +53,7 @@ export function TimeTab({
   const intl = useIntl();
   const csv = useReportCsv(input.organizationSlug);
   const time = useLoggedTime(input);
+  const addedMark = useDoneMark();
   const [logging, setLogging] = useState(false);
   return (
     <Rows spacing="3u">
@@ -116,7 +120,10 @@ export function TimeTab({
         constrainChildren={false}
       >
         {settings.canLogTime ? (
-          <Button onClick={() => setLogging(true)}>{intl.formatMessage(messages.logTime)}</Button>
+          <Row spacing="1u" alignY="center" constrainChildren={false} width="auto">
+            <Button onClick={() => setLogging(true)}>{intl.formatMessage(messages.logTime)}</Button>
+            {addedMark.markAt()}
+          </Row>
         ) : (
           <Text tagName="span" size="inherit" />
         )}
@@ -151,7 +158,9 @@ export function TimeTab({
                       </TableCell>
                       <TableCell>{taskStepLabel(intl, row.taskStep)}</TableCell>
                       <TableCell>{stepLabel(intl, row.step)}</TableCell>
-                      <TableCell tone="subtle">{row.targetLocale}</TableCell>
+                      <TableCell>
+                        <Language locale={row.targetLocale} />
+                      </TableCell>
                       <TableCell numeric>{formatDuration(intl, row.minutes)}</TableCell>
                       <TableCell numeric>{intl.formatNumber(row.people)}</TableCell>
                     </TableRow>
@@ -173,6 +182,7 @@ export function TimeTab({
           organizationSlug={input.organizationSlug}
           settings={settings}
           projectId={input.state.projectId}
+          onSaved={() => addedMark.show(intl.formatMessage(doneMarkMessages.added))}
           onClose={() => setLogging(false)}
         />
       ) : null}

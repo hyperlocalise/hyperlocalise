@@ -12,11 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GlossariesIcon } from "@/components/ui/app-icons";
+import { Language } from "@/components/ui/language";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Badge } from "@/components/ui/badge";
 import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import type { MouseEvent, ReactNode } from "react";
-import { CaretRightIcon, DotsThreeIcon, TranslateIcon, WarningIcon } from "@phosphor-icons/react";
+import { CircleDashedIcon, DotsThreeIcon, TranslateIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import type { GlossaryConceptPageResponse } from "@/lib/glossary/glossary-api.schema";
@@ -27,15 +29,7 @@ import {
 } from "@/lib/glossary/glossary";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -62,9 +56,13 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
+import {
+  SelectionBar,
+  SelectionBarAction,
+  type SelectionBarProps,
+} from "@/components/ui/selection-bar";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
-import { List, ListItem } from "@/components/ui/list";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
@@ -76,7 +74,6 @@ type ConceptTerm = GlossaryConceptSummary["terms"][number];
 export type GlossaryTableLanguage = { locale: string; name: string };
 
 /** How many selected concepts the delete dialog names before summing up the rest. */
-const DELETE_DIALOG_LISTED_CONCEPTS = 3;
 
 export const usageStatusMessages: Record<GlossaryTermUsageStatus, MessageDescriptor> = {
   preferred: messages.statusPreferred,
@@ -249,12 +246,7 @@ export function GlossaryLanguagesMenu({
               closeOnSelect={false}
               onCheckedChange={() => onToggle(language.locale)}
             >
-              <Box tagName="span" flexSize="grow">
-                {language.name}
-              </Box>
-              <Text tagName="span" size="xsmall" tone="subtle">
-                {language.locale}
-              </Text>
+              <Language locale={language.locale} />
             </DropdownMenuCheckboxItem>
           ))}
         </DropdownMenuGroup>
@@ -297,11 +289,8 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
               >
                 {term.term}
               </span>
-              <Badge
-                intent={status === "forbidden" ? "destructive" : "warning"}
-                appearance="muted"
-                size="xs"
-              >
+              {/* oxlint-disable-next-line hyperlocalise/status-badge -- How a term may be used, not how far work is. */}
+              <Badge intent={status === "forbidden" ? "destructive" : "warning"} appearance="muted">
                 {intl.formatMessage(usageStatusMessages[status])}
               </Badge>
             </Row>
@@ -370,7 +359,8 @@ export function GlossaryConceptStatusTable({
   allSelected,
   someSelected,
   selectionLocked = false,
-  onToggleSelected,
+  selectedCount,
+  onSelectConcepts,
   onTogglePage,
   onOpen,
   onDelete,
@@ -386,7 +376,8 @@ export function GlossaryConceptStatusTable({
   someSelected: boolean;
   /** While a bulk action runs, the selection must stay as it was when it started. */
   selectionLocked?: boolean;
-  onToggleSelected: (conceptId: string) => void;
+  selectedCount: number;
+  onSelectConcepts: (conceptIds: readonly string[], selected: boolean) => void;
   onTogglePage: () => void;
   onOpen: (conceptId: string) => void;
   onDelete: (concept: GlossaryConceptSummary) => void;
@@ -394,6 +385,11 @@ export function GlossaryConceptStatusTable({
 }) {
   const intl = useIntl();
   const stop = (event: MouseEvent) => event.stopPropagation();
+  const select = useRangeSelection({
+    ids: concepts.map((concept) => concept.id),
+    selectedCount,
+    onSelect: onSelectConcepts,
+  });
   return (
     <Box overflow="hidden" borderRadius="panel" border="standard">
       <Table
@@ -416,10 +412,15 @@ export function GlossaryConceptStatusTable({
             ) : null}
             {/* With no target languages, the source column takes the free width. */}
             <TableHead width={targetLanguages.length > 0 ? "third" : "fill"}>
-              {intl.formatMessage(messages.sourceTermColumn, { locale: sourceLanguage.locale })}
+              <FormattedMessage
+                {...messages.sourceTermColumn}
+                values={{ locale: <Language locale={sourceLanguage.locale} show="code" /> }}
+              />
             </TableHead>
             {targetLanguages.map((language) => (
-              <TableHead key={language.locale}>{language.name}</TableHead>
+              <TableHead key={language.locale}>
+                <Language locale={language.locale} show="name" />
+              </TableHead>
             ))}
             <TableHead width="narrow">
               <FormattedMessage {...messages.reviewColumn} />
@@ -450,7 +451,9 @@ export function GlossaryConceptStatusTable({
                       })}
                       checked={selected}
                       disabled={selectionLocked}
-                      onCheckedChange={() => onToggleSelected(concept.id)}
+                      onCheckedChange={(checked, { shiftKey }) =>
+                        select(concept.id, checked === true, shiftKey)
+                      }
                     />
                   </TableCell>
                 ) : null}
@@ -577,103 +580,84 @@ export function GlossaryConceptTableFooter({
 
 export function GlossaryConceptBulkBar({
   count,
+  pageCount,
+  hasOtherPages,
   languages,
   busy,
+  progress,
+  result,
   canDelete,
+  onSelectPage,
   onClear,
   onChangeStatus,
   onDelete,
 }: {
   count: number;
+  /** How many concepts are on this page. */
+  pageCount: number;
+  hasOtherPages: boolean;
   languages: GlossaryTableLanguage[];
   busy: boolean;
+  progress: SelectionBarProps["progress"];
+  result: SelectionBarProps["result"];
   canDelete: boolean;
+  onSelectPage: () => void;
   onClear: () => void;
   onChangeStatus: (locale: string, status: GlossaryTermUsageStatus) => void;
   onDelete: () => void;
 }) {
   const intl = useIntl();
   return (
-    <div
-      role="toolbar"
-      aria-label={intl.formatMessage(messages.selectedCount, { count })}
-      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-neutral-solid px-3 py-1.5 text-sm text-neutral-foreground"
+    <SelectionBar
+      count={count}
+      total={pageCount}
+      scope={hasOtherPages ? "page" : "list"}
+      onSelectAll={onSelectPage}
+      onClear={onClear}
+      busy={busy}
+      progress={progress}
+      result={result}
     >
-      <Row spacing="1u" alignY="center" width="auto">
-        <Text tagName="span" weight="semibold" numeric="tabular" size="inherit">
-          {intl.formatMessage(messages.selectedCount, { count })}
-        </Text>
-        <span aria-hidden="true" className="h-4 w-px bg-neutral-foreground/25" />
-        <button
-          type="button"
-          disabled={busy}
-          className="rounded-sm px-1 text-sm text-neutral-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
-          onClick={onClear}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          disabled={languages.length === 0}
+          render={<SelectionBarAction icon={<CircleDashedIcon />} opensMenu />}
         >
-          <FormattedMessage {...messages.clearSelection} />
-        </button>
-        {busy ? <Spinner size="sm" /> : null}
-      </Row>
-      <Row spacing="0.5u" alignY="center" width="auto">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            disabled={busy || languages.length === 0}
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="compact"
-                className="px-2 text-sm hover:bg-neutral-solid-hover hover:text-inherit aria-expanded:bg-neutral-solid-hover aria-expanded:text-inherit"
-              />
-            }
-          >
-            <FormattedMessage {...messages.changeStatus} />
-            <CaretRightIcon className="size-3" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" minWidth="xs">
-            {languages.map((language) => (
-              <DropdownMenuSub key={language.locale}>
-                <DropdownMenuSubTrigger>
-                  <Box tagName="span" flexSize="grow">
-                    {language.name}
-                  </Box>
-                  <Text tagName="span" size="xsmall" tone="subtle">
-                    {language.locale}
-                  </Text>
-                </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent minWidth="xs">
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel>
-                      {intl.formatMessage(messages.setStatusIn, { language: language.name })}
-                    </DropdownMenuLabel>
-                    {glossaryTermUsageStatusValues.map((status) => (
-                      <DropdownMenuItem
-                        key={status}
-                        variant={status === "forbidden" ? "destructive" : "default"}
-                        onClick={() => onChangeStatus(language.locale, status)}
-                      >
-                        <TermUsageDot status={status} size="medium" />
-                        {intl.formatMessage(usageStatusMessages[status])}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {canDelete ? (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onDelete}
-            className="inline-flex h-7 items-center rounded-md px-2 text-sm font-semibold text-destructive-border hover:bg-neutral-solid-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
-          >
-            <FormattedMessage {...messages.deleteSelected} />
-          </button>
-        ) : null}
-      </Row>
-    </div>
+          <FormattedMessage {...messages.changeStatus} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" minWidth="xs">
+          {languages.map((language) => (
+            <DropdownMenuSub key={language.locale}>
+              <DropdownMenuSubTrigger>
+                <Language locale={language.locale} />
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent minWidth="xs">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>
+                    {intl.formatMessage(messages.setStatusIn, { language: language.name })}
+                  </DropdownMenuLabel>
+                  {glossaryTermUsageStatusValues.map((status) => (
+                    <DropdownMenuItem
+                      key={status}
+                      variant={status === "forbidden" ? "destructive" : "default"}
+                      onClick={() => onChangeStatus(language.locale, status)}
+                    >
+                      <TermUsageDot status={status} size="medium" />
+                      {intl.formatMessage(usageStatusMessages[status])}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {canDelete ? (
+        <SelectionBarAction icon={<TrashIcon />} destructive onClick={onDelete}>
+          <FormattedMessage {...messages.deleteSelected} />
+        </SelectionBarAction>
+      ) : null}
+    </SelectionBar>
   );
 }
 
@@ -696,79 +680,33 @@ export function DeleteConceptsDialog({
   onConfirm: () => void;
 }) {
   const intl = useIntl();
-  const listed = concepts.slice(0, DELETE_DIALOG_LISTED_CONCEPTS);
-  const rest = concepts.slice(DELETE_DIALOG_LISTED_CONCEPTS);
   const count = concepts.length;
   return (
-    <AlertDialog
+    <DeleteDialog
       open={open}
-      onOpenChange={(next) => {
-        if (!pending) onOpenChange(next);
-      }}
+      onOpenChange={onOpenChange}
+      title={intl.formatMessage(messages.deleteDialogTitle, { count })}
+      description={intl.formatMessage(messages.deleteDialogDescription, { count, glossaryName })}
+      warning={<FormattedMessage {...messages.deleteDialogWarning} />}
+      confirmLabel={intl.formatMessage(messages.deleteDialogConfirm, { count })}
+      confirmDisabled={count === 0}
+      pending={pending}
+      onConfirm={onConfirm}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {intl.formatMessage(messages.deleteDialogTitle, { count })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {intl.formatMessage(messages.deleteDialogDescription, { glossaryName })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <List variant="divided" density="compact" frame="outline" size="small">
-          {listed.map((concept) => (
-            <ListItem key={concept.id}>
-              <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-                <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
-                  {concept.primaryTerm}
-                </Text>
-                <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle" numeric="tabular">
-                  {intl.formatMessage(messages.deleteDialogTermCount, { count: concept.termCount })}
-                </Text>
-              </Row>
-            </ListItem>
-          ))}
-          {rest.length > 0 ? (
-            <ListItem>
-              <Text size="xsmall" tone="subtle">
-                {intl.formatMessage(messages.deleteDialogMore, {
-                  count: rest.length,
-                  names: intl.formatList(rest.map((concept) => concept.primaryTerm)),
-                })}
-              </Text>
-            </ListItem>
-          ) : null}
-        </List>
-        <Box
-          tagName="p"
-          display="flex"
-          alignY="start"
-          spacing="1u"
-          borderRadius="medium"
-          background="critical"
-          paddingX="1.5u"
-          paddingY="1u"
-          textSize="xsmall"
-          textTone="critical"
-        >
-          <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
-          <FormattedMessage {...messages.deleteDialogWarning} />
-        </Box>
-        {progress}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>
-            <FormattedMessage {...messages.deleteDialogCancel} />
-          </AlertDialogCancel>
-          <Button
-            variant="destructive"
-            pending={pending && !progress}
-            disabled={pending || count === 0}
-            onClick={onConfirm}
-          >
-            {intl.formatMessage(messages.deleteDialogConfirm, { count })}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      <DeleteDialogAffected
+        title={intl.formatMessage(messages.deleteDialogTermCount, {
+          count: concepts.reduce((sum, concept) => sum + concept.termCount, 0),
+        })}
+        icon={GlossariesIcon}
+        items={concepts.map((concept) => ({
+          id: concept.id,
+          name: intl.formatMessage(messages.deleteDialogConcept, {
+            name: concept.primaryTerm,
+            count: concept.termCount,
+          }),
+        }))}
+      />
+      {progress}
+    </DeleteDialog>
   );
 }

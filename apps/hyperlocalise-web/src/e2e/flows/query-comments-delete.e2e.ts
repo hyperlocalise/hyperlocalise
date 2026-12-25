@@ -13,13 +13,16 @@
  * Comments on a query, from the first reply to the last deletion, and what is left when the query
  * itself is deleted. Mentions are in issue-comment-mentions.e2e.ts.
  */
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { issueCommentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment.messages";
 import { issueDetailPanelMessages as panel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
 import { issueRelationshipKindMessages as kinds } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-kind.messages";
+import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
 import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
 import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
@@ -27,6 +30,7 @@ import { contentEditorEditorPanelMessages } from "@/components/content-editor/sh
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import {
   activityEntry,
   entryText,
@@ -65,7 +69,7 @@ import {
   signInWithProject,
   type Query,
 } from "../helpers/query-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 /** Several people sign in in turn. */
@@ -101,7 +105,7 @@ async function deleteComment(page: Page, text: string) {
   await button(comment(page, text), messages.delete).click();
   const response = await saveQuery(page, () => confirmInDialog(page, messages.deleteConfirmAction));
   expect(response.status()).toBe(204);
-  await expectToast(page, uiText(messages.deleted));
+  await waitForDone(page, messages.deleted);
   await comment(page, text).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
@@ -109,8 +113,7 @@ async function deleteComment(page: Page, text: string) {
 async function askToDelete(page: Page) {
   await chooseMenuItem(page, button(page, panel.queryActions), uiText(panel.deleteQuery));
   const question = page.getByRole("alertdialog", {
-    name: uiText(panel.deleteConfirmTitle),
-    exact: true,
+    name: uiPattern(panel.deleteConfirmTitle),
   });
   await question.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return question;
@@ -202,6 +205,56 @@ describe("query comments and deletion", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.leave
+  it(
+    "keeps a comment and a reply that are not sent until the query is opened again",
+    async () => {
+      const { page, project } = await signInWithProject();
+      const query = await addQuery(project, { title: "Which header is this?" });
+      await openQuery(page, project, query);
+      await send(page, page, "The one on the first page.");
+      const box = () => page.locator(".ProseMirror").last();
+      const replyBox = () =>
+        thread(page, "The one on the first page.").locator(".ProseMirror").last();
+      const expectTexts = (reply: string, text: string) =>
+        vi.waitFor(
+          async () => {
+            expect((await replyBox().innerText()).trim()).toBe(reply);
+            expect((await box().innerText()).trim()).toBe(text);
+          },
+          { timeout: UI_TIMEOUT_MS, interval: 250 },
+        );
+      await replyBox().click();
+      await page.keyboard.type("Half a reply");
+      await box().click();
+      await page.keyboard.type("Half a comment");
+
+      await page
+        .getByRole("link", {
+          name: uiText(issueSheetPageContentMessages.sectionTitle),
+          exact: true,
+        })
+        .first()
+        .click();
+      await page
+        .getByTestId("page-project-queries")
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await page.goBack();
+      await expectTexts("Half a reply", "Half a comment");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expectTexts("Half a reply", "Half a comment");
+      expect(await readComments(query.id)).toHaveLength(1);
+
+      // What was kept can be sent, and is then gone from its own box only.
+      const response = await saveQuery(page, () => button(page, messages.send).last().click());
+      expect(response.status()).toBe(201);
+      await comment(page, "Half a comment").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await openQuery(page, project, query);
+      await expectTexts("Half a reply", "");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey query.work.reply.change
   it(
     "lets the author and an admin change or delete a comment, and nobody else",
@@ -223,7 +276,7 @@ describe("query comments and deletion", () => {
         button(page.getByTestId("issue-comment"), messages.save).click(),
       );
       expect(edited.status()).toBe(200);
-      await expectToast(page, uiText(messages.updated));
+      await waitForDone(page, doneMarkMessages.saved);
       await openQuery(page, project, query);
       const body = "Is it one item or many? Both occur.";
       await comment(page, body).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -254,9 +307,9 @@ describe("query comments and deletion", () => {
       await button(comment(page, body), messages.delete).click();
       await page
         .getByRole("alertdialog")
-        .getByText(uiText(messages.deleteConfirmDescription), { exact: true })
+        .getByText(uiText(messages.deleteConfirmDescription, { count: 1 }), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await confirmInDialog(page, messages.cancel);
+      await confirmInDialog(page, deleteDialogMessages.cancel);
       await page.getByRole("alertdialog").waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readComments(query.id)).toHaveLength(3);
       await deleteComment(page, body);
@@ -306,7 +359,7 @@ describe("query comments and deletion", () => {
       const before = await readProjectQueries(project.projectId);
       const notices = await readQueryNotices(id);
       const question = await askToDelete(page);
-      await button(question, panel.deleteCancel).click();
+      await button(question, deleteDialogMessages.cancel).click();
       await question.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect(await readProjectQueries(project.projectId)).toEqual(before);
       expect(await readComments(id)).toHaveLength(1);

@@ -191,14 +191,14 @@ export const projectCapturesSectionMessages = defineMessages({
     description: "Menu item that deletes a capture",
   },
   deleteTitle: {
-    defaultMessage: "Delete this preview?",
-    id: "WIJjng/1z5",
+    defaultMessage: "Delete {name}?",
+    id: "p6PJNwej6Q",
     description: "Title of the dialog that confirms deleting a capture",
   },
   deleteDescription: {
     defaultMessage:
-      "This deletes {name} at {viewport} with every revision. Reviewers will no longer see it. A new upload or CI run can add it again.",
-    id: "6jMc1wfVeR",
+      "The preview at {viewport} goes with every revision of it, and reviewers no longer see it.",
+    id: "YLhUsGzJsE",
     description: "Body of the dialog that confirms deleting a capture",
   },
   cancel: {
@@ -206,15 +206,16 @@ export const projectCapturesSectionMessages = defineMessages({
     id: "qz9XeGmw0N",
     description: "Cancel button",
   },
+  deleteWarning: {
+    defaultMessage:
+      "You can't undo this. A new upload or CI run can add the preview again, without its old revisions.",
+    id: "ph3iq9emuH",
+    description: "Warning in the question before deleting a capture",
+  },
   deleteConfirm: {
     defaultMessage: "Delete preview",
     id: "tk56LOo/B8",
     description: "Button that confirms deleting a capture",
-  },
-  deleted: {
-    defaultMessage: "Preview deleted",
-    id: "yOBQFdQK3C",
-    description: "Toast after a capture was deleted",
   },
   deleteFailed: {
     defaultMessage: "Couldn't delete the preview.",
@@ -321,8 +322,8 @@ export const projectCapturesSectionMessages = defineMessages({
   },
   bindingsDescription: {
     defaultMessage:
-      "Each marked element in the preview shows one string. Bind the ones the upload could not match, so reviewers see their translation in place.",
-    id: "6N6rU14Z/Y",
+      "Each marked element in the preview shows one string. Bind the ones the upload couldn't match, so reviewers see their translation in place.",
+    id: "qee58sup3D",
     description: "Description of the capture bindings dialog",
   },
   bindingsReadOnly: {

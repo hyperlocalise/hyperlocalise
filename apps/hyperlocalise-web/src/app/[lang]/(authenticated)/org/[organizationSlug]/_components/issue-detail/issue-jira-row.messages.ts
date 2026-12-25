@@ -31,20 +31,15 @@ export const issueJiraRowMessages = defineMessages({
     description: "Shown on a query when the person has not connected their Jira account",
   },
   sendError: {
-    defaultMessage: "Could not create the Jira issue.",
-    id: "6pIgAg7qAY",
+    defaultMessage: "Couldn't create the Jira issue.",
+    id: "ag719qKuyx",
     description: "Toast when a query could not be sent to Jira",
   },
-  sent: {
-    defaultMessage: "Created {identifier} in {destination}",
-    id: "16AgdKz8tw",
-    description:
-      "Toast after a query was sent to Jira, with the number of its issue and the project",
-  },
   alreadySent: {
-    defaultMessage: "This query already has a Jira issue, {identifier}",
-    id: "H5PhMmbcr4",
-    description: "Toast when someone else had sent the query to Jira before",
+    defaultMessage: "Already in Jira",
+    id: "9wCVlmIqGC",
+    description:
+      "Beside the link to a query's Jira issue, when someone else had sent the query there before",
   },
   link: {
     defaultMessage: "Jira {identifier}",

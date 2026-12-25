@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -29,12 +29,6 @@ const mocks = vi.hoisted(() => ({
   settings: vi.fn(),
   saveSettings: vi.fn(),
   disconnect: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
 vi.mock("./pipes-connection-panel", () => ({
@@ -94,9 +88,7 @@ describe("CustomerIoConnectionPanel", () => {
     mocks.status = undefined;
     mocks.statusError = true;
     renderPanel();
-    expect(
-      screen.getByText("Unable to load the Customer.io connection right now."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load the Customer.io connection.")).toBeInTheDocument();
   });
 
   it("connects with a key and region", async () => {
@@ -120,9 +112,9 @@ describe("CustomerIoConnectionPanel", () => {
         secret: "new-key",
       });
     });
-    await waitFor(() => {
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Customer.io connection saved.");
-    });
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
   });
 
   it("changes the region without a new key", async () => {
@@ -168,7 +160,7 @@ describe("CustomerIoConnectionPanel", () => {
       "Customer.io rejected this key.",
       "Customer.io rejected this key.",
     ],
-    ["network_error", "Unable to reach go-svc", "Failed to save the Customer.io connection."],
+    ["network_error", "Unable to reach go-svc", "Couldn't save the Customer.io connection"],
   ])("explains a failed save (%s)", async (code, message, shown) => {
     mocks.saveSettings.mockRejectedValue(new GoSvcClientError({ code, message }));
     renderPanel();
@@ -177,7 +169,7 @@ describe("CustomerIoConnectionPanel", () => {
     fireEvent.click(screen.getByRole("radio", { name: /^US/ }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith(shown);
+      expect(screen.getByRole("alert")).toHaveTextContent(shown);
     });
     expect(screen.getByLabelText("API key")).toHaveValue("bad");
   });
@@ -191,9 +183,9 @@ describe("CustomerIoConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.disconnect).toHaveBeenCalledWith("acme", "customer-io");
     });
-    await waitFor(() => {
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Customer.io disconnected.");
-    });
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
+    ).toBeInTheDocument();
   });
 
   it("explains a failed disconnect", async () => {
@@ -203,7 +195,7 @@ describe("CustomerIoConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
     fireEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await waitFor(() => {
-      expect(mocks.toastError).toHaveBeenCalledWith("Failed to disconnect Customer.io.");
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't disconnect Customer.io");
     });
   });
 

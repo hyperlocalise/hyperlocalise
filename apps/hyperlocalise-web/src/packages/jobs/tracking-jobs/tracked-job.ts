@@ -1,0 +1,70 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { ReactNode } from "react";
+
+/** One job, with everything the list and the board show. The app makes it from its own job. */
+export type TrackedJob = {
+  id: string;
+  name: string;
+  /** What kind of work it is, such as "translation". */
+  kind: string;
+  /** The id people know it by: the provider's task, or the job's own. */
+  taskId: string;
+  status: string;
+  /** The status in words, or null for a status this app doesn't know. */
+  statusLabel: string | null;
+  projectName: string | null;
+  source: {
+    name: string;
+    /** The logo alone, for a card. */
+    mark: ReactNode;
+    /** The logo with its name, for a row. */
+    label: ReactNode;
+  };
+  locales: string[];
+  dueDate: string | null;
+  updatedAt: string;
+  completedAt: string | null;
+  /** The whole job is marked as urgent, or this many of its files. */
+  urgent?: boolean;
+  urgentFileCount?: number;
+  assigneeNames: string[];
+  /** Agent does the work. */
+  isAgent: boolean;
+  /** Why the job, or a part of it, failed. */
+  failureReason: string | null;
+  /** The languages that did not finish, as a sentence. */
+  unfinishedLocales: string | null;
+  detailHref: string | null;
+  editorHref: string | null;
+};
+
+/**
+ * `quiet` is a low-emphasis editor link for finished or background work, so the rows that need
+ * someone keep the only primary buttons.
+ */
+type JobLinkKind =
+  | "title"
+  | "card"
+  | "details"
+  | "content-editor"
+  | "card-content-editor"
+  | "quiet";
+
+export type JobLinkRenderer = (props: {
+  href: string;
+  kind: JobLinkKind;
+  children: ReactNode;
+  className?: string;
+  ariaLabel?: string;
+}) => ReactNode;

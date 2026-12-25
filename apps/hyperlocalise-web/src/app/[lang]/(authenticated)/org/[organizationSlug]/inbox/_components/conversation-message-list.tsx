@@ -12,8 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { Grid } from "@/components/ui/layout/grid";
-import { DownloadSimpleIcon, FileIcon, StopCircleIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon, StopCircleIcon } from "@phosphor-icons/react";
 import type {
   DynamicToolUIPart,
   ReasoningUIPart,
@@ -25,29 +27,29 @@ import type {
 import { memo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { ConversationEmptyState } from "@/packages/chatting-with-ai/conversation-empty-state";
+import { ConversationEmptyState } from "@/packages/ai/chatting-with-ai/conversation-empty-state";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import {
   AgentTodoProgress,
   getAgentTodoItems,
-} from "@/packages/chatting-with-ai/agent-todo-progress";
-import { AgentPulse } from "@/packages/chatting-with-ai/agent-pulse";
-import { AiElementErrorBoundary } from "@/packages/chatting-with-ai/ai-element-error-boundary";
-import { MessageResponse } from "@/packages/chatting-with-ai/message-response";
+} from "@/packages/ai/chatting-with-ai/agent-todo-progress";
+import { AgentPulse } from "@/packages/ai/chatting-with-ai/agent-pulse";
+import { AiElementErrorBoundary } from "@/packages/ai/chatting-with-ai/ai-element-error-boundary";
+import { MessageResponse } from "@/packages/ai/chatting-with-ai/message-response";
 import {
   Reasoning,
   ReasoningContent,
   ReasoningTrigger,
-} from "@/packages/chatting-with-ai/reasoning";
+} from "@/packages/ai/chatting-with-ai/reasoning";
 import {
   Source,
   Sources,
   SourcesContent,
   SourcesTrigger,
-} from "@/packages/chatting-with-ai/sources";
-import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
-import { ExploreToolActivity } from "@/packages/chatting-with-ai/explore-tool-activity";
+} from "@/packages/ai/chatting-with-ai/sources";
+import { Shimmer } from "@/packages/ai/chatting-with-ai/shimmer";
+import { ExploreToolActivity } from "@/packages/ai/chatting-with-ai/explore-tool-activity";
 import {
   getImageToolOutput,
   serializeToolJson,
@@ -56,8 +58,8 @@ import {
   ToolHeader,
   ToolInput,
   ToolOutput,
-} from "@/packages/chatting-with-ai/tool";
-import { groupToolActivityBlocks } from "@/packages/chatting-with-ai/tool-activity";
+} from "@/packages/ai/chatting-with-ai/tool";
+import { groupToolActivityBlocks } from "@/packages/ai/chatting-with-ai/tool-activity";
 import { fetchFullToolOutput } from "@/components/app-shell/chat-dock/chat-run-api";
 import { EmptyScene } from "@/components/ui/empty-scene";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -437,9 +439,9 @@ function MessageAttachments({
             fileLinkClassName,
           )}
         >
-          <FileIcon className={cn("size-4 shrink-0", iconClassName)} />
-          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-            {attachment.filename}
+          <FileKindIcon path={attachment.filename} />
+          <Text tagName="span" minWidth="0" flexSize="grow" size="inherit">
+            <MiddleCutText>{attachment.filename}</MiddleCutText>
           </Text>
           <DownloadSimpleIcon className={cn("size-4 shrink-0", iconClassName)} />
         </a>

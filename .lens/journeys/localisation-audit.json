@@ -22,8 +22,7 @@
             {
               "id": "connect.audit.layout",
               "title": "Cut-off text, and layouts that break in one language",
-              "who": "Anyone",
-              "missing": "No test. The tests' stand-in for a browser doesn't lay pages out."
+              "who": "Anyone"
             },
             { "id": "connect.audit.email", "title": "Get the summary by email", "who": "Anyone" },
             {

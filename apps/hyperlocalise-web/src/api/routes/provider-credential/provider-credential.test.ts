@@ -123,7 +123,9 @@ describe("providerCredentialRoutes", () => {
       apiKey: "sk-rotated-test",
       model: "gpt-5.4-mini",
     });
-    expect(await resolveHyperlocaliseAgentLanguageModel({ organizationId: id, projectId: null })).toMatchObject({
+    expect(
+      await resolveHyperlocaliseAgentLanguageModel({ organizationId: id, projectId: null }),
+    ).toMatchObject({
       source: "gateway",
       modelId: "openai/gpt-6-luna",
     });
@@ -180,10 +182,14 @@ describe("providerCredentialRoutes", () => {
     });
 
     const id = globalThis.__testApiAuthContext!.organization.localOrganizationId;
-    await expect(loadSandboxByokCredential(id)).rejects.toThrow(
-      "machine_translation_not_supported",
-    );
-    expect(await resolveHyperlocaliseAgentLanguageModel({ organizationId: id, projectId: null })).toMatchObject({
+    await expect(loadSandboxByokCredential(id)).resolves.toEqual({
+      managed: true,
+      provider: "lara",
+      engineId: "lara",
+    });
+    expect(
+      await resolveHyperlocaliseAgentLanguageModel({ organizationId: id, projectId: null }),
+    ).toMatchObject({
       modelId: "openai/gpt-6-luna",
     });
   });

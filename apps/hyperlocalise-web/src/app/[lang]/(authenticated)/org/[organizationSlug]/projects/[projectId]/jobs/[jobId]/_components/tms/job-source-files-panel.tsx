@@ -12,19 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileLabel } from "@/components/ui/file-label";
 import { ListBulletsIcon } from "@phosphor-icons/react";
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { Rows } from "@/components/ui/layout/rows";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { isInternalStorageFilename } from "@/lib/projects/jobs/native-job-source-file-display";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";
 import { jobContentEditorQueueFilterParam } from "@/lib/projects/job-content-editor-routing";
@@ -133,6 +135,8 @@ export function JobSourceFilesPanel({
   const intl = useIntl();
   const resolvedEmptyMessage = emptyMessage ?? intl.formatMessage(messages.defaultEmptyMessage);
   const router = useRouter();
+  const failure = useFailureNotice();
+  const { show: showFailure, clear: clearFailure } = failure;
   const sortedFiles = useMemo(() => sortFilesByPath(files), [files]);
   const [selectedSourcePath, setSelectedSourcePath] = useState<string | null>(null);
   const selectedFile =
@@ -156,7 +160,10 @@ export function JobSourceFilesPanel({
 
       const targetLocale = resolveTargetLocale(file, highlightLocale);
       if (!canOpenFileInCat(file, sourcePath, encodedJobId, targetLocale)) {
-        toast.error(contentEditorOpenUnavailableMessage(targetLocale, intl));
+        showFailure(
+          intl.formatMessage(messages.openFileFailed, { filename: file.filename }),
+          contentEditorOpenUnavailableMessage(targetLocale, intl),
+        );
         return;
       }
 
@@ -181,13 +188,18 @@ export function JobSourceFilesPanel({
       projectId,
       queueFilter,
       router,
+      showFailure,
       sortedFiles,
     ],
   );
 
-  const handleSelectFile = useCallback((sourcePath: string) => {
-    setSelectedSourcePath(sourcePath);
-  }, []);
+  const handleSelectFile = useCallback(
+    (sourcePath: string) => {
+      setSelectedSourcePath(sourcePath);
+      clearFailure();
+    },
+    [clearFailure],
+  );
 
   const selectedTargetLocale = selectedFile
     ? resolveTargetLocale(selectedFile, highlightLocale)
@@ -260,14 +272,16 @@ export function JobSourceFilesPanel({
               paddingY="1.5u"
             >
               <Box minWidth="0">
-                <TypographyP font="mono" lineClamp={1} size="xsmall" tone="content">
-                  {selectedFileLabel}
-                </TypographyP>
+                {selectedFileLabel ? (
+                  <FileLabel path={selectedFileLabel} format={selectedFile?.provider?.format} />
+                ) : null}
                 <TypographyP size="xsmall" tone="subtle">
                   {selectedTargetLocale ? (
                     <FormattedMessage
                       {...messages.contentEditorWorkspaceHintWithLocale}
-                      values={{ targetLocale: selectedTargetLocale }}
+                      values={{
+                        targetLocale: <Language locale={selectedTargetLocale} show="code" />,
+                      }}
                     />
                   ) : (
                     <FormattedMessage {...messages.noTargetLocaleForTaskFile} />
@@ -301,6 +315,7 @@ export function JobSourceFilesPanel({
               onActivateFile={encodedJobId ? openFileInCat : undefined}
             />
           </Box>
+          {failure.notice}
         </Rows>
       ) : null}
     </Box>

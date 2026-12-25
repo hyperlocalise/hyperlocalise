@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { FloppyDiskIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
@@ -46,6 +47,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { Language } from "@/components/ui/language";
 import { readApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -168,6 +170,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
   const [loadError, setLoadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<
     ContentEditorTmSegment["records"][number] | null
   >(null);
@@ -261,6 +264,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
     if (!segment || !pendingDelete) {
       return;
     }
+    setDeleteError(null);
     setIsDeleting(true);
     try {
       await deleteTmSegmentRecord({
@@ -278,15 +282,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
       onOpenChange(false);
       onMutated?.();
     } catch (error) {
-      setFormError(
-        goSvcErrorMessage(
-          error,
-          error instanceof Error
-            ? error.message
-            : intl.formatMessage(contentEditorIntelligencePanelMessages.deleteTmLocaleFailed),
-        ),
-      );
-      setPendingDelete(null);
+      setDeleteError(goSvcErrorMessage(error, error instanceof Error ? error.message : ""));
     } finally {
       setIsDeleting(false);
     }
@@ -336,13 +332,13 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
                     >
                       <SelectTrigger id="tm-segment-target-locale" width="full">
                         <SelectValue>
-                          {formatLocaleDisplayName(intl, pickedRecord.locale)}
+                          <Language locale={pickedRecord.locale} show="name" />
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {targetRecords.map((record) => (
                           <SelectItem key={draftKey(record)} value={draftKey(record)}>
-                            {formatLocaleDisplayName(intl, record.locale)}
+                            <Language locale={record.locale} show="name" />
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -384,26 +380,38 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog
+      <DeleteDialog
         open={pendingDelete !== null}
-        onOpenChange={(open) => !open && setPendingDelete(null)}
-        title={<FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleTitle} />}
-        description={
+        onOpenChange={(open) => {
+          if (open) return;
+          setPendingDelete(null);
+          setDeleteError(null);
+        }}
+        title={
           <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.deleteTmLocaleDescription}
+            {...contentEditorIntelligencePanelMessages.deleteTmLocaleTitle}
             values={{
               locale: pendingDelete ? formatLocaleDisplayName(intl, pendingDelete.locale) : "",
             }}
           />
         }
-        cancelLabel={
-          <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentCancel} />
+        description={
+          <FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleDescription} />
         }
         confirmLabel={
           <FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleConfirm} />
         }
-        icon={TrashIcon}
         pending={isDeleting}
+        failure={
+          deleteError === null ? null : (
+            <FailureNotice
+              title={intl.formatMessage(
+                contentEditorIntelligencePanelMessages.deleteTmLocaleFailed,
+              )}
+              reason={deleteError}
+            />
+          )
+        }
         onConfirm={() => void handleDelete()}
       />
     </>
@@ -426,7 +434,9 @@ function TmSegmentRecordField({
   return (
     <Field>
       <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-        <FieldLabel htmlFor={id}>{formatLocaleDisplayName(intl, record.locale)}</FieldLabel>
+        <FieldLabel htmlFor={id}>
+          <Language locale={record.locale} show="name" />
+        </FieldLabel>
         {onDelete ? (
           <Button
             type="button"
@@ -480,11 +490,11 @@ async function loadTmSegment(input: {
     },
   });
   if (!response.ok) {
-    throw new Error(await readApiError(response, "Unable to load the TM segment"));
+    throw new Error(await readApiError(response, "Couldn't load the TM segment"));
   }
   const body = await response.json();
   if (!("tmSegment" in body)) {
-    throw new Error("Unable to load the TM segment");
+    throw new Error("Couldn't load the TM segment");
   }
   return body.tmSegment;
 }
@@ -533,7 +543,7 @@ async function saveTmSegment(input: {
     },
   });
   if (!response.ok) {
-    throw new Error(await readApiError(response, "Unable to save the TM segment"));
+    throw new Error(await readApiError(response, "Couldn't save the TM segment"));
   }
 }
 
@@ -573,6 +583,6 @@ async function deleteTmSegmentRecord(input: {
     },
   });
   if (!response.ok) {
-    throw new Error(await readApiError(response, "Unable to delete this locale from the TM"));
+    throw new Error(await readApiError(response, "Couldn't delete this locale from the TM"));
   }
 }

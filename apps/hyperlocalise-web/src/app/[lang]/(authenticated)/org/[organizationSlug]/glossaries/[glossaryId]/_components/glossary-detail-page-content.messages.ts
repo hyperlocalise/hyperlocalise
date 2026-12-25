@@ -30,34 +30,29 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "fxdG0zsb5y",
     description: "Accessible label for canceling the glossary name edit",
   },
-  glossaryNameUpdated: {
-    defaultMessage: "Glossary name updated",
-    id: "wOWEjY5VIH",
-    description: "Toast after the glossary name is updated successfully",
-  },
   updateGlossaryNameFailed: {
-    defaultMessage: "Unable to update glossary name",
-    id: "nIdUueH9Jz",
+    defaultMessage: "Couldn't update the glossary name",
+    id: "U5B8lNphXN",
     description: "Fallback error when updating the glossary name fails",
   },
   loadGlossaryFailed: {
-    defaultMessage: "Unable to load glossary",
-    id: "zdN3ToHnj1",
+    defaultMessage: "Couldn't load the glossary",
+    id: "V6pcc8u6LZ",
     description: "Fallback error when a glossary fails to load",
   },
   loadTermsFailed: {
-    defaultMessage: "Unable to load terms",
-    id: "JemgHUamHh",
+    defaultMessage: "Couldn't load terms",
+    id: "QXZpeznUq6",
     description: "Fallback error when glossary terms fail to load",
   },
   loadProjectsFailed: {
-    defaultMessage: "Unable to load projects",
-    id: "XYe4THixuv",
+    defaultMessage: "Couldn't load projects",
+    id: "5vZkcloOtZ",
     description: "Fallback error when projects fail to load on the glossary detail page",
   },
   saveTermFailed: {
-    defaultMessage: "Unable to save term",
-    id: "iCizofrwwK",
+    defaultMessage: "Couldn't save the term",
+    id: "YuBDggDkK8",
     description: "Fallback error when saving a glossary term fails",
   },
   importGlossary: {
@@ -154,8 +149,8 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Toast after a glossary export downloads successfully",
   },
   exportFailed: {
-    defaultMessage: "Unable to export glossary",
-    id: "TWs2x7bzrZ",
+    defaultMessage: "Couldn't export the glossary",
+    id: "Bx3/WYsLkK",
     description: "Fallback error when glossary export fails",
   },
   termUpdated: {
@@ -218,20 +213,9 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "M66Lw6ds7d",
     description: "Button to delete the current glossary",
   },
-  confirmDeleteGlossaryTitle: {
-    defaultMessage: "Delete this glossary?",
-    id: "vDWu8NEPDA",
-    description: "Title of the glossary deletion confirmation dialog",
-  },
-  confirmDeleteGlossaryDescription: {
-    defaultMessage:
-      "This permanently deletes {glossaryName} and all of its concepts and terms. This action cannot be undone.",
-    id: "TwXDgIzwCq",
-    description: "Description of the glossary deletion confirmation dialog",
-  },
   deleteGlossaryFailed: {
-    defaultMessage: "Unable to delete glossary",
-    id: "T4Nt0cVH3/",
+    defaultMessage: "Couldn't delete the glossary",
+    id: "iXzEPtAu3O",
     description: "Fallback error when deleting a glossary fails",
   },
   glossaryDeleted: {
@@ -390,13 +374,13 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Empty state when no projects are assigned to a glossary",
   },
   loadConceptsFailed: {
-    defaultMessage: "Unable to load concepts",
-    id: "ZIg96oUMGy",
+    defaultMessage: "Couldn't load concepts",
+    id: "3hExeUKz7y",
     description: "Fallback error when glossary concepts fail to load",
   },
   saveConceptFailed: {
-    defaultMessage: "Unable to save concept",
-    id: "Fn04QYq5Dy",
+    defaultMessage: "Couldn't save the concept",
+    id: "gn15IgaNYH",
     description: "Fallback error when a glossary concept save fails",
   },
   partOfSpeechRequired: {
@@ -405,8 +389,8 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Validation error when a glossary term is missing a valid part of speech",
   },
   deleteConceptFailed: {
-    defaultMessage: "Unable to delete concept",
-    id: "4jUxO+lMSa",
+    defaultMessage: "Couldn't delete the concept",
+    id: "Ha+dMA4XZa",
     description: "Fallback error when a glossary concept deletion fails",
   },
   created: {
@@ -550,24 +534,15 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Destructive action to delete a glossary concept",
   },
   confirmDeleteConceptTitle: {
-    defaultMessage: "Delete this concept?",
-    id: "iohWUTcDMv",
+    defaultMessage: "Delete {name}?",
+    id: "o3S1fklkZy",
     description: "Title of the dialog shown before a glossary concept is deleted",
   },
   confirmDeleteConceptDescription: {
-    defaultMessage: "The concept and all of its terms will be deleted.",
-    id: "QyelxfF17P",
+    defaultMessage:
+      "Its terms in every language are deleted too, and projects that use this glossary stop matching them.",
+    id: "BOXZxAkH4V",
     description: "Text of the dialog shown before a glossary concept is deleted",
-  },
-  cancelDeleteConcept: {
-    defaultMessage: "Cancel",
-    id: "u139JcB1di",
-    description: "Button that closes the dialog and keeps the glossary concept",
-  },
-  confirmDeleteTerm: {
-    defaultMessage: "Delete this term?",
-    id: "IdceAsRVCE",
-    description: "Confirmation prompt before deleting a term",
   },
   expandTerm: {
     defaultMessage: "Expand term details",
@@ -610,16 +585,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "/2Rg3XAZX2",
     description: "Accessible label for opening a term reference URL",
   },
-  confirmDeleteTermTitle: {
-    defaultMessage: "Delete this term?",
-    id: "hnEkxD1cWI",
-    description: "Title of the term deletion confirmation dialog",
-  },
-  confirmDeleteTermDescription: {
-    defaultMessage: "This term will be removed from the concept when you save.",
-    id: "WhmV5YamvS",
-    description: "Description of the term deletion confirmation dialog",
-  },
   noConcepts: {
     defaultMessage: "No concepts yet.",
     id: "x34JY9BvGw",
@@ -634,16 +599,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "SOURCE",
     id: "GwJAxTSF4k",
     description: "Badge identifying the glossary source locale",
-  },
-  conceptSaved: {
-    defaultMessage: "Concept saved",
-    id: "6V7dDBU2jk",
-    description: "Toast after a concept is saved",
-  },
-  conceptAdded: {
-    defaultMessage: "Concept added",
-    id: "C8o8YEkGLA",
-    description: "Toast after a concept is created",
   },
   conceptDeleted: {
     defaultMessage: "Concept deleted",
@@ -876,8 +831,8 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Label for the concept author filter",
   },
   loadAuthorsFailed: {
-    defaultMessage: "Unable to load authors",
-    id: "SzSxRxTFus",
+    defaultMessage: "Couldn't load authors",
+    id: "Z1ThzkGUUX",
     description: "Fallback error when workspace members fail to load for the author filter",
   },
   importModeLabel: {
@@ -961,5 +916,17 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "{shown, number} of {total, number}",
     id: "hf4rT0HAvd",
     description: "How many of the terms of a glossary concept are on this page",
+  },
+  termRemovedOnSave: {
+    defaultMessage: "Deleted when you save",
+    id: "ia42ZUHBGs",
+    description:
+      "Shown beside a term that was marked for deletion and goes when the concept is saved",
+  },
+  undoRemoveTerm: {
+    defaultMessage: "Undo deleting {term}",
+    id: "m5c1VuWYvz",
+    description:
+      "Name for screen readers of the Undo button beside a term that goes when the concept is saved",
   },
 });

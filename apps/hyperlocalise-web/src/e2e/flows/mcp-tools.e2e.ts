@@ -632,7 +632,7 @@ describe("MCP tools", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey dev.assistant-access
+  // @journey dev.assistant-access > dev.assistant-report
   it(
     "gives the costs report only to someone with billing access",
     async () => {

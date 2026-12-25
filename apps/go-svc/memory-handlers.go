@@ -100,6 +100,10 @@ func (api *memoryAPI) deleteMemoryHandler(r *http.Request, actor memoryActor, m 
 	return api.deleteMemory(r.Context(), actor, m)
 }
 
+func emptyMemoryList() map[string]any {
+	return map[string]any{"memories": []memoryRecord{}, "total": 0, "sourceTotals": memorySourceCounts{}}
+}
+
 func (api *memoryAPI) listMemories(r *http.Request, actor memoryActor) (any, int, error) {
 	limit, offset, err := memoryPage(r, 50, 100)
 	if err != nil {
@@ -108,49 +112,44 @@ func (api *memoryAPI) listMemories(r *http.Request, actor memoryActor) (any, int
 	projectID := normalizeMemoryProjectID(r.URL.Query().Get("projectId"))
 	if r.URL.Query().Has("projectId") {
 		if projectID == "" || utf16Length(projectID) > 128 {
-			return map[string]any{"memories": []memoryRecord{}, "total": 0}, 200, nil
+			return emptyMemoryList(), 200, nil
 		}
 		if _, err := api.ownedMemoryProject(r.Context(), actor, projectID); err != nil {
 			// Only a project the actor cannot see lists nothing; a failed lookup is an error.
 			if _, refused := errors.AsType[*memoryError](err); refused {
-				return map[string]any{"memories": []memoryRecord{}, "total": 0}, 200, nil
+				return emptyMemoryList(), 200, nil
 			}
 			return nil, 0, err
 		}
 	}
-	where := memoryAccessPredicate("m", 1, 2, 3)
-	args := []any{actor.organizationID, actor.userID, actor.orgWideAccess()}
+	filter := newMemoryLibraryFilter(actor)
 	if projectID != "" {
-		args = append(args, projectID)
-		where += ` and exists(select 1 from project_memories pm where pm.memory_id=m.id and pm.organization_id=$1 and pm.project_id=$` + strconv.Itoa(len(args)) + `)`
+		filter.addProject(projectID, r.URL.Query().Get("linkedProject") == "true")
 	}
-	source := trimMemoryInput(r.URL.Query().Get("source"))
-	if source == "native" || source == "external_tms" {
-		args = append(args, source)
-		where += ` and m.source=$` + strconv.Itoa(len(args))
-	}
-	if patterns := nameSearchPatterns(r.URL.Query().Get("search")); len(patterns) > 0 {
-		args = append(args, patterns)
-		where += ` and m.name ilike all($` + strconv.Itoa(len(args)) + `::text[])`
-	}
-	limitPos := len(args) + 1
-	offsetPos := len(args) + 2
-	args = append(args, limit, offset)
-	rows, err := api.pool.Query(r.Context(), `select `+memoryColumns+` from memories m where `+where+` order by m.created_at desc limit $`+strconv.Itoa(limitPos)+` offset $`+strconv.Itoa(offsetPos), args...)
-	if err != nil {
+	if err := filter.addQuery(actor, r.URL.Query()); err != nil {
 		return nil, 0, err
 	}
+	source := trimMemoryInput(r.URL.Query().Get("source"))
+	var counts memorySourceCounts
 	records := []memoryRecord{}
-	for rows.Next() {
-		m, scanErr := scanMemory(rows, actor)
-		if scanErr != nil {
-			rows.Close()
-			return nil, 0, scanErr
+	err = readMemoryLibrary(r.Context(), api.pool, func(tx pgx.Tx) error {
+		var err error
+		if counts, err = countMemoriesBySource(r.Context(), tx, filter); err != nil {
+			return err
 		}
-		records = append(records, m)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
+		if source == "native" || source == "external_tms" {
+			filter.where += ` and m.source=` + filter.arg(source)
+		}
+		rows, err := tx.Query(r.Context(), `select `+memoryColumns+` from memories m where `+filter.where+` order by m.created_at desc, m.id limit `+filter.arg(limit)+` offset `+filter.arg(offset), filter.args...)
+		if err != nil {
+			return err
+		}
+		records, err = pgx.AppendRows(records, rows, func(row pgx.CollectableRow) (memoryRecord, error) {
+			return scanMemory(row, actor)
+		})
+		return err
+	})
+	if err != nil {
 		return nil, 0, err
 	}
 	ids := make([]string, len(records))
@@ -170,10 +169,7 @@ func (api *memoryAPI) listMemories(r *http.Request, actor memoryActor) (any, int
 	if err := api.attachMemoryProjectCounts(r.Context(), actor, records); err != nil {
 		return nil, 0, err
 	}
-	countArgs := args[:len(args)-2]
-	var total int
-	err = api.pool.QueryRow(r.Context(), `select count(*) from memories m where `+where, countArgs...).Scan(&total)
-	return map[string]any{"memories": records, "total": total}, 200, err
+	return map[string]any{"memories": records, "total": counts.total(source), "sourceTotals": counts}, 200, nil
 }
 
 func (api *memoryAPI) createMemory(r *http.Request, actor memoryActor) (any, int, error) {

@@ -38,7 +38,7 @@ import {
   issueSheetProjectId,
 } from "./issue-sheet.fixture";
 
-vi.mock("@/packages/editing-markdown/markdown-editor", () => ({
+vi.mock("@/packages/documents/editing-markdown/markdown-editor", () => ({
   MarkdownEditor: ({
     value,
     onChange,
@@ -567,6 +567,7 @@ describe("IssueSheetCreateIssueDialog", () => {
     await user.click(screen.getByRole("button", { name: "Create query" }));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(await screen.findByText("Created")).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Title")).toHaveValue("");
     expect(screen.getByLabelText("Create more")).toBeChecked();

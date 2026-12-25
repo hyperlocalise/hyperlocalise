@@ -25,6 +25,7 @@ const sourceEntries = {
 };
 
 const base = {
+  waitingKeys: [],
   sourceEntries,
   translatableKeys: Object.keys(sourceEntries),
   copySourcePrefilled: {},
@@ -106,5 +107,17 @@ describe("planFilePretranslation", () => {
     });
     expect(plan.prefilled.saved).toBe("Bon retour");
     expect(plan.projectKeys).toEqual(["saved"]);
+  });
+
+  it("leaves strings that wait for source review to people, also with a memory match", () => {
+    const plan = planFilePretranslation({
+      ...base,
+      policy: { ...DEFAULT_PRETRANSLATION_POLICY, confirmExactMatches: true },
+      waitingKeys: ["exact", "empty"],
+    });
+    expect(plan.heldKeys.sort()).toEqual(["empty", "exact"]);
+    expect(plan.prefilled.exact).toBe("Save your changes");
+    expect(plan.memoryKeys).not.toContain("exact");
+    expect(plan.approvedKeys).not.toContain("exact");
   });
 });

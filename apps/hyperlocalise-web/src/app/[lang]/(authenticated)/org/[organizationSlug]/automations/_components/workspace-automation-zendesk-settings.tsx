@@ -30,12 +30,12 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import { apiClient } from "@/lib/api-client-instance";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
 import { mapProjectLocalesToZendesk, type ZendeskLocaleTarget } from "@/lib/zendesk/zendesk-locale";
 
@@ -89,7 +89,7 @@ export function WorkspaceAutomationZendeskSettings({
         ":connectionId"
       ]["help-center"].$get({ param: { organizationSlug, connectionId } });
       if (!response.ok) {
-        throw new Error("Failed to load the Zendesk help center");
+        throw new Error("Couldn't load the Zendesk help center");
       }
       return (await response.json()).zendeskHelpCenter;
     },
@@ -264,7 +264,7 @@ export function WorkspaceAutomationZendeskSettings({
             <List size="small" tone="subtle" spacing="0.5u">
               {mapping.targets.map((target) => (
                 <ListItem key={target.projectLocale}>
-                  {formatLocaleOptionLabel(intl, target.projectLocale)}
+                  <Language locale={target.projectLocale} />
                   {" → "}
                   {target.zendeskLocale === null
                     ? intl.formatMessage(SKIPPED_LABELS[target.skippedReason])

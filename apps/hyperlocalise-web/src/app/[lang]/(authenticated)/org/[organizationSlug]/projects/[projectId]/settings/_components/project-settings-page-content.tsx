@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useSearchParams } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   TranslateIcon,
   LinkIcon,
@@ -23,9 +23,11 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -36,6 +38,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
+import { Language, LanguageList } from "@/components/ui/language";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -144,16 +147,6 @@ function projectFormFingerprint(project: ProjectListRow) {
   ].join("\0");
 }
 
-function firstProjectFormErrorMessage(errors: ProjectFormErrors) {
-  for (const key of PROJECT_FORM_FIELD_ORDER) {
-    const message = errors[key];
-    if (message) {
-      return message;
-    }
-  }
-  return undefined;
-}
-
 function focusFirstProjectFormError(errors: ProjectFormErrors) {
   for (const key of PROJECT_FORM_FIELD_ORDER) {
     if (!errors[key]) {
@@ -176,7 +169,7 @@ function focusFirstProjectFormError(errors: ProjectFormErrors) {
   }
 }
 
-function DetailRow({ label, value }: { label: string; value: string | null }) {
+function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   const intl = useIntl();
 
   return (
@@ -193,10 +186,12 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
 
 function ProjectSettingsSectionSave({
   isSaving,
+  done,
   disabled,
   ariaLabel,
 }: {
   isSaving: boolean;
+  done: ReactNode;
   disabled: boolean;
   ariaLabel: string;
 }) {
@@ -206,6 +201,7 @@ function ProjectSettingsSectionSave({
         type="submit"
         size="sm"
         pending={isSaving}
+        done={done}
         pendingLabel={<FormattedMessage {...projectSettingsPageContentMessages.saving} />}
         disabled={disabled}
         aria-label={ariaLabel}
@@ -361,6 +357,10 @@ export function ProjectSettingsPageContent({
     setSyncedFingerprint(fingerprint);
   }, [project, syncedFingerprint]);
 
+  const iconFailure = useFailureNotice();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
+  const [failedSection, setFailedSection] = useState<ProjectSettingsSection | null>(null);
   const updateProject = useMutation({
     mutationFn: async ({
       nextValues,
@@ -381,7 +381,7 @@ export function ProjectSettingsPageContent({
         try {
           return await goSvcClient.project.update(organizationSlug, projectId, payload);
         } catch (error) {
-          throw new Error(goSvcErrorMessage(error, "Unable to update project settings"), {
+          throw new Error(goSvcErrorMessage(error, "Couldn't update the project settings"), {
             cause: error,
           });
         }
@@ -393,7 +393,7 @@ export function ProjectSettingsPageContent({
       });
 
       if (!response.ok) {
-        throw new Error(await readProjectError(response, "Unable to update project settings"));
+        throw new Error(await readProjectError(response, "Couldn't update the project settings"));
       }
 
       return response.json();
@@ -402,6 +402,7 @@ export function ProjectSettingsPageContent({
 
   async function saveSection(section: ProjectSettingsSection, nextValues: ProjectFormValues) {
     setSectionPending(section, true);
+    failure.clear();
 
     try {
       await updateProject.mutateAsync({ nextValues, section });
@@ -417,17 +418,10 @@ export function ProjectSettingsPageContent({
         }),
         queryClient.invalidateQueries({ queryKey: projectsQueryKey(organizationSlug) }),
       ]);
-      toast.success(
-        intl.formatMessage(
-          section === "general"
-            ? projectSettingsPageContentMessages.generalSaved
-            : section === "styleGuide"
-              ? projectSettingsPageContentMessages.styleGuideSaved
-              : projectSettingsPageContentMessages.localesSaved,
-        ),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.saved), section);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to update project settings");
+      setFailedSection(section);
+      failure.show(intl.formatMessage(projectSettingsPageContentMessages.saveFailed), error);
     } finally {
       setSectionPending(section, false);
     }
@@ -466,10 +460,6 @@ export function ProjectSettingsPageContent({
       setErrors((current) => mergeProjectSettingsSectionErrors(current, section, nextErrors));
 
       if (projectFormHasErrors(nextErrors)) {
-        const message = firstProjectFormErrorMessage(nextErrors);
-        if (message) {
-          toast.error(message);
-        }
         focusFirstProjectFormError(nextErrors);
         return;
       }
@@ -625,7 +615,11 @@ export function ProjectSettingsPageContent({
                     </FieldLabel>
                     <Row spacing="1u" alignY="center" width="auto">
                       {metadataEditable ? (
-                        <ProjectIconSetting organizationSlug={organizationSlug} project={project} />
+                        <ProjectIconSetting
+                          organizationSlug={organizationSlug}
+                          project={project}
+                          failure={iconFailure}
+                        />
                       ) : (
                         <ProjectAvatar project={project} />
                       )}
@@ -638,6 +632,7 @@ export function ProjectSettingsPageContent({
                       />
                     </Row>
                     <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
+                    {iconFailure.notice}
                   </Field>
                   <Field density="compact">
                     <FieldLabel htmlFor="project-identifier">
@@ -681,11 +676,13 @@ export function ProjectSettingsPageContent({
                   </Field>
                   <ProjectSettingsSectionSave
                     isSaving={isSavingSection("general")}
+                    done={done.labelAt("general")}
                     disabled={!generalDirty}
                     ariaLabel={intl.formatMessage(
                       projectSettingsPageContentMessages.saveGeneralSettings,
                     )}
                   />
+                  {failedSection === "general" ? failure.notice : null}
                 </form>
               </Box>
               {metadataEditable ? (
@@ -748,11 +745,13 @@ export function ProjectSettingsPageContent({
                 </Field>
                 <ProjectSettingsSectionSave
                   isSaving={isSavingSection("styleGuide")}
+                  done={done.labelAt("styleGuide")}
                   disabled={!styleGuideDirty}
                   ariaLabel={intl.formatMessage(
                     projectSettingsPageContentMessages.saveStyleGuideSettings,
                   )}
                 />
+                {failedSection === "styleGuide" ? failure.notice : null}
               </form>
             </Box>
           ) : null}
@@ -820,11 +819,13 @@ export function ProjectSettingsPageContent({
                     />
                     <ProjectSettingsSectionSave
                       isSaving={isSavingSection("locales")}
+                      done={done.labelAt("locales")}
                       disabled={!localesDirty}
                       ariaLabel={intl.formatMessage(
                         projectSettingsPageContentMessages.saveLocalesSettings,
                       )}
                     />
+                    {failedSection === "locales" ? failure.notice : null}
                   </>
                 ) : (
                   <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
@@ -832,14 +833,18 @@ export function ProjectSettingsPageContent({
                       label={intl.formatMessage(
                         projectSettingsPageContentMessages.sourceLocaleDetail,
                       )}
-                      value={project.sourceLocale}
+                      value={
+                        project.sourceLocale ? <Language locale={project.sourceLocale} /> : null
+                      }
                     />
                     <DetailRow
                       label={intl.formatMessage(
                         projectSettingsPageContentMessages.targetLocalesDetail,
                       )}
                       value={
-                        project.targetLocales?.length > 0 ? project.targetLocales.join(", ") : null
+                        project.targetLocales?.length > 0 ? (
+                          <LanguageList locales={project.targetLocales} limit={4} />
+                        ) : null
                       }
                     />
                   </Grid>

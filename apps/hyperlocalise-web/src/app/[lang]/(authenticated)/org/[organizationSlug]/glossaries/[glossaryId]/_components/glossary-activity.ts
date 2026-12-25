@@ -80,6 +80,8 @@ const ENUM_FIELDS = new Set([
   "provenance",
 ]);
 const LOCALE_FIELDS = new Set(["locale", "sourceLocale"]);
+/** Text nobody reads word by word. */
+const REFERENCE_FIELDS = new Set(["conceptId", "url", "figure"]);
 
 export function glossaryFieldLabel(field: string, intl: IntlShape) {
   const message = FIELD_MESSAGES[field];
@@ -108,6 +110,16 @@ export function glossaryFieldValue(field: string, value: unknown, intl: IntlShap
     return ENUM_FIELDS.has(field) ? readableEnumLabel(value) : value;
   }
   return typeof value === "number" ? intl.formatNumber(value) : JSON.stringify(value);
+}
+
+/** Whether a field holds text people write, where a change is shown word by word. */
+export function isGlossaryTextField(field: string, ...values: unknown[]) {
+  return (
+    !ENUM_FIELDS.has(field) &&
+    !LOCALE_FIELDS.has(field) &&
+    !REFERENCE_FIELDS.has(field) &&
+    values.every((value) => value == null || typeof value === "string")
+  );
 }
 
 function text(value: unknown) {

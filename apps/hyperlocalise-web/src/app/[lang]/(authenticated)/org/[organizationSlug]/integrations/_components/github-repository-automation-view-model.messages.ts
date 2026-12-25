@@ -66,8 +66,8 @@ export const githubRepositoryAutomationViewModelMessages = defineMessages({
     description: "Validation error when a branch pattern contains invalid characters",
   },
   saveFailed: {
-    defaultMessage: "Could not save automation settings.",
-    id: "0xs+BR2vTX",
+    defaultMessage: "Couldn't save the automation settings.",
+    id: "YK2fArZp4d",
     description: "Fallback error when automation settings save fails without a specific message",
   },
   enterBranchPattern: {

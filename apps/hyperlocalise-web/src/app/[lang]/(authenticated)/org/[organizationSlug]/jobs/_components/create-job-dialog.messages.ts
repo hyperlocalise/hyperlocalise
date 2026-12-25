@@ -55,21 +55,6 @@ export const createJobDialogMessages = defineMessages({
     id: "LKmO3hc5Vz",
     description: "Placeholder for the job title field",
   },
-  taskTypeLabel: {
-    defaultMessage: "Task type",
-    id: "AIsMxGkzgi",
-    description: "Label for the job task type select",
-  },
-  taskTypeTranslation: {
-    defaultMessage: "Translation",
-    id: "EYRqZtZx0G",
-    description: "Job task type option for translation",
-  },
-  taskTypeProofread: {
-    defaultMessage: "Proofread",
-    id: "kV6HE87ScC",
-    description: "Job task type option for proofread",
-  },
   descriptionLabel: {
     defaultMessage: "Description",
     id: "evmQYH9X0j",
@@ -85,100 +70,20 @@ export const createJobDialogMessages = defineMessages({
     id: "zedkthWR8N",
     description: "Label for the target locales selection list",
   },
-  allLocales: {
-    defaultMessage: "All locales",
-    id: "mFzR+186UW",
-    description: "Chip label when every target locale is selected",
-  },
-  localeCount: {
-    defaultMessage: "{count, plural, one {# locale} other {# locales}}",
-    id: "FjJpQAXPiH",
-    description: "Chip label for a partial target locale selection",
-  },
   localesPlaceholder: {
     defaultMessage: "Locales",
     id: "iVnVwwFFdq",
     description: "Chip placeholder when no target locales are selected",
-  },
-  searchLocales: {
-    defaultMessage: "Search locales…",
-    id: "AKyH88ZuDN",
-    description: "Search placeholder in the target locale picker",
-  },
-  selectAll: {
-    defaultMessage: "Select all",
-    id: "rGfiaZLTZ0",
-    description: "Button to select all target locales",
-  },
-  clear: {
-    defaultMessage: "Clear",
-    id: "mAyP67aqS8",
-    description: "Button to clear all selected target locales",
   },
   noTargetLocalesConfigured: {
     defaultMessage: "Add target locales in project settings before creating jobs.",
     id: "Ho5CjjaEBq",
     description: "Hint when the project has no target locales configured",
   },
-  noLocalesAvailable: {
-    defaultMessage: "No locales available",
-    id: "Lzjyu+8nDt",
-    description: "Empty state when the locale selection list has no items",
-  },
-  filesLabel: {
-    defaultMessage: "Files",
-    id: "1ToGNDd6TO",
-    description: "Label for the files selection list",
-  },
-  filesSelectedCount: {
-    defaultMessage: "{count, plural, one {# file} other {# files}}",
-    id: "e/0aPM+6Iw",
-    description: "Count of files selected for the new job",
-  },
-  searchFiles: {
-    defaultMessage: "Search files…",
-    id: "hZtUjyTrTe",
-    description: "Search placeholder in the files picker",
-  },
-  filesSearchEmpty: {
-    defaultMessage: "No files match this search.",
-    id: "q0vQCpRAVI",
-    description: "Empty state when the create job file tree search has no matches",
-  },
-  expandFolder: {
-    defaultMessage: "Expand {folder}",
-    id: "lwgrrpA8Lf",
-    description: "Accessible label to expand a folder in the create job file tree",
-  },
-  collapseFolder: {
-    defaultMessage: "Collapse {folder}",
-    id: "b7iFjKUEa6",
-    description: "Accessible label to collapse a folder in the create job file tree",
-  },
-  selectFolder: {
-    defaultMessage: "Select all files in {folder}",
-    id: "8HnJuAO7Ry",
-    description: "Accessible label to select every file in a folder",
-  },
-  noFilesAvailable: {
-    defaultMessage: "No files available in this project.",
-    id: "izy21loiHb",
-    description: "Empty state when the project has no selectable files",
-  },
   assigneesLabel: {
     defaultMessage: "Assignees",
     id: "0A/FtMSjnF",
     description: "Label for multi-assignee selection on Crowdin jobs",
-  },
-  assigneeLabel: {
-    defaultMessage: "Assignee",
-    id: "2VWwjqjclF",
-    description: "Label for single-assignee selection on native jobs",
-  },
-  unassigned: {
-    defaultMessage: "Unassigned",
-    id: "vuk3bDm+PN",
-    description: "Chip and picker label when no assignee is selected",
   },
   agentAssignee: {
     defaultMessage: "Hyperlocalise agent",
@@ -190,16 +95,6 @@ export const createJobDialogMessages = defineMessages({
     id: "L4M0S/VI/I",
     description: "Secondary text under the agent option in the assignee picker",
   },
-  assigneeCount: {
-    defaultMessage: "{count, plural, one {# assignee} other {# assignees}}",
-    id: "hTvi2pxcky",
-    description: "Chip label for a multi-assignee selection",
-  },
-  searchAssignees: {
-    defaultMessage: "Search people…",
-    id: "AlWYFrRq+B",
-    description: "Search placeholder in the assignee picker",
-  },
   noCrowdinMembers: {
     defaultMessage: "No Crowdin project members found.",
     id: "Qao/O64dbg",
@@ -209,16 +104,6 @@ export const createJobDialogMessages = defineMessages({
     defaultMessage: "No organization members available.",
     id: "vvT35LUoRE",
     description: "Empty state when organization members cannot be listed",
-  },
-  loading: {
-    defaultMessage: "Loading…",
-    id: "iD0GLTqlIQ",
-    description: "Loading label inside create job property pickers",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "1eCICarqN0",
-    description: "Cancel button in the create job dialog footer",
   },
   submit: {
     defaultMessage: "Create job",
@@ -241,21 +126,9 @@ export const createJobDialogMessages = defineMessages({
     description: "Validation error when creating a job without files",
   },
   createCrowdinFailed: {
-    defaultMessage: "Failed to create Crowdin jobs",
-    id: "OJm01EvxZW",
+    defaultMessage: "Couldn't create Crowdin jobs",
+    id: "3YhsGk2Sc2",
     description: "Fallback error when Crowdin job creation fails without a server message",
-  },
-  createNativeFailed: {
-    defaultMessage: "Failed to create translation job",
-    id: "7qHTh1/iSP",
-    description: "Fallback error when a native translation job fails to create",
-  },
-  partialCreateNative: {
-    defaultMessage:
-      "{createdCount} of {totalCount} jobs created. {errorMessage} {filesLeft, plural, =0 {} one {# file without a job is still selected.} other {# files without a job are still selected.}}",
-    id: "zjSjcF7b+M",
-    description:
-      "Warning after some jobs were created and others failed. {errorMessage} is a sentence with the first failure. The files without a job stay selected so the person can try again",
   },
   createStopped: {
     defaultMessage:
@@ -286,15 +159,10 @@ export const createJobDialogMessages = defineMessages({
     id: "TDQxQUihFM",
     description: "Validation error when selected files are not supported for translation",
   },
-  createSuccessOne: {
-    defaultMessage: "Job created",
-    id: "US//RTOcgM",
-    description: "Toast when a single job is created successfully",
-  },
   createSuccessMany: {
     defaultMessage: "{count, plural, one {# job created} other {# jobs created}}",
-    id: "ZWcPNOLEZG",
-    description: "Toast when multiple jobs are created successfully",
+    id: "NMD9xJyLCx",
+    description: "Shown for two seconds beside the New job button after jobs were created",
   },
   partialCreateWarning: {
     defaultMessage:
@@ -303,28 +171,23 @@ export const createJobDialogMessages = defineMessages({
     description: "Warning toast when some jobs were created before an error",
   },
   createFailedFallback: {
-    defaultMessage: "Failed to create job",
-    id: "mF3XaS/Oxa",
+    defaultMessage: "Couldn't create the job",
+    id: "A092Ky6Vt8",
     description: "Fallback toast when job creation fails without an error message",
   },
-  loadFilesFailed: {
-    defaultMessage: "Failed to load files",
-    id: "7OFNvD/Tg3",
-    description: "Fallback error when native project files fail to load",
-  },
   loadProviderFilesFailed: {
-    defaultMessage: "Failed to load provider files",
-    id: "Wtnws5pYza",
+    defaultMessage: "Couldn't load provider files",
+    id: "7GAGi7eqfD",
     description: "Fallback error when provider project files fail to load",
   },
   loadMembersFailed: {
-    defaultMessage: "Failed to load members",
-    id: "t7l1acivlq",
+    defaultMessage: "Couldn't load members",
+    id: "K7eVWr8XR6",
     description: "Fallback error when organization members fail to load",
   },
   loadProjectMembersFailed: {
-    defaultMessage: "Failed to load project members",
-    id: "/+sp7OInTO",
+    defaultMessage: "Couldn't load project members",
+    id: "rZQoTRAw17",
     description: "Fallback error when Crowdin project members fail to load",
   },
   dueDateLabel: {
@@ -342,77 +205,12 @@ export const createJobDialogMessages = defineMessages({
     id: "iLbMGcVxAu",
     description: "Create job dialog due date chip with the picked date",
   },
-  scopeLabel: {
-    defaultMessage: "Strings",
-    id: "x6LjHwe2fK",
-    description: "Create job dialog string scope picker label",
-  },
-  scopeAll: {
-    defaultMessage: "All strings",
-    id: "iGzuILkk3L",
-    description: "String scope: every string of the picked files",
-  },
-  scopeUntranslated: {
-    defaultMessage: "Untranslated only",
-    id: "ndylEFLrbk",
-    description: "String scope: strings missing a translation in a picked language",
-  },
-  scopeUnapproved: {
-    defaultMessage: "Not approved yet",
-    id: "X25q1Cuo1f",
-    description: "String scope: strings not approved in a picked language",
-  },
-  scopeAllHint: {
-    defaultMessage: "One job per file",
-    id: "9BvLDSnpzf",
-    description: "Hint under the All strings scope option",
-  },
-  scopeFilteredHint: {
-    defaultMessage: "One job holding just these strings",
-    id: "bXzbTgctxE",
-    description: "Hint under the filtered string scope options",
-  },
-  reviewStepLabel: {
-    defaultMessage: "Then proofread",
-    id: "SXBUHRjqVN",
-    description: "Create job dialog toggle that adds a proofread task after the AI translation",
-  },
-  reviewStepHint: {
-    defaultMessage: "Opens once translation is done",
-    id: "2aMkeJ/l4y",
-    description: "Hint explaining when the follow-up proofread task opens",
-  },
-  reviewerLabel: {
-    defaultMessage: "Proofreader",
-    id: "zTcWRWpUvb",
-    description: "Create job dialog picker for who proofreads after translation",
-  },
   reviewerTranslates: {
     defaultMessage:
       "The proofreader also translates these files, so they would review their own work. Choose a different proofreader.",
     id: "Q29mI2DSh1",
     description:
       "Error when the create-job dialog's proofreader is also one of the people who translate the files",
-  },
-  noReviewer: {
-    defaultMessage: "Proofreader",
-    id: "qg5PBt0HxC",
-    description: "Create job dialog proofreader chip when nobody is picked",
-  },
-  fileStringCount: {
-    defaultMessage: "{count, plural, one {# string} other {# strings}}",
-    id: "0Mx1Va0gEb",
-    description: "Number of strings in a file in the create job file tree",
-  },
-  fileInOpenJob: {
-    defaultMessage: "In a job",
-    id: "Jx3ULBkV9G",
-    description: "Badge on a file that already has an open job",
-  },
-  fileInOpenJobTitle: {
-    defaultMessage: "This file already has an open job",
-    id: "XfNjZY+QT6",
-    description: "Tooltip on the In a job badge",
   },
   openJobsWarning: {
     defaultMessage: "{count, plural, one {# file is} other {# files are}} already in an open job.",
@@ -430,29 +228,6 @@ export const createJobDialogMessages = defineMessages({
     id: "Yxy5OZO+Rp",
     description:
       "Notice after creating a job for the strings left to do, when some already belong to another unfinished task",
-  },
-  splitHint: {
-    defaultMessage:
-      "{count, plural, one {Files are split between # person by string count.} other {Files are split between # people by string count.}}",
-    id: "wEzE8Pgeqa",
-    description: "Hint shown when several assignees are picked for a native job",
-  },
-  splitByWordsLabel: {
-    defaultMessage: "Split by words",
-    id: "LlNP/7x6yd",
-    description:
-      "Create job dialog toggle that gives each picked person a part of the files' strings with about as many words, instead of whole files",
-  },
-  splitByWordsHint: {
-    defaultMessage: "Cuts files, so that everyone gets about as many words",
-    id: "svwdJi9ZxB",
-    description: "Tooltip of the Split by words toggle in the create job dialog",
-  },
-  splitByWordsSummary: {
-    defaultMessage:
-      "{count, plural, one {The strings are split in file order: # person gets all the words.} other {The strings are split in file order between # people, with about as many words each.}}",
-    id: "VrHWM07qvD",
-    description: "Hint shown when Split by words is on and several assignees are picked",
   },
   summaryJobs: {
     defaultMessage: "{count, plural, one {# job} other {# jobs}}",
@@ -489,11 +264,6 @@ export const createJobDialogMessages = defineMessages({
     id: "es9jX+OjU9",
     description: "Footer hint when no language is picked",
   },
-  createReviewFailed: {
-    defaultMessage: "Translation jobs were created, but the proofread step failed: {errorMessage}",
-    id: "z5ymak0pZv",
-    description: "Error when the follow-up proofread job could not be created",
-  },
   reviewTeamOption: {
     defaultMessage: "{team} (first to claim)",
     id: "btUydN/4wg",
@@ -520,5 +290,22 @@ export const createJobDialogMessages = defineMessages({
     defaultMessage: "To read, not to translate. Every job you create here gets them.",
     id: "sURfaWEmyQ",
     description: "Under the heading of the reference files picked in the create job dialog",
+  },
+  assignPlaceholder: {
+    defaultMessage: "Assign people",
+    id: "JXfST+P6Ud",
+    description: "Value of the Assignees field of the New job dialog while nobody is assigned",
+  },
+  unfinishedTitle: {
+    defaultMessage: "Couldn't create every job: {createdCount} of {totalCount} created",
+    id: "sEBNp5l+54",
+    description: "Title after some jobs were created and others failed",
+  },
+  unfinishedReason: {
+    defaultMessage:
+      "{errorMessage} {filesLeft, plural, =0 {} one {# file without a job is still selected.} other {# files without a job are still selected.}}",
+    id: "eyznc3c2+H",
+    description:
+      "Under Couldn't create every job. {errorMessage} is a sentence with the first failure. The files without a job stay selected so the person can try again",
   },
 });

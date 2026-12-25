@@ -15,21 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const issueBulkActionBarMessages = defineMessages({
-  selectedCount: {
-    defaultMessage: "{count, plural, one {# issue selected} other {# issues selected}}",
-    id: "3ql4zcu6fu",
-    description: "Summary of how many issues are selected for bulk actions",
-  },
-  selectAllLoaded: {
-    defaultMessage: "Select all loaded",
-    id: "MBw6r00XBp",
-    description: "Bulk action to select every issue in the current loaded list",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    id: "jMXm5EYCQP",
-    description: "Bulk action to clear the current issue selection",
-  },
   assign: {
     defaultMessage: "Assign",
     id: "pNAbj0ztLi",
@@ -56,46 +41,41 @@ export const issueBulkActionBarMessages = defineMessages({
     description: "Bulk action menu label to change issue type on selected issues",
   },
   assignDisabledMixedProjects: {
-    defaultMessage: "Assign works when selected issues belong to one project",
-    id: "EqlihiOWKx",
+    defaultMessage: "Assign works when the selected queries belong to one project",
+    id: "77E0A53DG+",
     description: "Tooltip when bulk assign is disabled for a multi-project selection",
   },
   selectionLimitReached: {
-    defaultMessage: "You can select at most {max} issues",
-    id: "sbdvj0ZEFg",
-    description: "Shown when the issue bulk selection limit is reached",
+    defaultMessage: "You can select at most {max} queries",
+    id: "+bNZFPn2ou",
+    description: "Shown when the query bulk selection limit is reached",
   },
-  bulkSuccess: {
-    defaultMessage: "{updated, plural, one {Updated # issue} other {Updated # issues}}",
-    id: "eOOaTvHpm0",
-    description: "Toast after a fully successful issue bulk action",
+  bulkUpdated: {
+    defaultMessage: "{count, plural, one {# query updated} other {# queries updated}}",
+    id: "FiEVrsVAC2",
+    description: "In the bar for selected queries, after a bulk change: how many it changed",
   },
-  bulkPartial: {
+  bulkSkipped: {
     defaultMessage:
-      "Updated {updated} of {requested, plural, one {# issue} other {# issues}}. {failed} failed.",
-    id: "5jbxSx6DdN",
-    description: "Toast after a partially successful issue bulk action",
+      "{count, plural, one {# query couldn't take this change and is still selected} other {# queries couldn't take this change and are still selected}}",
+    id: "RbdHBpZqg4",
+    description: "In the bar for selected queries, after a bulk change that some of them refused",
   },
   bulkStopped: {
     defaultMessage:
-      "Stopped. Updated {updated} of {requested, plural, one {# issue} other {# issues}}. The rest are still selected.",
-    id: "PLWUTPQMo9",
-    description: "Toast after the person stops an issue bulk action part way",
+      "{count, plural, one {Stopped. # query was changed. The rest are still selected.} other {Stopped. # queries were changed. The rest are still selected.}}",
+    id: "EFJA6eB5xF",
+    description: "In the bar for selected queries, after the person stops a bulk change part way",
   },
   bulkFailed: {
-    defaultMessage: "Could not update selected issues",
-    id: "eOsFs4OoCj",
-    description: "Toast when every issue in a bulk action failed",
+    defaultMessage: "Couldn't update the selected queries",
+    id: "BsV/yYYnSx",
+    description: "In the bar for selected queries, when a request for a bulk change failed",
   },
   bulkPending: {
-    defaultMessage: "{count, plural, one {Updating # issue} other {Updating # issues}}",
-    id: "RIdPKViD1t",
-    description: "Shown in the issue bulk action bar while the change is saved",
-  },
-  selectAllLoadedAria: {
-    defaultMessage: "Select all loaded issues",
-    id: "yD2L9eM3l9",
-    description: "Accessible label for the select-all-loaded checkbox",
+    defaultMessage: "{count, plural, one {Updating # query} other {Updating # queries}}",
+    id: "GZyX5OL0Vu",
+    description: "Shown in the bar for selected queries while a bulk change is saved",
   },
   rowSelectAria: {
     defaultMessage: "Select issue {title}",

@@ -14,34 +14,24 @@
  */
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  FileHtmlIcon,
+  FileMdIcon,
+  FloppyDiskIcon,
+  ProhibitIcon,
+  SlidersHorizontalIcon,
+  TextAlignLeftIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { SrxEditor } from "@/components/srx-editor/srx-editor";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Spinner } from "@/components/ui/spinner";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { LoadError } from "@/components/ui/load-error";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Text } from "@/components/ui/typography";
 import { readApiResponseError } from "@/lib/api-error";
 import {
   createStarterSrxDocument,
@@ -53,7 +43,42 @@ import {
 import { SRX_CUSTOM_XML_PLACEHOLDER } from "@/lib/i18n/srx/srx-template-samples";
 
 import { projectFileSegmentationDialogMessages as messages } from "./project-file-segmentation-dialog.messages";
-import { FloppyDiskIcon } from "@phosphor-icons/react";
+
+/** How strings are split, in the order people choose from. */
+const SPLIT_OPTIONS = [
+  {
+    value: "off",
+    label: messages.off,
+    note: messages.offNote,
+    icon: <ProhibitIcon aria-hidden className="size-4 text-muted-foreground" />,
+  },
+  {
+    value: "default",
+    label: messages.templateDefault,
+    note: messages.templateDefaultNote,
+    icon: <TextAlignLeftIcon aria-hidden className="size-4 text-primary" />,
+  },
+  {
+    value: "html",
+    label: messages.templateHtml,
+    note: messages.templateHtmlNote,
+    icon: <FileHtmlIcon aria-hidden className="size-4 text-primary" />,
+  },
+  {
+    value: "markdown",
+    label: messages.templateMarkdown,
+    note: messages.templateMarkdownNote,
+    icon: <FileMdIcon aria-hidden className="size-4 text-primary" />,
+  },
+  {
+    value: "custom",
+    label: messages.custom,
+    note: messages.customNote,
+    icon: <SlidersHorizontalIcon aria-hidden className="size-4 text-primary" />,
+  },
+] as const;
+
+type Split = (typeof SPLIT_OPTIONS)[number]["value"];
 
 type SegmentationState = {
   enabled: boolean;
@@ -104,6 +129,7 @@ export function ProjectFileSegmentationDialog({
   projectId,
   sourcePath,
   branch,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -111,9 +137,11 @@ export function ProjectFileSegmentationDialog({
   projectId: string;
   sourcePath: string;
   branch?: string | null;
+  onSaved?: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const failure = useFailureNotice();
   const [form, setForm] = useState<SegmentationState | null>(null);
 
   const settingsQuery = useQuery({
@@ -156,6 +184,7 @@ export function ProjectFileSegmentationDialog({
   }, [settingsQuery.data]);
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       if (!form) {
         throw new Error(intl.formatMessage(messages.loadFailed));
@@ -189,7 +218,6 @@ export function ProjectFileSegmentationDialog({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.saveSuccess));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["project-files", organizationSlug, projectId] }),
         queryClient.invalidateQueries({
@@ -200,146 +228,98 @@ export function ProjectFileSegmentationDialog({
         }),
       ]);
       onOpenChange(false);
+      onSaved?.();
     },
     onError: (error: Error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(messages.saveFailed), error);
     },
   });
 
-  const isLoading = settingsQuery.isLoading || !form;
+  const canSplit = form?.supportsSegmentation ?? false;
+  const split: Split = !form?.enabled ? "off" : form.useCustom ? "custom" : form.template;
+  const rulesLabel = intl.formatMessage(messages.rulesLabel);
+
+  function chooseSplit(next: Split) {
+    setForm((current) => {
+      if (!current) return current;
+      // The rules stay, in case people turn it on again before saving.
+      if (next === "off") return { ...current, enabled: false };
+      if (next === "custom") return { ...current, enabled: true, useCustom: true };
+      return { ...current, enabled: true, useCustom: false, template: next };
+    });
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="3xl" scroll="content">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-
-        {isLoading ? (
-          <Box display="flex" alignX="center" paddingY="4u">
-            <Spinner />
-          </Box>
-        ) : !form.supportsSegmentation ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.unsupportedFormat} />
-          </Text>
-        ) : (
-          <Rows spacing="3u">
-            <Row spacing="1u" alignY="center">
-              <Checkbox
-                id="segmentation-enabled"
-                checked={form.enabled}
-                onCheckedChange={(checked) =>
-                  setForm((current) =>
-                    current ? { ...current, enabled: checked === true } : current,
-                  )
-                }
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      // Rules have two long fields side by side.
+      size={split === "custom" ? "3xl" : "xl"}
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+      submitLabel={<FormattedMessage {...messages.save} />}
+      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+      submitDisabled={!canSplit}
+      pending={saveMutation.isPending}
+      failure={failure.notice}
+      warning={
+        split === "custom" && form?.customXmlParseFailed ? (
+          <FormattedMessage {...messages.customXmlParseFailed} />
+        ) : null
+      }
+      note={canSplit ? <FormattedMessage {...messages.saveNote} /> : null}
+      onSubmit={() => saveMutation.mutate()}
+    >
+      {settingsQuery.isError && !form ? (
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadFailed} />}
+          description={settingsQuery.error.message}
+          onRetry={() => void settingsQuery.refetch()}
+          retrying={settingsQuery.isFetching}
+        />
+      ) : !form ? (
+        <Skeleton height={16} width="full" />
+      ) : !form.supportsSegmentation ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.unsupportedFormat} />
+        </Text>
+      ) : (
+        <>
+          <Box>
+            <OptionRow
+              label={rulesLabel}
+              help={SPLIT_OPTIONS.filter(({ value }) => value === split).map(({ value, note }) => (
+                <FormattedMessage key={value} {...note} />
+              ))}
+            >
+              <OptionSelect
+                label={rulesLabel}
+                value={split}
+                disabled={saveMutation.isPending}
+                onValueChange={chooseSplit}
+                options={SPLIT_OPTIONS.map(({ value, label, note, icon }) => ({
+                  value,
+                  label: intl.formatMessage(label),
+                  description: intl.formatMessage(note),
+                  icon,
+                }))}
               />
-              <Label htmlFor="segmentation-enabled">
-                <FormattedMessage {...messages.enableLabel} />
-              </Label>
-            </Row>
-
-            {form.enabled ? (
-              <>
-                <Row spacing="1u" alignY="center">
-                  <Checkbox
-                    id="segmentation-custom"
-                    checked={form.useCustom}
-                    onCheckedChange={(checked) =>
-                      setForm((current) =>
-                        current ? { ...current, useCustom: checked === true } : current,
-                      )
-                    }
-                  />
-                  <Label htmlFor="segmentation-custom">
-                    <FormattedMessage {...messages.useCustomLabel} />
-                  </Label>
-                </Row>
-
-                {form.useCustom ? (
-                  <Rows spacing="1.5u">
-                    <Label>
-                      <FormattedMessage {...messages.customRulesLabel} />
-                    </Label>
-                    {form.customXmlParseFailed ? (
-                      <Alert variant="destructive">
-                        <AlertDescription>
-                          <FormattedMessage {...messages.customXmlParseFailed} />
-                        </AlertDescription>
-                      </Alert>
-                    ) : null}
-                    <SrxEditor
-                      model={form.customSrxModel}
-                      onChange={(customSrxModel) =>
-                        setForm((current) =>
-                          current
-                            ? { ...current, customSrxModel, customXmlParseFailed: false }
-                            : current,
-                        )
-                      }
-                    />
-                  </Rows>
-                ) : (
-                  <Rows spacing="1u">
-                    <Label>
-                      <FormattedMessage {...messages.templateLabel} />
-                    </Label>
-                    <Select
-                      value={form.template}
-                      onValueChange={(value) =>
-                        setForm((current) =>
-                          current
-                            ? {
-                                ...current,
-                                template: value as SegmentationState["template"],
-                              }
-                            : current,
-                        )
-                      }
-                    >
-                      <SelectTrigger aria-label={intl.formatMessage(messages.templateLabel)}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="default">
-                          <FormattedMessage {...messages.templateDefault} />
-                        </SelectItem>
-                        <SelectItem value="html">
-                          <FormattedMessage {...messages.templateHtml} />
-                        </SelectItem>
-                        <SelectItem value="markdown">
-                          <FormattedMessage {...messages.templateMarkdown} />
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Rows>
-                )}
-              </>
-            ) : null}
-          </Rows>
-        )}
-
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            type="button"
-            pending={saveMutation.isPending}
-            disabled={isLoading || !form?.supportsSegmentation}
-            onClick={() => saveMutation.mutate()}
-          >
-            <FloppyDiskIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.save} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            </OptionRow>
+          </Box>
+          {split === "custom" ? (
+            <SrxEditor
+              model={form.customSrxModel}
+              disabled={saveMutation.isPending}
+              onChange={(customSrxModel) =>
+                setForm((current) =>
+                  current ? { ...current, customSrxModel, customXmlParseFailed: false } : current,
+                )
+              }
+            />
+          ) : null}
+        </>
+      )}
+    </FormDialog>
   );
 }

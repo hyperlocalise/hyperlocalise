@@ -19,13 +19,13 @@ import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import { jobDetailEditableTitleMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-editable-title.messages";
+import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import type { CatReplaceApplyResponse } from "@/lib/go-svc/go-svc-cat-replace.types";
 
-import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
 import {
   editorRow,
   filterQueue,
@@ -56,6 +56,7 @@ import {
   readProjectQueries,
   readQuery,
 } from "../helpers/query-fixture";
+import { link, readLinks, screenshotOf } from "../helpers/screenshot-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -68,6 +69,9 @@ const MISSING_ID = "00000000-0000-4000-8000-000000000000";
 
 type Revisions = {
   revisions: Array<{ id: string; text: string; isCurrent: boolean; operationId: string | null }>;
+};
+type Screenshots = {
+  screenshots: Array<{ id: string; name: string; imageUrl: string }>;
 };
 type ActivityLogs = { activityLogs: Array<{ eventType: string; actor: string }> };
 type BulkStatus = {
@@ -294,6 +298,63 @@ describe("MCP tools for strings, review, tasks and queries", () => {
         legacy: { text: "Ancien paiement" },
         brand: { text: "Payez avec Acme" },
       });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey dev.assistant-screenshot
+  it(
+    "adds a screenshot to one string, looks at it, and shows it to the translator",
+    async () => {
+      const { page, admin, project, agent, sourcePath, keyIds, inFile } = await provisionStrings([
+        { key: "pay", sourceText: "Pay now", text: "Payer" },
+        { key: "cancel", sourceText: "Cancel order", text: "Annuler" },
+      ]);
+      const { projectId, organizationId } = project;
+      const pay = { ...inFile, externalStringId: keyIds.pay };
+      const cancel = { ...inFile, externalStringId: keyIds.cancel };
+      const image = screenshotOf("Checkout", [{ text: "Pay now", at: [10, 20, 30, 8] }]);
+      const upload = { filename: image.name, contentBase64: image.buffer.toString("base64") };
+      expect(await mcpToolJson<Screenshots>(agent, "get_visual_context", pay)).toEqual({
+        screenshots: [],
+      });
+
+      const missing = { ...inFile, externalStringId: MISSING_ID };
+      const lookOnly = await addAgentTeammate(page, admin, organizationId, "member");
+      await expectRefusals(agent, "admin", [
+        ["upload_visual_context", { ...pay, ...upload, filename: "checkout.gif" }, "invalid_input"],
+        ["upload_visual_context", { ...missing, ...upload }, "cat_segment_not_found"],
+      ]);
+      await expectRefusals(lookOnly.agent, "member", [
+        ["upload_visual_context", { ...pay, ...upload }, "forbidden"],
+      ]);
+      expect(await readLinks(projectId)).toEqual([]);
+
+      const uploaded = await mcpToolJson<Screenshots>(agent, "upload_visual_context", {
+        ...pay,
+        ...upload,
+      });
+      expect(uploaded.screenshots).toMatchObject([{ name: "Checkout" }]);
+      expect(await readLinks(projectId)).toEqual([link("pay", "manual", null)]);
+
+      // Somebody else's agent gets the same picture, and the other string has none.
+      const seen = await mcpToolJson<Screenshots>(lookOnly.agent, "get_visual_context", pay);
+      expect(seen.screenshots.map(({ id }) => id)).toEqual([uploaded.screenshots[0]!.id]);
+      const picture = await fetch(seen.screenshots[0]!.imageUrl);
+      expect(picture.status).toBe(200);
+      expect(Buffer.from(await picture.arrayBuffer()).equals(image.buffer)).toBe(true);
+      expect(await mcpToolJson<Screenshots>(agent, "get_visual_context", cancel)).toEqual({
+        screenshots: [],
+      });
+
+      await page.context().clearCookies();
+      await loginAsIdentity(page, admin);
+      await openContentEditor(page, project, sourcePath);
+      await openRow(editorRow(page, "Pay now"));
+      await openPanel(page, "visual");
+      await page
+        .locator('figure img[alt="Checkout"]')
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
   );

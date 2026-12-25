@@ -12,23 +12,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { useId } from "react";
 import { useIntl, type IntlShape } from "react-intl";
-import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  CheckCircleIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  ProhibitIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 
+import { LocalesMenu } from "@/components/locale-menu/locales-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { OptionCheckbox, OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/typography";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { Language } from "@/components/ui/language";
 import { qaCustomCheckError, type QaCustomCheckError } from "@/lib/qa/custom-check-error";
 import {
   MAX_QA_CUSTOM_CHECK_MESSAGE_LENGTH,
@@ -42,6 +45,11 @@ import {
 
 import type { QaProjectUiStore } from "../store/qa-project-ui-store";
 import { qaCustomChecksMessages as messages } from "./qa-custom-checks.messages";
+
+const KIND_ICONS: Record<QaCustomCheck["kind"], ReactNode> = {
+  forbidden: <ProhibitIcon aria-hidden className="size-4 text-destructive" />,
+  required: <CheckCircleIcon aria-hidden className="size-4 text-success" />,
+};
 
 function patternError(error: QaCustomCheckError, intl: IntlShape) {
   return intl.formatMessage(
@@ -84,6 +92,7 @@ export const QaCustomChecks = observer(function QaCustomChecks({
             <Row spacing="1u" alignX="spaceBetween" alignY="center">
               <Rows spacing="0.25u" minWidth="0">
                 <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                  {KIND_ICONS[rule.kind]}
                   <Text size="small" weight="medium">
                     {rule.name}
                   </Text>
@@ -92,7 +101,7 @@ export const QaCustomChecks = observer(function QaCustomChecks({
                   ) : null}
                   {rule.locales?.map((locale) => (
                     <Badge key={locale} variant="outline">
-                      {formatLocaleDisplayName(intl, locale)}
+                      <Language locale={locale} show="name" />
                     </Badge>
                   ))}
                 </Row>
@@ -183,12 +192,15 @@ const QaCustomCheckForm = observer(function QaCustomCheckForm({
   store: QaProjectUiStore;
 }) {
   const intl = useIntl();
-  const id = useId();
   const error = draft.pattern ? qaCustomCheckError(draft) : null;
   const complete = draft.name.trim() !== "" && draft.pattern !== "" && error === null;
   const chosen = draft.locales ?? [];
   // A rule can name a language that the project has dropped since.
   const locales = [...new Set([...targetLocales.map(normalizeQaLocale), ...chosen])];
+
+  const patternLabel = intl.formatMessage(
+    draft.regex ? messages.patternExpression : messages.patternText,
+  );
 
   return (
     <Box
@@ -201,132 +213,103 @@ const QaCustomCheckForm = observer(function QaCustomCheckForm({
       borderRadius="medium"
       padding="1.5u"
     >
-      <Field density="compact">
-        <FieldLabel>{intl.formatMessage(messages.name)}</FieldLabel>
-        <Input
-          autoFocus
-          value={draft.name}
-          maxLength={MAX_QA_CUSTOM_CHECK_NAME_LENGTH}
-          placeholder={intl.formatMessage(messages.namePlaceholder)}
-          onChange={(event) => store.updateCustomCheck({ name: event.target.value })}
-        />
-      </Field>
-      <Rows spacing="1u">
-        <SegmentedControl
-          size="compact"
-          aria-label={intl.formatMessage(messages.kind)}
-          value={draft.kind}
-          onValueChange={(kind: QaCustomCheck["kind"]) => store.updateCustomCheck({ kind })}
+      <Box>
+        <OptionRow label={intl.formatMessage(messages.name)}>
+          <OptionInput
+            autoFocus
+            width="full"
+            label={intl.formatMessage(messages.name)}
+            value={draft.name}
+            maxLength={MAX_QA_CUSTOM_CHECK_NAME_LENGTH}
+            placeholder={intl.formatMessage(messages.namePlaceholder)}
+            onValueChange={(name) => store.updateCustomCheck({ name })}
+          />
+        </OptionRow>
+        <OptionRow label={intl.formatMessage(messages.kind)}>
+          <OptionSelect<QaCustomCheck["kind"]>
+            label={intl.formatMessage(messages.kind)}
+            value={draft.kind}
+            options={(["forbidden", "required"] as const).map((kind) => ({
+              value: kind,
+              label: intl.formatMessage(
+                kind === "forbidden" ? messages.kindForbidden : messages.kindRequired,
+              ),
+              icon: KIND_ICONS[kind],
+            }))}
+            onValueChange={(kind) => store.updateCustomCheck({ kind })}
+          />
+        </OptionRow>
+        <OptionRow
+          label={patternLabel}
+          error={error && error !== "source_invalid" ? patternError(error, intl) : null}
         >
-          <SegmentedControlItem value="forbidden">
-            {intl.formatMessage(messages.kindForbidden)}
-          </SegmentedControlItem>
-          <SegmentedControlItem value="required">
-            {intl.formatMessage(messages.kindRequired)}
-          </SegmentedControlItem>
-        </SegmentedControl>
-        <Field density="compact">
-          <FieldLabel>
-            {intl.formatMessage(draft.regex ? messages.patternExpression : messages.patternText)}
-          </FieldLabel>
-          <Input
+          <OptionInput
+            width="full"
+            label={patternLabel}
             value={draft.pattern}
             maxLength={MAX_QA_CUSTOM_CHECK_PATTERN_LENGTH}
             spellCheck={false}
             autoCapitalize="off"
             autoCorrect="off"
-            onChange={(event) => store.updateCustomCheck({ pattern: event.target.value })}
+            invalid={error !== null && error !== "source_invalid"}
+            onValueChange={(pattern) => store.updateCustomCheck({ pattern })}
           />
-          {error && error !== "source_invalid" ? (
-            <FieldError>{patternError(error, intl)}</FieldError>
-          ) : null}
-        </Field>
-        <Row spacing="2u" wrap="wrap" constrainChildren={false} textSize="xsmall">
-          <label htmlFor={`${id}-regex`} className="flex items-center gap-2">
-            <Checkbox
-              id={`${id}-regex`}
-              checked={draft.regex === true}
-              onCheckedChange={(checked) =>
-                store.updateCustomCheck({ regex: checked === true || undefined })
-              }
-            />
+          <OptionCheckbox
+            checked={draft.regex === true}
+            onCheckedChange={(checked) => store.updateCustomCheck({ regex: checked || undefined })}
+          >
             {intl.formatMessage(messages.expression)}
-          </label>
-          <label htmlFor={`${id}-case`} className="flex items-center gap-2">
-            <Checkbox
-              id={`${id}-case`}
-              checked={draft.matchCase === true}
-              onCheckedChange={(checked) =>
-                store.updateCustomCheck({ matchCase: checked === true || undefined })
+          </OptionCheckbox>
+          <OptionCheckbox
+            checked={draft.matchCase === true}
+            onCheckedChange={(checked) =>
+              store.updateCustomCheck({ matchCase: checked || undefined })
+            }
+          >
+            {intl.formatMessage(messages.matchCase)}
+          </OptionCheckbox>
+        </OptionRow>
+        <OptionRow
+          label={intl.formatMessage(messages.source)}
+          help={intl.formatMessage(messages.sourceHelp)}
+          error={error === "source_invalid" ? patternError(error, intl) : null}
+        >
+          <OptionInput
+            width="full"
+            label={intl.formatMessage(messages.source)}
+            value={draft.sourcePattern ?? ""}
+            maxLength={MAX_QA_CUSTOM_CHECK_PATTERN_LENGTH}
+            spellCheck={false}
+            invalid={error === "source_invalid"}
+            onValueChange={(text) => store.updateCustomCheck({ sourcePattern: text || undefined })}
+          />
+        </OptionRow>
+        {locales.length > 0 ? (
+          <OptionRow label={intl.formatMessage(messages.languages)}>
+            <LocalesMenu
+              showCaret
+              name={intl.formatMessage(messages.languages)}
+              placeholder={intl.formatMessage(messages.allLanguages)}
+              value={chosen}
+              sourceLocale=""
+              locales={locales}
+              onValueChange={(next) =>
+                store.updateCustomCheck({ locales: next.length > 0 ? next : undefined })
               }
             />
-            {intl.formatMessage(messages.matchCase)}
-          </label>
-        </Row>
-      </Rows>
-      <Field density="compact">
-        <FieldLabel>{intl.formatMessage(messages.source)}</FieldLabel>
-        <Input
-          value={draft.sourcePattern ?? ""}
-          maxLength={MAX_QA_CUSTOM_CHECK_PATTERN_LENGTH}
-          spellCheck={false}
-          onChange={(event) =>
-            store.updateCustomCheck({ sourcePattern: event.target.value || undefined })
-          }
-        />
-        <FieldDescription>{intl.formatMessage(messages.sourceHelp)}</FieldDescription>
-        {error === "source_invalid" ? <FieldError>{patternError(error, intl)}</FieldError> : null}
-      </Field>
-      {locales.length > 0 ? (
-        <Rows spacing="1u">
-          <Text id={`${id}-languages`} size="small" weight="medium">
-            {intl.formatMessage(messages.languages)}
-          </Text>
-          <ScrollArea overscroll="contain" maxHeight="medium">
-            <Row
-              role="group"
-              aria-labelledby={`${id}-languages`}
-              aria-describedby={`${id}-languages-help`}
-              spacing="2u"
-              spacingY="1u"
-              wrap="wrap"
-              constrainChildren={false}
-              textSize="xsmall"
-            >
-              {locales.map((locale) => (
-                <label key={locale} htmlFor={`${id}-${locale}`} className="flex items-center gap-2">
-                  <Checkbox
-                    id={`${id}-${locale}`}
-                    checked={chosen.includes(locale)}
-                    onCheckedChange={(checked) => {
-                      const next =
-                        checked === true
-                          ? [...chosen, locale]
-                          : chosen.filter((entry) => entry !== locale);
-                      store.updateCustomCheck({ locales: next.length > 0 ? next : undefined });
-                    }}
-                  />
-                  {formatLocaleDisplayName(intl, locale)}
-                </label>
-              ))}
-            </Row>
-          </ScrollArea>
-          <Text id={`${id}-languages-help`} size="xsmall" tone="subtle">
-            {intl.formatMessage(messages.languagesHelp)}
-          </Text>
-        </Rows>
-      ) : null}
-      <Field density="compact">
-        <FieldLabel>{intl.formatMessage(messages.message)}</FieldLabel>
-        <Input
-          value={draft.message ?? ""}
-          maxLength={MAX_QA_CUSTOM_CHECK_MESSAGE_LENGTH}
-          placeholder={intl.formatMessage(messages.messagePlaceholder)}
-          onChange={(event) =>
-            store.updateCustomCheck({ message: event.target.value || undefined })
-          }
-        />
-      </Field>
+          </OptionRow>
+        ) : null}
+        <OptionRow label={intl.formatMessage(messages.message)}>
+          <OptionInput
+            width="full"
+            label={intl.formatMessage(messages.message)}
+            value={draft.message ?? ""}
+            maxLength={MAX_QA_CUSTOM_CHECK_MESSAGE_LENGTH}
+            placeholder={intl.formatMessage(messages.messagePlaceholder)}
+            onValueChange={(text) => store.updateCustomCheck({ message: text || undefined })}
+          />
+        </OptionRow>
+      </Box>
       <Row spacing="1u" alignX="end">
         <Button type="button" size="sm" variant="ghost" onClick={() => store.cancelCustomCheck()}>
           {intl.formatMessage(messages.cancel)}

@@ -13,11 +13,13 @@
  * Version 2.0 or later.
  */
 import { useEffect, useState } from "react";
-import { CheckIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
+import { CheckIcon, FloppyDiskIcon, LinkBreakIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -46,6 +48,8 @@ import {
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "./connection-disconnect-dialog.messages";
 import { figmaConnectionPanelMessages } from "./figma-connection-panel.messages";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
@@ -96,9 +100,12 @@ export function FigmaConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const connectionsQuery = useFigmaConnections(organizationSlug);
+  const [disconnecting, setDisconnecting] = useState<{ id: string; name: string } | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<FigmaConnectionForm>(emptyForm);
@@ -132,6 +139,7 @@ export function FigmaConnectionPanel({
   });
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: FigmaConnectionForm) => {
       const displayName = payload.displayName.trim();
       if (!displayName) {
@@ -155,7 +163,6 @@ export function FigmaConnectionPanel({
       }
     },
     onSuccess: async (result) => {
-      toast.success(intl.formatMessage(figmaConnectionPanelMessages.saveSucceeded));
       setAdding(false);
       setForm(emptyForm());
       if (isLocalHostName(window.location.hostname)) {
@@ -164,43 +171,33 @@ export function FigmaConnectionPanel({
       await queryClient.invalidateQueries({
         queryKey: ["figma-connections", organizationSlug],
       });
+      done.show(intl.formatMessage(doneMarkMessages.added), result.figmaConnection.id);
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(figmaConnectionPanelMessages.saveFailed),
-      );
+      failure.show(intl.formatMessage(figmaConnectionPanelMessages.saveFailed), error);
     },
   });
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       try {
         await goSvcClient.devTools.deleteFigmaConnection(organizationSlug, connectionId);
       } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(figmaConnectionPanelMessages.deleteFailed)),
-          { cause: error },
-        );
+        throw new Error(goSvcErrorMessage(error, ""), { cause: error });
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(figmaConnectionPanelMessages.deleteSucceeded));
+      setDisconnecting(null);
       await queryClient.invalidateQueries({
         queryKey: ["figma-connections", organizationSlug],
       });
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(figmaConnectionPanelMessages.deleteFailed),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
   });
 
   const regenerateMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       try {
         return await goSvcClient.devTools.regenerateFigmaConnectionToken(
@@ -224,11 +221,7 @@ export function FigmaConnectionPanel({
       });
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(figmaConnectionPanelMessages.regenerateFailed),
-      );
+      failure.show(intl.formatMessage(figmaConnectionPanelMessages.regenerateFailed), error);
     },
   });
 
@@ -257,7 +250,14 @@ export function FigmaConnectionPanel({
     <>
       <CollapsibleIntegrationRow
         name={intl.formatMessage(figmaConnectionPanelMessages.rowName)}
-        description={intl.formatMessage(figmaConnectionPanelMessages.rowDescription)}
+        description={
+          connectionsQuery.isError
+            ? intl.formatMessage(figmaConnectionPanelMessages.fetchFailed)
+            : intl.formatMessage(figmaConnectionPanelMessages.rowDescription)
+        }
+        loadFailed={connectionsQuery.isError}
+        failure={failure.notice}
+        done={done.markAt()}
         icon={<IntegrationLogo src="/images/figma-logo.svg" />}
         isConnected={isConnected}
         userIsAdmin={!disabled}
@@ -273,6 +273,7 @@ export function FigmaConnectionPanel({
                 <Box
                   tagName="li"
                   key={connection.id}
+                  background={done.labelAt(connection.id) ? "positive" : undefined}
                   display="flex"
                   flexWrap="wrap"
                   alignY="center"
@@ -296,6 +297,7 @@ export function FigmaConnectionPanel({
                     ) : null}
                   </Box>
                   <Row spacing="1u" alignY="center" width="auto">
+                    {done.markAt(connection.id)}
                     {connection.enabled ? (
                       <Badge variant="secondary">
                         <FormattedMessage {...figmaConnectionPanelMessages.enabled} />
@@ -317,10 +319,14 @@ export function FigmaConnectionPanel({
                       variant="ghost"
                       size="icon-sm"
                       disabled={disabled || deleteMutation.isPending}
-                      aria-label={intl.formatMessage(figmaConnectionPanelMessages.delete)}
-                      onClick={() => deleteMutation.mutate(connection.id)}
+                      aria-label={intl.formatMessage(disconnectMessages.label, {
+                        name: connection.displayName,
+                      })}
+                      onClick={() =>
+                        setDisconnecting({ id: connection.id, name: connection.displayName })
+                      }
                     >
-                      <TrashIcon />
+                      <LinkBreakIcon />
                     </Button>
                   </Row>
                 </Box>
@@ -421,6 +427,21 @@ export function FigmaConnectionPanel({
             </Box>
           ) : null}
         </Rows>
+        <ConnectionDisconnectDialog
+          name={disconnecting?.name ?? null}
+          service="Figma"
+          description={<FormattedMessage {...figmaConnectionPanelMessages.disconnectBody} />}
+          warning={<FormattedMessage {...figmaConnectionPanelMessages.disconnectWarning} />}
+          pending={deleteMutation.isPending}
+          error={deleteMutation.error}
+          onClose={() => {
+            setDisconnecting(null);
+            deleteMutation.reset();
+          }}
+          onConfirm={() => {
+            if (disconnecting) deleteMutation.mutate(disconnecting.id);
+          }}
+        />
       </CollapsibleIntegrationRow>
 
       <Dialog

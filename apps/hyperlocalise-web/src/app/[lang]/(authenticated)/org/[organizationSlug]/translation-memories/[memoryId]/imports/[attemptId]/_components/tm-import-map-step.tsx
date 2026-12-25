@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +30,7 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
   initialMemoryImportLocaleMapping,
@@ -58,6 +59,7 @@ export function TmImportMapStep({
   cancelling,
   onPreview,
   onCancel,
+  failure,
 }: {
   locales: MemoryImportFileLocale[];
   /** The memory's own locales. A memory without any is empty, so nothing can be a duplicate. */
@@ -68,6 +70,7 @@ export function TmImportMapStep({
   cancelling: boolean;
   onPreview: (choices: TmImportChoices) => void;
   onCancel: () => void;
+  failure?: ReactNode;
 }) {
   const intl = useIntl();
   const [mapping, setMapping] = useState(() =>
@@ -116,12 +119,7 @@ export function TmImportMapStep({
                 <TableRow key={fileLocale.locale}>
                   <TableRowHeader>
                     <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                      <Text tagName="span" size="inherit">
-                        {language}
-                      </Text>
-                      <Text tagName="span" font="mono" tone="subtle" size="xsmall">
-                        {fileLocale.locale}
-                      </Text>
+                      <Language locale={fileLocale.locale} />
                       {fileLocale.sourceUnits > 0 ? (
                         <Badge variant="secondary">
                           <FormattedMessage {...messages.sourceLanguage} />
@@ -160,6 +158,7 @@ export function TmImportMapStep({
               <FormattedMessage {...messages.nothingKept} />
             </Text>
           )}
+          {failure}
           <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             <Button
               type="button"

@@ -14,8 +14,9 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
+import { Rows } from "@/components/ui/layout/rows";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import type { ApprovalStatus } from "@/components/app-shell/inbox-bell/inbox-updates";
 import { Button } from "@/components/ui/button";
@@ -64,7 +65,9 @@ export function HumanApprovalPanel({
       return (await response.json()).approval;
     },
   });
+  const failure = useFailureNotice();
   const decision = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (value: Decision) => {
       if (!approvalQuery.data) throw new Error("approval_not_loaded");
       const response = await apiClient.api.orgs[":organizationSlug"]["workflow-approvals"][
@@ -75,7 +78,7 @@ export function HumanApprovalPanel({
       });
       if (!response.ok) throw new Error("approval_decision_failed");
     },
-    onError: () => toast.error(intl.formatMessage(messages.decisionFailed)),
+    onError: () => failure.show(intl.formatMessage(messages.decisionFailed)),
     // After a failure too: someone else in the team may have decided first.
     onSettled: () =>
       Promise.all(
@@ -134,25 +137,28 @@ export function HumanApprovalPanel({
         </Text>
       </Box>
       {approval.status === "pending" ? (
-        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
-          <Button disabled={decision.isPending} onClick={() => decision.mutate("approved")}>
-            <FormattedMessage {...messages.approve} />
-          </Button>
-          <Button
-            disabled={decision.isPending}
-            variant="destructive"
-            onClick={() => decision.mutate("rejected")}
-          >
-            <FormattedMessage {...messages.reject} />
-          </Button>
-          <Button
-            disabled={decision.isPending}
-            variant="outline"
-            onClick={() => decision.mutate("changes_requested")}
-          >
-            <FormattedMessage {...messages.requestChanges} />
-          </Button>
-        </Row>
+        <Rows spacing="1.5u">
+          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+            <Button disabled={decision.isPending} onClick={() => decision.mutate("approved")}>
+              <FormattedMessage {...messages.approve} />
+            </Button>
+            <Button
+              disabled={decision.isPending}
+              variant="destructive"
+              onClick={() => decision.mutate("rejected")}
+            >
+              <FormattedMessage {...messages.reject} />
+            </Button>
+            <Button
+              disabled={decision.isPending}
+              variant="outline"
+              onClick={() => decision.mutate("changes_requested")}
+            >
+              <FormattedMessage {...messages.requestChanges} />
+            </Button>
+          </Row>
+          {failure.notice}
+        </Rows>
       ) : (
         <Text size="small" weight="medium">
           <FormattedMessage {...APPROVAL_OUTCOMES[approval.status]} />

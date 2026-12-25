@@ -15,7 +15,7 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ProjectSourceStringsPreview } from "@/api/routes/project/project.schema";
-import { ContentEditorMessagePreview } from "@/components/content-editor/editor/content-editor-target-editor";
+import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
 import { Rows } from "@/components/ui/layout/rows";
 import {
   Table,

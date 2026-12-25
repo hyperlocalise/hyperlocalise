@@ -15,17 +15,19 @@ import (
 // skipReasonChangedMeanwhile: someone edited, added or deleted the entry while the import ran.
 const skipReasonChangedMeanwhile = "changed_meanwhile"
 
-// storeImportReport writes the list of every change next to the uploaded file and tells whether it
-// worked. The import does not depend on it: without the list, the page offers no download.
+// storeImportReport writes the list of every change, or of the skipped units, next to the uploaded
+// file and tells whether it worked. The import does not depend on it: without the list, the page
+// offers no download.
 func storeImportReport(
 	ctx context.Context,
 	store objectstore.Store,
-	memoryID, attemptID string,
+	key string,
 	changes []memoryinterchange.PlannedImport,
 	parserIssues []memoryinterchange.Issue,
 	options memoryinterchange.ImportOptions,
+	skippedOnly bool,
 ) bool {
-	if err := putImportReport(ctx, store, memoryID, attemptID, changes, parserIssues, options); err != nil {
+	if err := putImportReport(ctx, store, key, changes, parserIssues, options, skippedOnly); err != nil {
 		slog.WarnContext(ctx, "memory_import_report_not_stored", servicelog.ErrorAttrs(err)...)
 		return false
 	}
@@ -35,10 +37,11 @@ func storeImportReport(
 func putImportReport(
 	ctx context.Context,
 	store objectstore.Store,
-	memoryID, attemptID string,
+	key string,
 	changes []memoryinterchange.PlannedImport,
 	parserIssues []memoryinterchange.Issue,
 	options memoryinterchange.ImportOptions,
+	skippedOnly bool,
 ) (err error) {
 	// The list can be larger than the upload, so it goes through a file and not through memory.
 	file, err := os.CreateTemp("", "memory-import-report-*.csv")
@@ -49,7 +52,7 @@ func putImportReport(
 		_ = file.Close()
 		_ = os.Remove(file.Name())
 	}()
-	if err := memoryinterchange.WriteImportReport(file, changes, parserIssues, options); err != nil {
+	if err := memoryinterchange.WriteImportReport(file, changes, parserIssues, options, skippedOnly); err != nil {
 		return fmt.Errorf("write report: %w", err)
 	}
 	size, err := file.Seek(0, 1)
@@ -60,7 +63,7 @@ func putImportReport(
 		return fmt.Errorf("rewind report: %w", err)
 	}
 	if _, err := store.Put(ctx, objectstore.PutInput{
-		Key: memoryinterchange.ImportReportKey(memoryID, attemptID), Body: file, Size: size, ContentType: "text/csv; charset=utf-8",
+		Key: key, Body: file, Size: size, ContentType: "text/csv; charset=utf-8",
 	}); err != nil {
 		return fmt.Errorf("store report: %w", err)
 	}

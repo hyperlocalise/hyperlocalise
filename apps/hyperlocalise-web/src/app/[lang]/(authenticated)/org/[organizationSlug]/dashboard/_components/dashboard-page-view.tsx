@@ -21,7 +21,7 @@ import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { LoadError } from "@/components/ui/load-error";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -36,7 +36,6 @@ import {
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -58,6 +57,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { PageShell } from "@/components/ui/page-shell";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 import { getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
 import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import { PROJECT_OVERVIEW_CALM_MESH_SRC } from "../../projects/[projectId]/_components/project-overview-mesh-stage";
@@ -85,14 +85,14 @@ import type { OverviewAdaptiveState } from "./use-overview-adaptive-state";
 
 const PROGRESS_UNAVAILABLE: OverviewProgressState = { status: "unavailable" };
 
-const STATUS_INTENTS: Partial<Record<string, SemanticIntent>> = {
-  succeeded: "success",
-  failed: "destructive",
-  running: "info",
-  queued: "warning",
-  waiting_for_review: "warning",
-  cancelled: "warning",
-  skipped: "warning",
+const STATUS_KINDS: Partial<Record<string, StatusKind>> = {
+  succeeded: "done",
+  failed: "failed",
+  running: "running",
+  queued: "queued",
+  waiting_for_review: "waiting",
+  cancelled: "stopped",
+  skipped: "stopped",
 };
 
 const AUTOMATION_TRIGGER_SOURCE_MESSAGES = {
@@ -210,13 +210,9 @@ function StatusPill({ status }: { status: string }) {
   const intl = useIntl();
 
   return (
-    <Badge
-      intent={STATUS_INTENTS[status] ?? "neutral"}
-      appearance="muted"
-      capitalization="capitalize"
-    >
+    <StatusBadge status={STATUS_KINDS[status] ?? "queued"} capitalization="capitalize">
       {formatStatusLabel(status, intl)}
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -1091,23 +1087,23 @@ function OverviewProjectRow({
   const failedCount = Math.max(project.failedCount, project.deliveryFailed ? 1 : 0);
   const isReviewed =
     progress.status === "ready" && progress.progress.isComplete && project.openCount === 0;
-  const badge: { intent: SemanticIntent; label: string } =
+  const badge: { status: StatusKind; label: string } =
     failedCount > 0
       ? {
-          intent: "destructive",
+          status: "failed",
           label: intl.formatMessage(dashboardPageViewMessages.projectFailedCount, {
             count: failedCount,
           }),
         }
       : assignedCount > 0
         ? {
-            intent: "info",
+            status: "running",
             label: intl.formatMessage(stateMessages.projectAssigned, { count: assignedCount }),
           }
         : isReviewed
-          ? { intent: "success", label: intl.formatMessage(stateMessages.projectReviewed) }
+          ? { status: "done", label: intl.formatMessage(stateMessages.projectReviewed) }
           : {
-              intent: "info",
+              status: "running",
               label: intl.formatMessage(dashboardPageViewMessages.projectOpenCount, {
                 count: project.openCount,
               }),
@@ -1136,11 +1132,7 @@ function OverviewProjectRow({
           }}
         />
       }
-      badge={
-        <Badge intent={badge.intent} appearance="muted">
-          {badge.label}
-        </Badge>
-      }
+      badge={<StatusBadge status={badge.status}>{badge.label}</StatusBadge>}
       footer={
         <OverviewProjectProgress
           state={progress}
@@ -1195,7 +1187,14 @@ function OverviewBoardRow({
             {issue.title}
           </Text>
           <Text lineClamp={1} size="xsmall" tone="subtle">
-            {[issue.projectName, issue.locale, asked].filter(Boolean).join(" · ")}
+            {issue.projectName}
+            {issue.locale ? (
+              <>
+                {" "}
+                · <Language locale={issue.locale} show="name" />
+              </>
+            ) : null}
+            {asked ? ` · ${asked}` : null}
           </Text>
         </Box>
         <span className="flex w-8 shrink-0 justify-end text-end text-xs leading-4 text-muted-foreground">

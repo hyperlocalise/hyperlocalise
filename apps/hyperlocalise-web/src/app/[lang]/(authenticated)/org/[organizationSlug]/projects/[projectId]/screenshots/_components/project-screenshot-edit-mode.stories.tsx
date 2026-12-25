@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SelectionResultNotice } from "@/components/ui/selection-result";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import {
@@ -96,6 +98,8 @@ type HarnessProps = Pick<
   | "onMatchAgain"
   | "onReplaceImage"
   | "onSearchKeys"
+  | "failure"
+  | "imageNotice"
 > & { canManage: boolean; bindings: ProjectScreenshotBinding[] };
 
 /** Applies each change to local state, the way go-svc would, and reports it to the spies. */
@@ -147,6 +151,8 @@ function EditModeHarness(props: HarnessProps) {
       isMatching={false}
       onReplaceImage={props.onReplaceImage}
       isReplacing={false}
+      failure={props.failure}
+      imageNotice={props.imageNotice}
     />
   );
 }
@@ -425,5 +431,37 @@ export const ConfirmReplacement: Story = {
     await expect(args.onReplaceImage).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Replace image" }));
     await expect(args.onReplaceImage).toHaveBeenCalledWith(file);
+  },
+};
+
+export const NotSaved: Story = {
+  args: {
+    failure: (
+      <FailureNotice
+        title="Couldn't save the box"
+        reason="Someone else removed this tag. Reload the page to see the current tags."
+        onDismiss={fn()}
+      />
+    ),
+  },
+  play: async () => {
+    await expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save the box");
+  },
+};
+
+/** After a new image, the side panel says which tags did not find their place. */
+export const TagsNotFound: Story = {
+  args: {
+    imageNotice: (
+      <SelectionResultNotice
+        result={{ reasons: ["2 tags weren't found on the new image."] }}
+        onDismiss={fn()}
+      />
+    ),
+  },
+  play: async () => {
+    await expect(
+      await screen.findByText("2 tags weren't found on the new image."),
+    ).toBeInTheDocument();
   },
 };

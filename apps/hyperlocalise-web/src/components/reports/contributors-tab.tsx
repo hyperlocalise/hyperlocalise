@@ -38,6 +38,7 @@ import {
   ReportSectionState,
 } from "./report-section";
 import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
+import { LanguageList } from "@/components/ui/language";
 import { useContributors, useReportCsv } from "./reports-queries";
 import { useReportPeople } from "./use-reports-filters";
 import { contributorsQuery, type SectionInput } from "./reports-section-queries";
@@ -180,7 +181,9 @@ export function ContributorsTab({
                           {row.person ?? intl.formatMessage(messages.removedMember)}
                         </Row>
                       </TableCell>
-                      <TableCell>{row.languages.join(", ")}</TableCell>
+                      <TableCell>
+                        <LanguageList locales={row.languages} show="code" limit={3} />
+                      </TableCell>
                       <TableCell numeric>{formatCount(intl, row.finished)}</TableCell>
                       <TableCell numeric>{formatCount(intl, row.unchanged)}</TableCell>
                       <TableCell numeric>

@@ -23,12 +23,18 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { useGuidelineDocumentUpload } from "../../_components/guideline-documents";
+import {
+  rememberAddedGuidelines,
+  useGuidelineDocumentUpload,
+} from "../../_components/guideline-documents";
+import { GuidelineNotionDialog } from "../../_components/guideline-notion-dialog";
+import { guidelineDocumentsSectionMessages } from "../../_components/guideline-documents-section.messages";
 import { GuidelineTextDocumentDialog } from "../../_components/guideline-text-document-dialog";
 import { KnowledgeUploadSection } from "../../_components/knowledge-upload-section";
 import {
@@ -71,7 +77,15 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
-  const uploadDocument = useGuidelineDocumentUpload(organizationSlug);
+  const failure = useFailureNotice();
+  const uploadDocument = useGuidelineDocumentUpload(organizationSlug, {
+    onStart: failure.clear,
+    onError: (error, file) =>
+      failure.show(
+        intl.formatMessage(guidelineDocumentsSectionMessages.uploadFailed, { filename: file.name }),
+        goSvcErrorMessage(error, ""),
+      ),
+  });
 
   const projectsQuery = useQuery({
     queryKey: ["guideline-upload-projects", organizationSlug],
@@ -104,12 +118,17 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
   // Set once the guideline is saved: sending the form again would save it twice.
   const [isSaved, setIsSaved] = useState(false);
 
-  const finishCreate = async (documentId: string | undefined) => {
+  const finishCreate = async (documentIds: string[]) => {
     setIsSaved(true);
     const result = await attachRun.run("attach", {
-      items: documentId ? store.projectIdsToAttach : [],
-      run: ([projectId]) =>
-        client.guidelines.attachDocumentProject(organizationSlug, documentId ?? "", projectId),
+      items: documentIds.flatMap((documentId) =>
+        store.projectIdsToAttach.map((projectId) => ({ documentId, projectId })),
+      ),
+      run: async ([assignment]) => {
+        if (!assignment) return;
+        const { documentId, projectId } = assignment;
+        await client.guidelines.attachDocumentProject(organizationSlug, documentId, projectId);
+      },
     });
     invalidateGuidelineLists();
     const succeeded = result.succeeded.length;
@@ -125,6 +144,7 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
     } else if (result.skipped.length > 0) {
       toast.info(intl.formatMessage(messages.assignStopped, { succeeded, total }));
     }
+    rememberAddedGuidelines(queryClient, organizationSlug, documentIds);
     router.push(backHref);
   };
 
@@ -135,7 +155,7 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
       { file, title: file.name, locales: store.locales, isGlobal: store.isGlobal },
       {
         onSuccess: (document) => {
-          void finishCreate(document.id);
+          void finishCreate([document.id]);
         },
       },
     );
@@ -176,8 +196,15 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
         onStartMarkdownText={() => {
           if (!uploading) store.startMarkdownText();
         }}
-        onFilesSelected={(files) => store.stageFile(files[0] ?? null)}
+        onStartNotion={() => {
+          if (!uploading) store.startNotion();
+        }}
+        onFilesSelected={(files) => {
+          failure.clear();
+          store.stageFile(files[0] ?? null);
+        }}
       />
+      {failure.notice}
 
       {attachRun.progress && attachRun.progress.total > 1 ? (
         <OperationProgress
@@ -214,7 +241,18 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
         initialLocales={store.locales}
         initialIsGlobal={store.isGlobal}
         onSaved={(documentId) => {
-          void finishCreate(documentId);
+          void finishCreate(documentId ? [documentId] : []);
+        }}
+      />
+
+      <GuidelineNotionDialog
+        open={store.notionDialogOpen}
+        onOpenChange={(open) => store.setNotionDialogOpen(open)}
+        organizationSlug={organizationSlug}
+        locales={store.locales}
+        isGlobal={store.isGlobal}
+        onLinked={(documentIds) => {
+          void finishCreate(documentIds);
         }}
       />
     </Box>

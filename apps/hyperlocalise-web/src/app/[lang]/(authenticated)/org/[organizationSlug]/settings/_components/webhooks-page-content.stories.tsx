@@ -99,6 +99,17 @@ export const RecentDeliveries: Story = {
   },
 };
 
+export const DeleteEndpoint: Story = {
+  play: async ({ canvas }) => {
+    const [remove] = await canvas.findAllByRole("button", { name: "Delete endpoint" });
+    await userEvent.click(remove!);
+    const dialog = await within(document.body).findByRole("alertdialog", {
+      name: "Delete this endpoint?",
+    });
+    await expect(within(dialog).getByText(webhookEndpointsFixture[0]!.url)).toBeInTheDocument();
+  },
+};
+
 export const SecretRotated: Story = {
   play: async ({ canvas }) => {
     const [rotate] = await canvas.findAllByRole("button", { name: "Rotate signing secret" });
@@ -106,6 +117,27 @@ export const SecretRotated: Story = {
     await expect(
       await within(document.body).findByDisplayValue("example-rotated-secret"),
     ).toBeInTheDocument();
+  },
+};
+
+/** A failure shows in the row of the endpoint it is about. */
+export const TestNotDelivered: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("/api/orgs/:organizationSlug/webhook-endpoints/:endpointId/test", () =>
+          HttpResponse.json({ webhookDelivery: webhookDeliveriesFixture[0] }),
+        ),
+        ...webhookHandlers(),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const [send] = await canvas.findAllByRole("button", { name: "Send test" });
+    await userEvent.click(send!);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't deliver the test event",
+    );
   },
 };
 
@@ -142,7 +174,7 @@ export const LoadFailed: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
       expect(
-        await canvas.findByText("Could not load webhook endpoints.", {}, { timeout: 15_000 }),
+        await canvas.findByText("Couldn't load webhook endpoints.", {}, { timeout: 15_000 }),
       ).toBeVisible(),
     );
   },

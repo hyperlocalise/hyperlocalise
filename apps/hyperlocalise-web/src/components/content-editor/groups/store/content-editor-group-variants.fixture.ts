@@ -64,7 +64,7 @@ export function createGroup({
     ports: {
       canEdit: true,
       saveVariant: vi.fn().mockResolvedValue(undefined),
-      saveFailedMessage: "Could not save the translation.",
+      saveFailedMessage: "Couldn't save the translation.",
       ...ports,
     },
     services: typeof services === "function" ? services : () => services ?? {},

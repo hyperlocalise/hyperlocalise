@@ -16,7 +16,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
+
+import { type DoneMarkState, useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { type FailureNoticeState, useFailureNotice } from "@/components/ui/failure-notice";
 
 import { getSlackAgentViewModel } from "./slack-agent-view-model";
 import { slackIntegrationRowMessages } from "./slack-integration-row.messages";
@@ -50,7 +53,7 @@ function useSlackAgentState(organizationSlug: string) {
       });
 
       if (!res.ok) {
-        throw new Error("Failed to load Slack agent settings");
+        throw new Error("Couldn't load Slack agent settings");
       }
 
       const data = await res.json();
@@ -69,7 +72,7 @@ function useSlackInstallUrl(organizationSlug: string) {
 
       if (!res.ok) {
         const error = await res.json().catch(() => ({ error: "install_url_failed" }));
-        throw new Error("error" in error ? String(error.error) : "Failed to get Slack install URL");
+        throw new Error("error" in error ? String(error.error) : "Couldn't get Slack install URL");
       }
 
       const data = await res.json();
@@ -79,10 +82,16 @@ function useSlackInstallUrl(organizationSlug: string) {
   });
 }
 
-function useUpdateSlackAgentState(organizationSlug: string, intl: IntlShape) {
+function useUpdateSlackAgentState(
+  organizationSlug: string,
+  intl: IntlShape,
+  failure: FailureNoticeState,
+  done: DoneMarkState,
+) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async (enabled: boolean) => {
       const res = await api.api.orgs[":organizationSlug"]["agent-slack"].$patch({
         param: { organizationSlug },
@@ -91,24 +100,18 @@ function useUpdateSlackAgentState(organizationSlug: string, intl: IntlShape) {
 
       if (!res.ok) {
         const error = await res.json().catch(() => ({ error: "update_failed" }));
-        throw new Error("error" in error ? String(error.error) : "Failed to update Slack agent");
+        throw new Error("error" in error ? String(error.error) : "Couldn't update Slack agent");
       }
 
       const data = await res.json();
       return data.slackAgent;
     },
-    onSuccess: async (_data, enabled) => {
+    onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["slack-agent", organizationSlug] });
-      toast.success(
-        intl.formatMessage(
-          enabled
-            ? slackIntegrationRowMessages.enabledToast
-            : slackIntegrationRowMessages.disabledToast,
-        ),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.saved), "switch");
     },
     onError: (error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(slackIntegrationRowMessages.updateFailed), error);
     },
   });
 }
@@ -119,6 +122,8 @@ export function SlackIntegrationRow({
   userCanManage,
 }: SlackIntegrationRowProps) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
@@ -127,7 +132,7 @@ export function SlackIntegrationRow({
   const { data: slackAgent, isLoading, isError } = useSlackAgentState(organizationSlug);
   const { refetch: getInstallUrl, isFetching: isCreatingInstallUrl } =
     useSlackInstallUrl(organizationSlug);
-  const updateSlackAgentState = useUpdateSlackAgentState(organizationSlug, intl);
+  const updateSlackAgentState = useUpdateSlackAgentState(organizationSlug, intl, failure, done);
   const viewModel = getSlackAgentViewModel(slackAgent, intl);
 
   useEffect(() => {
@@ -143,11 +148,12 @@ export function SlackIntegrationRow({
 
     void queryClient.invalidateQueries({ queryKey: ["slack-agent", organizationSlug] }).then(() => {
       setExpanded(true);
-      toast.success(intl.formatMessage(slackIntegrationRowMessages.connectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.connected));
     });
-  }, [intl, organizationSlug, queryClient, searchParams]);
+  }, [done, intl, organizationSlug, queryClient, searchParams]);
 
   const handleConnect = useCallback(async () => {
+    failure.clear();
     try {
       const { data: url } = await getInstallUrl();
       if (url) {
@@ -155,11 +161,14 @@ export function SlackIntegrationRow({
         return;
       }
 
-      toast.error(intl.formatMessage(slackIntegrationRowMessages.installUrlFailedToast));
+      failure.show(intl.formatMessage(slackIntegrationRowMessages.installUrlFailedToast));
     } catch (installError) {
-      toast.error(installError instanceof Error ? installError.message : "Unable to connect Slack");
+      failure.show(
+        intl.formatMessage(slackIntegrationRowMessages.installUrlFailedToast),
+        installError,
+      );
     }
-  }, [getInstallUrl, intl]);
+  }, [failure, getInstallUrl, intl]);
 
   const action = !userCanManage ? "view-only" : viewModel.connected ? "manage" : "connect";
 
@@ -176,6 +185,9 @@ export function SlackIntegrationRow({
       icon={<IntegrationLogo src="/images/slack-logo.svg" />}
       iconMuted={!viewModel.enabled}
       action={action}
+      loadFailed={isError}
+      failure={failure.notice}
+      done={done.markAt()}
       expanded={expanded}
       onExpandedChange={setExpanded}
       onConnect={() => void handleConnect()}
@@ -206,20 +218,23 @@ export function SlackIntegrationRow({
                 </Rows>
               </Column>
               <Column width="content">
-                <Switch
-                  checked={viewModel.enabled}
-                  onCheckedChange={(enabled) => updateSlackAgentState.mutate(enabled)}
-                  aria-label={intl.formatMessage(
-                    slackIntegrationRowMessages.enableSlackAgentAriaLabel,
-                  )}
-                  disabled={
-                    viewModel.toggleDisabled ||
-                    isError ||
-                    updateSlackAgentState.isPending ||
-                    isCreatingInstallUrl ||
-                    !userCanManage
-                  }
-                />
+                <Row spacing="1u" alignY="center" width="auto">
+                  {done.markAt("switch")}
+                  <Switch
+                    checked={viewModel.enabled}
+                    onCheckedChange={(enabled) => updateSlackAgentState.mutate(enabled)}
+                    aria-label={intl.formatMessage(
+                      slackIntegrationRowMessages.enableSlackAgentAriaLabel,
+                    )}
+                    disabled={
+                      viewModel.toggleDisabled ||
+                      isError ||
+                      updateSlackAgentState.isPending ||
+                      isCreatingInstallUrl ||
+                      !userCanManage
+                    }
+                  />
+                </Row>
               </Column>
             </Columns>
           </Box>

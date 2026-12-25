@@ -23,9 +23,10 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Title } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Language } from "@/components/ui/language";
 
-import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
-import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { analyzeCatMessageFormat } from "@/packages/strings/showing-messages/message-format";
+import { parsePluralMessage } from "@/packages/strings/showing-messages/plural-forms";
 import {
   contentEditorEditorPanelMessages,
   contentEditorLockedStringMessages,
@@ -33,6 +34,7 @@ import {
 import { ContentEditorShowChangesButton } from "@/components/content-editor/changes/content-editor-translation-changes-actions";
 import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorSourceReviewNotice } from "@/components/content-editor/segment/content-editor-source-review";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
 import {
@@ -91,7 +93,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
         <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
-            values={{ locale: segment.targetLocale }}
+            values={{ locale: <Language locale={segment.targetLocale} show="code" /> }}
           />
         </Title>
         {segment.isLocked ? (
@@ -129,6 +131,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
           ) : null}
         </Row>
       </Row>
+      <ContentEditorSourceReviewNotice segment={segment} />
       {isLoading ? (
         <Skeleton width="full" height={36} />
       ) : pluralForms && onPluralFormChange ? (

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/jackc/pgx/v5"
 )
@@ -271,6 +272,11 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 	if err != nil {
 		return nil, nil, err
 	}
+	// A string whose source text went back to review while the job ran takes no translation of it.
+	waiting, err := sourcereview.Awaiting(ctx, tx, in.ProjectID, keyIDs)
+	if err != nil {
+		return nil, nil, err
+	}
 	startedAt, err := jobStartedAt(ctx, tx, in.OrganizationID, in.JobID)
 	if err != nil {
 		return nil, nil, err
@@ -287,6 +293,9 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 		}
 		if _, ok := locked[strings.ToLower(write.keyID)]; ok {
 			lockedKeyIDs[write.keyID] = struct{}{}
+			continue
+		}
+		if waiting[strings.ToLower(write.keyID)] {
 			continue
 		}
 		// A translation someone changed after the job started keeps their text.

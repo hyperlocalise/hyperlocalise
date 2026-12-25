@@ -12,79 +12,89 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useMemo, useState } from "react";
+import { useState } from "react";
+import { FloppyDiskIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { LocaleMenu } from "@/components/locale-menu/locale-menu";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { LanguageFlag } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
+import { LoadError } from "@/components/ui/load-error";
+import {
+  OptionCheckbox,
+  OptionEntry,
+  OptionInput,
+  OptionRow,
+  OptionText,
+} from "@/components/ui/option-row";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import {
-  defaultRepositorySourceFileImportSettings,
   normalizeImportSettings,
   sourcePathImportKind,
   type RepositorySourceFileImportSettings,
 } from "@/lib/projects/files/source-file-import-settings-schema";
 
+import {
+  EXCEL_COLUMNS,
+  HTML_LISTS,
+  importSettingsDraft,
+  JSON_LISTS,
+  readImportSettingsDraft,
+  type ImportSettingsDraft,
+  type ImportSettingsProblem,
+  type NameList,
+} from "./import-settings-draft";
 import { projectFileImportSettingsDialogMessages as messages } from "./project-file-import-settings-dialog.messages";
-import { ArrowClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 
-function lines(text: string): string[] {
-  return text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
-}
+/** What each list is called, with an example in the field and a line below it. */
+const LISTS = {
+  excludedElements: {
+    label: messages.htmlExcludedLabel,
+    placeholder: messages.htmlExcludedPlaceholder,
+    hint: messages.htmlExcludedHint,
+  },
+  excludedAttributes: {
+    label: messages.htmlExcludedAttributesLabel,
+    placeholder: messages.htmlExcludedAttributesPlaceholder,
+    hint: messages.htmlExcludedAttributesHint,
+  },
+  metaNames: {
+    label: messages.htmlMetaNamesLabel,
+    placeholder: messages.htmlMetaNamesPlaceholder,
+    hint: messages.htmlMetaNamesHint,
+  },
+  keyPaths: {
+    label: messages.keyPathsLabel,
+    placeholder: messages.keyPathsPlaceholder,
+    hint: messages.keyPathsHint,
+  },
+  excludeKeyPaths: { label: messages.excludeKeyPathsLabel, placeholder: null, hint: null },
+  contextFields: {
+    label: messages.contextFieldsLabel,
+    placeholder: messages.contextFieldsPlaceholder,
+    hint: messages.contextFieldsHint,
+  },
+  characterLimitFields: {
+    label: messages.limitFieldsLabel,
+    placeholder: messages.limitFieldsPlaceholder,
+    hint: null,
+  },
+} as const;
 
-function columnDraft(value: number | null | undefined): string {
-  return value == null ? "" : String(value);
-}
-
-function parseColumn(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (!trimmed) {
-    return null;
-  }
-  const parsed = Number.parseInt(trimmed, 10);
-  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 255 ? parsed : null;
-}
-
-function targetsText(targets: Record<string, number> | undefined): string {
-  return Object.entries(targets ?? {})
-    .map(([locale, column]) => `${locale}=${column}`)
-    .join("\n");
-}
-
-/** Reads `locale=column` lines; lines without a locale or a valid column are left out. */
-function parseTargets(text: string): Record<string, number> {
-  const targets: Record<string, number> = {};
-  for (const line of lines(text)) {
-    const [locale = "", column = ""] = line.split(/\s*[=:]\s*/, 2);
-    const index = parseColumn(column);
-    if (/^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{1,8})*$/.test(locale.trim()) && index != null) {
-      targets[locale.trim()] = index;
-    }
-  }
-  return targets;
-}
+const COLUMN_LABELS = {
+  identifier: messages.excelIdentifierLabel,
+  source: messages.excelSourceLabel,
+  context: messages.excelContextLabel,
+  maxLength: messages.excelMaxLengthLabel,
+} as const;
 
 function importSettingsApi() {
   return apiClient.api.orgs[":organizationSlug"].projects[":projectId"].files["import-settings"];
@@ -97,6 +107,7 @@ export function ProjectFileImportSettingsDialog({
   projectId,
   sourcePath,
   branch,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -104,21 +115,15 @@ export function ProjectFileImportSettingsDialog({
   projectId: string;
   sourcePath: string;
   branch?: string | null;
+  onSaved?: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const failure = useFailureNotice();
   const kind = sourcePathImportKind(sourcePath);
-  const [draft, setDraft] = useState<RepositorySourceFileImportSettings | null>(null);
-  const excludedId = useId();
-  const excludedAttributesId = useId();
-  const metaNamesId = useId();
-  const keyPathsId = useId();
-  const excludePathsId = useId();
-  const contextId = useId();
-  const limitId = useId();
-  const targetsId = useId();
-  // The text as typed, so a line is not dropped while it is still being written.
-  const [targetsDraft, setTargetsDraft] = useState<string | null>(null);
+  /** Null until people change something. */
+  const [edited, setEdited] = useState<ImportSettingsDraft | null>(null);
+  const [triedToSave, setTriedToSave] = useState(false);
   const queryKey = [
     "project-file-import-settings",
     organizationSlug,
@@ -151,13 +156,8 @@ export function ProjectFileImportSettingsDialog({
     },
   });
 
-  const settings = draft ?? settingsQuery.data ?? defaultRepositorySourceFileImportSettings();
-  const loadErrorMessage =
-    settingsQuery.error instanceof Error
-      ? settingsQuery.error.message
-      : intl.formatMessage(messages.loadFailed);
-
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (value: RepositorySourceFileImportSettings) => {
       const response = await importSettingsApi().$patch({
         param: { organizationSlug, projectId },
@@ -172,7 +172,6 @@ export function ProjectFileImportSettingsDialog({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.saveSuccess));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey }),
         // The file is read again, so the tree shows it ingesting and polls until it is done.
@@ -182,374 +181,273 @@ export function ProjectFileImportSettingsDialog({
         }),
       ]);
       onOpenChange(false);
+      onSaved?.();
     },
     onError: (error: Error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(messages.saveFailed), error);
     },
   });
 
-  const update = (next: Partial<RepositorySourceFileImportSettings>) => {
-    setDraft({
-      ...settings,
-      ...next,
-      html: { ...settings.html, ...next.html },
-      json: { ...settings.json, ...next.json },
-      excel: {
-        ...settings.excel,
-        ...next.excel,
-        columns: { ...settings.excel.columns, ...next.excel?.columns },
-      },
-    });
-  };
+  const draft = edited ?? (settingsQuery.data ? importSettingsDraft(settingsQuery.data) : null);
+  const read = draft && kind ? readImportSettingsDraft(draft, kind) : null;
+  const problems = triedToSave && read ? read.problems : {};
+  const disabled = saveMutation.isPending;
+  const languageName = (locale: string) => formatLocaleDisplayName(intl, locale);
 
-  const htmlExcludedText = useMemo(
-    () => settings.html.excludedElements.join("\n"),
-    [settings.html.excludedElements],
-  );
-  const htmlExcludedAttributesText = useMemo(
-    () => settings.html.excludedAttributes.join("\n"),
-    [settings.html.excludedAttributes],
-  );
-  const htmlMetaNamesText = useMemo(
-    () => settings.html.metaNames.join("\n"),
-    [settings.html.metaNames],
-  );
-  const keyPathsText = useMemo(() => settings.json.keyPaths.join("\n"), [settings.json.keyPaths]);
-  const excludePathsText = useMemo(
-    () => settings.json.excludeKeyPaths.join("\n"),
-    [settings.json.excludeKeyPaths],
-  );
-  const contextFieldsText = useMemo(
-    () => settings.json.contextFields.join("\n"),
-    [settings.json.contextFields],
-  );
-  const limitFieldsText = useMemo(
-    () => settings.json.characterLimitFields.join("\n"),
-    [settings.json.characterLimitFields],
-  );
+  function problemText(problem: ImportSettingsProblem | undefined) {
+    switch (problem?.kind) {
+      case undefined:
+        return null;
+      case "tooMany":
+        return intl.formatMessage(messages.tooMany, { limit: problem.limit });
+      case "tooLong":
+        return intl.formatMessage(messages.tooLong, { name: problem.name, limit: problem.limit });
+      case "notAName":
+        return intl.formatMessage(messages.notAName, { name: problem.name });
+      case "notAColumn":
+        return intl.formatMessage(messages.notAColumn);
+      case "columnMissing":
+        return intl.formatMessage(messages.columnMissing, {
+          language: languageName(problem.locale),
+        });
+    }
+  }
+
+  const wrongFields = [
+    ...[...HTML_LISTS, ...JSON_LISTS]
+      .filter((field) => problems[field])
+      .map((field) => LISTS[field].label),
+    ...EXCEL_COLUMNS.filter((field) => problems[field]).map((field) => COLUMN_LABELS[field]),
+    ...(problems.targets ? [messages.excelTargetsLabel] : []),
+  ].map((label) => intl.formatMessage(label));
+
+  function save() {
+    if (!read) return;
+    setTriedToSave(true);
+    if (Object.keys(read.problems).length === 0) saveMutation.mutate(read.settings);
+  }
+
+  function listRow(current: ImportSettingsDraft, field: NameList) {
+    const { label, placeholder, hint } = LISTS[field];
+    const error = problemText(problems[field]);
+    return (
+      <OptionRow
+        key={field}
+        label={<FormattedMessage {...label} />}
+        help={hint ? <FormattedMessage {...hint} /> : null}
+        error={error}
+      >
+        <OptionText
+          label={intl.formatMessage(label)}
+          value={current.lists[field]}
+          placeholder={placeholder ? intl.formatMessage(placeholder) : undefined}
+          font="mono"
+          dir="ltr"
+          spellCheck={false}
+          disabled={disabled}
+          invalid={Boolean(error)}
+          onValueChange={(value) =>
+            setEdited({ ...current, lists: { ...current.lists, [field]: value } })
+          }
+        />
+      </OptionRow>
+    );
+  }
+
+  function checkboxRow(
+    current: ImportSettingsDraft,
+    field: "htmlIcu" | "jsonIcu" | "jsonHtml",
+    label: typeof messages.icuSubfilterLabel,
+    text: typeof messages.icuSubfilterHint,
+  ) {
+    return (
+      <OptionRow label={<FormattedMessage {...label} />}>
+        <OptionCheckbox
+          checked={current[field]}
+          disabled={disabled}
+          onCheckedChange={(checked) => setEdited({ ...current, [field]: checked })}
+        >
+          <FormattedMessage {...text} />
+        </OptionCheckbox>
+      </OptionRow>
+    );
+  }
+
+  function excelRows(current: ImportSettingsDraft) {
+    const hasHeader = current.firstLineContainsHeader !== false;
+    const setTargetColumn = (locale: string, column: string) =>
+      setEdited({
+        ...current,
+        targets: current.targets.map((target) =>
+          target.locale === locale ? { locale, column } : target,
+        ),
+      });
+    const chosen = current.targets.map(({ locale }) => locale);
+    return (
+      <>
+        <OptionRow label={<FormattedMessage {...messages.excelHeaderLabel} />}>
+          <OptionCheckbox
+            checked={hasHeader}
+            disabled={disabled}
+            onCheckedChange={(checked) =>
+              setEdited({ ...current, firstLineContainsHeader: checked })
+            }
+          >
+            <FormattedMessage {...messages.excelHeaderHint} />
+          </OptionCheckbox>
+        </OptionRow>
+        {EXCEL_COLUMNS.map((field) => {
+          const error = problemText(problems[field]);
+          return (
+            <OptionRow
+              key={field}
+              label={<FormattedMessage {...COLUMN_LABELS[field]} />}
+              help={
+                field === EXCEL_COLUMNS.at(-1) ? (
+                  <FormattedMessage {...messages.excelColumnHint} />
+                ) : null
+              }
+              error={error}
+            >
+              <OptionInput
+                label={intl.formatMessage(COLUMN_LABELS[field])}
+                value={current.columns[field]}
+                placeholder={intl.formatMessage(messages.excelColumnPlaceholder)}
+                width="code"
+                maxLength={3}
+                disabled={disabled}
+                invalid={Boolean(error)}
+                onValueChange={(value) =>
+                  setEdited({
+                    ...current,
+                    columns: { ...current.columns, [field]: value.toUpperCase() },
+                  })
+                }
+              />
+            </OptionRow>
+          );
+        })}
+        <OptionRow
+          label={<FormattedMessage {...messages.excelTargetsLabel} />}
+          help={
+            <FormattedMessage
+              {...(hasHeader ? messages.excelTargetsHint : messages.excelTargetsNoHeader)}
+            />
+          }
+          error={problemText(problems.targets)}
+        >
+          {current.targets.map(({ locale, column }) => (
+            <OptionEntry
+              key={locale}
+              icon={<LanguageFlag locale={locale} />}
+              name={languageName(locale)}
+              removeLabel={intl.formatMessage(messages.removeTarget, {
+                language: languageName(locale),
+              })}
+              disabled={disabled}
+              onRemove={() =>
+                setEdited({
+                  ...current,
+                  targets: current.targets.filter((target) => target.locale !== locale),
+                })
+              }
+            >
+              <OptionInput
+                label={intl.formatMessage(messages.targetColumn, {
+                  language: languageName(locale),
+                })}
+                value={column}
+                width="code"
+                maxLength={3}
+                autoFocus={column === "" && locale === chosen.at(-1)}
+                disabled={disabled}
+                invalid={
+                  triedToSave && read?.settings.excel.columns.targets?.[locale] === undefined
+                }
+                onValueChange={(value) => setTargetColumn(locale, value.toUpperCase())}
+              />
+            </OptionEntry>
+          ))}
+          <LocaleMenu
+            name={intl.formatMessage(messages.excelTargetsLabel)}
+            value={null}
+            placeholder={intl.formatMessage(messages.addTarget)}
+            icon={<PlusIcon />}
+            locales={COMMON_LOCALES.filter((locale) => !chosen.includes(locale))}
+            allowOther
+            disabled={disabled}
+            onValueChange={(locale) => {
+              if (chosen.includes(locale)) return;
+              setEdited({ ...current, targets: [...current.targets, { locale, column: "" }] });
+            }}
+          />
+        </OptionRow>
+      </>
+    );
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-
-        {settingsQuery.isError ? (
-          <Text size="small" tone="critical" role="alert">
-            {loadErrorMessage}
-          </Text>
-        ) : settingsQuery.data == null && draft == null ? (
-          <Box display="flex" alignX="center" paddingY="4u">
-            <Spinner />
-          </Box>
-        ) : kind === null ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.unsupported} />
-          </Text>
-        ) : (
-          <ScrollArea overscroll="contain" maxHeight="screen">
-            <Box display="flex" flexDirection="column" spacing="1.5u" paddingEnd="0.5u">
-              {kind === "html" ? (
-                <>
-                  <Label htmlFor={excludedId}>
-                    <FormattedMessage {...messages.htmlExcludedLabel} />
-                  </Label>
-                  <Textarea
-                    id={excludedId}
-                    value={htmlExcludedText}
-                    onChange={(event) =>
-                      update({
-                        html: { ...settings.html, excludedElements: lines(event.target.value) },
-                      })
-                    }
-                    placeholder={intl.formatMessage(messages.htmlExcludedPlaceholder)}
-                    font="mono"
-                    maxHeight="small"
-                    spellCheck={false}
-                    rows={3}
-                  />
-                  <Text size="small" tone="subtle">
-                    <FormattedMessage {...messages.htmlExcludedHint} />
-                  </Text>
-                  <Label htmlFor={excludedAttributesId}>
-                    <FormattedMessage {...messages.htmlExcludedAttributesLabel} />
-                  </Label>
-                  <Textarea
-                    id={excludedAttributesId}
-                    value={htmlExcludedAttributesText}
-                    onChange={(event) =>
-                      update({
-                        html: { ...settings.html, excludedAttributes: lines(event.target.value) },
-                      })
-                    }
-                    placeholder={intl.formatMessage(messages.htmlExcludedAttributesPlaceholder)}
-                    font="mono"
-                    maxHeight="small"
-                    spellCheck={false}
-                    rows={2}
-                  />
-                  <Text size="small" tone="subtle">
-                    <FormattedMessage {...messages.htmlExcludedAttributesHint} />
-                  </Text>
-                  <Label htmlFor={metaNamesId}>
-                    <FormattedMessage {...messages.htmlMetaNamesLabel} />
-                  </Label>
-                  <Textarea
-                    id={metaNamesId}
-                    value={htmlMetaNamesText}
-                    onChange={(event) =>
-                      update({ html: { ...settings.html, metaNames: lines(event.target.value) } })
-                    }
-                    placeholder={intl.formatMessage(messages.htmlMetaNamesPlaceholder)}
-                    font="mono"
-                    maxHeight="small"
-                    spellCheck={false}
-                    rows={2}
-                  />
-                  <Text size="small" tone="subtle">
-                    <FormattedMessage {...messages.htmlMetaNamesHint} />
-                  </Text>
-                  <label className="flex items-start gap-2 text-sm">
-                    <Checkbox
-                      checked={settings.html.icuSubfilter}
-                      onCheckedChange={(checked) =>
-                        update({ html: { ...settings.html, icuSubfilter: checked === true } })
-                      }
-                    />
-                    <Text tagName="span" size="inherit">
-                      <FormattedMessage {...messages.icuSubfilterLabel} />
-                      <Box tagName="span" display="block" textTone="subtle" paddingTop="0.5u">
-                        <FormattedMessage {...messages.icuSubfilterHint} />
-                      </Box>
-                    </Text>
-                  </label>
-                </>
-              ) : null}
-
-              {kind === "json" ? (
-                <>
-                  <Label htmlFor={keyPathsId}>
-                    <FormattedMessage {...messages.keyPathsLabel} />
-                  </Label>
-                  <Textarea
-                    id={keyPathsId}
-                    value={keyPathsText}
-                    onChange={(event) =>
-                      update({ json: { ...settings.json, keyPaths: lines(event.target.value) } })
-                    }
-                    placeholder={intl.formatMessage(messages.keyPathsPlaceholder)}
-                    font="mono"
-                    maxHeight="small"
-                    spellCheck={false}
-                    rows={3}
-                  />
-                  <Text size="small" tone="subtle">
-                    <FormattedMessage {...messages.keyPathsHint} />
-                  </Text>
-                  <Label htmlFor={excludePathsId}>
-                    <FormattedMessage {...messages.excludeKeyPathsLabel} />
-                  </Label>
-                  <Textarea
-                    id={excludePathsId}
-                    value={excludePathsText}
-                    onChange={(event) =>
-                      update({
-                        json: { ...settings.json, excludeKeyPaths: lines(event.target.value) },
-                      })
-                    }
-                    font="mono"
-                    maxHeight="small"
-                    spellCheck={false}
-                    rows={2}
-                  />
-                  <Label htmlFor={contextId}>
-                    <FormattedMessage {...messages.contextFieldsLabel} />
-                  </Label>
-                  <Textarea
-                    id={contextId}
-                    value={contextFieldsText}
-                    onChange={(event) =>
-                      update({
-                        json: { ...settings.json, contextFields: lines(event.target.value) },
-                      })
-                    }
-                    placeholder={intl.formatMessage(messages.contextFieldsPlaceholder)}
-                    font="mono"
-                    maxHeight="small"
-                    spellCheck={false}
-                    rows={2}
-                  />
-                  <Text size="small" tone="subtle">
-                    <FormattedMessage {...messages.contextFieldsHint} />
-                  </Text>
-                  <Label htmlFor={limitId}>
-                    <FormattedMessage {...messages.limitFieldsLabel} />
-                  </Label>
-                  <Textarea
-                    id={limitId}
-                    value={limitFieldsText}
-                    onChange={(event) =>
-                      update({
-                        json: { ...settings.json, characterLimitFields: lines(event.target.value) },
-                      })
-                    }
-                    placeholder={intl.formatMessage(messages.limitFieldsPlaceholder)}
-                    font="mono"
-                    maxHeight="small"
-                    spellCheck={false}
-                    rows={2}
-                  />
-                  <label className="flex items-start gap-2 text-sm">
-                    <Checkbox
-                      checked={settings.json.htmlSubfilter}
-                      onCheckedChange={(checked) =>
-                        update({ json: { ...settings.json, htmlSubfilter: checked === true } })
-                      }
-                    />
-                    <Text tagName="span" size="inherit">
-                      <FormattedMessage {...messages.htmlSubfilterLabel} />
-                      <Box tagName="span" display="block" textTone="subtle" paddingTop="0.5u">
-                        <FormattedMessage {...messages.htmlSubfilterHint} />
-                      </Box>
-                    </Text>
-                  </label>
-                  <label className="flex items-start gap-2 text-sm">
-                    <Checkbox
-                      checked={settings.json.icuSubfilter}
-                      onCheckedChange={(checked) =>
-                        update({ json: { ...settings.json, icuSubfilter: checked === true } })
-                      }
-                    />
-                    <Text tagName="span" size="inherit">
-                      <FormattedMessage {...messages.icuSubfilterLabel} />
-                      <Box tagName="span" display="block" textTone="subtle" paddingTop="0.5u">
-                        <FormattedMessage {...messages.icuSubfilterHint} />
-                      </Box>
-                    </Text>
-                  </label>
-                </>
-              ) : null}
-
-              {kind === "excel" ? (
-                <>
-                  <label className="flex items-start gap-2 text-sm">
-                    <Checkbox
-                      checked={settings.excel.firstLineContainsHeader !== false}
-                      onCheckedChange={(checked) =>
-                        update({
-                          excel: {
-                            ...settings.excel,
-                            firstLineContainsHeader: checked === true,
-                          },
-                        })
-                      }
-                    />
-                    <Text tagName="span" size="inherit">
-                      <FormattedMessage {...messages.excelHeaderLabel} />
-                      <Box tagName="span" display="block" textTone="subtle" paddingTop="0.5u">
-                        <FormattedMessage {...messages.excelHeaderHint} />
-                      </Box>
-                    </Text>
-                  </label>
-                  {(
-                    [
-                      ["identifier", messages.excelIdentifierLabel],
-                      ["source", messages.excelSourceLabel],
-                      ["context", messages.excelContextLabel],
-                      ["maxLength", messages.excelMaxLengthLabel],
-                    ] as const
-                  ).map(([field, label]) => (
-                    <Rows key={field} spacing="0.5u">
-                      <Label htmlFor={`excel-${field}`}>
-                        <FormattedMessage {...label} />
-                      </Label>
-                      <Input
-                        id={`excel-${field}`}
-                        inputMode="numeric"
-                        value={columnDraft(settings.excel.columns[field])}
-                        onChange={(event) =>
-                          update({
-                            excel: {
-                              ...settings.excel,
-                              columns: {
-                                ...settings.excel.columns,
-                                [field]: parseColumn(event.target.value),
-                              },
-                            },
-                          })
-                        }
-                        placeholder={intl.formatMessage(messages.excelColumnPlaceholder)}
-                      />
-                    </Rows>
-                  ))}
-                  <Label htmlFor={targetsId}>
-                    <FormattedMessage {...messages.excelTargetsLabel} />
-                  </Label>
-                  <Textarea
-                    id={targetsId}
-                    value={targetsDraft ?? targetsText(settings.excel.columns.targets)}
-                    onChange={(event) => {
-                      setTargetsDraft(event.target.value);
-                      const targets = parseTargets(event.target.value);
-                      update({
-                        excel: {
-                          ...settings.excel,
-                          columns: {
-                            ...settings.excel.columns,
-                            targets: Object.keys(targets).length > 0 ? targets : undefined,
-                          },
-                        },
-                      });
-                    }}
-                    placeholder={intl.formatMessage(messages.excelTargetsPlaceholder)}
-                    font="mono"
-                    maxHeight="small"
-                    spellCheck={false}
-                    rows={3}
-                  />
-                  <Text size="small" tone="subtle">
-                    <FormattedMessage {...messages.excelTargetsHint} />
-                  </Text>
-                </>
-              ) : null}
-            </Box>
-          </ScrollArea>
-        )}
-
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          {settingsQuery.isError ? (
-            <Button
-              type="button"
-              pending={settingsQuery.isFetching}
-              onClick={() => {
-                void settingsQuery.refetch();
-              }}
-            >
-              <ArrowClockwiseIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.retry} />
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              pending={saveMutation.isPending}
-              disabled={kind === null || settingsQuery.data == null}
-              onClick={() => saveMutation.mutate(settings)}
-            >
-              <FloppyDiskIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.save} />
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="xl"
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+      showDescription
+      submitLabel={<FormattedMessage {...messages.save} />}
+      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+      submitDisabled={!read}
+      pending={saveMutation.isPending}
+      failure={failure.notice}
+      errors={
+        wrongFields.length > 0
+          ? [
+              intl.formatMessage(messages.checkFields, {
+                fields: intl.formatList(wrongFields, { type: "conjunction" }),
+              }),
+            ]
+          : undefined
+      }
+      note={read ? <FormattedMessage {...messages.saveNote} /> : null}
+      onSubmit={save}
+    >
+      {kind === null ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.unsupported} />
+        </Text>
+      ) : settingsQuery.isError && !draft ? (
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadFailed} />}
+          description={settingsQuery.error.message}
+          onRetry={() => void settingsQuery.refetch()}
+          retrying={settingsQuery.isFetching}
+        />
+      ) : !draft ? (
+        <Skeleton height={16} width="full" />
+      ) : (
+        <Box>
+          {kind === "html" ? (
+            <>
+              {HTML_LISTS.map((field) => listRow(draft, field))}
+              {checkboxRow(draft, "htmlIcu", messages.icuSubfilterLabel, messages.icuSubfilterHint)}
+            </>
+          ) : null}
+          {kind === "json" ? (
+            <>
+              {JSON_LISTS.map((field) => listRow(draft, field))}
+              {checkboxRow(
+                draft,
+                "jsonHtml",
+                messages.htmlSubfilterLabel,
+                messages.htmlSubfilterHint,
+              )}
+              {checkboxRow(draft, "jsonIcu", messages.icuSubfilterLabel, messages.icuSubfilterHint)}
+            </>
+          ) : null}
+          {kind === "excel" ? excelRows(draft) : null}
+        </Box>
+      )}
+    </FormDialog>
   );
 }

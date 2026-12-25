@@ -148,14 +148,32 @@ export const guidelineDocumentsSectionMessages = defineMessages({
     id: "ZrgfPj1ehM",
     description: "Button to edit a guideline document",
   },
+  deleteAllProjects: {
+    defaultMessage: "Every project stops using it",
+    id: "U1i9IiEgSI",
+    description:
+      "In the question before deleting a guideline document that applies to every project",
+  },
+  deleteProjects: {
+    defaultMessage:
+      "{count, plural, one {# project stops using it} other {# projects stop using it}}",
+    id: "ygJru+Fj9d",
+    description:
+      "Above the names of the projects, in the question before deleting a guideline document",
+  },
+  deleteConfirm: {
+    defaultMessage: "Delete guideline",
+    id: "hOJ0/Rmnbp",
+    description: "Button that confirms deleting a guideline document",
+  },
   deleteTitle: {
-    defaultMessage: "Delete this guideline?",
-    id: "7I6/WHswGm",
+    defaultMessage: "Delete {title}?",
+    id: "376birkjzC",
     description: "Title of the dialog confirming deletion of a guideline document",
   },
   deleteBody: {
-    defaultMessage: "{title} will no longer be used for guideline checks.",
-    id: "WASARqpuMh",
+    defaultMessage: "It is no longer used for guideline checks.",
+    id: "fImYc8ozkq",
     description: "Body of the dialog confirming deletion of a guideline document",
   },
   cancel: {
@@ -163,24 +181,19 @@ export const guidelineDocumentsSectionMessages = defineMessages({
     id: "v4m3Kj0t7W",
     description: "Button to close the guideline deletion dialog",
   },
-  uploadStarted: {
-    defaultMessage: "{filename} uploaded. Processing has started.",
-    id: "slNRGSuQyX",
-    description: "Toast after a guideline document upload is accepted",
-  },
   uploadFailed: {
-    defaultMessage: "Unable to upload {filename}.",
-    id: "+wsFK+FHmB",
+    defaultMessage: "Couldn't upload {filename}.",
+    id: "jJTL+p5p16",
     description: "Toast when a guideline document upload fails",
   },
   updateFailed: {
-    defaultMessage: "Unable to update the guideline.",
-    id: "ec1GED0x/h",
+    defaultMessage: "Couldn't update the guideline.",
+    id: "sR4KbzsjF5",
     description: "Toast when changing a guideline document setting fails",
   },
   deleteFailed: {
-    defaultMessage: "Unable to delete the guideline.",
-    id: "/sWML9CPu/",
+    defaultMessage: "Couldn't delete the guideline.",
+    id: "X1dX91Kp11",
     description: "Toast when deleting a guideline document fails",
   },
   unassignFromProject: {
@@ -188,9 +201,27 @@ export const guidelineDocumentsSectionMessages = defineMessages({
     id: "MMqixfCiT4",
     description: "Remove a guideline from the current project without deleting the org document",
   },
+  undoUnassign: {
+    defaultMessage: "Undo unassigning {title}",
+    id: "b0oNyCps6P",
+    description:
+      "Accessible name of the button that gives a guideline back to the project it was just unassigned from",
+  },
+  restoreFailed: {
+    defaultMessage: "Couldn't assign this guideline again.",
+    id: "FCt8pnmWLQ",
+    description:
+      "Title of the notice when Undo could not give an unassigned guideline back to the project",
+  },
+  addedOutOfView: {
+    defaultMessage: "Added to the workspace's guidelines",
+    id: "AmHzlcgUAk",
+    description:
+      "Toast on a project's Guidelines page after someone added a guideline that this project doesn't use, so it isn't in this list",
+  },
   unassignFailed: {
-    defaultMessage: "Unable to unassign this guideline.",
-    id: "2E9iZZZkgn",
+    defaultMessage: "Couldn't unassign this guideline.",
+    id: "iEdZfPgL/j",
     description: "Toast when detaching a guideline from a project fails",
   },
   errorNoText: {
@@ -232,8 +263,8 @@ export const guidelineDocumentsSectionMessages = defineMessages({
       "Reason shown when guideline ingest enqueue failed but the server will retry via sweep",
   },
   errorGeneric: {
-    defaultMessage: "This file could not be processed. Upload it again to retry.",
-    id: "5PnVdIytmB",
+    defaultMessage: "Couldn't process this file. Upload it again to try again.",
+    id: "+wXVfHfXQ1",
     description: "Reason a guideline document failed for an unknown or transient reason",
   },
 });

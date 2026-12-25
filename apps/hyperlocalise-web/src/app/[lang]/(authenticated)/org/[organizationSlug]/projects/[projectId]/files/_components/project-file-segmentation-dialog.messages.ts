@@ -26,26 +26,6 @@ export const projectFileSegmentationDialogMessages = defineMessages({
     id: "44KTDhmt0k",
     description: "Intro text for segmentation settings dialog",
   },
-  enableLabel: {
-    defaultMessage: "Enable content segmentation",
-    id: "AjdhtdiVlF",
-    description: "Checkbox label to turn on SRX segmentation for a file",
-  },
-  useCustomLabel: {
-    defaultMessage: "Use custom segmentation rules",
-    id: "Oa16p7cBbD",
-    description: "Checkbox label to use custom SRX XML instead of a built-in template",
-  },
-  templateLabel: {
-    defaultMessage: "Built-in rules",
-    id: "oaEdG+7zwQ",
-    description: "Label for built-in SRX template select",
-  },
-  templateDefault: {
-    defaultMessage: "Default (general prose)",
-    id: "jOtw3PC362",
-    description: "SRX template option: default",
-  },
   templateHtml: {
     defaultMessage: "HTML",
     id: "C6lJp+tZ7H",
@@ -56,15 +36,10 @@ export const projectFileSegmentationDialogMessages = defineMessages({
     id: "ePPBSyUp70",
     description: "SRX template option: markdown",
   },
-  customRulesLabel: {
-    defaultMessage: "Custom break rules",
-    id: "Xkbjlp0OXt",
-    description: "Label for custom SRX rule editor",
-  },
   customXmlParseFailed: {
     defaultMessage:
-      "Could not read the saved SRX XML. Showing a starter ruleset to review before saving.",
-    id: "H7S+KBSvfV",
+      "Couldn't read the saved SRX XML. Showing a starter ruleset to review before saving.",
+    id: "awH1+UCKJe",
     description: "Banner when stored custom SRX XML fails to parse",
   },
   validationFailed: {
@@ -82,24 +57,64 @@ export const projectFileSegmentationDialogMessages = defineMessages({
     id: "0X2jSiOLsN",
     description: "Save segmentation settings button",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "tH7qCx3u9r",
-    description: "Cancel segmentation settings dialog",
-  },
-  saveSuccess: {
-    defaultMessage: "Segmentation settings saved. Re-import started.",
-    id: "1bCz3MmLs1",
-    description: "Toast after saving segmentation settings",
-  },
   saveFailed: {
-    defaultMessage: "Could not save segmentation settings.",
-    id: "qLTb3YlEiM",
+    defaultMessage: "Couldn't save the segmentation settings.",
+    id: "6JMcvD8vJS",
     description: "Toast when segmentation save fails",
   },
   loadFailed: {
-    defaultMessage: "Could not load segmentation settings.",
-    id: "xNyLesbCJO",
+    defaultMessage: "Couldn't load the segmentation settings.",
+    id: "6+oivdVQXZ",
     description: "Error when segmentation settings fail to load",
+  },
+  rulesLabel: {
+    defaultMessage: "Split strings",
+    id: "rrVG1n1GcO",
+    description: "Label for how long strings in the file are split into segments",
+  },
+  off: {
+    defaultMessage: "Off",
+    id: "wHJyqe8SCG",
+    description: "Option of Split strings that keeps every string whole",
+  },
+  offNote: {
+    defaultMessage: "Every string stays whole.",
+    id: "VvKSifziJb",
+    description: "Explains the option Off of Split strings",
+  },
+  templateDefault: {
+    defaultMessage: "By sentence",
+    id: "l8Uucug+v8",
+    description: "Option of Split strings with the built-in rules for general prose",
+  },
+  templateDefaultNote: {
+    defaultMessage: "Built-in rules for general prose.",
+    id: "AVCYbzbpUr",
+    description: "Explains the option By sentence of Split strings",
+  },
+  templateHtmlNote: {
+    defaultMessage: "Built-in rules for text with HTML tags.",
+    id: "bFV0ddRosK",
+    description: "Explains the option HTML of Split strings",
+  },
+  templateMarkdownNote: {
+    defaultMessage: "Built-in rules for Markdown text.",
+    id: "DuttMY/a3D",
+    description: "Explains the option Markdown of Split strings",
+  },
+  custom: {
+    defaultMessage: "Custom rules",
+    id: "lzqmD81wOS",
+    description: "Option of Split strings where people write their own SRX rules",
+  },
+  customNote: {
+    defaultMessage: "Your own SRX 2.0 break rules.",
+    id: "OJ3YTYZUXb",
+    description: "Explains the option Custom rules of Split strings",
+  },
+  saveNote: {
+    defaultMessage: "Saving imports the file again.",
+    id: "VrbEWTrL/r",
+    description: "Beside the Save button of the segmentation settings",
   },
 });

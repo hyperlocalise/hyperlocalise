@@ -11,16 +11,22 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { expect, waitFor } from "storybook/test";
 
+import { LocaleMenu } from "@/components/locale-menu/locale-menu";
+import { DoneMark } from "@/components/ui/done-mark";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { SelectionResultNotice } from "@/components/ui/selection-result";
 import { TypographyP } from "@/components/ui/typography";
 
 import { ProjectSectionTitle } from "../../_components/project-page-shell";
 import { ProjectFilesBranchFilterView } from "./project-files-branch-filter-view";
 import { bilingualUploadOption, ProjectFilesPageContentView } from "./project-files-page-content";
-import { ProjectFilesTree } from "./project-files-tree";
+import { projectFilesSample, TYPICAL_FILES } from "./project-files-samples.fixture";
+import { ProjectFilesTable } from "./project-files-table";
 import {
   createProjectFileRecord,
   nativeProjectBranchesFixture,
@@ -34,6 +40,8 @@ const providerProjectId = "ext:crowdin:project_website";
 const selectedFile = projectFilesFixture[0] ?? createProjectFileRecord();
 const selectedProviderFile = providerProjectFilesFixture[0] ?? createProjectFileRecord();
 
+const fileProgress = projectFilesSample(TYPICAL_FILES).fileProgress;
+
 function storyFilesTree({
   files,
   selectedSourcePath,
@@ -44,6 +52,7 @@ function storyFilesTree({
   allowAllBranches = true,
   branches = providerProjectBranchesFixture,
   fileActions,
+  uploadedMark,
 }: {
   files: typeof projectFilesFixture;
   selectedSourcePath: string | null;
@@ -58,34 +67,46 @@ function storyFilesTree({
   onSelectBranch?: (branch: string | null) => void;
   allowAllBranches?: boolean;
   branches?: typeof providerProjectBranchesFixture;
-  fileActions?: Parameters<typeof ProjectFilesTree>[0]["fileActions"];
+  fileActions?: Parameters<typeof ProjectFilesTable>[0]["fileActions"];
+  uploadedMark?: ReactNode;
 }) {
   return () => (
     <>
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2.5">
         <div className="min-w-0">
-          <ProjectSectionTitle>Project files</ProjectSectionTitle>
+          <Row spacing="1u" spacingY="0" alignY="center" wrap="wrap" constrainChildren={false}>
+            <ProjectSectionTitle>Project files</ProjectSectionTitle>
+            {uploadedMark}
+          </Row>
           <Box paddingTop="0.25u">
             <TypographyP size="small" tone="subtle">
               {files.length} file{files.length === 1 ? "" : "s"}
             </TypographyP>
           </Box>
         </div>
-        {showBranchFilter ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <LocaleMenu
+            name="Language of the work left"
+            value="fr-FR"
+            locales={["fr-FR", "de-DE"]}
+            onValueChange={() => undefined}
+            showCaret
+          />
+          {showBranchFilter ? (
             <ProjectFilesBranchFilterView
               allowAllBranches={allowAllBranches}
               branches={branches}
               selectedBranch={selectedBranch}
               onSelectedBranchChange={onSelectBranch ?? (() => undefined)}
             />
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </header>
 
       <div className="min-h-0 flex-1 p-2">
-        <ProjectFilesTree
+        <ProjectFilesTable
           files={files}
+          fileProgress={fileProgress}
           selectedSourcePath={selectedSourcePath}
           onSelectFile={(sourcePath) => onSelectSourcePath(sourcePath)}
           fileActions={fileActions}
@@ -159,6 +180,58 @@ export const ReadyToUpload: Story = {
   },
 };
 
+/** Some files uploaded. The others are still in the list, with why. */
+export const UploadedInPart: Story = {
+  args: {
+    selectedFiles: selectedUploadFiles,
+    uploadResult: (
+      <SelectionResultNotice
+        result={{
+          title: "2 files uploaded",
+          reasons: [
+            "Couldn't upload marketing/new-checkout.json: The file is not valid JSON. Line 12 has a comma too many.",
+          ],
+        }}
+        onDismiss={() => undefined}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("2 files uploaded")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Upload" })).toBeEnabled();
+  },
+};
+
+export const UploadFailed: Story = {
+  args: {
+    selectedFiles: selectedUploadFiles,
+    uploadResult: (
+      <FailureNotice
+        title="Couldn't upload marketing/new-checkout.json: The file is empty"
+        onDismiss={() => undefined}
+      />
+    ),
+  },
+};
+
+export const Uploaded: Story = {
+  args: {
+    filesTree: storyFilesTree({
+      files: projectFilesFixture,
+      selectedSourcePath: selectedFile.sourcePath,
+      onSelectSourcePath: () => undefined,
+      organizationSlug: "acme",
+      projectId: "project_website",
+      highlightLocale: "fr-FR",
+      showBranchFilter: true,
+      uploadedMark: <DoneMark>8 files uploaded</DoneMark>,
+    }),
+  },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByText("8 files uploaded")).toBeVisible());
+  },
+};
+
 const bilingualUploadFile = new File(["<xliff/>"], "checkout/acme-checkout.xliff", {
   type: "application/xliff+xml",
 });
@@ -220,13 +293,12 @@ export const ReadyToUploadBilingual: Story = {
     onImportTranslations: () => undefined,
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Bilingual · en-US → fr-FR")).toBeInTheDocument();
+    await expect(await canvas.findByText(/^Bilingual ·/)).toBeInTheDocument();
     await expect(
-      await canvas.findByRole("checkbox", { name: "Also import the fr-FR translations" }),
+      await canvas.findByRole("checkbox", { name: /^Also import the French/ }),
     ).toBeChecked();
-    await expect(await canvas.findByRole("button", { name: "None" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    await expect(await canvas.findByRole("combobox", { name: "Approve" })).toHaveTextContent(
+      "None",
     );
     await expect(
       await canvas.findByRole("button", { name: "Import translations" }),
@@ -257,7 +329,7 @@ export const ReadyToUploadBilingualWrongSource: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText(/source language is en-US, but this project translates from de-DE/),
+      canvas.getByText(/source language is .*, but this project translates from/),
     ).toBeInTheDocument();
     await expect(canvas.queryByRole("checkbox", { name: /Also import/ })).toBeNull();
     await expect(canvas.getByRole("button", { name: "Upload" })).toBeDisabled();
@@ -271,9 +343,9 @@ export const ReadyToUploadStringCatalog: Story = {
     onImportTranslations: () => undefined,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("String Catalog · en → 3 locales")).toBeInTheDocument();
+    await expect(canvas.getByText(/^String Catalog · .*→ 3 locales$/)).toBeInTheDocument();
     await expect(
-      canvas.getByRole("checkbox", { name: "Also import translations for de-DE and fr-FR" }),
+      canvas.getByRole("checkbox", { name: /^Also import translations for German.*French/ }),
     ).toBeChecked();
     await expect(canvas.getByText(/de-DE 98 of 150, fr-FR 120 of 150/)).toBeInTheDocument();
     await expect(

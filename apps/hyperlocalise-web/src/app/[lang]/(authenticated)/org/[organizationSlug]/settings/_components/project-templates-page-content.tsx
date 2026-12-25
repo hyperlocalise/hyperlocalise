@@ -12,16 +12,19 @@
  */
 "use client";
 
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useState } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,6 +58,9 @@ type DialogState =
   | { mode: "create"; initialValues: ProjectTemplateFormValues }
   | { mode: "edit"; template: ProjectTemplateRecord; initialValues: ProjectTemplateFormValues }
   | null;
+
+const NO_TEMPLATES: ProjectTemplateRecord[] = [];
+const templateKey = (template: ProjectTemplateRecord) => template.id;
 
 export function ProjectTemplatesPageContent({
   organizationSlug,
@@ -116,10 +122,15 @@ export function ProjectTemplatesPageContent({
     errorMessage: intl.formatMessage(defaultJobTemplateSelectMessages.loadFailed),
   });
 
+  const done = useDoneMark();
+  const removed = useRemovedRow(templatesQuery.data ?? NO_TEMPLATES, templateKey);
+
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: projectTemplatesQueryKey(organizationSlug) });
 
+  const saveFailure = useFailureNotice();
   const saveTemplate = useMutation({
+    onMutate: saveFailure.clear,
     mutationFn: async ({
       values,
       templateId,
@@ -138,12 +149,15 @@ export function ProjectTemplatesPageContent({
         });
       }
     },
-    onSuccess: () => {
-      void invalidate();
+    onSuccess: async ({ projectTemplate }, { templateId }) => {
       setDialog(null);
-      toast.success(intl.formatMessage(messages.saved));
+      await invalidate();
+      done.show(
+        intl.formatMessage(templateId ? doneMarkMessages.saved : doneMarkMessages.added),
+        projectTemplate.id,
+      );
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => saveFailure.show(intl.formatMessage(messages.saveFailed), error.message),
   });
 
   const deleteTemplate = useMutation({
@@ -156,21 +170,25 @@ export function ProjectTemplatesPageContent({
         });
       }
     },
-    onSuccess: () => {
-      void invalidate();
+    onSuccess: async (_data, templateId) => {
+      const template = templatesQuery.data?.find(({ id }) => id === templateId);
+      if (template) {
+        removed.remove(template, intl.formatMessage(doneMarkMessages.removed));
+      }
       setDeleting(null);
-      toast.success(intl.formatMessage(messages.deleted));
+      await invalidate();
     },
-    onError: (error) => toast.error(error.message),
   });
 
   // Roles for a template saved before roles depend on which memories can take writes, so the
   // editor opens only once the memories have loaded.
   const resources = resourcesQuery.data;
   const openCreate = () => {
+    saveFailure.clear();
     setDialog({ mode: "create", initialValues: createEmptyProjectTemplateForm() });
   };
   const openEdit = (template: ProjectTemplateRecord) => {
+    saveFailure.clear();
     const writable = new Set(
       (resources?.memories ?? []).filter((memory) => memory.canWrite).map((memory) => memory.id),
     );
@@ -186,7 +204,7 @@ export function ProjectTemplatesPageContent({
   const glossaryNames = new Map(
     (resourcesQuery.data?.glossaries ?? []).map((glossary) => [glossary.id, glossary.name]),
   );
-  const templates = templatesQuery.data ?? [];
+  const templates = removed.rows;
 
   return (
     <SettingsPageBody data-testid="page-project-templates">
@@ -242,9 +260,12 @@ export function ProjectTemplatesPageContent({
                 >
                   <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
                     <Box minWidth="0">
-                      <Text lineClamp={1} weight="medium" size="inherit">
-                        {template.name}
-                      </Text>
+                      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                        <Text lineClamp={1} weight="medium" size="inherit">
+                          {template.name}
+                        </Text>
+                        {removed.markAt(template.id) ?? done.markAt(template.id)}
+                      </Row>
                       {template.description ? (
                         <Text size="small" tone="subtle">
                           {template.description}
@@ -276,7 +297,7 @@ export function ProjectTemplatesPageContent({
                       ))}
                     </Row>
                   </Box>
-                  {canManage ? (
+                  {canManage && !removed.markAt(template.id) ? (
                     <Box display="flex" flexSize="fixed" spacing="1u">
                       <Button
                         type="button"
@@ -317,6 +338,7 @@ export function ProjectTemplatesPageContent({
         glossaries={resourcesQuery.data?.glossaries ?? []}
         jobTemplates={jobTemplatesQuery.data ?? []}
         isSaving={saveTemplate.isPending}
+        failure={saveFailure.notice}
         onOpenChange={(open) => {
           if (!open) {
             setDialog(null);
@@ -330,20 +352,26 @@ export function ProjectTemplatesPageContent({
         }
       />
 
-      <ConfirmDialog
+      <DeleteDialog
         open={deleting !== null}
         onOpenChange={(open) => {
           if (!open) {
             setDeleting(null);
+            deleteTemplate.reset();
           }
         }}
-        title={<FormattedMessage {...messages.deleteTitle} />}
-        description={intl.formatMessage(messages.deleteDescription, { name: deleting?.name ?? "" })}
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        title={<FormattedMessage {...messages.deleteTitle} values={{ name: deleting?.name }} />}
+        description={<FormattedMessage {...messages.deleteDescription} />}
         confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
-        icon={TrashIcon}
-        destructive
         pending={deleteTemplate.isPending}
+        failure={
+          deleteTemplate.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.deleteFailed)}
+              reason={deleteTemplate.error.message}
+            />
+          ) : null
+        }
         onConfirm={() => {
           if (deleting) {
             deleteTemplate.mutate(deleting.id);

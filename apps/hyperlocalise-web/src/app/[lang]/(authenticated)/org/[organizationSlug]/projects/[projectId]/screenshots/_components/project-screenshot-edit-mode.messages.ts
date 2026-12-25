@@ -26,8 +26,8 @@ export const projectScreenshotEditModeMessages = defineMessages({
     description: "Shown while a screenshot and its tagged strings load in edit mode",
   },
   loadFailed: {
-    defaultMessage: "This screenshot could not be loaded.",
-    id: "+z8J+mNoiD",
+    defaultMessage: "Couldn't load this screenshot.",
+    id: "/B2p+GlZWo",
     description: "Shown when a screenshot fails to load in edit mode",
   },
   taggedCount: {
@@ -193,44 +193,46 @@ export const projectScreenshotEditModeMessages = defineMessages({
     description: "Accessible label for removing a tag from a screenshot",
   },
   bindFailed: {
-    defaultMessage: "The string could not be tagged.",
-    id: "n+OIieBd40",
+    defaultMessage: "Couldn't tag the string.",
+    id: "MoqmjrTFtK",
     description: "Error toast when tagging a string on a screenshot fails",
   },
   updateFailed: {
-    defaultMessage: "The box could not be saved.",
-    id: "qMkR2Ny6Hm",
+    defaultMessage: "Couldn't save the box.",
+    id: "6imp7NHr66",
     description: "Error toast when moving or resizing a box fails",
   },
   removeFailed: {
-    defaultMessage: "The tag could not be removed.",
-    id: "BBOPUQuOwe",
+    defaultMessage: "Couldn't remove the tag.",
+    id: "aO4v+Haty4",
     description: "Error toast when removing a tag from a screenshot fails",
   },
   acceptFailed: {
-    defaultMessage: "The match could not be accepted.",
-    id: "Bgx5JgqZfN",
+    defaultMessage: "Couldn't accept the match.",
+    id: "GK4yNZ50cn",
     description: "Error toast when accepting an automatic match fails",
   },
   matchStartFailed: {
-    defaultMessage: "Matching could not be started.",
-    id: "MVNL98h+pd",
+    defaultMessage: "Couldn't start matching.",
+    id: "1Sv99wSmLZ",
     description: "Error toast when starting automatic matching from screenshot edit mode fails",
   },
   replaceFailed: {
-    defaultMessage: "The image could not be replaced.",
-    id: "OIQYjluN3Y",
+    defaultMessage: "Couldn't replace the image.",
+    id: "sxWLjV3qyr",
     description: "Error toast when replacing a screenshot's image fails",
   },
   replaced: {
     defaultMessage: "Image replaced. Moving the tags onto the new image…",
-    id: "RgoDyo6SG4",
-    description: "Toast after a screenshot's image was replaced, while tags are being moved",
+    id: "WSiBvLVzOp",
+    description:
+      "Beside a spinner in the side panel after a screenshot's image was replaced, while tags are being moved",
   },
   replacedNoMatching: {
     defaultMessage: "Image replaced. Tags were kept where they were; check that they still fit.",
-    id: "IbSLUfowrz",
-    description: "Toast after an image was replaced when automatic matching is not available",
+    id: "uL6u3C8qUc",
+    description:
+      "Warning in the side panel after an image was replaced when automatic matching is not available",
   },
   relocated: {
     defaultMessage:
@@ -239,8 +241,8 @@ export const projectScreenshotEditModeMessages = defineMessages({
     description: "Toast once tags were moved onto a replaced image; counts the ones not found",
   },
   relocateFailed: {
-    defaultMessage: "The tags could not be moved onto the new image. Try matching again.",
-    id: "/+++7kskxz",
+    defaultMessage: "Couldn't move the tags onto the new image. Try matching again.",
+    id: "WnHESyTqVy",
     description: "Toast when moving tags onto a replaced image failed",
   },
   stringsTitle: {

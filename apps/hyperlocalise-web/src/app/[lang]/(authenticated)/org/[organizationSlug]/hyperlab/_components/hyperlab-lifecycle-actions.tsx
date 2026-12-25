@@ -12,11 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
+import { FailureNotice } from "@/components/ui/failure-notice";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -84,6 +88,7 @@ export function HyperlabLifecycleActions({
   organizationSlug,
   experiment,
   readiness,
+  versionCount,
   hasUnsavedChanges,
   onChanged,
   onDeleted,
@@ -91,6 +96,8 @@ export function HyperlabLifecycleActions({
   organizationSlug: string;
   experiment: HyperlabExperiment;
   readiness: HyperlabReadiness | undefined;
+  /** How many versions are deleted with it. */
+  versionCount: number;
   hasUnsavedChanges: boolean;
   onChanged: () => Promise<void>;
   onDeleted: () => void;
@@ -98,6 +105,7 @@ export function HyperlabLifecycleActions({
   const intl = useIntl();
   const client = useHyperlabClient();
   const queryClient = useQueryClient();
+  const done = useDoneMark();
   const [open, setOpen] = useState(false);
   // Kept while the dialog closes, so its text does not change on the way out.
   const [action, setAction] = useState<LifecycleAction>("activate");
@@ -106,12 +114,11 @@ export function HyperlabLifecycleActions({
 
   const change = useMutation({
     mutationFn: async (next: LifecycleAction) => {
-      const fallback = intl.formatMessage(sharedMessages.loadError);
       const resource = client.experiments[":experimentId"];
       if (next === "delete") {
         const response = await resource.$delete({ param });
         if (!response.ok) {
-          await readHyperlabJson(response, fallback);
+          await readHyperlabJson(response, "");
         }
         return;
       }
@@ -121,7 +128,7 @@ export function HyperlabLifecycleActions({
           : {
               status: next === "activate" ? "active" : next === "archive" ? "archived" : "draft",
             };
-      await readHyperlabJson(await resource.$put({ param, json }), fallback);
+      await readHyperlabJson(await resource.$put({ param, json }), "");
     },
     onSuccess: async (_result, next) => {
       setOpen(false);
@@ -129,21 +136,21 @@ export function HyperlabLifecycleActions({
         queryKey: hyperlabQueryKeys.experiments(organizationSlug),
       });
       if (next === "delete") {
+        // The experiment's page is about to close.
         toast.success(intl.formatMessage(sharedMessages.deleteSuccess));
         onDeleted();
         return;
       }
-      toast.success(
+      await onChanged();
+      done.show(
         intl.formatMessage(
-          next === "activate" ? messages.experimentOn : sharedMessages.saveSuccess,
+          next === "archive"
+            ? doneMarkMessages.archived
+            : next === "restore"
+              ? doneMarkMessages.restored
+              : doneMarkMessages.updated,
         ),
       );
-      await onChanged();
-    },
-    onError: (error) => {
-      if (issuesFromError(error).length === 0) {
-        toast.error(error.message);
-      }
     },
   });
 
@@ -165,6 +172,7 @@ export function HyperlabLifecycleActions({
 
   return (
     <>
+      {done.markAt()}
       {LIFECYCLE_ACTIONS[experimentState(experiment)].map((item) => (
         <Button
           key={item}
@@ -190,8 +198,37 @@ export function HyperlabLifecycleActions({
           <FormattedMessage {...buttonMessage(item)} />
         </Button>
       ))}
+      <DeleteDialog
+        open={open && action === "delete"}
+        onOpenChange={setOpen}
+        title={
+          <FormattedMessage
+            {...sharedMessages.deleteExperimentTitle}
+            values={{ name: experiment.name }}
+          />
+        }
+        description={
+          <FormattedMessage
+            {...sharedMessages.deleteExperimentBody}
+            values={{ count: versionCount }}
+          />
+        }
+        confirmLabel={<FormattedMessage {...sharedMessages.deleteExperiment} />}
+        pending={change.isPending}
+        failure={
+          change.isError ? (
+            <FailureNotice
+              title={intl.formatMessage(sharedMessages.deleteExperimentFailed, {
+                name: experiment.name,
+              })}
+              reason={change.error.message}
+            />
+          ) : null
+        }
+        onConfirm={() => change.mutate("delete")}
+      />
       <AlertDialog
-        open={open}
+        open={open && action !== "delete"}
         onOpenChange={(next) => {
           if (!change.isPending) {
             setOpen(next);
@@ -219,6 +256,13 @@ export function HyperlabLifecycleActions({
             <TypographyP size="small" tone="critical">
               <FormattedMessage {...messages.unsavedDiscarded} />
             </TypographyP>
+          ) : null}
+          {change.isError && refused.length === 0 ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.lifecycleFailed)}
+              reason={change.error.message}
+              onDismiss={() => change.reset()}
+            />
           ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={change.isPending}>

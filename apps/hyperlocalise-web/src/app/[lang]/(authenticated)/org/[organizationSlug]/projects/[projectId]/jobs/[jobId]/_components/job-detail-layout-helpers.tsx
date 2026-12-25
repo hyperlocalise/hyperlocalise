@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DueDate } from "@/components/ui/due-date";
 import { IntegrationsIcon, ProjectsIcon } from "@/components/ui/app-icons";
 import {
   ArrowClockwiseIcon,
@@ -29,15 +30,16 @@ import {
 } from "@phosphor-icons/react";
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { LanguageList } from "@/components/ui/language";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { isAgentAssignedJob, readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider-live";
+import { isClosedJobStatus, JOB_STATUS_KINDS } from "@/packages/jobs/tracking-jobs/job-status";
 
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import {
-  formatLocaleList,
   formatReadinessProgress,
   formatWordsToDo,
   getReadinessNumber,
@@ -47,10 +49,13 @@ import {
   resolveProviderTaskTypeLabel,
 } from "../../../../../jobs/_components/provider-tms-job-display";
 
-import { JobAssigneeOverflowLabel } from "./job-assignee-overflow-label";
+import { JobAssigneeOverflowLabel } from "@/packages/jobs/editing-jobs/job-assignee-overflow-label";
 import { jobDetailLayoutHelpersMessages as messages } from "./job-detail-layout-helpers.messages";
 import { formatJobDetailDate, isProviderBackedJob, type JobDetailRecord } from "./job-detail-types";
-import type { JobDetailViewMetric, JobDetailViewProperty } from "./job-detail-view";
+import type {
+  JobDetailViewMetric,
+  JobDetailViewProperty,
+} from "@/packages/jobs/viewing-jobs/job-detail-view";
 
 export type JobDetailTaskLayoutInput = {
   externalAssignedUsers: string[] | null;
@@ -77,20 +82,6 @@ export type JobDetailTaskLayoutInput = {
   inputPayload?: unknown;
   ownerUserId?: string | null;
 };
-
-function statusTone(status: JobDetailRecord["status"]) {
-  switch (status) {
-    case "succeeded":
-      return "success";
-    case "failed":
-      return "destructive";
-    case "queued":
-    case "waiting_for_review":
-      return "warning";
-    default:
-      return "info";
-  }
-}
 
 const JOB_KIND_LABELS: Record<string, MessageDescriptor> = {
   translation: messages.kindTranslation,
@@ -222,12 +213,10 @@ export function jobDetailTaskProperties(
         intl.formatMessage(messages.percentTranslated, { progress }))
       : null;
   const providerName = formatProviderKind(input.externalProviderKind);
-  const targetLocales = formatLocaleList(
-    resolveProviderTargetLocales(
-      input.externalProviderKind,
-      payload,
-      input.externalTargetLocales?.length ? input.externalTargetLocales : input.nativeTargetLocales,
-    ),
+  const targetLocales = resolveProviderTargetLocales(
+    input.externalProviderKind,
+    payload,
+    input.externalTargetLocales?.length ? input.externalTargetLocales : input.nativeTargetLocales,
   );
   const kindLabel = formatJobKind(input.kind, intl);
   const taskType =
@@ -241,9 +230,9 @@ export function jobDetailTaskProperties(
       icon: CheckCircleIcon,
       label: intl.formatMessage(messages.labelStatus),
       value: (
-        <Badge intent={statusTone(input.status)} appearance="muted">
+        <StatusBadge status={JOB_STATUS_KINDS[input.status]}>
           {intl.formatMessage(getJobDisplayStatusMessage(input))}
-        </Badge>
+        </StatusBadge>
       ),
     },
     // Without progress data or a provider status the row would only repeat Status.
@@ -269,7 +258,7 @@ export function jobDetailTaskProperties(
       id: "target-locales",
       icon: TranslateIcon,
       label: intl.formatMessage(messages.labelTargetLocales),
-      value: targetLocales,
+      value: <LanguageList locales={targetLocales} show="full" empty={emptyValue} />,
     },
     {
       id: "assignees",
@@ -284,7 +273,7 @@ export function jobDetailTaskProperties(
       id: "due-date",
       icon: CalendarBlankIcon,
       label: intl.formatMessage(messages.labelDueDate),
-      value: formatJobDetailDate(input.externalDueDate, intl),
+      value: <DueDate value={input.externalDueDate} closed={isClosedJobStatus(input.status)} />,
     },
   ];
 

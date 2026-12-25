@@ -150,7 +150,7 @@ export const AtRisk: Story = {
       canvas.getByText("3 items need your attention across 2 projects."),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: /^Assign: Checkout/ })).toBeInTheDocument();
-    await expect(canvas.getByText("2 days overdue")).toBeInTheDocument();
+    await expect(canvas.getByText(/^Overdue, /)).toBeInTheDocument();
   },
 };
 
@@ -173,9 +173,7 @@ export const AssignedWorkPartial: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("Some of your assignments could not be loaded."),
-    ).toBeInTheDocument();
+    await expect(canvas.getByText("Couldn't load some of your assignments.")).toBeInTheDocument();
     await expect(canvas.queryByText(/words left/)).not.toBeInTheDocument();
   },
 };
@@ -284,7 +282,7 @@ export const LoadError: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getAllByText("Workspace overview could not be loaded.").length,
+      canvas.getAllByText("Couldn't load the workspace overview.").length,
     ).toBeGreaterThan(0);
   },
 };

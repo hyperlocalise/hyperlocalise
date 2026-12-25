@@ -12,13 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/components/content-editor/segment/content-editor-source-review";
 import { ContentEditorVideoWorkspace } from "./content-editor-video-workspace";
 import { imageViewerMessages } from "./content-editor-image-viewer.messages";
 import { ContentEditorImageWorkspace } from "./content-editor-image-workspace";
 
-import type { MarkdownSelectionAiConfig } from "@/packages/rewriting-with-ai/rewriting-with-ai.types";
-import type { DocumentAssistantServices } from "@/packages/editing-documents/document-assistant.types";
+import type { MarkdownSelectionAiConfig } from "@/packages/ai/rewriting-with-ai/rewriting-with-ai.types";
+import type { DocumentAssistantServices } from "@/packages/documents/editing-documents/document-assistant.types";
 import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { observer } from "mobx-react-lite";
@@ -31,7 +33,6 @@ import {
   EyeSlashIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
@@ -65,8 +66,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Title } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language, LanguageRoute } from "@/components/ui/language";
 import { cn } from "@/lib/primitives/cn";
-import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
 
 import {
   ContentEditorPresenceDocumentAvatars,
@@ -246,7 +247,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   documentSegments?: readonly PreviewSegmentCandidate[];
 }) {
   const intl = useIntl();
-  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const uploadFailure = useFailureNotice();
   const [savedDraftsRevision, setSavedDraftsRevision] = useState(0);
   const previewRevision = [
     savedTranslationsRevision,
@@ -331,11 +332,16 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   );
 
   async function uploadPickedFile(file: File) {
+    uploadFailure.clear();
     try {
       await onUpload?.(file, { shownSrc: targetSrc });
     } catch (error) {
-      if (!(error instanceof ContentEditorStaleFileError)) throw error;
-      toast.warning(intl.formatMessage(contentEditorStaleFileNoticeMessages.uploadRefused));
+      uploadFailure.show(
+        intl.formatMessage(contentEditorStaleFileNoticeMessages.uploadFailed),
+        error instanceof ContentEditorStaleFileError
+          ? intl.formatMessage(contentEditorStaleFileNoticeMessages.uploadRefused)
+          : error,
+      );
     }
   }
 
@@ -344,13 +350,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
       return;
     }
 
-    try {
-      await onRegenerate({ instructions: instructions || undefined });
-      ui.setFileViewGenerateDialogOpen(false);
-    } catch (error) {
-      // Keep the dialog open so the user can retry after a failed generation.
-      notifyAiCreditRefusal(error);
-    }
+    // The dialog stays open and says why when this fails.
+    await onRegenerate({ instructions: instructions || undefined });
+    ui.setFileViewGenerateDialogOpen(false);
   }
 
   function toggleSourcePane() {
@@ -403,7 +405,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
       title={
         <FormattedMessage
           {...contentEditorFileViewMessages.sourceHeading}
-          values={{ locale: segment.sourceLocale }}
+          values={{ locale: <Language locale={segment.sourceLocale} show="code" /> }}
         />
       }
     >
@@ -479,7 +481,11 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                 <TooltipContent>{displayName}</TooltipContent>
               </Tooltip>
               <FileViewLocalePill>
-                {segment.sourceLocale} → {segment.targetLocale}
+                <LanguageRoute
+                  source={segment.sourceLocale}
+                  targets={[segment.targetLocale]}
+                  show="code"
+                />
               </FileViewLocalePill>
               {shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? (
                 <SegmentStatusBadge status={segment.status} />
@@ -490,6 +496,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
               {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
               {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
               {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
+              {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
               {isWholeDocument ? (
                 <ContentEditorPresenceDocumentAvatars
                   fileId={segment.id}
@@ -590,6 +597,11 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           </Column>
         </Box>
       </FileViewHeader>
+      {uploadFailure.notice ? (
+        <Box paddingX="1.5u" paddingY="1u" flexSize="fixed">
+          {uploadFailure.notice}
+        </Box>
+      ) : null}
 
       <ContentEditorPanelErrorBoundary
         scope="editor"
@@ -704,7 +716,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                           title={
                             <FormattedMessage
                               {...contentEditorFileViewMessages.targetHeading}
-                              values={{ locale: segment.targetLocale }}
+                              values={{
+                                locale: <Language locale={segment.targetLocale} show="code" />,
+                              }}
                             />
                           }
                         >
@@ -754,7 +768,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                           title={
                             <FormattedMessage
                               {...contentEditorFileViewMessages.targetHeading}
-                              values={{ locale: segment.targetLocale }}
+                              values={{
+                                locale: <Language locale={segment.targetLocale} show="code" />,
+                              }}
                             />
                           }
                         >
@@ -802,7 +818,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                         title={
                           <FormattedMessage
                             {...contentEditorFileViewMessages.targetHeading}
-                            values={{ locale: segment.targetLocale }}
+                            values={{
+                              locale: <Language locale={segment.targetLocale} show="code" />,
+                            }}
                           />
                         }
                       >

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 )
 
@@ -486,6 +487,8 @@ func editorCatPresetFilterSQL(query editorCatQueueQuery, orgN, projectN, localeN
 		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '' and t.status != 'approved')`
 	case "source_changed":
 		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and t.source_outdated)`
+	case "source_review":
+		return ` and ` + sourcereview.AwaitsSQL("k")
 	case "changed_since_sync":
 		*args = append(*args, nativeproject.ResolveBranchName(query.branch))
 		sql := ` and k.source_changed_version_id in (select id from (` +

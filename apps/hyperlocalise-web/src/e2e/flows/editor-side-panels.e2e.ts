@@ -415,8 +415,8 @@ describe("Editor side panels", () => {
         .click();
       await openRow(editorRow(page, second.sourceText));
       await page
-        .getByRole("tablist", { name: uiText(chatDockMessages.tabListAriaLabel) })
-        .getByRole("tab")
+        .getByRole("group", { name: uiText(chatDockMessages.tabListAriaLabel) })
+        .getByRole("button", { name: firstQuestion, exact: true })
         .click();
       const secondQuestion = `And this one ${suffix}?`;
       const secondReply = await ask(secondQuestion);

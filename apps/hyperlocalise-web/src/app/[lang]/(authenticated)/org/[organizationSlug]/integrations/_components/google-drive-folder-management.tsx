@@ -16,10 +16,14 @@
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { toastBulkResult } from "@/components/ui/bulk-result-toast";
+import {
+  bulkSelectionResult,
+  SelectionResultNotice,
+  useSelectionResult,
+} from "@/components/ui/selection-result";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@/components/ui/layout/box";
@@ -56,6 +60,7 @@ export function GoogleDriveFolderManagement({
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client, loading: sessionLoading } = useGoSvcClient();
   const [showTranslations, setShowTranslations] = useState(false);
@@ -114,9 +119,11 @@ export function GoogleDriveFolderManagement({
   );
 
   const addRun = useBulkRun<"add">();
+  const addResult = useSelectionResult();
   const isAdding = addRun.isRunning;
 
   const addFolders = async (folders: readonly SelectedFolder[]) => {
+    addResult.clear();
     const result = await addRun.run("add", {
       items: folders,
       run: ([folder]) => client.googleDrive.addFolder(organizationSlug, folder),
@@ -127,24 +134,20 @@ export function GoogleDriveFolderManagement({
     setSelectedMeta((current) => new Map([...current].filter(([id]) => !addedIds.has(id))));
     void queryClient.invalidateQueries({ queryKey: ["google-drive-folders", organizationSlug] });
 
-    const reason = goSvcErrorMessage(
-      result.firstError,
-      intl.formatMessage(googleDriveFolderManagementMessages.addFailed),
-    );
-    toastBulkResult(intl, result, {
+    const shown = bulkSelectionResult(intl, result, {
       success: (count) =>
         intl.formatMessage(googleDriveFolderManagementMessages.addDone, { count }),
       partial: ({ succeeded, total }) =>
         intl.formatMessage(googleDriveFolderManagementMessages.addPartial, {
           succeeded,
           total,
-          reason,
         }),
-      failure: () => reason,
+      failure: () => intl.formatMessage(googleDriveFolderManagementMessages.addFailed),
       stopped: ({ succeeded, total }) =>
         intl.formatMessage(googleDriveFolderManagementMessages.addStopped, { succeeded, total }),
       onRetry: (failed) => void addFolders(failed),
     });
+    if (shown) addResult.show(shown);
   };
 
   const selectedFolders = [...selectedFolderIds].flatMap((folderId): SelectedFolder[] => {
@@ -153,17 +156,14 @@ export function GoogleDriveFolderManagement({
   });
 
   const removeFolder = useMutation({
+    onMutate: failure.clear,
     mutationFn: (folderRecordId: string) =>
       client.googleDrive.deleteFolder(organizationSlug, folderRecordId),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["google-drive-folders", organizationSlug] }),
     onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(
-          error,
-          intl.formatMessage(googleDriveFolderManagementMessages.browseFailed),
-        ),
-      );
+      const title = intl.formatMessage(googleDriveFolderManagementMessages.removeFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -211,6 +211,9 @@ export function GoogleDriveFolderManagement({
               onStop={addRun.stop}
               isStopping={addRun.isStopping}
             />
+          ) : null}
+          {addResult.shown ? (
+            <SelectionResultNotice result={addResult.shown} onDismiss={addResult.clear} />
           ) : null}
         </Rows>
       </Column>
@@ -267,6 +270,7 @@ export function GoogleDriveFolderManagement({
               </Rows>
             </ScrollArea>
           )}
+          {failure.notice}
         </Rows>
       </Column>
     </Columns>

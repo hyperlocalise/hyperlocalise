@@ -34,9 +34,7 @@ const mocks = vi.hoisted(() => ({
   listFolders: vi.fn(),
   addFolder: vi.fn(),
   deleteFolder: vi.fn(),
-  toastError: vi.fn(),
   toastSuccess: vi.fn(),
-  toastWarning: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -54,9 +52,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => {
 
 vi.mock("sonner", () => ({
   toast: {
-    error: mocks.toastError,
     success: mocks.toastSuccess,
-    warning: mocks.toastWarning,
   },
 }));
 
@@ -117,7 +113,7 @@ describe("GoogleDriveFolderManagement", () => {
   it("shows an error rather than the empty state when folders do not load", async () => {
     mocks.listFolders.mockRejectedValue(new Error("boom"));
     renderManagement();
-    expect(await screen.findByText("Could not load Google Drive folders.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load Google Drive folders.")).toBeInTheDocument();
     expect(screen.queryByText(/Nothing connected yet/)).not.toBeInTheDocument();
   });
 
@@ -152,12 +148,7 @@ describe("GoogleDriveFolderManagement", () => {
     await selectCampaigns(user);
     await user.click(screen.getByRole("button", { name: "Add folders" }));
 
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        "That Google Drive folder was not found.",
-        expect.anything(),
-      ),
-    );
+    expect(await screen.findByText("That Google Drive folder was not found.")).toBeVisible();
     await waitFor(() => expect(mocks.listFolders).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.getByRole("button", { name: "Add folders" })).toBeEnabled());
   });
@@ -172,12 +163,11 @@ describe("GoogleDriveFolderManagement", () => {
     await user.click(screen.getByRole("checkbox", { name: "Launch brief" }));
     await user.click(screen.getByRole("button", { name: "Add folders" }));
 
-    await waitFor(() =>
-      expect(mocks.toastWarning).toHaveBeenCalledWith(
-        "Added 1 of 2 items. The rest are still selected. Insufficient permissions.",
-        expect.anything(),
-      ),
-    );
+    expect(
+      await screen.findByText("Added 1 of 2 items. The rest are still selected."),
+    ).toBeVisible();
+    expect(screen.getByText("Insufficient permissions.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
     expect(mocks.addFolder).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("checkbox", { name: "Campaigns" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Launch brief" })).not.toBeChecked();
@@ -194,7 +184,7 @@ describe("GoogleDriveFolderManagement", () => {
     await waitFor(() => expect(mocks.listFolders).toHaveBeenCalledTimes(2));
   });
 
-  it("shows a toast when removing fails", async () => {
+  it("says why a folder was not removed", async () => {
     mocks.deleteFolder.mockRejectedValue(
       new GoSvcClientError({ code: "forbidden", message: "Insufficient permissions" }),
     );
@@ -202,7 +192,9 @@ describe("GoogleDriveFolderManagement", () => {
     renderManagement();
     await screen.findByText("My Drive/Docs");
     await user.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith("Insufficient permissions"));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Insufficient permissions"),
+    );
   });
 
   it("turns the actions off when it is read-only", async () => {

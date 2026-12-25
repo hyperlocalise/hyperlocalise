@@ -18,6 +18,7 @@ import {
   MagnifyingGlassIcon,
   PlusIcon,
   SlidersHorizontalIcon,
+  XIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
@@ -42,6 +43,7 @@ const buttonVariants = [
   "quiet",
   "field",
   "floating",
+  "gold",
 ] as const;
 const textSizes = ["xs", "compact", "sm", "default", "lg"] as const;
 const iconSizes = ["icon-2xs", "icon-xs", "icon-compact", "icon-sm", "icon", "icon-lg"] as const;
@@ -78,6 +80,11 @@ const meta = {
     font: { control: "inline-radio", options: ["sans", "mono"] },
     underline: { control: "inline-radio", options: ["hover", "always"] },
     flushStart: { control: "boolean" },
+    corner: { control: "inline-radio", options: ["outside", "flush", "near", "inset"] },
+    revealOnHover: { control: "boolean" },
+    surface: { control: "inline-radio", options: ["dark", "neutral"] },
+    disabledLook: { control: "inline-radio", options: ["dimmed", "plain", "hidden"] },
+    iconSize: { control: "inline-radio", options: ["medium", "large"] },
     children: { control: "text" },
     pendingLabel: { control: "text" },
     disabledReason: { control: "text" },
@@ -480,6 +487,113 @@ export const PressedAndActive: Story = {
   ),
 };
 
+/** `corner` puts a button in the top corner of a picture or a panel, which must be positioned. */
+export const Corner: Story = {
+  render: () => (
+    <Row spacing="4u" wrap="wrap">
+      {(["outside", "flush", "near", "inset"] as const).map((corner) => (
+        <Box
+          key={corner}
+          position="relative"
+          background="muted"
+          borderRadius="standard"
+          padding="6u"
+        >
+          <Text size="small">{corner}</Text>
+          <Button
+            corner={corner}
+            variant="floating"
+            shape="pill"
+            size="icon-xs"
+            aria-label={`Remove ${corner}`}
+          >
+            <XIcon />
+          </Button>
+        </Box>
+      ))}
+    </Row>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Remove flush" });
+    await expect(button.getBoundingClientRect().top).toBe(
+      button.parentElement!.getBoundingClientRect().top,
+    );
+  },
+};
+
+/**
+ * `revealOnHover` hides an extra action until its row is pointed at, or until the keyboard reaches
+ * it. Give the row the class `group`.
+ */
+export const RevealOnHover: Story = {
+  render: () => (
+    <div className="group flex items-center gap-2 rounded-lg border p-2 text-sm">
+      Bonjour
+      <Button size="xs" variant="ghost" revealOnHover>
+        Insert
+      </Button>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Insert" });
+    await expect(button).toHaveStyle({ opacity: "0" });
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await waitFor(() => expect(button).toHaveStyle({ opacity: "1" }));
+  },
+};
+
+/** `surface="dark"` is for a dark picture. `surface="neutral"` is for the bar of selected rows. */
+export const OnDark: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <div className="flex flex-wrap gap-2 rounded-lg bg-[#172541] p-4">
+        <Button surface="dark">Request demo</Button>
+        <Button surface="dark" variant="outline">
+          See pricing
+        </Button>
+        <Button surface="dark" variant="ghost">
+          Zoom in
+        </Button>
+        <Button variant="gold">Start for free</Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-solid p-2 text-sm text-neutral-foreground">
+        <Button surface="neutral" variant="link">
+          Clear
+        </Button>
+        <Button surface="neutral" variant="ghost" size="compact">
+          Change status
+        </Button>
+        <Button surface="neutral" variant="ghost" size="compact" tone="critical">
+          Delete
+        </Button>
+      </div>
+    </Rows>
+  ),
+};
+
+/** How it looks while it can't be used: `plain` stays easy to read, and `hidden` keeps its place. */
+export const DisabledLook: Story = {
+  render: () => (
+    <Row spacing="1.5u" alignY="center">
+      <Button variant="outline" disabled>
+        Dimmed
+      </Button>
+      <Button variant="ghost" weight="regular" disabled disabledLook="plain">
+        Plain
+      </Button>
+      <Button variant="outline" disabled disabledLook="hidden">
+        Hidden
+      </Button>
+      <Button variant="outline">After it</Button>
+    </Row>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Plain" })).toHaveStyle({ opacity: "1" });
+    await expect(canvas.getByRole("button", { name: "Hidden" })).toHaveStyle({ opacity: "0" });
+  },
+};
+
 /** The action is running. Keep the button in place: it holds its width and keeps focus. */
 export const Pending: Story = {
   render: () => (
@@ -515,6 +629,33 @@ export const Pending: Story = {
     await expect(pending).toHaveAttribute("aria-busy", "true");
     await expect(pending!.offsetWidth).toBe(idle!.offsetWidth);
     await expect(pending!.offsetHeight).toBe(idle!.offsetHeight);
+  },
+};
+
+/** The action just worked. Get `done` from `useDoneMark`, which takes it away after two seconds. */
+export const Done: Story = {
+  render: () => (
+    <Grid columns={["auto", "fill"]} spacing="1.5u" alignX="start" alignY="center">
+      <Button>
+        <PlusIcon data-icon="inline-start" />
+        Save changes
+      </Button>
+      <Button disabled done="Saved">
+        <PlusIcon data-icon="inline-start" />
+        Save changes
+      </Button>
+      <Button variant="outline" size="sm">
+        Save changes
+      </Button>
+      <Button variant="outline" size="sm" done="Saved">
+        Save changes
+      </Button>
+    </Grid>
+  ),
+  play: async ({ canvas }) => {
+    const [rest, done] = canvas.getAllByRole("button", { name: "Save changes" });
+    await expect(done!.offsetWidth).toBe(rest!.offsetWidth);
+    await expect(done!.offsetHeight).toBe(rest!.offsetHeight);
   },
 };
 

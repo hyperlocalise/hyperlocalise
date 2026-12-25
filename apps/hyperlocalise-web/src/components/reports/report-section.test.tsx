@@ -42,7 +42,7 @@ describe("ReportSectionState", () => {
     renderSection({ data: "Loaded figures", isError: true, error });
     expect(screen.getByText("Loaded figures")).toBeInTheDocument();
     expect(
-      screen.getByText("These figures could not be refreshed, so they may be out of date."),
+      screen.getByText("Couldn't refresh these figures, so they may be out of date."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
@@ -57,7 +57,7 @@ describe("ReportSectionState", () => {
     const error = new ApiResponseError("No", { code: "report_costs_forbidden", status });
     renderSection({ data: "Loaded figures", isError: true, error });
     expect(screen.queryByText("Loaded figures")).not.toBeInTheDocument();
-    expect(screen.getByText("This report could not be loaded.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't load this report.")).toBeInTheDocument();
   });
 
   it("can leave saying the failure to another wrapper of the same query", () => {
@@ -65,14 +65,14 @@ describe("ReportSectionState", () => {
     renderSection({ data: "Loaded figures", isError: true, error }, false);
     expect(screen.getByText("Loaded figures")).toBeInTheDocument();
     expect(
-      screen.queryByText("These figures could not be refreshed, so they may be out of date."),
+      screen.queryByText("Couldn't refresh these figures, so they may be out of date."),
     ).not.toBeInTheDocument();
   });
 
   it.each([
     ["reports_busy", "Reports is busy. Try again in a moment."],
     ["report_timed_out", "This took too long to load. Try again, or narrow the report's filters."],
-    ["internal_error", "This report could not be loaded."],
+    ["internal_error", "Couldn't load this report."],
   ])("says what it can about a first load that answered %s", (code, text) => {
     renderSection({ isError: true, error: new ApiResponseError("go-svc", { code, status: 503 }) });
     expect(screen.getByText(text)).toBeInTheDocument();

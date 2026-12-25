@@ -24,6 +24,8 @@ import type {
 } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
@@ -42,7 +44,7 @@ import {
 
 import { ProjectSectionTitle } from "../../_components/project-page-shell";
 import { ProjectFilesErrorBoundary } from "./project-files-error-boundary";
-import { ProjectFilesTree } from "./project-files-tree";
+import { ProjectFilesTable } from "./project-files-table";
 import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
 import type { ProjectFilesTreeFileReceipts, ProjectFilesTreeFileSends } from "./project-files-tree";
 import { ProjectFilesEmpty } from "./project-files-empty";
@@ -120,7 +122,7 @@ export async function fetchProjectFiles(
   projectId: string,
   limit: number = PROJECT_FILES_PAGE_SIZE,
   branch?: string | null,
-  loadFailedMessage = "Failed to load project files",
+  loadFailedMessage = "Couldn't load project files",
 ) {
   const trimmedBranch = branch?.trim();
   if (parseProviderProjectId(projectId)) {
@@ -180,7 +182,7 @@ export async function fetchProjectFileProgress(
       query: { locale },
     });
     if (!response.ok) {
-      throw await readApiResponseError(response, "Failed to load file progress");
+      throw await readApiResponseError(response, "Couldn't load file progress");
     }
     const body = await response.json();
     return "files" in body ? body.files : [];
@@ -207,7 +209,7 @@ export async function fetchProjectHiddenFileIds(
     param: { organizationSlug, projectId },
   });
   if (!response.ok) {
-    throw await readApiResponseError(response, "Failed to load hidden files");
+    throw await readApiResponseError(response, "Couldn't load hidden files");
   }
   const body = await response.json();
   return new Set("files" in body ? body.files.map((file) => file.externalResourceId) : []);
@@ -249,7 +251,9 @@ function ProjectFilesTreeBody({
   fileActions,
   fileSends,
   fileReceipts,
+  fileProgress,
   canUploadSources,
+  doneLabelAt,
 }: {
   projectId: string;
   files: ProjectFileRecord[];
@@ -260,7 +264,9 @@ function ProjectFilesTreeBody({
   fileActions?: ProjectFileTreeActionsConfig;
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
+  fileProgress?: readonly ProjectFileProgressRecord[];
   canUploadSources: boolean;
+  doneLabelAt?: (sourcePath: string) => string | null;
 }) {
   const projectCapabilities = getProjectWorkspaceCapabilities({ projectId });
   const isProviderProject = projectCapabilities.isProviderProject;
@@ -295,7 +301,8 @@ function ProjectFilesTreeBody({
         </Box>
       ) : null}
       <Box minHeight="0" flexSize="grow">
-        <ProjectFilesTree
+        <ProjectFilesTable
+          fileProgress={fileProgress}
           files={files}
           selectedSourcePath={selectedSourcePath}
           onSelectFile={onSelectSourcePath}
@@ -303,6 +310,7 @@ function ProjectFilesTreeBody({
           fileActions={fileActions}
           fileSends={fileSends}
           fileReceipts={fileReceipts}
+          doneLabelAt={doneLabelAt}
         />
       </Box>
     </Box>
@@ -320,7 +328,9 @@ function ProjectFilesTreeQueryResult({
   fileActions,
   fileSends,
   fileReceipts,
+  fileProgress,
   canUploadSources,
+  doneLabelAt,
 }: {
   error: unknown;
   projectId: string;
@@ -332,7 +342,9 @@ function ProjectFilesTreeQueryResult({
   fileActions?: ProjectFileTreeActionsConfig;
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
+  fileProgress?: readonly ProjectFileProgressRecord[];
   canUploadSources: boolean;
+  doneLabelAt?: (sourcePath: string) => string | null;
 }) {
   if (error) {
     throw error;
@@ -349,7 +361,9 @@ function ProjectFilesTreeQueryResult({
       fileActions={fileActions}
       fileSends={fileSends}
       fileReceipts={fileReceipts}
+      fileProgress={fileProgress}
       canUploadSources={canUploadSources}
+      doneLabelAt={doneLabelAt}
     />
   );
 }
@@ -365,7 +379,11 @@ export function ProjectFilesTreePanel({
   headerActions,
   fileActions,
   branch = null,
+  locale = null,
   canUploadSources = true,
+  uploadedMark,
+  doneLabelAt,
+  deletedFile = null,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -377,8 +395,16 @@ export function ProjectFilesTreePanel({
   headerActions?: ReactNode;
   fileActions?: ProjectFileTreeActionsConfig;
   branch?: string | null;
+  /** The target language whose work the files show. */
+  locale?: string | null;
   /** Whether the person's role may upload source files, so an empty list says how. */
   canUploadSources?: boolean;
+  /** Says that files were just uploaded, beside the title of the list they are now in. */
+  uploadedMark?: ReactNode;
+  /** What was just done to a file, shown on its row: `labelAt` of `useDoneMark`. */
+  doneLabelAt?: (sourcePath: string) => string | null;
+  /** Stays listed while it is set, so its row can say that it was deleted. */
+  deletedFile?: ProjectFileRecord | null;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -433,11 +459,24 @@ export function ProjectFilesTreePanel({
     staleTime: 0,
   });
 
+  const progressQuery = useQuery({
+    queryKey: projectFileProgressQueryKey(organizationSlug, projectId, locale ?? "", branch),
+    enabled: locale !== null,
+    queryFn: () =>
+      fetchProjectFileProgress(goSvcClient, organizationSlug, projectId, locale ?? "", branch),
+    // Read again each time the page opens, so work done in the editor is seen.
+    staleTime: 0,
+  });
+
   const fetchedFiles = useMemo(() => filesQuery.data ?? [], [filesQuery.data]);
   const hasMoreFiles = fetchedFiles.length > fileLimit && fileLimit < PROJECT_FILES_MAX_LIMIT;
   const files = useMemo(
     () => sortFilesByPath(fetchedFiles.slice(0, fileLimit)),
     [fetchedFiles, fileLimit],
+  );
+  const shownFiles = useMemo(
+    () => (deletedFile ? sortFilesByPath([...files, deletedFile]) : files),
+    [deletedFile, files],
   );
 
   useEffect(() => {
@@ -506,9 +545,12 @@ export function ProjectFilesTreePanel({
         paddingY="1u"
       >
         <Rows spacing="0.25u" minWidth="0">
-          <ProjectSectionTitle>
-            <FormattedMessage {...messages.projectFilesTitle} />
-          </ProjectSectionTitle>
+          <Row spacing="1u" spacingY="0" alignY="center" wrap="wrap" constrainChildren={false}>
+            <ProjectSectionTitle>
+              <FormattedMessage {...messages.projectFilesTitle} />
+            </ProjectSectionTitle>
+            {uploadedMark}
+          </Row>
           <TypographyP size="small" tone="subtle">
             {filesQuery.isLoading ? (
               <FormattedMessage {...messages.loading} />
@@ -551,10 +593,28 @@ export function ProjectFilesTreePanel({
           onReset={invalidateFiles}
           className="flex min-h-0 flex-1 flex-col"
         >
+          {progressQuery.isError && files.length > 0 ? (
+            <Box flexSize="fixed" paddingX="1u" paddingTop="1u">
+              <FailureNotice
+                title={intl.formatMessage(messages.progressFailed)}
+                action={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    pending={progressQuery.isFetching}
+                    onClick={() => void progressQuery.refetch()}
+                  >
+                    <FormattedMessage {...messages.tryAgain} />
+                  </Button>
+                }
+              />
+            </Box>
+          ) : null}
           <ProjectFilesTreeQueryResult
             error={filesQuery.isError ? filesQuery.error : null}
             projectId={projectId}
-            files={files}
+            files={shownFiles}
             selectedSourcePath={selectedSourcePath}
             onSelectSourcePath={onSelectSourcePath}
             onActivateFile={onActivateFile}
@@ -562,7 +622,9 @@ export function ProjectFilesTreePanel({
             fileActions={fileActions}
             fileSends={showsMarks ? sendsQuery.data : undefined}
             fileReceipts={showsMarks ? receiptsQuery.data : undefined}
+            fileProgress={progressQuery.data}
             canUploadSources={canUploadSources}
+            doneLabelAt={doneLabelAt}
           />
           {hasMoreFiles ? (
             <Box flexSize="fixed" border="top" padding="1u">

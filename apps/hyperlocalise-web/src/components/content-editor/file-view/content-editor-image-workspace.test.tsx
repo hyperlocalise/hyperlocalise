@@ -162,7 +162,7 @@ describe("image workspace", () => {
     });
     const user = userEvent.setup();
     show({ onRegenerate });
-    await user.type(await screen.findByLabelText("Exact replacement (fr)"), "Plus près");
+    await user.type(await screen.findByLabelText(/^Exact replacement/), "Plus près");
     await user.click(screen.getByRole("button", { name: "Save & regenerate" }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText(/Uses 1 text layer/)).toBeInTheDocument();
@@ -198,7 +198,7 @@ describe("image workspace", () => {
       .mockResolvedValueOnce(undefined);
     const user = userEvent.setup();
     show({ onRegenerate });
-    await user.type(await screen.findByLabelText("Exact replacement (fr)"), "Plus près");
+    await user.type(await screen.findByLabelText(/^Exact replacement/), "Plus près");
     await user.click(screen.getByRole("button", { name: "Save & regenerate" }));
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Save & regenerate" }),
@@ -230,7 +230,7 @@ describe("image workspace", () => {
       );
     const user = userEvent.setup();
     show({ onRegenerate });
-    await user.type(await screen.findByLabelText("Exact replacement (fr)"), "Plus près");
+    await user.type(await screen.findByLabelText(/^Exact replacement/), "Plus près");
     await user.click(screen.getByRole("button", { name: "Save & regenerate" }));
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Save & regenerate" }),
@@ -264,14 +264,14 @@ describe("image workspace", () => {
     const onRegenerate = vi.fn();
     const user = userEvent.setup();
     show({ onRegenerate });
-    await user.type(await screen.findByLabelText("Exact replacement (fr)"), "Plus près");
+    await user.type(await screen.findByLabelText(/^Exact replacement/), "Plus près");
     await user.click(screen.getByRole("button", { name: "Save & regenerate" }));
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Save & regenerate" }),
     );
     expect(await within(screen.getByRole("dialog")).findByRole("alert")).toBeInTheDocument();
     expect(onRegenerate).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Exact replacement (fr)")).toHaveValue("Plus près");
+    expect(screen.getByLabelText(/^Exact replacement/)).toHaveValue("Plus près");
   });
   it("moves the divider with the keyboard on the image", async () => {
     vi.stubGlobal(
