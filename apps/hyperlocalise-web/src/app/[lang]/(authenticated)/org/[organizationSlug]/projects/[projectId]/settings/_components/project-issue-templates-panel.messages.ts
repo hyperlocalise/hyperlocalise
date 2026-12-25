@@ -27,8 +27,8 @@ export const projectIssueTemplatesPanelMessages = defineMessages({
     description: "Description of the project issue templates settings section",
   },
   loadFailed: {
-    defaultMessage: "Issue template settings couldn’t be loaded.",
-    id: "Tg6tCsB0Dh",
+    defaultMessage: "Couldn't load the issue template settings.",
+    id: "7ky1mvfqhI",
     description:
       "Shown in the project issue templates settings section when its settings failed to load",
   },
@@ -58,14 +58,9 @@ export const projectIssueTemplatesPanelMessages = defineMessages({
     id: "hrkn2K1Geg",
     description: "Button label while issue template settings are saving",
   },
-  saveSuccess: {
-    defaultMessage: "Issue template settings saved",
-    id: "/n68ooQLr1",
-    description: "Toast after issue template settings save successfully",
-  },
   saveError: {
-    defaultMessage: "Unable to save issue template settings",
-    id: "cT0FEm6nil",
+    defaultMessage: "Couldn't save the issue template settings",
+    id: "H88xvLYMbZ",
     description: "Fallback toast when saving issue template settings fails",
   },
 });

@@ -17,15 +17,16 @@
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { myJobsViewMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.messages";
+import { myJobsMessages as messages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 
+import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
 import { openSecondBrowser } from "../helpers/access-fixture";
 import { seedSourceFile } from "../helpers/content-editor-fixture";
 import { provisionCrowdinMyJobs } from "../helpers/crowdin-jobs-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { expectToast, jobButton } from "../helpers/job-page-fixture";
+import { jobButton } from "../helpers/job-page-fixture";
 import { addTeammate, switchTo, type Teammate } from "../helpers/job-template-fixture";
 import { chooseStatus, searchBox, waitForListQuery } from "../helpers/jobs-list-toolbar";
 import { createTeam } from "../helpers/library-fixture";
@@ -212,7 +213,7 @@ describe("My jobs", () => {
       await openMyJobs(page, project.organizationSlug);
       const attention = myJobsSection(page, "attention");
       const group = attention.getByRole("button", {
-        name: uiText(messages.expandRelatedAria, { count: 3, title: "Spring launch" }),
+        name: "Spring launch",
       });
       await group.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await expectRowsInOrder(page, "attention", []);
@@ -275,7 +276,7 @@ describe("My jobs", () => {
           .getByRole("link", { name: uiText(messages.availableAction), exact: true })
           .click();
         await jobButton(page, jobMessages.claimTask).click({ timeout: UI_TIMEOUT_MS });
-        await expectToast(page, uiText(jobMessages.taskClaimed));
+        await waitForDone(page, jobMessages.taskClaimed);
         await expectNotAvailable(page, organizationSlug, task);
         await expectRowsInOrder(page, "attention", [task.id]);
         await expectNotAvailable(other.page, organizationSlug, task);

@@ -15,7 +15,8 @@
 import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
-import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
+import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
+import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
 import { ContentEditorEditorFormatChecksSection } from "@/components/content-editor/editor/content-editor-editor-format-checks-section";
 import {
   canShowQaHistory,
@@ -24,7 +25,7 @@ import {
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
@@ -43,7 +44,7 @@ import { ContentEditorPanelLocaleNote } from "./content-editor-panel-locale-note
 const ContentEditorQaView = observer(function ContentEditorQaView() {
   const store = useContentEditorWorkspace();
   const { taskScoped } = useContentEditorTaskScope();
-  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const attemptOnString = useAttemptOnString();
   const segment = selectDetailsSegment(store);
   if (!segment) {
     return null;
@@ -75,9 +76,9 @@ const ContentEditorQaView = observer(function ContentEditorQaView() {
               onExplain={
                 onExplainGuideline
                   ? (check: ContentEditorFormatCheck) => {
-                      void Promise.resolve(onExplainGuideline(segment.id, check)).catch((error) => {
-                        if (!notifyAiCreditRefusal(error)) throw error;
-                      });
+                      attemptOnString(segment.id, failureMessages.explain, () =>
+                        onExplainGuideline(segment.id, check),
+                      );
                     }
                   : undefined
               }

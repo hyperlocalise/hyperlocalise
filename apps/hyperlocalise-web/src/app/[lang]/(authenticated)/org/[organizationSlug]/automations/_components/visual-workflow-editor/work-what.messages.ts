@@ -521,8 +521,8 @@ export const workWhatMessages = defineMessages({
     description: "Description of the dialog that manages language groups",
   },
   groupsLoadFailed: {
-    defaultMessage: "Could not load language groups.",
-    id: "zfFFcmy/hR",
+    defaultMessage: "Couldn't load language groups.",
+    id: "ddpNGiO4qR",
     description: "Error when language groups fail to load",
   },
   groupName: {
@@ -596,8 +596,8 @@ export const workWhatMessages = defineMessages({
     description: "Error when a language group's name is already used",
   },
   groupSaveFailed: {
-    defaultMessage: "Could not save the group. Try again.",
-    id: "Lm00vE6Vxy",
+    defaultMessage: "Couldn't save the group. Try again.",
+    id: "58elY0LVyh",
     description: "Error when a language group cannot be saved or deleted",
   },
   groupNeedsLanguages: {
@@ -699,8 +699,8 @@ export const workWhatMessages = defineMessages({
     description: "Shown while what a step covers is being counted",
   },
   countFailed: {
-    defaultMessage: "Could not count this right now.",
-    id: "g4n8a+fMzk",
+    defaultMessage: "Couldn't count this.",
+    id: "Xh8BfypElD",
     description: "Shown when what a step covers could not be counted",
   },
   countTriggerNote: {

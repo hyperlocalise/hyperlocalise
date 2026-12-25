@@ -14,12 +14,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { SettingsItem } from "@/components/settings/settings-item";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
+import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
@@ -35,6 +37,8 @@ export function WorkspaceSettingsFormView({
   editing,
   isPending,
   hasChanges,
+  done,
+  failure,
   onEdit,
   onCancel,
   onSave,
@@ -47,6 +51,10 @@ export function WorkspaceSettingsFormView({
   editing: WorkspaceField | null;
   isPending: boolean;
   hasChanges: boolean;
+  /** What was just saved, by field. */
+  done?: DoneMarkState;
+  /** Shown under the field that people are editing. */
+  failure?: ReactNode;
   onEdit: (field: WorkspaceField) => void;
   onCancel: () => void;
   onSave: () => void;
@@ -88,6 +96,7 @@ export function WorkspaceSettingsFormView({
           <SettingsItem label={field.label} description={field.description}>
             {editing === field.key ? null : (
               <>
+                {done?.markAt(field.key)}
                 <Text tagName="span" size="small" tone="subtle">
                   {field.value}
                 </Text>
@@ -130,6 +139,7 @@ export function WorkspaceSettingsFormView({
               </Button>
             </Box>
           ) : null}
+          {editing === field.key && failure ? <Box paddingBottom="2u">{failure}</Box> : null}
         </form>
       ))}
     </SettingsSection>

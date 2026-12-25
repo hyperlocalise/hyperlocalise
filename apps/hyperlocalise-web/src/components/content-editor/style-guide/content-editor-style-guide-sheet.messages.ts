@@ -31,8 +31,8 @@ export const contentEditorStyleGuideSheetMessages = defineMessages({
     description: "Loading state for the content editor style guide sheet",
   },
   loadError: {
-    defaultMessage: "Unable to load the style guide.",
-    id: "AJdf6PzoHW",
+    defaultMessage: "Couldn't load the style guide.",
+    id: "cx6KAPMbcw",
     description: "Error state when the content editor style guide fails to load",
   },
   empty: {

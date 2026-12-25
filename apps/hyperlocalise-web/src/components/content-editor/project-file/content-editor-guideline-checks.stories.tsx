@@ -22,7 +22,7 @@ import {
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { writeContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 import type { GuidelineCheckFinding } from "@/lib/go-svc/go-svc-guidelines-api";
 

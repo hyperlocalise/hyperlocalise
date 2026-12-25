@@ -149,6 +149,7 @@ export const ContentEditorSegmentActivityTab = observer(function ContentEditorSe
       <ContentEditorSegmentActivityList
         activityLogs={activityLogs}
         now={now}
+        locale={targetLocale}
         revisions={revisionsQuery.data?.revisions}
         revisionsComplete={revisionsQuery.data ? revisionsQuery.data.nextCursor === null : false}
         filter={ui.segmentActivityFilter}

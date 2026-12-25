@@ -29,20 +29,15 @@ export const issueLinearRowMessages = defineMessages({
     description: "Shown on a query when the person has not connected their Linear account",
   },
   sendError: {
-    defaultMessage: "Could not create the Linear issue.",
-    id: "uxcjVXeMct",
+    defaultMessage: "Couldn't create the Linear issue.",
+    id: "ZSut00/9VR",
     description: "Toast when a query could not be sent to Linear",
   },
-  sent: {
-    defaultMessage: "Created {identifier} in {destination}",
-    id: "DfH6XBJ1/Z",
-    description:
-      "Toast after a query was sent to Linear, with the number of its issue and the team",
-  },
   alreadySent: {
-    defaultMessage: "This query already has a Linear issue, {identifier}",
-    id: "GvI6Sytgw3",
-    description: "Toast when someone else had sent the query to Linear before",
+    defaultMessage: "Already in Linear",
+    id: "sEgSqYbS9C",
+    description:
+      "Beside the link to a query's Linear issue, when someone else had sent the query there before",
   },
   link: {
     defaultMessage: "Linear {identifier}",

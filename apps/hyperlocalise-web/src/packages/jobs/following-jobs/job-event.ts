@@ -1,0 +1,139 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+
+/** A job field a person can change on the job page. */
+export type JobDetailField = "title" | "description" | "due_date" | "assignee";
+
+/**
+ * Why strings or a run failed; see `job-failure-code.ts` for the codes. Runs from before it was
+ * recorded, and image and video jobs, leave it out.
+ */
+export type JobFailureCause = {
+  /** Why most of the failed strings failed, such as `model_rate_limited`. */
+  cause?: string;
+  /** How many strings failed for each cause. Missing when no single string failed. */
+  failureCounts?: Record<string, number>;
+};
+
+/**
+ * The attempt a language waits for. The Go file translation workers record it once per language
+ * and attempt; Workflow jobs retry at once and leave it out.
+ */
+export type JobRetryPlan = {
+  /** Why strings have no translation yet, such as `model_rate_limited`. */
+  cause?: string;
+  /** The attempt that comes next: the first retry is attempt 2. */
+  attempt?: number;
+  maxAttempts?: number;
+  /** When the next attempt is due, as an ISO 8601 time. */
+  nextAttemptAt?: string;
+};
+
+/**
+ * Payloads hold counts, locale codes, error codes, IDs, and guideline titles.
+ * Never store source text, translations, passage text, or filenames here.
+ */
+export type JobEventPayloads = {
+  job_started: { targetLocales: string[] };
+  context_ready: { glossaryTermCount: number };
+  guideline_context:
+    | { step: "flag"; enabled: boolean }
+    | { step: "retrieve"; status: "called" | "skipped"; localeCount: number }
+    | {
+        step: "result";
+        status: "ok" | "timeout" | "failed" | "skipped";
+        code: string | null;
+        /**
+         * Titles of guidelines included in the prompt, in prompt order.
+         * Missing on events recorded before titles were stored.
+         */
+        titles?: string[];
+      }
+    | {
+        step: "mandatory";
+        status: "recorded" | "skipped";
+        includedCount: number;
+        omittedCount: number;
+      }
+    | {
+        step: "passages";
+        status: "recorded" | "skipped";
+        passageCount: number;
+        documentCount: number;
+        searchAvailable: boolean;
+      };
+  strings_extracted: { stringCount: number; localeCount: number };
+  translations_reused: { reusedCount: number; totalCount: number };
+  locale_progress: {
+    /** Strings with a translation, reused or new. */
+    translatedCount: number;
+    totalCount: number;
+    /** Strings left for people, which `translatedCount` leaves out. Missing when there are none. */
+    heldCount?: number;
+  };
+  locale_retrying: JobRetryPlan;
+  locale_completed: {
+    fileId: string;
+    /** File jobs: strings left for people. Missing when there are none. */
+    heldCount?: number;
+    /** Image jobs: glossary rules the localized image still broke after QA. */
+    glossaryIssueCount?: number;
+  };
+  locale_failed: JobFailureCause;
+  job_succeeded: {
+    completedLocales: string[];
+    failedLocales: string[];
+    followUpJobId: string | null;
+  };
+  job_failed: {
+    code: string;
+    failedLocales: string[];
+    followUpJobId: string | null;
+    /** The part of the run that crashed, for failures nobody expected. */
+    stage?: string;
+  } & JobFailureCause;
+  job_cancelled: Record<string, never>;
+  job_retried: {
+    /** The languages a retry of the ones left covered. Missing when the whole job ran again. */
+    targetLocales?: string[];
+  };
+  job_marked_failed: Record<string, never>;
+  job_marked_done: Record<string, never>;
+  /** A manager put a task that was marked done back to open. */
+  job_reopened: Record<string, never>;
+  /**
+   * A person changed one of the job's fields. go-svc lists these only when asked with
+   * `include=details`: Iris reads every other type as a workflow run.
+   */
+  job_details_changed: { field: JobDetailField };
+};
+
+export type JobEventType = keyof JobEventPayloads;
+
+export type JobEventInput = {
+  [T in JobEventType]: { type: T; locale?: string | null; payload: JobEventPayloads[T] };
+}[JobEventType];
+
+/** One thing that happened on a job. The app checks that its own events have the same shape. */
+export type JobEventRecord = {
+  [T in JobEventType]: {
+    id: string;
+    jobId: string;
+    workflowRunId: string | null;
+    actorUserId: string | null;
+    type: T;
+    locale: string | null;
+    payload: JobEventPayloads[T];
+    createdAt: string;
+  };
+}[JobEventType];

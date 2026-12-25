@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { FailureNotice } from "@/components/ui/failure-notice";
+
 import { automationTemplatesFixture } from "./automations.fixture";
 import { AutomationsCreatePageView } from "./automations-create-page-view";
 
@@ -69,5 +71,23 @@ export const WithoutAssistant: Story = {
   args: { assistant: undefined },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Build it yourself" })).toBeInTheDocument();
+  },
+};
+
+export const TemplateNotCreated: Story = {
+  args: {
+    creatingTemplateId: "tep-on-upload",
+    createFailure: (
+      <FailureNotice
+        title="Couldn't create a workflow"
+        reason="This workspace already has 50 workflows. Delete one, then try again."
+        onDismiss={() => {}}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    const notice = await canvas.findByRole("alert");
+    // Under the card that was clicked, not at the top of the list.
+    await expect(notice.closest("li")).toHaveTextContent("TEP");
   },
 };

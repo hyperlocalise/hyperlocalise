@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
+import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -20,7 +22,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import type {
   MemoryInterchangeAttemptResponse,
@@ -31,11 +32,13 @@ import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -51,6 +54,7 @@ import {
   type MemoryImportOutcome,
 } from "@/lib/memory/memory-import-review";
 
+import { TM_IMPORT_STATUS_KINDS } from "../../../_components/tm-import-status-kind";
 import { tmImportAttemptDetailMessages as messages } from "./tm-import-attempt-detail.messages";
 import { TmImportOutcome } from "./tm-import-outcome";
 import { tmImportOutcomeMessages } from "./tm-import-outcome.messages";
@@ -170,7 +174,7 @@ function MetadataItem({ label, children }: { label: ReactNode; children: ReactNo
   );
 }
 
-function StatusBadge({
+function ImportStatusBadge({
   status,
   outcome,
 }: {
@@ -179,10 +183,8 @@ function StatusBadge({
 }) {
   if (outcome === "nothing" || outcome === "partial" || outcome === "cancelled") {
     return (
-      <Badge
-        variant={
-          outcome === "nothing" ? "destructive" : outcome === "partial" ? "warning" : "secondary"
-        }
+      <StatusBadge
+        status={outcome === "nothing" ? "failed" : outcome === "partial" ? "problem" : "stopped"}
       >
         <FormattedMessage
           {...(outcome === "nothing"
@@ -191,7 +193,7 @@ function StatusBadge({
               ? tmImportOutcomeMessages.partialTitle
               : tmImportOutcomeMessages.cancelledTitle)}
         />
-      </Badge>
+      </StatusBadge>
     );
   }
   const message =
@@ -208,19 +210,11 @@ function StatusBadge({
               : status === "partially_successful"
                 ? messages.partiallySuccessful
                 : messages.failed;
-  const variant =
-    status === "completed"
-      ? "success"
-      : status === "partially_successful"
-        ? "warning"
-        : status === "failed"
-          ? "destructive"
-          : "secondary";
 
   return (
-    <Badge variant={variant}>
+    <StatusBadge status={TM_IMPORT_STATUS_KINDS[status]}>
       <FormattedMessage {...message} />
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -278,10 +272,15 @@ export function TmImportAttemptDetail({
   canWriteMemories: boolean;
 }) {
   const intl = useIntl();
+  /** For the buttons in the header. */
+  const headerFailure = useFailureNotice();
+  /** For the buttons of the step or the result below it. */
+  const stepFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const [downloadPending, setDownloadPending] = useState(false);
   const confirmImport = useMutation({
+    onMutate: stepFailure.clear,
     mutationFn: async () => {
       try {
         return await goSvcClient.memory.entries.queueImport(organizationSlug, memoryId, {
@@ -300,7 +299,7 @@ export function TmImportAttemptDetail({
         queryKey: ["translation-memory-import-attempt", organizationSlug, memoryId, attemptId],
       });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => stepFailure.show(intl.formatMessage(messages.importEntriesFailed), error),
   });
   const attemptQuery = useQuery({
     queryKey: ["translation-memory-import-attempt", organizationSlug, memoryId, attemptId],
@@ -398,8 +397,12 @@ export function TmImportAttemptDetail({
   const memoryLabel = memoryQuery.data?.name ?? attempt.memoryId;
   const affectedEntriesUrl = `/org/${organizationSlug}/translation-memories/${memoryId}?origin=import&importBatchId=${encodeURIComponent(attempt.importBatchId)}`;
   // A completed export's file, or the list of every change an import makes.
-  const downloadExport = async (query: { report?: "skipped" } = {}) => {
+  const downloadExport = async (
+    failure: FailureNoticeState,
+    query: { report?: "skipped" } = {},
+  ) => {
     setDownloadPending(true);
+    failure.clear();
     try {
       const signed = await goSvcClient.memory.importAttempts.downloadUrl(
         organizationSlug,
@@ -409,16 +412,18 @@ export function TmImportAttemptDetail({
         query,
       );
       const response = await fetch(signed.url);
-      if (!response.ok) throw new Error("download failed");
+      if (!response.ok) throw new Error(intl.formatMessage(messages.downloadFailed));
       saveBlob(await response.blob(), signed.filename ?? `translation-memory.${attempt.format}`);
     } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.downloadFailed)));
+      const title = intl.formatMessage(messages.downloadFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
     } finally {
       setDownloadPending(false);
     }
   };
   const downloadReport = async () => {
     setDownloadPending(true);
+    headerFailure.clear();
     try {
       const report = await goSvcClient.memory.importAttempts.report(
         organizationSlug,
@@ -427,7 +432,7 @@ export function TmImportAttemptDetail({
       );
       saveBlob(report.blob, report.filename ?? `translation-memory-import-${attemptId}.json`);
     } catch {
-      toast.error(intl.formatMessage(messages.downloadFailed));
+      headerFailure.show(intl.formatMessage(messages.downloadFailed));
     } finally {
       setDownloadPending(false);
     }
@@ -490,7 +495,7 @@ export function TmImportAttemptDetail({
             {...(attempt.operation === "export" ? messages.exportTitle : messages.title)}
           />
         }
-        badge={<StatusBadge status={attempt.status} outcome={outcome} />}
+        badge={<ImportStatusBadge status={attempt.status} outcome={outcome} />}
         description={
           importReview ? (
             filename
@@ -521,12 +526,17 @@ export function TmImportAttemptDetail({
               ) : null}
             </>
           ) : attempt.status === "completed" && attempt.resultReady ? (
-            <Button type="button" disabled={downloadPending} onClick={() => void downloadExport()}>
+            <Button
+              type="button"
+              disabled={downloadPending}
+              onClick={() => void downloadExport(headerFailure)}
+            >
               <FormattedMessage {...messages.downloadExport} />
             </Button>
           ) : null
         }
       />
+      {headerFailure.notice}
 
       {outcome ? (
         <TmImportOutcome
@@ -537,7 +547,8 @@ export function TmImportAttemptDetail({
           issues={issues}
           canImport={canImport}
           downloading={downloadPending}
-          onDownloadSkipped={() => void downloadExport({ report: "skipped" })}
+          onDownloadSkipped={() => void downloadExport(stepFailure, { report: "skipped" })}
+          failure={stepFailure}
         />
       ) : null}
 
@@ -570,7 +581,8 @@ export function TmImportAttemptDetail({
           review={importReview}
           localeCoverage={memoryQuery.data?.localeCoverage ?? []}
           downloading={downloadPending}
-          onDownloadReport={() => void downloadExport()}
+          onDownloadReport={() => void downloadExport(stepFailure)}
+          failure={stepFailure}
           onChanged={() => attemptQuery.refetch()}
         />
       ) : null}
@@ -597,6 +609,7 @@ export function TmImportAttemptDetail({
           </AlertDescription>
         </Alert>
       ) : null}
+      {importReview || outcome ? null : stepFailure.notice}
 
       {importReview ? null : (
         <>
@@ -606,7 +619,7 @@ export function TmImportAttemptDetail({
                 <FormattedMessage {...messages.overview} />
               </CardTitle>
               <CardAction>
-                <StatusBadge status={attempt.status} outcome={outcome} />
+                <ImportStatusBadge status={attempt.status} outcome={outcome} />
               </CardAction>
             </CardHeader>
             <CardContent>
@@ -656,7 +669,7 @@ export function TmImportAttemptDetail({
                   {attempt.headerSrclang || intl.formatMessage(messages.unknown)}
                 </MetadataItem>
                 <MetadataItem label={<FormattedMessage {...messages.status} />}>
-                  <StatusBadge status={attempt.status} outcome={outcome} />
+                  <ImportStatusBadge status={attempt.status} outcome={outcome} />
                 </MetadataItem>
                 <TmInterchangeFailureDetails
                   failureCode={attempt.failureCode}
@@ -734,18 +747,22 @@ export function TmImportAttemptDetail({
                 >
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                     {sample.sourceLocale ? (
-                      <Badge variant="secondary">{sample.sourceLocale}</Badge>
+                      <Badge variant="secondary">
+                        <Language locale={sample.sourceLocale} show="code" />
+                      </Badge>
                     ) : null}
                     <Text tagName="span" size="small" tone="content">
-                      {sample.sourceText}
+                      <MessageText text={sample.sourceText} />
                     </Text>
                   </Row>
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                     {sample.targetLocale ? (
-                      <Badge variant="secondary">{sample.targetLocale}</Badge>
+                      <Badge variant="secondary">
+                        <Language locale={sample.targetLocale} show="code" />
+                      </Badge>
                     ) : null}
                     <Text tagName="span" size="small" tone="subtle">
-                      {sample.targetText}
+                      <MessageText text={sample.targetText} />
                     </Text>
                   </Row>
                 </Box>

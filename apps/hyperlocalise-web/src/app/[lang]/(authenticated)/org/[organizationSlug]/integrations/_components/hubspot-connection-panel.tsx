@@ -15,8 +15,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -78,6 +80,8 @@ export function HubspotConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
@@ -93,6 +97,7 @@ export function HubspotConnectionPanel({
   const needsReauthorization = Boolean(statusQuery.data?.needsReauthorization);
 
   const connect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       let url = "";
       try {
@@ -113,7 +118,7 @@ export function HubspotConnectionPanel({
       }
       const opened = openHubspotOAuthWindow(url);
       if (!opened) {
-        toast.error(intl.formatMessage(hubspotConnectionPanelMessages.popupBlockedToast));
+        failure.show(intl.formatMessage(hubspotConnectionPanelMessages.popupBlockedToast));
         return;
       }
       authWindowRef.current = opened;
@@ -121,15 +126,15 @@ export function HubspotConnectionPanel({
     onError: (error) => {
       authWindowRef.current?.close();
       authWindowRef.current = null;
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(hubspotConnectionPanelMessages.authorizeUrlFailedToast),
+      failure.show(
+        intl.formatMessage(hubspotConnectionPanelMessages.authorizeUrlFailedToast),
+        error,
       );
     },
   });
 
   const disconnect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         await goSvcClient.pipes.disconnect(organizationSlug, HUBSPOT_PIPES_SLUG);
@@ -142,14 +147,10 @@ export function HubspotConnectionPanel({
         queryKey: ["pipes", organizationSlug, HUBSPOT_PIPES_SLUG],
       });
       setExpanded(false);
-      toast.success(intl.formatMessage(hubspotConnectionPanelMessages.disconnectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(hubspotConnectionPanelMessages.disconnectFailed),
-      );
+      failure.show(intl.formatMessage(hubspotConnectionPanelMessages.disconnectFailed), error);
     },
   });
 
@@ -203,12 +204,12 @@ export function HubspotConnectionPanel({
   const handleConnect = useCallback(() => {
     const popup = openHubspotOAuthWindow("about:blank");
     if (!popup) {
-      toast.error(intl.formatMessage(hubspotConnectionPanelMessages.popupBlockedToast));
+      failure.show(intl.formatMessage(hubspotConnectionPanelMessages.popupBlockedToast));
       return;
     }
     authWindowRef.current = popup;
     connect.mutate();
-  }, [connect, intl]);
+  }, [connect, failure, intl]);
 
   const action = !userCanManage ? "view-only" : isConnected ? "manage" : "connect";
   const description = statusQuery.isError
@@ -221,6 +222,9 @@ export function HubspotConnectionPanel({
     <IntegrationRow
       name={providerName}
       description={description}
+      loadFailed={statusQuery.isError}
+      failure={failure.notice}
+      done={done.markAt()}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/hubspot-logo.svg"} />}
       action={action}
       expanded={expanded}

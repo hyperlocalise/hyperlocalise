@@ -16,12 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-
-export type IssueSubscriber = {
-  userId: string;
-  displayName: string;
-  avatarUrl: string | null;
-};
+import type { IssueSubscriber } from "@/packages/queries/answering-queries/issue-watch-control";
 
 export function issueSubscribersQueryKey(
   organizationSlug: string,
@@ -56,7 +51,7 @@ export function useIssueSubscribersQuery({
         )) as { subscribers: IssueSubscriber[] };
         return body.subscribers;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load issue subscribers"), {
+        throw new Error(goSvcErrorMessage(error, "Couldn't load issue subscribers"), {
           cause: error,
         });
       }

@@ -13,10 +13,12 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
+import type { IssueNotificationPayload } from "@/lib/database/schema/issue-sheet";
 import { createLogger } from "@/lib/log";
 import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
 
-import { listOperators } from "./workspace-operators";
+import { insertNotifications } from "./insert-notifications";
+import { listOperatorsByOrganization, type Operators } from "./workspace-operators";
 
 const logger = createLogger("glossary-proposal-notifications");
 
@@ -95,51 +97,57 @@ async function listReviewQueues(database: DatabaseClient, since: Date): Promise<
   return [...queues.values()];
 }
 
-/** Brings the notifications of one glossary up to date. Returns the ids of new ones. */
-async function notifyReviewers(
-  database: DatabaseClient,
-  queue: ReviewQueue,
-  now: Date,
-): Promise<string[]> {
-  const { glossaryId, organizationId, name, waiting, newestByProposer } = queue;
+type QueueNotification = Awaited<ReturnType<typeof listLatestNotifications>>[number];
+
+/** The newest notification of each person about each of the glossaries. */
+function listLatestNotifications(database: DatabaseClient, glossaryIds: string[]) {
   const notifications = schema.issueNotifications;
-  const aboutQueue = and(
-    eq(notifications.glossaryId, glossaryId),
-    eq(notifications.type, "glossary_proposals_waiting"),
-  );
-  const latest = await database
-    .selectDistinctOn([notifications.recipientUserId], {
+  return database
+    .selectDistinctOn([notifications.glossaryId, notifications.recipientUserId], {
       id: notifications.id,
+      glossaryId: notifications.glossaryId,
       recipientUserId: notifications.recipientUserId,
       readAt: notifications.readAt,
       payload: notifications.payload,
     })
     .from(notifications)
-    .where(aboutQueue)
-    .orderBy(notifications.recipientUserId, desc(notifications.createdAt));
+    .where(
+      and(
+        inArray(notifications.glossaryId, glossaryIds),
+        eq(notifications.type, "glossary_proposals_waiting"),
+      ),
+    )
+    .orderBy(
+      notifications.glossaryId,
+      notifications.recipientUserId,
+      desc(notifications.createdAt),
+    );
+}
 
-  const reviewers = waiting > 0 ? await listOperators(database, organizationId) : [];
-  const reviewerIds = new Set(reviewers.map(({ userId }) => userId));
-  // Nothing waits any more, or it no longer waits for them.
-  const settled = latest.filter(
-    ({ readAt, recipientUserId }) => !readAt && !reviewerIds.has(recipientUserId),
-  );
-  if (settled.length > 0) {
-    await database
-      .update(notifications)
-      .set({ readAt: now })
-      .where(
-        and(
-          inArray(
-            notifications.id,
-            settled.map(({ id }) => id),
-          ),
-          isNull(notifications.readAt),
-        ),
-      );
-  }
+type QueueChanges = {
+  /** Unread notifications about nothing that waits for the person any more. */
+  settledIds: string[];
+  /** Unread notifications that say something else now, `isNew` when more was proposed. */
+  updates: { id: string; payload: IssueNotificationPayload; isNew: boolean }[];
+  inserts: (typeof schema.issueNotifications.$inferInsert)[];
+};
 
-  const created: string[] = [];
+/** What must change for the notifications of one glossary to be up to date. */
+function changesOf(
+  { glossaryId, organizationId, name, waiting, newestByProposer }: ReviewQueue,
+  latest: QueueNotification[],
+  operators: Operators,
+  now: Date,
+): QueueChanges {
+  const reviewerIds = new Set(waiting > 0 ? operators.map(({ userId }) => userId) : []);
+  const changes: QueueChanges = {
+    settledIds: latest
+      .filter(({ readAt, recipientUserId }) => !readAt && !reviewerIds.has(recipientUserId))
+      .map(({ id }) => id),
+    updates: [],
+    inserts: [],
+  };
+
   for (const userId of reviewerIds) {
     const last = latest.find(({ recipientUserId }) => recipientUserId === userId);
     const toldUntil = last?.payload.changedUntil ? Date.parse(last.payload.changedUntil) : 0;
@@ -157,30 +165,67 @@ async function notifyReviewers(
     };
 
     if (last && !last.readAt) {
-      if (!isNew && last.payload.proposalCount === waiting) continue;
-      await database
-        .update(notifications)
-        .set({ payload, ...(isNew ? { createdAt: now } : {}) })
-        .where(and(eq(notifications.id, last.id), isNull(notifications.readAt)));
+      if (isNew || last.payload.proposalCount !== waiting) {
+        changes.updates.push({ id: last.id, payload, isNew });
+      }
       continue;
     }
     if (!isNew || newest <= now.getTime() - LOOKBACK_MS) continue;
-    const inserted = await database
-      .insert(notifications)
-      .values({
-        organizationId,
-        recipientUserId: userId,
-        glossaryId,
-        type: "glossary_proposals_waiting",
-        dedupeKey: `glossary_proposals_waiting:${glossaryId}:${newest}`,
-        payload,
-        createdAt: now,
-      })
-      .onConflictDoNothing({ target: [notifications.recipientUserId, notifications.dedupeKey] })
-      .returning({ id: notifications.id });
-    created.push(...inserted.map(({ id }) => id));
+    changes.inserts.push({
+      organizationId,
+      recipientUserId: userId,
+      glossaryId,
+      type: "glossary_proposals_waiting",
+      dedupeKey: `glossary_proposals_waiting:${glossaryId}:${newest}`,
+      payload,
+      createdAt: now,
+    });
   }
-  return created;
+  return changes;
+}
+
+/** Brings the notifications of one workspace's glossaries up to date. Returns the ids of new ones. */
+async function notifyReviewers(
+  database: DatabaseClient,
+  queues: ReviewQueue[],
+  operators: Operators,
+  now: Date,
+): Promise<string[]> {
+  const notifications = schema.issueNotifications;
+  const latest = Map.groupBy(
+    await listLatestNotifications(
+      database,
+      queues.map(({ glossaryId }) => glossaryId),
+    ),
+    ({ glossaryId }) => glossaryId,
+  );
+  const changes = queues.map((queue) =>
+    changesOf(queue, latest.get(queue.glossaryId) ?? [], operators, now),
+  );
+
+  const settledIds = changes.flatMap((change) => change.settledIds);
+  if (settledIds.length > 0) {
+    await database
+      .update(notifications)
+      .set({ readAt: now })
+      .where(and(inArray(notifications.id, settledIds), isNull(notifications.readAt)));
+  }
+
+  const updates = changes.flatMap((change) => change.updates);
+  if (updates.length > 0) {
+    await database.execute(sql`
+      update issue_notifications n
+      set payload = changed.payload,
+        created_at = case when changed."isNew" then ${now.toISOString()}::timestamptz else n.created_at end
+      from jsonb_to_recordset(${JSON.stringify(updates)}::jsonb)
+        as changed(id uuid, payload jsonb, "isNew" boolean)
+      where n.id = changed.id and n.read_at is null`);
+  }
+
+  return insertNotifications(
+    database,
+    changes.flatMap((change) => change.inserts),
+  );
 }
 
 /**
@@ -195,14 +240,19 @@ export async function runGlossaryProposalSweep(input?: {
   const now = input?.now ?? new Date();
   const database = input?.database ?? db;
   const queues = await listReviewQueues(database, new Date(now.getTime() - LOOKBACK_MS));
+  if (queues.length === 0) return { queues: 0, notified: 0 };
+
+  const byOrganization = Map.groupBy(queues, ({ organizationId }) => organizationId);
+  const operators = await listOperatorsByOrganization(database, [...byOrganization.keys()]);
   const notificationIds: string[] = [];
-  for (const queue of queues) {
+  for (const [organizationId, waiting] of byOrganization) {
     try {
-      notificationIds.push(...(await notifyReviewers(database, queue, now)));
+      const people = operators.get(organizationId) ?? [];
+      notificationIds.push(...(await notifyReviewers(database, waiting, people, now)));
     } catch (error) {
       logger.warn(
-        { glossaryId: queue.glossaryId, error: error instanceof Error ? error.name : "unknown" },
-        "glossary proposal notification failed",
+        { organizationId, error: error instanceof Error ? error.name : "unknown" },
+        "glossary proposal notifications failed",
       );
     }
   }

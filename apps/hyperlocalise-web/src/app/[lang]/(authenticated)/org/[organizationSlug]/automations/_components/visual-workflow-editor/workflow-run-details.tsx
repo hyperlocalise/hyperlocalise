@@ -127,8 +127,8 @@ export function WorkflowRunDetails({
       {error ? (
         <Text role="alert" size="small" tone="critical">
           {intl.formatMessage({
-            defaultMessage: "Could not update this run. Try again.",
-            id: "78EzqzfFIN",
+            defaultMessage: "Couldn't update this run. Try again.",
+            id: "0NF/Q7SRS5",
             description: "Workflow run action error",
           })}
         </Text>

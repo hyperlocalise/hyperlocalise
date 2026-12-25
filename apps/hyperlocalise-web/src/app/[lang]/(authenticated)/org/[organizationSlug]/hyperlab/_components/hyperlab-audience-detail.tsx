@@ -18,31 +18,23 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Grid } from "@/components/ui/layout/grid";
-import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
-import type { AudienceDraft } from "../store/hyperlab-audience-store";
+import type { AudienceDraft } from "@/packages/hyperlab/building-audiences/audience-store";
 import { HyperlabAudienceQueryBridge } from "../store/hyperlab-query-bridge";
 import {
   HyperlabWorkspaceProvider,
@@ -58,10 +50,14 @@ import {
   type HyperlabUsage,
   type HyperlabUsageExperiment,
 } from "./hyperlab-api";
-import { HyperlabAudienceTest } from "./hyperlab-audience-test";
-import { ruleGroupToCriterion, ruleProblem, summarizeCriterion } from "./hyperlab-criterion";
-import { HyperlabCriterionBuilder } from "./hyperlab-criterion-builder";
-import { experimentState } from "./hyperlab-experiment-state";
+import { HyperlabAudienceTest } from "@/packages/hyperlab/building-audiences/audience-test";
+import {
+  ruleGroupToCriterion,
+  ruleProblem,
+  summarizeCriterion,
+} from "@/packages/hyperlab/building-audiences/audience-criterion";
+import { HyperlabCriterionBuilder } from "@/packages/hyperlab/building-audiences/criterion-builder";
+import { experimentState } from "@/packages/hyperlab/running-experiments/experiment-state";
 import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
 import { HyperlabPageShell } from "./hyperlab-page-shell";
 import { HyperlabLoadError, HyperlabLoadingRows } from "./hyperlab-ui";
@@ -69,8 +65,7 @@ import { libraryPaths, usageFromError, usageOf } from "./hyperlab-usage";
 import {
   AudienceUsageTable,
   DeleteSharedItem,
-  ExperimentLink,
-  ExperimentProjects,
+  ExperimentList,
   SaveErrorAlert,
 } from "./hyperlab-usage-ui";
 
@@ -143,6 +138,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
       queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.experiments(organizationSlug) }),
     ]);
 
+  const done = useDoneMark();
   const saveMutation = useMutation({
     mutationFn: async ({ draft, revision }: { draft: AudienceDraft; revision: string }) => {
       const json = {
@@ -169,7 +165,6 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
       store.markSaved(draft, saved);
       setIsReviewing(false);
       setShowProblems(false);
-      toast.success(intl.formatMessage(isNew ? messages.audienceCreated : messages.audienceSaved));
       if (isNew) {
         void refreshShared();
         leaveTo(paths.item(saved.id));
@@ -180,6 +175,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
         audience: saved,
       }));
       await refreshShared();
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => {
       const currentUsage = usageFromError(error);
@@ -278,6 +274,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 <Button
                   type="button"
                   pending={isBusy}
+                  done={done.labelAt()}
                   disabled={!isNew && (!store.isDirty || store.hasNewer)}
                   onClick={() => void submit()}
                 >
@@ -526,87 +523,62 @@ function AudienceReviewDialog({
   }));
 
   return (
-    <AlertDialog open onOpenChange={(open) => !open && !isPending && onCancel()}>
-      <AlertDialogContent size="xl">
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...messages.confirmTitle} values={{ name }} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <FormattedMessage {...messages.confirmDescription} />
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <dl className="grid gap-3 rounded-lg border border-border p-3 text-sm sm:grid-cols-2">
-          {(
-            [
-              [messages.currentRules, current],
-              [messages.proposedRules, proposed],
-            ] as const
-          ).map(([label, criterion]) => (
-            <Rows key={label.defaultMessage} spacing="0.5u" minWidth="0">
-              <dt className="text-xs text-muted-foreground">
-                <FormattedMessage {...label} />
-              </dt>
-              <dd className="break-words">
-                {summarizeCriterion(criterion) || <FormattedMessage {...messages.everyone} />}
-              </dd>
-            </Rows>
-          ))}
-        </dl>
-        <ScrollArea maxHeight="medium">
-          <Rows spacing="1.5u" textSize="small">
-            {groups.map((group) =>
-              group.experiments.length > 0 ? (
-                <Rows key={group.title.defaultMessage as string} spacing="0.5u">
-                  <Text size="xsmall" weight="medium" tone="subtle">
-                    <FormattedMessage {...group.title} />
-                  </Text>
-                  <List spacing="0.5u">
-                    {group.experiments.map((experiment) => (
-                      <li key={experiment.id} className="flex flex-wrap items-baseline gap-x-2">
-                        <ExperimentLink
-                          organizationSlug={organizationSlug}
-                          experiment={experiment}
-                        />
-                        <Text tagName="span" size="xsmall" tone="subtlest">
-                          {experiment.wholeExperiment
-                            ? null
-                            : `${experiment.variants.map((variant) => variant.key).join(", ")} · `}
-                          <ExperimentProjects experiment={experiment} />
-                        </Text>
-                      </li>
-                    ))}
-                  </List>
-                </Rows>
-              ) : null,
-            )}
+    <ConfirmDialog
+      open
+      onOpenChange={(open) => !open && onCancel()}
+      title={<FormattedMessage {...messages.confirmTitle} values={{ name }} />}
+      description={<FormattedMessage {...messages.confirmDescription} />}
+      confirmLabel={<FormattedMessage {...messages.confirmButton} />}
+      cancelLabel={<FormattedMessage {...messages.cancel} />}
+      pending={isPending}
+      failure={
+        !error ? null : usageFromError(error) ? (
+          <Alert intent="warning" announce="urgent">
+            <WarningIcon weight="fill" />
+            <AlertDescription>
+              <FormattedMessage {...messages.usageChanged} />
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <SaveErrorAlert error={error} />
+        )
+      }
+      onConfirm={onConfirm}
+    >
+      <dl className="grid gap-3 rounded-lg border border-border p-3 text-sm sm:grid-cols-2">
+        {(
+          [
+            [messages.currentRules, current],
+            [messages.proposedRules, proposed],
+          ] as const
+        ).map(([label, criterion]) => (
+          <Rows key={label.defaultMessage} spacing="0.5u" minWidth="0">
+            <dt className="text-xs text-muted-foreground">
+              <FormattedMessage {...label} />
+            </dt>
+            <dd className="wrap-anywhere">
+              {summarizeCriterion(criterion) || <FormattedMessage {...messages.everyone} />}
+            </dd>
           </Rows>
-        </ScrollArea>
-        {error ? (
-          usageFromError(error) ? (
-            <Alert intent="warning" announce="urgent">
-              <AlertDescription>
-                <FormattedMessage {...messages.usageChanged} />
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <SaveErrorAlert error={error} />
-          )
-        ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>
-            <FormattedMessage {...messages.cancel} />
-          </AlertDialogCancel>
-          <Button
-            type="button"
-            pending={isPending}
-            pendingLabel={<FormattedMessage {...messages.saving} />}
-            onClick={onConfirm}
-          >
-            <FormattedMessage {...messages.confirmButton} />
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        ))}
+      </dl>
+      <ScrollArea maxHeight="medium">
+        <Rows spacing="2u">
+          {groups.map((group) =>
+            group.experiments.length > 0 ? (
+              <Rows key={group.title.defaultMessage as string} spacing="1u">
+                <Title tagName="h3" typographyRole="row-title">
+                  <FormattedMessage {...group.title} />
+                </Title>
+                <ExperimentList
+                  organizationSlug={organizationSlug}
+                  experiments={group.experiments}
+                />
+              </Rows>
+            ) : null,
+          )}
+        </Rows>
+      </ScrollArea>
+    </ConfirmDialog>
   );
 }

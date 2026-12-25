@@ -14,9 +14,11 @@ import type { AiDisabledBy } from "@/lib/ai/ai-policy";
 import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
-import type { ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
-import type { QaCheckPolicy, QaCustomCheck } from "@/lib/qa/qa-policy";
-import type { QaScoringPolicy } from "@/lib/qa/qa-scoring";
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
+import type { QaCheckPolicy, QaCustomCheck } from "@/packages/qa/setting-checks/qa-policy";
+import type { QaScoringPolicy } from "@/packages/qa/setting-checks/qa-scoring";
+
+import type { AccountAvailabilityPeriod } from "./go-svc-account-api";
 
 export type GoSvcQueryValue = string | number | boolean | null | undefined;
 export type GoSvcQuery = Record<string, GoSvcQueryValue | readonly GoSvcQueryValue[]>;
@@ -1004,6 +1006,8 @@ export type MemberRecord = {
   status: "active" | "invited";
   canUpdateRole?: boolean;
   canRemove?: boolean;
+  /** When they are away or have time, now or within two weeks. */
+  availability?: AccountAvailabilityPeriod[];
 };
 
 export type MemberManagement = {
@@ -1362,6 +1366,8 @@ export type ProjectTemplateRecord = {
   teamId: string | null;
   automaticallyGroupIdenticalStrings: boolean;
   sourceTextEditable: boolean;
+  /** Older go-svc builds leave it out; treat that as off. */
+  sourceReviewRequired?: boolean;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
   /** Older go-svc builds leave it out; treat that as `any`. */
   deliveryRequirement?: ProjectDeliveryRequirement;
@@ -1431,6 +1437,16 @@ export type ProjectLocaleProgressRow = {
 
 export type ApprovedTranslationsOnSourceChange = "stay_approved" | "needs_review";
 
+/** The strings of a project whose source text waits for approval, on one branch. */
+export type ProjectSourceReview = {
+  required: boolean;
+  waitingCount: number;
+  /** Every string left to translate waits, so there is no translation to start. */
+  blocksTranslation: boolean;
+  /** Whether this person may approve source text. */
+  canReview: boolean;
+};
+
 /**
  * What a translation needs before it leaves the project. `any` leaves it to each way out; the
  * review values also ask for an approval, and for finished review tasks by different people.
@@ -1445,6 +1461,13 @@ export type ProjectContentEditorBehavior = {
   deliveryRequirement?: ProjectDeliveryRequirement;
   /** Whether source text may be edited in the platform, not only in the files. */
   sourceTextEditable: boolean;
+  /**
+   * Whether source text waits for approval before it is translated. Older go-svc builds leave it
+   * out; treat that as off.
+   */
+  sourceReviewRequired?: boolean;
+  /** Whether this person may approve source text. */
+  canReviewSource?: boolean;
   canManage: boolean;
   /** Whether this person may edit source text in the content editor now. */
   canEditSourceText: boolean;

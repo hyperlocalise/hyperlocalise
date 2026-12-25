@@ -19,7 +19,8 @@ import { projectTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/
 import { projectTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
 import { tmProjectsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-projects-dialog.messages";
 import { translationMemoryDetailPageContentMessages as memoryPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
-import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";
+import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -52,6 +53,7 @@ import {
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import { chooseMenuItem } from "../helpers/library-fixture";
+import { toggleProperties } from "../helpers/property-menu";
 import {
   attachMemoryWithRole,
   attachThroughApi,
@@ -75,7 +77,7 @@ import {
   storedRole,
 } from "../helpers/memory-role-fixture";
 import { memoryProjectRow, saveMemoryProjects } from "../helpers/memory-projects-dialog";
-import { uiText } from "../helpers/ui-text";
+import { uiText, uiPattern } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 
@@ -376,7 +378,7 @@ describe("translation memory roles", () => {
       const lowered = await waitForTmMatch(page, OLD_FRENCH);
       await matchPercent(lowered, 80).waitFor({ state: "visible" });
       await lowered
-        .getByText(uiText(contentEditorIntelligencePanelMessages.matchPenalty, { penalty: 20 }), {
+        .getByText(uiText(tmMatchesMessages.matchPenalty, { penalty: 20 }), {
           exact: true,
         })
         .waitFor({ state: "visible" });
@@ -535,22 +537,29 @@ describe("translation memory roles", () => {
         }),
         uiText(projectTemplateDialogMessages.editTitle),
       );
-      const templateMemoryRow = (memory: Memory) =>
-        dialog
-          .locator("div")
-          .filter({ has: page.getByRole("checkbox", { name: memory.name, exact: true }) })
-          .filter({ has: roleSelect(page) })
-          .last();
+      const memoryRole = (memory: Memory) =>
+        dialog.getByRole("combobox", {
+          name: uiText(memoryRoleSelectMessages.roleOf, { name: memory.name }),
+          exact: true,
+        });
       // The first memory that can take writes is Working; the next ones are Reference.
-      for (const memory of [working, master, reference]) {
-        await dialog.getByRole("checkbox", { name: memory.name, exact: true }).click();
-      }
-      await expectRowRole(templateMemoryRow(working), "working");
-      await expectRowRole(templateMemoryRow(reference), "reference");
-      await chooseRole(page, templateMemoryRow(master), "master");
-      const templateSwitch = autoPromoteSwitch(templateMemoryRow(master));
-      expect(await templateSwitch.isChecked()).toBe(true);
-      await templateSwitch.click();
+      await toggleProperties(
+        dialog,
+        uiText(projectTemplateDialogMessages.memoriesLabel),
+        [working, master, reference].map(({ name }) => name),
+      );
+      const shownRole = (memory: Memory) => memoryRole(memory).innerText();
+      expect(await shownRole(working)).toContain(uiText(memoryRoleSelectMessages.working));
+      expect(await shownRole(reference)).toContain(uiText(memoryRoleSelectMessages.reference));
+      await memoryRole(master).click();
+      await page
+        .getByRole("option", { name: uiPattern(memoryRoleSelectMessages.masterDescription) })
+        .click();
+      const autoPromote = dialog.getByRole("checkbox", {
+        name: uiText(memoryRoleSelectMessages.autoPromote),
+      });
+      expect(await autoPromote.isChecked()).toBe(true);
+      await autoPromote.click();
       await dialog
         .getByRole("button", { name: uiText(projectTemplateDialogMessages.save), exact: true })
         .click();

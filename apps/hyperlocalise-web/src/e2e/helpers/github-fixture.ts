@@ -16,6 +16,7 @@ import { and, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { githubIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-integration-row.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
 import { repositoryAutomationSettingsActionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/repository-automation-settings-action.messages";
@@ -23,10 +24,10 @@ import { repositoryAutomationSettingsPanelMessages } from "@/app/[lang]/(authent
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl } from "../constants";
-import { toast } from "./bilingual-files";
+import { waitForDone } from "./done-mark";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { openIntegrations } from "./pipes-fixture";
-import { uiPattern, uiText } from "./ui-text";
+import { uiText } from "./ui-text";
 
 /** docker/github-mock-e2e/server.mjs, published on the host: GitHub itself, and the test controls. */
 const GITHUB_MOCK_URL = process.env.E2E_GITHUB_MOCK_URL ?? "http://localhost:4140";
@@ -79,16 +80,36 @@ export async function callGithub<T>(
   return (await response.json()) as T;
 }
 
-/** Makes a GitHub organization with one repository. The app is not installed there. */
-export async function createGithubRepository(
-  files: Record<string, string>,
-): Promise<GithubRepository> {
+/**
+ * Makes a GitHub organization with these repositories, by name. The app is not installed there. The
+ * files were committed at `date`, or just now.
+ */
+export async function createGithubRepositories(
+  files: Record<string, Record<string, string>>,
+  date?: Date,
+): Promise<GithubRepository[]> {
   const account = `harbour-${randomUUID().slice(0, 8)}`;
   const { repositories } = await callGithub<{ repositories: { id: string; fullName: string }[] }>(
     "accounts",
-    { login: account, repositories: [{ name: "shop", files }] },
+    {
+      login: account,
+      repositories: Object.entries(files).map(([name, content]) => ({
+        name,
+        files: content,
+        date,
+      })),
+    },
   );
-  return { account, ...repositories[0]! };
+  return repositories.map((repository) => ({ account, ...repository }));
+}
+
+/** Makes a GitHub organization with one repository. The app is not installed there. */
+export async function createGithubRepository(
+  files: Record<string, string>,
+  date?: Date,
+): Promise<GithubRepository> {
+  const [repository] = await createGithubRepositories({ shop: files }, date);
+  return repository!;
 }
 
 /** GitHub's row on the Integrations page, with the button that connects it. */
@@ -124,35 +145,35 @@ export async function connectGithub(
   try {
     await openIntegrations(page, identity);
     await githubRow(page).connect.click({ timeout: UI_TIMEOUT });
-    await toast(page, uiPattern(githubIntegrationRowMessages.connectedToast)).waitFor({
-      state: "visible",
-      timeout: UI_TIMEOUT,
-    });
+    await waitForDone(page, doneMarkMessages.connected);
   } finally {
     await page.unroute(isInstallPage);
   }
 }
 
-/** Turns the repository on in GitHub's row, which is open after connecting. */
-export async function enableGithubRepository(page: Page, repository: GithubRepository) {
+/** Turns the repositories on in GitHub's row, which is open after connecting. */
+export async function enableGithubRepositories(page: Page, repositories: GithubRepository[]) {
   const { row } = githubRow(page);
-  await row
-    .getByRole("checkbox", {
-      name: uiText(githubIntegrationRowMessages.enableRepositoryAriaLabel, {
-        repositoryFullName: repository.fullName,
-      }),
-    })
-    .check({ timeout: UI_TIMEOUT });
+  for (const { fullName: repositoryFullName } of repositories) {
+    await row
+      .getByRole("checkbox", {
+        name: uiText(githubIntegrationRowMessages.enableRepositoryAriaLabel, {
+          repositoryFullName,
+        }),
+      })
+      .check({ timeout: UI_TIMEOUT });
+  }
   await row
     .getByRole("button", {
-      name: uiText(githubIntegrationRowMessages.enableSelected, { count: 1 }),
+      name: uiText(githubIntegrationRowMessages.enableSelected, { count: repositories.length }),
       exact: true,
     })
     .click();
-  await toast(
-    page,
-    uiPattern(githubIntegrationRowMessages.enabledRepositoriesUpdatedToast),
-  ).waitFor({ state: "visible", timeout: UI_TIMEOUT });
+  await waitForDone(page, doneMarkMessages.saved);
+}
+
+export async function enableGithubRepository(page: Page, repository: GithubRepository) {
+  await enableGithubRepositories(page, [repository]);
 }
 
 /** Opens a repository's sync settings from GitHub's row on the Integrations page. */
@@ -187,10 +208,7 @@ async function saveGithubPushTrigger(page: Page, settings: Locator, branches: st
       .click();
   }
   await settings.getByRole("button", { name: uiText(messages.saveSettings), exact: true }).click();
-  await toast(page, uiPattern(messages.saveSuccessToast)).waitFor({
-    state: "visible",
-    timeout: UI_TIMEOUT,
-  });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /**

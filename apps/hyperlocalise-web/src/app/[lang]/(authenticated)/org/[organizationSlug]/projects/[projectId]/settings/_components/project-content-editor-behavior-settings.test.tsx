@@ -26,8 +26,6 @@ const apiMocks = vi.hoisted(() => ({
   updateContentEditorBehavior: vi.fn(),
 }));
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     client: {
@@ -145,6 +143,19 @@ describe("ProjectContentEditorBehaviorSettings", () => {
     await waitFor(() =>
       expect(apiMocks.updateContentEditorBehavior).toHaveBeenCalledWith("acme", "project_1", {
         sourceTextEditable: true,
+      }),
+    );
+  });
+
+  it("asks for source review as soon as it is switched on", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    await user.click(
+      await screen.findByRole("switch", { name: "Review source text before translation" }),
+    );
+    await waitFor(() =>
+      expect(apiMocks.updateContentEditorBehavior).toHaveBeenCalledWith("acme", "project_1", {
+        sourceReviewRequired: true,
       }),
     );
   });

@@ -149,7 +149,7 @@ describe("FileRow", () => {
   it("shows the size and names the file on its remove button", () => {
     const onRemove = vi.fn();
     renderWithIntl(<FileRow file={{ name: "terms.csv", size: 1536 }} onRemove={onRemove} />);
-    expect(screen.getByText("1.5 KB")).toBeTruthy();
+    expect(screen.getByText(/1\.5 KB$/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Remove terms.csv" }));
     expect(onRemove).toHaveBeenCalledTimes(1);
   });

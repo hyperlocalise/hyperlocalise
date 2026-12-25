@@ -21,7 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorFormatChecks } from "./content-editor-format-checks";
 

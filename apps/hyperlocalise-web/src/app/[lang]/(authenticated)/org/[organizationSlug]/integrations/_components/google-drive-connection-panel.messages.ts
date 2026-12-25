@@ -17,8 +17,8 @@ import { defineMessages } from "react-intl";
 
 export const googleDriveConnectionPanelMessages = defineMessages({
   authorizeUrlFailedToast: {
-    id: "ak/7eZQvtU",
-    defaultMessage: "Could not start Google Drive authorization.",
+    id: "wqSTjFWqVr",
+    defaultMessage: "Couldn't start Google Drive authorization.",
     description: "Toast when Google Drive OAuth URL request fails",
   },
   popupBlockedToast: {
@@ -27,18 +27,13 @@ export const googleDriveConnectionPanelMessages = defineMessages({
     description: "Toast when the Google Drive OAuth window is blocked",
   },
   disconnectFailed: {
-    id: "tFFqz/8xPp",
-    defaultMessage: "Could not disconnect Google Drive.",
+    id: "C48k48/OF+",
+    defaultMessage: "Couldn't disconnect Google Drive.",
     description: "Toast when Google Drive disconnect fails",
   },
-  disconnectedToast: {
-    id: "fyJXZt85Ww",
-    defaultMessage: "Google Drive disconnected.",
-    description: "Toast after Google Drive disconnect succeeds",
-  },
   loadErrorDescription: {
-    id: "OWsqdkxxfx",
-    defaultMessage: "Could not load Google Drive connection status.",
+    id: "SWpEPuuQ0N",
+    defaultMessage: "Couldn't load Google Drive connection status.",
     description: "Integration row description when status fetch fails",
   },
   disconnect: {

@@ -12,12 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useState } from "react";
-import { CheckCircleIcon, CircleIcon, TrashIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, CircleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Badge } from "@/components/ui/badge";
@@ -87,6 +89,8 @@ function StepIcon({ state }: { state: StepState }) {
 /** Loads or removes the sample workspace in one go, showing each step as it runs. */
 export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
+  const done = useDoneMark();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const [steps, setSteps] = useState<Record<StepId, StepState>>(IDLE_STEPS);
@@ -110,6 +114,7 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
     setSteps((current) => ({ ...current, [id]: state }));
 
   const load = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       setSteps({ projects: "running", knowledge: "running", guidelines: "pending" });
       const response = await api.$post({ param });
@@ -137,10 +142,10 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.loadedToast));
       await queryClient.invalidateQueries({ queryKey: sampleWorkspaceQueryKey(organizationSlug) });
+      done.show(intl.formatMessage(doneMarkMessages.added));
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.loadFailed), error),
   });
 
   const remove = useMutation({
@@ -165,10 +170,9 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
     onSuccess: async () => {
       setIsRemoveOpen(false);
       setSteps(IDLE_STEPS);
-      toast.success(intl.formatMessage(messages.removedToast));
       await queryClient.invalidateQueries({ queryKey: sampleWorkspaceQueryKey(organizationSlug) });
+      done.show(intl.formatMessage(doneMarkMessages.removed));
     },
-    onError: (error) => toast.error(error.message),
   });
 
   const status = statusQuery.data;
@@ -177,6 +181,7 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
 
   return (
     <SampleWorkspaceRow
+      done={done.markAt()}
       action={
         isLoaded ? (
           <Button
@@ -204,6 +209,7 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
       }
     >
       <Rows spacing="3u">
+        {failure.notice}
         {showSteps ? (
           <List spacing="1u" size="small">
             {STEPS.map((step) => (
@@ -253,16 +259,24 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
         ) : null}
       </Rows>
 
-      <ConfirmDialog
+      <DeleteDialog
         open={isRemoveOpen}
-        onOpenChange={setIsRemoveOpen}
+        onOpenChange={(open) => {
+          setIsRemoveOpen(open);
+          if (!open) remove.reset();
+        }}
         title={<FormattedMessage {...messages.removeDialogTitle} />}
         description={<FormattedMessage {...messages.removeDialogDescription} />}
-        cancelLabel={<FormattedMessage {...messages.removeDialogCancel} />}
         confirmLabel={<FormattedMessage {...messages.removeDialogConfirm} />}
-        icon={TrashIcon}
-        destructive
         pending={remove.isPending}
+        failure={
+          remove.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.removeFailed)}
+              reason={remove.error.message}
+            />
+          ) : null
+        }
         onConfirm={() => remove.mutate()}
       />
     </SampleWorkspaceRow>

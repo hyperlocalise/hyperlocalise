@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { awaitsSourceReviewSql } from "@/lib/projects/source-review/source-review";
 import { sql, type SQL } from "drizzle-orm";
 
 import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
@@ -23,7 +24,7 @@ import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-bra
 import { isTranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 import { parseTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { translationQaScanCheckTypes } from "@/lib/qa/types";
+import { translationQaScanCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 
 const nativeMachineTranslationProvenances = ["translation_job", "agent", "import"] as const;
 
@@ -505,6 +506,9 @@ export function nativeQueueFilterCondition(input: {
         if (!showsHidden) {
           fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
         }
+        break;
+      case "source_review":
+        fragments.push(awaitsSourceReviewSql());
         break;
       case "source_changed":
         fragments.push(sql`exists (

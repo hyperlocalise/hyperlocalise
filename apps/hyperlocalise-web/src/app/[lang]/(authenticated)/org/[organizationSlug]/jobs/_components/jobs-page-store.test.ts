@@ -50,6 +50,22 @@ describe("JobsPageStore", () => {
     expect(store.searchDraft).toBe("pricing");
   });
 
+  it("opens a saved view with a status as a list, and one without on the board", () => {
+    writeJobsViewMode("kanban");
+    const store = new JobsPageStore("project_website", new URLSearchParams());
+    store.restoreViewMode();
+
+    store.openView({ search: "home", status: "all" });
+    expect(store.viewMode).toBe("kanban");
+    expect(store.searchDraft).toBe("home");
+
+    store.openView({ search: "", status: "failed" });
+    expect(store.viewMode).toBe("row");
+    // The address changes after the state, and must not take the status off again.
+    store.applyUrl(new URLSearchParams("status=failed"));
+    expect(store.shownState).toEqual({ search: "", status: "failed" });
+  });
+
   it("tracks create-job dialog chrome", () => {
     const store = new JobsPageStore(undefined, new URLSearchParams());
     expect(store.createJobOpen).toBe(false);

@@ -70,26 +70,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "fBOGoQ4jb4",
     description: "Header summary for a source upload trigger when no project is selected",
   },
-  selectRepository: {
-    defaultMessage: "Select repository",
-    id: "Tmw2QL/c7u",
-    description: "Placeholder when no GitHub repository is selected",
-  },
-  unknownRepository: {
-    defaultMessage: "Unknown repository",
-    id: "5Yf/LdtZRn",
-    description: "Label when a selected repository id is not in the loaded list",
-  },
-  repositoryDisabledSuffix: {
-    defaultMessage: "{name} (disabled)",
-    id: "LJSVMM6T2P",
-    description: "Repository option label when the repository is disabled",
-  },
-  repositoryLabel: {
-    defaultMessage: "Repository",
-    id: "Omhk26keD1",
-    description: "Label for the GitHub repository select",
-  },
   connectGithubForRepository: {
     defaultMessage: "Connect GitHub to choose a repository",
     id: "StXIOq7nWw",
@@ -126,8 +106,8 @@ export const workspaceAutomationFormMessages = defineMessages({
     description: "Dropdown label for the project selector",
   },
   unableToLoadProjects: {
-    defaultMessage: "Unable to load projects",
-    id: "/RotSbukS0",
+    defaultMessage: "Couldn't load projects",
+    id: "yGREuQNSfI",
     description: "Error item when projects fail to load in the selector",
   },
   noProjectsFound: {
@@ -140,65 +120,20 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "JUfajjODRg",
     description: "Shortcut hint for the currently selected project",
   },
-  branchesPlaceholder: {
-    defaultMessage: "Branches",
-    id: "xx4TyhA9Af",
-    description: "Branch pattern selector label when no branches are added",
-  },
-  branchPatternsMenu: {
-    defaultMessage: "Branch patterns",
-    id: "iL0uh6nGuj",
-    description: "Dropdown label for branch pattern management",
-  },
-  noBranchesAdded: {
-    defaultMessage: "No branches added",
-    id: "Tm/8Q9uIIU",
-    description: "Empty state when no branch patterns are configured",
-  },
-  removeShortcut: {
-    defaultMessage: "Remove",
-    id: "LDFu1kaYeg",
-    description: "Shortcut hint to remove a branch pattern",
-  },
-  branchPatternAriaLabel: {
-    defaultMessage: "Branch pattern",
-    id: "Mo34UnIccj",
-    description: "Accessible label for the branch pattern input",
-  },
-  addBranch: {
-    defaultMessage: "Add",
-    id: "uqGZNAVfVF",
-    description: "Button to add a branch pattern",
-  },
   addedShortcut: {
     defaultMessage: "Added",
     id: "UQM29Qy4Ux",
     description: "Shortcut hint when a trigger or tool is already added",
-  },
-  connectFirstShortcut: {
-    defaultMessage: "Connect first",
-    id: "dYlXc1BTpY",
-    description: "Shortcut hint when an integration must be connected first",
   },
   enableFirstShortcut: {
     defaultMessage: "Connect first",
     id: "G7es7H7NT8",
     description: "Shortcut hint when an email provider must be connected first",
   },
-  triggerSection: {
-    defaultMessage: "Trigger",
-    id: "WuN0lCA6yk",
-    description: "Section heading for automation trigger settings",
-  },
   scheduleTimezoneAriaLabel: {
     defaultMessage: "Schedule timezone",
     id: "VFS/q4p0GR",
     description: "Accessible label for the schedule timezone input",
-  },
-  contentfulWebhookDisconnectedDescription: {
-    defaultMessage: "Connect Contentful in Integrations before this trigger can run.",
-    id: "PsCe6RXT6P",
-    description: "Description for Contentful webhook trigger when Contentful is not connected",
   },
   addTool: {
     defaultMessage: "Add Tool",
@@ -668,6 +603,11 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "ANt828unlD",
     description: "Name of the Zendesk integration in the hint on a skill that needs it connected",
   },
+  skillIntegrationNotion: {
+    defaultMessage: "Notion",
+    id: "d9MtRZSIe1",
+    description: "Name of the Notion integration in the hint on a skill that needs it connected",
+  },
   skillIntegrationGoogleDrive: {
     defaultMessage: "Google Drive",
     id: "mCZ6rjBj9L",
@@ -838,53 +778,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "r8GjXoDLd7",
     description: "Accessible label to remove Slack notifications",
   },
-  channelLabel: {
-    defaultMessage: "Channel ID",
-    id: "FxNFbqpNBI",
-    description: "Label for the Slack channel ID input",
-  },
-  channelIdPlaceholder: {
-    defaultMessage: "C0123456789",
-    id: "/69jKTmJ4I",
-    description: "Placeholder for the Slack channel ID input",
-  },
-  channelIdHelp: {
-    defaultMessage:
-      "Paste the channel ID from Slack. Open the channel, click the channel name, then copy the ID at the bottom of the About tab. The app must be invited to private channels.",
-    id: "7w0EIy2MLW",
-    description: "Help text for entering a Slack channel ID",
-  },
-  verifyingChannel: {
-    defaultMessage: "Verifying channel...",
-    id: "0AwFQKS1li",
-    description: "Status while a Slack channel ID is being verified",
-  },
-  invalidChannelId: {
-    defaultMessage: "Enter a valid Slack channel ID, such as C0123456789.",
-    id: "Jsu6BbXJ5w",
-    description: "Error when the Slack channel ID format is invalid",
-  },
-  channelNotFound: {
-    defaultMessage:
-      "Channel not found or the app is not a member. For private channels, invite the Hyperlocalise app first.",
-    id: "WAbDlyKYQP",
-    description: "Error when conversations.info does not resolve the channel ID",
-  },
-  slackChannelVerifyFailed: {
-    defaultMessage: "Unable to verify this channel right now. Try again.",
-    id: "ZM4eC/SiqK",
-    description: "Error when Slack channel verification fails unexpectedly",
-  },
-  privateChannelSuffix: {
-    defaultMessage: "#{name} (private)",
-    id: "PYB6jMwARG",
-    description: "Slack channel option label for a private channel",
-  },
-  publicChannelLabel: {
-    defaultMessage: "#{name}",
-    id: "ZH8KR1tpOB",
-    description: "Slack channel option label for a public channel",
-  },
   emailConnectedDescription: {
     defaultMessage: "Send terminal run summaries through your connected email provider.",
     id: "cs9xdfnPbE",
@@ -1022,108 +915,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Choose a project above to pick a source locale.",
     id: "Fb6qGloXW4",
     description: "Empty state when the Iterable source locale needs a project first",
-  },
-  noRunsYet: {
-    defaultMessage: "No runs yet.",
-    id: "kSA5sHlbN9",
-    description: "Empty state when an automation has no run history",
-  },
-  historyTable: {
-    defaultMessage: "Run history",
-    id: "nd2QIx/VSj",
-    description: "Name of the table of an automation's runs, read out by screen readers",
-  },
-  historyDetails: {
-    defaultMessage: "Run details",
-    id: "WFlX1fiY4k",
-    description:
-      "Button in a run history row that opens more about that run, and its column's name",
-  },
-  historyDetailsOfRun: {
-    defaultMessage: "Run details: {summary}",
-    id: "B/jc1kYDgM",
-    description:
-      "Name of the button that opens more about a run, read out by screen readers. {summary} is the run's summary text.",
-  },
-  historyStatus: {
-    defaultMessage: "Status",
-    id: "tK7acLhoUb",
-    description: "Run history column header for status",
-  },
-  historyTrigger: {
-    defaultMessage: "Trigger",
-    id: "B49vrN6vd7",
-    description: "Run history column header for trigger source",
-  },
-  historySummary: {
-    defaultMessage: "Summary",
-    id: "gfTpniOS4y",
-    description: "Run history column header for output summary",
-  },
-  historyCompleted: {
-    defaultMessage: "Completed",
-    id: "SKhTQyZkDY",
-    description: "Run history column header for completion time",
-  },
-  runStatusQueued: {
-    defaultMessage: "Queued",
-    id: "x8HYMdg8Zs",
-    description: "Automation run status badge for queued",
-  },
-  runStatusRunning: {
-    defaultMessage: "Running",
-    id: "2QksXdo4Pa",
-    description: "Automation run status badge for running",
-  },
-  runStatusSucceeded: {
-    defaultMessage: "Succeeded",
-    id: "N9BYBbfFW0",
-    description: "Automation run status badge for succeeded",
-  },
-  runStatusFailed: {
-    defaultMessage: "Failed",
-    id: "ImJlsQdxZz",
-    description: "Automation run status badge for failed",
-  },
-  runStatusCancelled: {
-    defaultMessage: "Cancelled",
-    id: "jbZqr4hs7O",
-    description: "Automation run status badge for cancelled",
-  },
-  runStatusSkipped: {
-    defaultMessage: "Skipped",
-    id: "rDkQbK1OIB",
-    description: "Automation run status badge for skipped",
-  },
-  triggerSourceManual: {
-    defaultMessage: "Manual",
-    id: "xkthiVH+yt",
-    description: "Run history trigger source for manual runs",
-  },
-  triggerSourceScheduled: {
-    defaultMessage: "Scheduled",
-    id: "R7vhxRuwOx",
-    description: "Run history trigger source for scheduled runs",
-  },
-  triggerSourceGithub: {
-    defaultMessage: "GitHub",
-    id: "USEpvu/QYB",
-    description: "Run history trigger source for GitHub runs",
-  },
-  triggerSourceContentful: {
-    defaultMessage: "Contentful",
-    id: "RDYoEaU2oe",
-    description: "Run history trigger source for Contentful runs",
-  },
-  triggerSourceGoogleDrive: {
-    defaultMessage: "Google Drive",
-    id: "tM1DkMXIgD",
-    description: "Run history trigger source for runs started by a change in Google Drive",
-  },
-  triggerSourceSourceUpload: {
-    defaultMessage: "Source upload",
-    id: "HS6xLp94fT",
-    description: "Run history trigger source for source upload runs",
   },
   automationNameLabel: {
     defaultMessage: "Automation name",
@@ -1340,11 +1131,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "mg4r+1o1Aq",
     description: "Header summary for a web chat trigger",
   },
-  webChatUrlPending: {
-    defaultMessage: "Save this automation to get a public chat URL.",
-    id: "AuCHneqNSE",
-    description: "Hint shown before a web chat automation has been saved",
-  },
   chatUrl: {
     defaultMessage: "Public chat URL",
     id: "T+paKHNF/O",
@@ -1359,11 +1145,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Chat URL copied",
     id: "lERlTBAMnZ",
     description: "Toast after copying the public web chat URL",
-  },
-  openChat: {
-    defaultMessage: "Open chat",
-    id: "44pqWnLnX7",
-    description: "Button to open the public web chat page",
   },
   knowledgeFiles: {
     defaultMessage: "Knowledge files",
@@ -1380,81 +1161,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Remove knowledge files",
     id: "HxAfB/1E4w",
     description: "Accessible label to remove the knowledge files tool",
-  },
-  knowledgeFilesSaveFirst: {
-    defaultMessage: "Save this automation to upload knowledge files.",
-    id: "DTZnyqDXIb",
-    description: "Hint shown before knowledge files can be uploaded",
-  },
-  knowledgeFilesCount: {
-    defaultMessage: "{count, number} of {max, number} files",
-    id: "+4aC40FyTC",
-    description: "Count of uploaded knowledge files versus the maximum",
-  },
-  uploadKnowledgeFile: {
-    defaultMessage: "Upload file",
-    id: "UN02t1d3TY",
-    description: "Button to upload a knowledge file for an automation",
-  },
-  knowledgeFilesEmpty: {
-    defaultMessage: "No files yet. PDF, Word, markdown, CSV, JSON, and text are supported.",
-    id: "KkhTTpy6pl",
-    description: "Empty state for automation knowledge files",
-  },
-  knowledgeFilesLoadError: {
-    defaultMessage: "Unable to load knowledge files.",
-    id: "7kmubPDYMq",
-    description: "Error when knowledge files fail to load",
-  },
-  knowledgeFileUploaded: {
-    defaultMessage: "Knowledge file uploaded",
-    id: "khGfvJ6kFZ",
-    description: "Toast after a knowledge file is uploaded",
-  },
-  knowledgeFileUploadError: {
-    defaultMessage: "Unable to upload that file right now.",
-    id: "u8VX6gbiee",
-    description: "Toast when knowledge file upload fails",
-  },
-  knowledgeFileTooLarge: {
-    defaultMessage: "Knowledge files must be 25 MB or smaller.",
-    id: "Hl4y/YDhod",
-    description: "Toast when a knowledge file exceeds the size limit",
-  },
-  knowledgeFileUnsupported: {
-    defaultMessage: "Upload a PDF, Word, markdown, CSV, JSON, or text file.",
-    id: "PCzjD32TSl",
-    description: "Toast when a knowledge file type is not supported",
-  },
-  knowledgeFileLimitReached: {
-    defaultMessage: "This automation already has the maximum number of knowledge files.",
-    id: "M0cRkUTb0F",
-    description: "Toast when the knowledge file count limit is reached",
-  },
-  knowledgeFileDeleteError: {
-    defaultMessage: "Unable to remove that file right now.",
-    id: "IiCBKnKoOo",
-    description: "Toast when deleting a knowledge file fails",
-  },
-  removeKnowledgeFile: {
-    defaultMessage: "Remove {filename}",
-    id: "E+sPOppKGh",
-    description: "Accessible label to delete one knowledge file",
-  },
-  knowledgeFileExtracted: {
-    defaultMessage: "{count, plural, one {# character extracted} other {# characters extracted}}",
-    id: "V19VqiDxE3",
-    description: "Extracted text size for a knowledge file",
-  },
-  knowledgeFileNoText: {
-    defaultMessage: "No searchable text extracted",
-    id: "WeepzsmrE/",
-    description: "Shown when a knowledge file has no extracted text",
-  },
-  triggerSourceWebChat: {
-    defaultMessage: "Web chat",
-    id: "xF7D3G1OBo",
-    description: "Run history trigger source for web chat",
   },
   skillCategoryReview: {
     defaultMessage: "Review",
@@ -1476,46 +1182,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Report results",
     id: "uY8w9jXbP0",
     description: "Skill menu group: skills that send the run's outcome somewhere",
-  },
-  runSummaryYes: {
-    defaultMessage: "Yes",
-    id: "VyqM/DHC5Z",
-    description: "A true value in a run's result details",
-  },
-  runSummaryNo: {
-    defaultMessage: "No",
-    id: "nBxDlo+wU3",
-    description: "A false value in a run's result details",
-  },
-  runSummaryShowJson: {
-    defaultMessage: "View raw JSON",
-    id: "VvQgh8Trix",
-    description: "Button to show a run's result as raw JSON",
-  },
-  runSummaryHideJson: {
-    defaultMessage: "View formatted",
-    id: "ZE42IfPAsQ",
-    description: "Button to go back from raw JSON to the formatted run result",
-  },
-  runSummaryCopyJson: {
-    defaultMessage: "Copy JSON",
-    id: "FqcQ3Q8Id9",
-    description: "Accessible label for the button that copies a run's raw JSON result",
-  },
-  runSummaryJson: {
-    defaultMessage: "Run details as JSON",
-    id: "T2CHXHmeo+",
-    description: "Accessible name of the scrollable block that shows an automation run as JSON",
-  },
-  runSummaryNoHeadline: {
-    defaultMessage: "View details",
-    id: "AcKddeQtF1",
-    description: "Run history summary cell when a run has result details but no sentence to show",
-  },
-  runSummaryReportAria: {
-    defaultMessage: "Run report",
-    id: "SJq7DxO3xL",
-    description: "Accessible label for the rendered markdown report an automation run wrote",
   },
   syncIntercomTitle: {
     defaultMessage: "Intercom Help Center",
@@ -1541,6 +1207,11 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Zendesk articles",
     id: "7oO8t63sCP",
     description: "Name of the automation tool that syncs content with Zendesk",
+  },
+  syncNotionTitle: {
+    defaultMessage: "Notion pages",
+    id: "GI8Vq8tVzB",
+    description: "Name of the automation tool that syncs content with Notion",
   },
   syncBrazeTitle: {
     defaultMessage: "Braze Email Templates",
@@ -1658,6 +1329,17 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "hsg9ZCY6y6",
     description:
       "Screen reader name of the button that takes the Zendesk tool out of an automation",
+  },
+  syncNotionDescription: {
+    defaultMessage:
+      "Import pages and databases on a schedule, translate in Jobs, then push approved translations to pages of their own.",
+    id: "mPu56x/Tc/",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncNotion: {
+    defaultMessage: "Remove Notion",
+    id: "TmfS3uKxM9",
+    description: "Screen reader name of the button that takes the Notion tool out of an automation",
   },
   syncBrazeDescription: {
     defaultMessage:

@@ -45,6 +45,28 @@
             }
           ]
         },
+        {
+          "id": "guide.notion",
+          "title": "Use a Notion page",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "guide.notion.change",
+              "title": "The page changes, and the guideline follows",
+              "who": "System"
+            },
+            {
+              "id": "guide.notion.lost",
+              "title": "The page can't be read, and the last text stays",
+              "who": "System"
+            },
+            {
+              "id": "guide.notion.unlink",
+              "title": "Unlink it and edit the text here",
+              "who": "Manager"
+            }
+          ]
+        },
         { "id": "guide.delete", "title": "Delete it, and AI stops using it", "who": "Manager" }
       ]
     },

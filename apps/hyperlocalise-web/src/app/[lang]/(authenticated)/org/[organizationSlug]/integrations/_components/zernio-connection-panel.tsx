@@ -13,11 +13,13 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { TrashIcon, FloppyDiskIcon } from "@phosphor-icons/react";
+import { LinkBreakIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -30,6 +32,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "./connection-disconnect-dialog.messages";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { zernioConnectionPanelMessages } from "./zernio-connection-panel.messages";
@@ -74,13 +78,17 @@ export function ZernioConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const connectionsQuery = useZernioConnections(organizationSlug);
+  const [disconnecting, setDisconnecting] = useState<{ id: string; name: string } | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<ZernioConnectionForm>(emptyForm);
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: ZernioConnectionForm) => {
       const apiKey = payload.apiKey.trim();
       if (!apiKey) {
@@ -107,22 +115,19 @@ export function ZernioConnectionPanel({
       }
       return response.json();
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(zernioConnectionPanelMessages.saveSucceeded));
+    onSuccess: async ({ zernioConnection }) => {
       setAdding(false);
       setForm(emptyForm());
       await queryClient.invalidateQueries({ queryKey: ["zernio-connections", organizationSlug] });
+      done.show(intl.formatMessage(doneMarkMessages.added), zernioConnection.id);
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(zernioConnectionPanelMessages.saveFailed),
-      );
+      failure.show(intl.formatMessage(zernioConnectionPanelMessages.saveFailed), error);
     },
   });
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       const response = await api.api.orgs[":organizationSlug"]["zernio-connections"][
         ":connectionId"
@@ -137,21 +142,13 @@ export function ZernioConnectionPanel({
         if (body?.error === "zernio_connection_in_use") {
           throw new Error(intl.formatMessage(zernioConnectionPanelMessages.deleteInUse));
         }
-        throw new Error(
-          body?.message || intl.formatMessage(zernioConnectionPanelMessages.deleteFailed),
-        );
+        throw new Error(body?.message ?? "");
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(zernioConnectionPanelMessages.deleteSucceeded));
+      setDisconnecting(null);
       await queryClient.invalidateQueries({ queryKey: ["zernio-connections", organizationSlug] });
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(zernioConnectionPanelMessages.deleteFailed),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
   });
 
@@ -174,7 +171,14 @@ export function ZernioConnectionPanel({
   return (
     <CollapsibleIntegrationRow
       name={intl.formatMessage(zernioConnectionPanelMessages.rowName)}
-      description={intl.formatMessage(zernioConnectionPanelMessages.rowDescription)}
+      description={
+        connectionsQuery.isError
+          ? intl.formatMessage(zernioConnectionPanelMessages.fetchFailed)
+          : intl.formatMessage(zernioConnectionPanelMessages.rowDescription)
+      }
+      loadFailed={connectionsQuery.isError}
+      failure={failure.notice}
+      done={done.markAt()}
       icon={<IntegrationLogo src="/images/zernio-logo.svg" muted={!isConnected} />}
       isConnected={isConnected}
       userIsAdmin={!disabled}
@@ -190,6 +194,7 @@ export function ZernioConnectionPanel({
               <Box
                 tagName="li"
                 key={connection.id}
+                background={done.labelAt(connection.id) ? "positive" : undefined}
                 display="flex"
                 flexWrap="wrap"
                 alignY="center"
@@ -211,6 +216,7 @@ export function ZernioConnectionPanel({
                   </Text>
                 </Box>
                 <Row spacing="1u" alignY="center" width="auto">
+                  {done.markAt(connection.id)}
                   {connection.enabled ? (
                     <Badge variant="secondary">
                       <FormattedMessage {...zernioConnectionPanelMessages.enabled} />
@@ -221,10 +227,14 @@ export function ZernioConnectionPanel({
                     variant="ghost"
                     size="icon-sm"
                     disabled={disabled || deleteMutation.isPending}
-                    aria-label={intl.formatMessage(zernioConnectionPanelMessages.delete)}
-                    onClick={() => deleteMutation.mutate(connection.id)}
+                    aria-label={intl.formatMessage(disconnectMessages.label, {
+                      name: connection.displayName,
+                    })}
+                    onClick={() =>
+                      setDisconnecting({ id: connection.id, name: connection.displayName })
+                    }
                   >
-                    <TrashIcon />
+                    <LinkBreakIcon />
                   </Button>
                 </Row>
               </Box>
@@ -303,6 +313,21 @@ export function ZernioConnectionPanel({
           </Box>
         ) : null}
       </Rows>
+      <ConnectionDisconnectDialog
+        name={disconnecting?.name ?? null}
+        service="Zernio"
+        description={<FormattedMessage {...zernioConnectionPanelMessages.disconnectBody} />}
+        warning={<FormattedMessage {...zernioConnectionPanelMessages.disconnectWarning} />}
+        pending={deleteMutation.isPending}
+        error={deleteMutation.error}
+        onClose={() => {
+          setDisconnecting(null);
+          deleteMutation.reset();
+        }}
+        onConfirm={() => {
+          if (disconnecting) deleteMutation.mutate(disconnecting.id);
+        }}
+      />
     </CollapsibleIntegrationRow>
   );
 }

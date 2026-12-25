@@ -118,6 +118,38 @@ describe("runFailedRunSweep", () => {
     expect(after.find(({ readAt }) => !readAt)?.payload.runId).toBe(next);
   });
 
+  it("tells each maker of each workflow, and only of those they were not told of", async () => {
+    const { member, workflow, notifications } = await setup();
+    const [first, second] = [await member("admin"), await member("localization_manager")];
+    const known = await workflow(first);
+    await known.run({ status: "failed" });
+    await runFailedRunSweep();
+
+    const others = [await workflow(first), await workflow(second)];
+    await known.run({ status: "failed" });
+    for (const { run } of others) await run({ status: "failed" });
+    await runFailedRunSweep();
+    const told = await notifications();
+    expect(told).toHaveLength(3);
+    expect(told.map((row) => [row.visualWorkflowId, row.recipientUserId])).toEqual(
+      expect.arrayContaining([
+        [known.id, first],
+        [others[0]!.id, first],
+        [others[1]!.id, second],
+      ]),
+    );
+  });
+
+  it("tells of an error with an emoji where it is cut", async () => {
+    const { member, workflow, notifications } = await setup();
+    const { run } = await workflow(await member("admin"));
+    const start = "x".repeat(299);
+    await run({ status: "failed", error: { code: "x", message: `${start}\u{1F600} and more` } });
+
+    await runFailedRunSweep();
+    expect((await notifications()).map(({ payload }) => payload.errorMessage)).toEqual([start]);
+  });
+
   it("does not notify of a manual run, a test run or a run inside another workflow", async () => {
     const { member, workflow, notifications } = await setup();
     const { run } = await workflow(await member("admin"));

@@ -14,15 +14,19 @@
  * hour passes by moving the saved next time into the past. gitlab-sync.e2e.ts tests what a sync
  * brings in and sends back.
  */
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/connection-disconnect-dialog.messages";
 import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/gitlab-server-connection-panel.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
 import { projectContentSyncPanelMessages as syncMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-sync-panel.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 import {
   readTranslations,
@@ -299,22 +303,18 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     const row = page
       .getByTestId("integration-row")
       .filter({ has: page.getByText(uiText(connectionMessages.name), { exact: true }) });
-    const remove = row.getByRole("button", {
-      name: uiText(connectionMessages.remove),
-      exact: true,
-    });
     await row
       .getByRole("button", { name: uiText(integrationRowMessages.manage), exact: true })
       .click({ timeout: UI_TIMEOUT });
-    await remove.click({ timeout: UI_TIMEOUT });
-    await row.getByText(uiText(connectionMessages.removeConfirm, { count: 1 })).waitFor();
     await row
-      .getByRole("button", { name: uiText(connectionMessages.removeNow), exact: true })
+      .getByRole("button", { name: uiText(connectionMessages.disconnect) })
+      .click({ timeout: UI_TIMEOUT });
+    const question = page.getByRole("alertdialog");
+    await question.getByText(uiText(connectionMessages.disconnectBody, { count: 1 })).waitFor();
+    await question
+      .getByRole("button", { name: uiText(disconnectMessages.confirm, { service: "GitLab" }) })
       .click();
-    await page
-      .getByText(uiText(connectionMessages.removed), { exact: true })
-      .first()
-      .waitFor({ state: "visible", timeout: UI_TIMEOUT });
+    await waitForDone(page, doneMarkMessages.disconnected);
 
     const writes = await gitlabWrites(gitlab);
     const reason =
@@ -413,7 +413,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     const dialog = page.getByRole("alertdialog", { name: uiText(syncMessages.removeTitle) });
     await removeButton.click({ timeout: UI_TIMEOUT });
     await dialog
-      .getByRole("button", { name: uiText(syncMessages.removeCancel), exact: true })
+      .getByRole("button", { name: uiText(deleteDialogMessages.cancel), exact: true })
       .click();
     await dialog.waitFor({ state: "hidden" });
     expect((await readContentSync(page, project)).sync).not.toBeNull();
@@ -424,10 +424,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     await dialog
       .getByRole("button", { name: uiText(syncMessages.removeConfirm), exact: true })
       .click();
-    await page
-      .getByText(uiText(syncMessages.removed), { exact: true })
-      .first()
-      .waitFor({ state: "visible", timeout: UI_TIMEOUT });
+    await waitForDone(page, doneMarkMessages.removed);
     await syncNowButton(page).waitFor({ state: "hidden" });
     expect(await page.getByText(uiText(syncMessages.runsTitle), { exact: true }).count()).toBe(0);
 

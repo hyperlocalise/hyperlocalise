@@ -18,10 +18,11 @@ import { useCustomer } from "autumn-js/react";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { resolveAiCreditMeter } from "@/lib/billing/plan-usage";
+import { projectSourceReviewQueryKey } from "@/lib/projects/source-review/source-review-query";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
-import type { WorkspaceQaReportRow } from "@/lib/qa/qa-report-client";
+import type { WorkspaceQaReportRow } from "@/packages/qa/following-scans/qa-report";
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
 
 import type { ApiJob } from "../../../jobs/_components/job-row";
@@ -258,6 +259,24 @@ export function useProjectSourceChanges(
     queryFn: async () =>
       (await client.project.sourceChanges(organizationSlug, projectId, { branch: options.branch }))
         .sourceChanges,
+  });
+}
+
+/** How many strings of the branch wait for their source text to be approved. */
+export function useProjectSourceReview(
+  organizationSlug: string,
+  projectId: string,
+  options: { enabled: boolean; branch: string | null },
+) {
+  const { client } = useGoSvcClient();
+  return useQuery({
+    queryKey: [...projectSourceReviewQueryKey(organizationSlug, projectId), options.branch],
+    enabled: options.enabled,
+    // Uploads and other people's approvals change it, so read it again on every visit.
+    staleTime: 0,
+    retry: 1,
+    queryFn: async () =>
+      (await client.project.sourceReview(organizationSlug, projectId, options.branch)).sourceReview,
   });
 }
 

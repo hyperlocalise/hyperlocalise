@@ -18,7 +18,7 @@ import type {
 import type {
   ContentEditorQueueTargetStatus,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 export type ContentEditorQueueFilter = ProjectFileContentEditorQueueFilter | "skipped" | "unsaved";
 export type ContentEditorQueueSort = ProjectFileContentEditorQueueSort;
@@ -35,6 +35,7 @@ export const contentEditorQueueFilterValues: ContentEditorQueueFilter[] = [
   "untranslated",
   "needs_review",
   "reviewed",
+  "source_review",
   "source_changed",
   "changed_since_sync",
   "unsaved",
@@ -94,6 +95,7 @@ export function isQueueFilterSupportedForProvider(
   if (
     filter === "origin" ||
     filter === "translated_by" ||
+    filter === "source_review" ||
     filter === "source_changed" ||
     filter === "changed_since_sync"
   ) {
@@ -253,6 +255,7 @@ export function segmentMatchesQueueFilterFromInput(
     case "origin":
     case "translated_by":
     case "with_comments":
+    case "source_review":
     case "source_changed":
     case "changed_since_sync":
       // The server (Crowdin CroQL or the latest native QA scan) is the source of truth;

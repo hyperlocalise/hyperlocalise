@@ -21,14 +21,16 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { jobCatPageContentMessages as jobEditorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/strings/_components/job-content-editor-page-content.messages";
-import { projectFileDeleteDialogMessages as deleteMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-delete-dialog.messages";
-import { projectFileMoveDialogMessages as moveMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-move-dialog.messages";
-import { projectFileTreeContextMenuMessages as fileMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { fileDeleteDialogMessages as deleteMessages } from "@/packages/files/changing-files/file-delete-dialog.messages";
+import { fileMoveDialogMessages as moveMessages } from "@/packages/files/changing-files/file-move-dialog.messages";
+import { projectFileTreeContextMenuMessages as fileMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
+import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
   editorRow,
@@ -50,7 +52,6 @@ import {
 import {
   chooseJobAction,
   confirmInDialog,
-  expectToast,
   jobButton,
   openJobPage,
   readActionEvents,
@@ -86,6 +87,7 @@ import { chooseFileAction, fileRow, openFilesPage } from "../helpers/project-fil
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { addQuery } from "../helpers/query-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 /** Several people sign in in turn, and some tests wait for an import and an AI translation. */
 const TEST_TIMEOUT_MS = 480_000;
@@ -298,7 +300,7 @@ describe("a person's task when something around it changes", () => {
       await markDone(page);
       await page
         .getByRole("alertdialog")
-        .getByRole("link", { name: uiText(jobMessages.showUntranslatedStrings) })
+        .getByRole("link", { name: uiText(jobStatusDialogsMessages.showUntranslatedStrings) })
         .click({ timeout: UI_TIMEOUT_MS });
       await page.waitForURL(/queueFilter=untranslated/, { timeout: UI_TIMEOUT_MS });
       await skipEditorIntroduction(page);
@@ -354,7 +356,7 @@ describe("a person's task when something around it changes", () => {
       const aiJobId = (await readJob(edit.id)).afterJobId!;
       await openJobPage(page, project, aiJobId);
       await jobButton(page, jobMessages.retryJob).first().click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(jobMessages.jobQueuedForRetry));
+      await waitForDone(page, jobMessages.jobQueuedForRetry);
       await vi.waitFor(async () => {
         expect((await readJob(aiJobId)).status).toBe("succeeded");
       }, BACKGROUND_WORK);
@@ -396,7 +398,7 @@ describe("a person's task when something around it changes", () => {
       const retried = await stuckChain();
       await openJobPage(page, project, retried.aiJobId);
       await jobButton(page, jobMessages.retryJob).first().click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(jobMessages.jobQueuedForRetry));
+      await waitForDone(page, jobMessages.jobQueuedForRetry);
       await vi.waitFor(async () => {
         expect((await readJob(retried.aiJobId)).status).toBe("succeeded");
       }, BACKGROUND_WORK);
@@ -410,7 +412,7 @@ describe("a person's task when something around it changes", () => {
       await openJobPage(page, project, givenUp.aiJobId);
       await chooseJobAction(page, jobMessages.markAsFailed);
       await confirmInDialog(page, jobMessages.markFailedConfirm);
-      await expectToast(page, uiText(jobMessages.jobMarkedAsFailed));
+      await waitForDone(page, jobMessages.jobMarkedAsFailed);
       expect(await readJob(givenUp.aiJobId)).toMatchObject({
         status: "failed",
         lastError: "Marked failed by user",
@@ -443,9 +445,11 @@ describe("a person's task when something around it changes", () => {
       await openTask(page, project, task);
       await markDone(page);
       const dialog = page.getByRole("alertdialog");
-      const warning = dialog.getByText(uiText(jobMessages.markTaskDoneOpenQueries, { count: 1 }));
+      const warning = dialog.getByText(
+        uiText(jobStatusDialogsMessages.markTaskDoneOpenQueries, { count: 1 }),
+      );
       await warning.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await confirmInDialog(page, jobMessages.keepTaskOpen);
+      await confirmInDialog(page, jobStatusDialogsMessages.keepTaskOpen);
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       expect((await readJob(task.id)).status).toBe("waiting_for_review");
       expect(await requestAs(eve, "POST", `/jobs/${task.id}/mark-done`)).toMatchObject({
@@ -455,7 +459,7 @@ describe("a person's task when something around it changes", () => {
 
       await markDone(page);
       await warning.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await confirmInDialog(page, jobMessages.markTaskDoneAnyway);
+      await confirmInDialog(page, jobStatusDialogsMessages.markTaskDoneAnyway);
       await expectStatus(task, "succeeded");
     },
     TEST_TIMEOUT_MS,
@@ -609,7 +613,7 @@ describe("a person's task when something around it changes", () => {
       await openTask(page, project, edit);
       await jobButton(page, jobMessages.reopenTask).click({ timeout: UI_TIMEOUT_MS });
       await confirmInDialog(page, jobMessages.reopenTask);
-      await expectToast(page, uiText(jobMessages.laterStepFinished));
+      await expectFailure(page, uiText(jobMessages.laterStepFinished));
       expect(await readStatuses([edit.id, proofread.id])).toEqual(["succeeded", "succeeded"]);
 
       const [otherEdit, cancelled] = await chain();
@@ -701,7 +705,7 @@ describe("a person's task when something around it changes", () => {
       await openFilesPage(page, project, file.sourcePath);
       await chooseFileAction(page, file.sourcePath, fileMenuMessages.moveFile);
       const dialog = page.getByRole("dialog", { name: uiPattern(moveMessages.title) });
-      await dialog.getByLabel(uiText(moveMessages.pathLabel)).fill(movedPath);
+      await dialog.getByRole("textbox", { name: uiText(moveMessages.pathLabel) }).fill(movedPath);
       await dialog.getByRole("button", { name: uiText(moveMessages.confirm) }).click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await fileRow(page, movedPath).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -711,7 +715,7 @@ describe("a person's task when something around it changes", () => {
       const job = page.getByTestId("page-job-detail");
       const movedName = movedPath.split("/").at(-1)!;
       await job.getByText(movedName).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      expect(await job.getByText(file.sourcePath).count()).toBe(0);
+      expect(await job.getByText(file.sourcePath.split("/").at(-1)!).count()).toBe(0);
       // Tasks are found by their file's name.
       const found = await requestAs(eve, "GET", `/jobs?search=${encodeURIComponent(movedName)}`);
       expect((found.body as { jobs: { id: string }[] }).jobs.map(({ id }) => id)).toEqual([

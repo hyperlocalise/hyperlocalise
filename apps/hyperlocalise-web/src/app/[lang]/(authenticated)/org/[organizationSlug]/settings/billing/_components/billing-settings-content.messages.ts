@@ -124,8 +124,8 @@ export const billingSettingsContentMessages = defineMessages({
     description: "Explanation when Autumn billing is not configured",
   },
   resourceUsageLoadFailed: {
-    defaultMessage: "Failed to load workspace resource usage",
-    id: "0Om1h6JDho",
+    defaultMessage: "Couldn't load the workspace resource usage",
+    id: "7+ZCnVUgIg",
     description: "Error when the workspace resource usage request fails",
   },
   billingReadForbidden: {
@@ -164,8 +164,8 @@ export const billingSettingsContentMessages = defineMessages({
     description: "Description while billing data is loading",
   },
   loadErrorTitle: {
-    defaultMessage: "Unable to load billing",
-    id: "Ew8/1Tsgsr",
+    defaultMessage: "Couldn't load billing",
+    id: "/K2ejMXay2",
     description: "Title when billing data fails to load",
   },
   tryAgain: {
@@ -380,5 +380,27 @@ export const billingSettingsContentMessages = defineMessages({
     defaultMessage: "Integrations",
     id: "74QTrAm8Mn",
     description: "Label for the integrations usage feature on billing settings",
+  },
+  attachFailed: {
+    defaultMessage: "Couldn't start the plan",
+    id: "NlnXAoTxLa",
+    description: "Title of the message shown under a plan when choosing it fails",
+  },
+  cancelFailed: {
+    defaultMessage: "Couldn't cancel the subscription",
+    id: "DcZFyFSjzI",
+    description:
+      "Title of the message shown when canceling the subscription at the end of the period fails",
+  },
+  restoreFailed: {
+    defaultMessage: "Couldn't restore the subscription",
+    id: "KreYjP6ebh",
+    description: "Title of the message shown when undoing a scheduled cancellation fails",
+  },
+  portalFailed: {
+    defaultMessage: "Couldn't open billing",
+    id: "+EvJh27MGp",
+    description:
+      "Title of the message shown when the page for managing billing and invoices does not open",
   },
 });

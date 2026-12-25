@@ -18,6 +18,7 @@ import { contentEditorAdvancedFilterMessages } from "@/components/content-editor
 import { projectFileCatWorkspaceMessages as messages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringCheckboxMessages } from "../../packages/content-editor/changing-strings/string-checkbox.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
@@ -30,6 +31,7 @@ import {
   readTranslations,
   SAVED,
   scrollGridToBottom,
+  scrollGridToTop,
   scrollUntilNextPage,
   seedLargeSourceFile,
   seedTaskForFile,
@@ -54,6 +56,7 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TIMEOUT = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -379,7 +382,7 @@ describe("bulk actions in the editor", () => {
         for (const key of keys) {
           await page
             .getByRole("checkbox", {
-              name: uiText(queueMessages.selectSegmentAria, { key }),
+              name: uiText(stringCheckboxMessages.selectSegmentAria, { key }),
               exact: true,
             })
             .check();
@@ -510,7 +513,7 @@ describe("bulk actions in the editor", () => {
       await page.route(isHide, failSecondBatch);
       try {
         await chooseBulkAction(page, queueMessages.bulkHide);
-        await expectToast(
+        await expectFailure(
           page,
           uiText(messages.bulkChangePartlySaved, { completed: HIDE_BATCH, total }),
         );
@@ -531,20 +534,17 @@ describe("bulk actions in the editor", () => {
           ).toBe(0),
         SAVED,
       );
+      // The filters are back once nothing is ticked.
+      await bulkBar(page)
+        .getByRole("button", { name: uiText(contentEditorBulkBarMessages.done), exact: true })
+        .click();
       await showHidden(page, false);
-      await editorRow(page, file.sourceText(HIDE_BATCH + 1)).waitFor({ timeout: UI_TIMEOUT_MS });
       await editorRow(page, file.sourceText(1)).waitFor({ state: "detached" });
+      await scrollGridToTop(page);
+      await editorRow(page, file.sourceText(HIDE_BATCH + 1)).waitFor({ timeout: UI_TIMEOUT_MS });
 
       // The rest can be hidden once the server answers again.
-      await tickRows(page, []);
-      await bulkBar(page)
-        .getByRole("button", {
-          name: uiText(contentEditorBulkBarMessages.selectAllVisible, {
-            count: total - HIDE_BATCH,
-          }),
-          exact: true,
-        })
-        .click();
+      await tickAll(total - HIDE_BATCH);
       await chooseBulkAction(page, queueMessages.bulkHide);
       await expectToast(page, uiText(messages.stringsHidden, { count: total - HIDE_BATCH }));
       await expectHidden(projectId, ...everyKey);

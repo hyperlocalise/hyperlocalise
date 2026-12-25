@@ -32,7 +32,7 @@ import type { ExternalTmsFileKeyFetcher } from "@/lib/providers/jobs/tms-provide
 import {
   pixelRectToPercentMarkers,
   type ContentEditorVisualContextScreenshot,
-} from "@/lib/translation/content-editor-visual-context";
+} from "@/packages/strings/describing-strings/visual-context";
 
 import {
   buildLokaliseProjectUrl,

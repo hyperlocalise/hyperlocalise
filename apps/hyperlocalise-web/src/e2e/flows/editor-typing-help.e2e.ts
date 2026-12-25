@@ -1,0 +1,135 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+/** Help while typing a translation: the list of keyboard shortcuts, and characters a keyboard lacks. */
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { formatUnicodeCodePoint } from "@/packages/content-editor/inserting-characters/unicode-characters";
+import { contentEditorShortcutsDialogMessages } from "../../packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
+import { contentEditorUnicodePanelMessages as characterMessages } from "../../packages/content-editor/inserting-characters/unicode-panel.messages";
+import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
+
+import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import {
+  SAVED,
+  editorRow,
+  openContentEditor,
+  openRow,
+  provisionEditorFixture,
+  readTranslations,
+  rowText,
+  rowTextBox,
+  saveRowDraft,
+} from "../helpers/content-editor-fixture";
+import { openPanel } from "../helpers/editor-actions";
+import { uiText } from "../helpers/ui-text";
+
+const TEST_TIMEOUT_MS = 180_000;
+const UI = { timeout: 30_000 };
+const SOURCE = "Really?";
+
+async function openString() {
+  const page = getE2ePage();
+  await page.context().clearCookies();
+  const { project, file } = await provisionEditorFixture(await loginAsAdmin(page), [
+    { key: "really", sourceText: SOURCE },
+  ]);
+  await openContentEditor(page, project, file.sourcePath);
+  const row = editorRow(page, SOURCE);
+  await openRow(row);
+  return { page, project, row };
+}
+
+describe("help while typing", () => {
+  useE2eBrowser();
+
+  // @journey editor.type.shortcuts
+  it(
+    "finds a shortcut in the list without leaving the text, and the shortcut works",
+    async () => {
+      const { page, project, row } = await openString();
+      await rowTextBox(row).click();
+      await page.keyboard.type("Vraiment");
+
+      await page.keyboard.press("ControlOrMeta+/");
+      const list = page.getByRole("dialog", { name: uiText(shortcutsMessages.title), exact: true });
+      const shortcut = (message: Parameters<typeof uiText>[0]) =>
+        list.getByRole("term").filter({ hasText: uiText(message) });
+      await shortcut(contentEditorShortcutsDialogMessages.saveDraft).waitFor(UI);
+      await shortcut(contentEditorShortcutsDialogMessages.approve).waitFor(UI);
+
+      const search = list.getByRole("searchbox", { name: uiText(shortcutsMessages.search) });
+      await search.fill("no such shortcut");
+      await list
+        .getByText(uiText(shortcutsMessages.noResults, { query: "no such shortcut" }))
+        .waitFor(UI);
+      // By its keys, for someone who remembers those and not what they do.
+      await search.fill("ctrl shift v");
+      await shortcut(contentEditorShortcutsDialogMessages.copySource).waitFor(UI);
+      expect(await shortcut(contentEditorShortcutsDialogMessages.saveDraft).count()).toBe(0);
+
+      await page.keyboard.press("ControlOrMeta+/");
+      await list.waitFor({ state: "hidden", ...UI });
+      // Back in the text, where the shortcut that was looked up saves it.
+      await page.keyboard.type(" ?");
+      await page.keyboard.press("ControlOrMeta+s");
+      await vi.waitFor(async () => {
+        expect((await readTranslations(project.projectId)).really).toEqual({
+          text: "Vraiment ?",
+          status: "draft",
+        });
+      }, SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey editor.type.characters
+  it(
+    "puts a character from the list where the cursor is, also one that can't be seen",
+    async () => {
+      const { page, project, row } = await openString();
+      await rowTextBox(row).click();
+      await page.keyboard.type("Vraiment?");
+      await page.keyboard.press("ArrowLeft");
+
+      await openPanel(page, "unicode");
+      const search = page.getByRole("searchbox", { name: uiText(characterMessages.searchAria) });
+      const character = (name: string, codePoint: number) =>
+        page.getByRole("button", {
+          name: uiText(characterMessages.insertAria, {
+            name,
+            code: formatUnicodeCodePoint(codePoint),
+          }),
+          exact: true,
+        });
+      await search.fill("zzz");
+      await page.getByText(uiText(characterMessages.emptySearch, { query: "zzz" })).waitFor(UI);
+      // French has a narrow space that doesn't break before a question mark.
+      await search.fill("french");
+      await character("NARROW NO-BREAK SPACE, NNBSP", 0x202f).click();
+      await expect.poll(() => rowText(row), SAVED).toBe("Vraiment\u202f?");
+
+      await search.fill("trademark");
+      await character("TRADE MARK SIGN, ™", 0x2122).click();
+      await expect.poll(() => rowText(row), SAVED).toBe("Vraiment\u202f™?");
+
+      expect((await saveRowDraft(page, row)).status()).toBe(200);
+      await vi.waitFor(async () => {
+        expect((await readTranslations(project.projectId)).really).toEqual({
+          text: "Vraiment\u202f™?",
+          status: "draft",
+        });
+      }, SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});

@@ -11,13 +11,10 @@
  * Version 2.0 or later.
  */
 import { JiraProjectMenu } from "@/components/jira/jira-project-menu";
-import { jiraProjectMenuMessages } from "@/components/jira/jira-project-menu.messages";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { issueJiraRowMessages } from "./issue-jira-row.messages";
+import { issueJiraRowMessages as messages } from "./issue-jira-row.messages";
 import { IssueTrackerRow, type IssueTrackerRowProps } from "./issue-tracker-row";
-
-const messages = { ...issueJiraRowMessages, openIssue: jiraProjectMenuMessages.openIssue };
 
 /** The query's issue in Jira, or the way to make one while the query is open. */
 export function IssueJiraRow(props: IssueTrackerRowProps) {
@@ -30,11 +27,12 @@ export function IssueJiraRow(props: IssueTrackerRowProps) {
       tracker="jira"
       trackerIssue={issue.jiraIssue}
       messages={messages}
-      menu={({ trigger, onCreated }) => (
+      menu={({ trigger, onCreated, failure }) => (
         <JiraProjectMenu
           organizationSlug={organizationSlug}
           copy={messages}
           trigger={trigger}
+          failure={failure}
           onSend={async (project) => {
             const created = await client.devTools.createJiraQueryIssue(organizationSlug, {
               siteId: project.siteId,
@@ -42,7 +40,7 @@ export function IssueJiraRow(props: IssueTrackerRowProps) {
               projectId,
               queryId: issue.id,
             });
-            await onCreated(created, project.name);
+            await onCreated(created);
           }}
         />
       )}

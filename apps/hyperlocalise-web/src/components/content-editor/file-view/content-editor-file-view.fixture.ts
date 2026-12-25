@@ -19,7 +19,7 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
 
 const SOURCE_LOCALE = "en-US";
@@ -39,7 +39,7 @@ import {
   CAT_STORY_DOCUMENT_MDX_TARGET_URL,
   CAT_STORY_DOCUMENT_SOURCE_URL,
   CAT_STORY_DOCUMENT_TARGET_URL,
-} from "./content-editor-document-story-assets";
+} from "@/packages/content-editor/editing-text-files/document-story-assets";
 import {
   CAT_STORY_OFFICE_DOCX_SOURCE_URL,
   CAT_STORY_OFFICE_DOCX_TARGET_URL,
@@ -47,7 +47,7 @@ import {
   CAT_STORY_OFFICE_PPTX_TARGET_URL,
   CAT_STORY_OFFICE_XLSX_SOURCE_URL,
   CAT_STORY_OFFICE_XLSX_TARGET_URL,
-} from "./content-editor-office-story-assets";
+} from "@/packages/content-editor/editing-office-files/office-story-assets";
 
 export const contentEditorImageFileIntelligenceFixture: ContentEditorSegmentIntelligence = {
   ...contentEditorIntelligenceFixture,

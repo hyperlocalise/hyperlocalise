@@ -20,11 +20,12 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { automationAssistantMessages as assistantMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-assistant.messages";
+import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
+import { askingTheAssistantMessages as assistantMessages } from "@/packages/automations/asking-the-assistant/asking-the-assistant.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { automationUndoMessages as undoMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-undo.messages";
+import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { workspaceAutomationTriggerMessages as triggerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-trigger-settings.messages";
+import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
 import { mcpServerAllowedToolsMessages as mcpToolsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/mcp-server-allowed-tools.messages";
 import { mcpServerConnectionPanelMessages as mcpMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/mcp-server-connection-panel.messages";
@@ -32,6 +33,7 @@ import { automationTimeZoneSelectMessages as timeZoneMessages } from "@/componen
 import { formatAutomationTimeZoneLabel } from "@/lib/agents/automation-time-zones";
 import { getWorkspaceAutomationSkill } from "@/lib/agents/workspace-automation-skills";
 import { db, schema } from "@/lib/database/client";
+import { assistantUndoStepsMessages } from "@/packages/automations/editing-automations/assistant-undo-steps.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -140,16 +142,19 @@ describe("setting up an automation", () => {
       await startNewAutomation(page, project, name);
       await chooseFormMenuItem(
         page,
-        uiText(triggerMessages.manual),
-        uiText(triggerMessages.scheduled),
+        uiText(choosingTriggersMessages.manual),
+        uiText(choosingTriggersMessages.scheduled),
       );
       await chooseOption(
         page,
-        page.getByRole("combobox", { name: uiText(triggerMessages.cadenceAriaLabel), exact: true }),
-        uiText(triggerMessages.cadenceDay),
+        page.getByRole("combobox", {
+          name: uiText(choosingTriggersMessages.cadenceAriaLabel),
+          exact: true,
+        }),
+        uiText(choosingTriggersMessages.cadenceDay),
       );
       const hour = page.getByRole("combobox", {
-        name: uiText(triggerMessages.hourAriaLabel),
+        name: uiText(choosingTriggersMessages.hourAriaLabel),
         exact: true,
       });
       await hour.click();
@@ -263,7 +268,9 @@ describe("setting up an automation", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsWithSkillsPlaceholder))
         .fill("MOCK_AI_AGENT_ANSWER Green tea sells best in Lyon.");
-      await page.getByLabel(uiText(formMessages.channelLabel), { exact: true }).fill(channel.id);
+      await page
+        .getByLabel(uiText(slackChannelFieldMessages.channelLabel), { exact: true })
+        .fill(channel.id);
       // One more skill, which brings its own tools.
       const skill = getWorkspaceAutomationSkill("file-issues-for-findings")!;
       await formButton(page, uiText(formMessages.addSkill)).click();
@@ -353,11 +360,11 @@ describe("setting up an automation", () => {
         page.getByRole("button", { name: label, exact: true }).first();
       await inHistory(uiText(undoMessages.undo)).click();
       await page
-        .getByRole("alertdialog", { name: uiText(assistantMessages.undoTitle) })
-        .getByRole("button", { name: uiText(assistantMessages.undoConfirm), exact: true })
+        .getByRole("alertdialog", { name: uiText(assistantUndoStepsMessages.undoTitle) })
+        .getByRole("button", { name: uiText(assistantUndoStepsMessages.undoConfirm), exact: true })
         .click();
       await expect.poll(() => nameField(page).inputValue()).toBe("Untitled");
-      await formButton(page, uiText(triggerMessages.manual)).waitFor({ state: "visible" });
+      await formButton(page, uiText(choosingTriggersMessages.manual)).waitFor({ state: "visible" });
       await inHistory(uiText(undoMessages.redo)).click();
       await expect.poll(() => nameField(page).inputValue()).toBe(name);
 

@@ -12,16 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { lazy, Suspense, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { observer } from "mobx-react-lite";
 
 import { ContentEditorIntelligencePanel } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
 
+import { useContentEditorLiveSync } from "../../project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorPanelErrorBoundary } from "../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../content-editor-workspace-context";
-import type { ContentEditorDetailsSectionId } from "../store/content-editor-details-sections-store";
+import type { ContentEditorDetailsSectionId } from "@/packages/content-editor/describing-keys/details-sections-store";
 import { isContentEditorDetailsViewId } from "./content-editor-view-layouts";
-import { getContentEditorView, type ContentEditorViewId } from "./content-editor-view-registry";
+import {
+  CONTENT_EDITOR_VIEWS,
+  getContentEditorView,
+  type ContentEditorViewId,
+} from "./content-editor-view-registry";
 import { ContentEditorViewUnavailable } from "./content-editor-view-unavailable";
 import { useViewAvailabilityContext } from "./use-content-editor-view-availability";
 import { readViewInputs, selectDetailsPanelProps } from "./content-editor-workspace-view-model";
@@ -47,17 +52,38 @@ export const CONTENT_EDITOR_BUNDLED_VIEWS: Partial<Record<ContentEditorViewId, C
 
 const lazyViews = new Map<ContentEditorViewId, ComponentType>();
 
-function resolveViewComponent(id: ContentEditorViewId): ComponentType {
-  const bundled = CONTENT_EDITOR_BUNDLED_VIEWS[id];
-  if (bundled) {
-    return bundled;
-  }
+function lazyView(id: ContentEditorViewId): ComponentType {
   let view = lazyViews.get(id);
   if (!view) {
-    view = lazy(getContentEditorView(id).load);
+    const { load } = getContentEditorView(id);
+    view = lazy(() =>
+      load().catch((error: unknown) => {
+        // React keeps the failure of a lazy component. Forget it, so that Try again loads it anew.
+        lazyViews.delete(id);
+        throw error;
+      }),
+    );
     lazyViews.set(id, view);
   }
   return view;
+}
+
+/** Loads the views that are not open yet, for people who lose the connection before opening one. */
+async function preloadViews() {
+  const views = CONTENT_EDITOR_VIEWS.filter(({ id }) => !(id in CONTENT_EDITOR_BUNDLED_VIEWS));
+  // One that fails is loaded when it is opened.
+  await Promise.allSettled(views.map((view) => view.load()));
+}
+
+/** A view of its own bundle. When it can't be loaded, the rest of the editor stays. */
+function LazyView({ id }: { id: ContentEditorViewId }) {
+  "use no memo";
+  const View = lazyView(id);
+  return (
+    <Suspense fallback={null}>
+      <View />
+    </Suspense>
+  );
 }
 
 /** Renders one registered view, or "Not available for this file" where it doesn't apply. */
@@ -68,14 +94,19 @@ export const ContentEditorViewOutlet = observer(function ContentEditorViewOutlet
 }) {
   const definition = getContentEditorView(id);
   const context = useViewAvailabilityContext();
+  const canWorkOffline = useContentEditorLiveSync() !== null;
+  useEffect(() => {
+    if (canWorkOffline) void preloadViews();
+  }, [canWorkOffline]);
   if (!definition.availableFor(context)) {
     return <ContentEditorViewUnavailable view={definition} />;
   }
-  const View = resolveViewComponent(id);
+  const BundledView = CONTENT_EDITOR_BUNDLED_VIEWS[id];
+  if (BundledView) return <BundledView />;
   return (
-    <Suspense fallback={null}>
-      <View />
-    </Suspense>
+    <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[id]}>
+      <LazyView id={id} />
+    </ContentEditorPanelErrorBoundary>
   );
 });
 

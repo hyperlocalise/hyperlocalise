@@ -13,11 +13,11 @@
 import {
   containsGlossaryTerm,
   glossaryTermRanges,
-} from "@/components/content-editor/intelligence/content-editor-glossary-checks";
+} from "@/packages/strings/showing-messages/term-ranges";
 import type {
   ContentEditorFormatCheck,
   ContentEditorFormatCheckStatus,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 const SUGGESTIONS_SUFFIX_RE = /\s*Suggestions?:\s*.+$/i;
 const SUGGESTIONS_CAPTURE_RE = /Suggestions?:\s*(.+?)\.?$/i;

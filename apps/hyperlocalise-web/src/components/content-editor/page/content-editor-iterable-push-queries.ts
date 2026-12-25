@@ -12,7 +12,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 
-import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api";
+import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { apiClient } from "@/lib/api-client-instance";
 import { hasWorkspaceAutomationIterableTool } from "@/lib/agents/workspace-automation-types";
 import type { IterablePushItem } from "@/lib/iterable/push-eligibility";
@@ -198,16 +198,6 @@ export async function fetchContentEditorIterableIngestCandidates(input: {
   );
 }
 
-export function defaultSelectedIterablePushSourcePaths(
-  items: readonly ContentEditorIterablePushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorIterablePushItems(input: {
   organizationSlug: string;
   automationId: string;
@@ -222,7 +212,7 @@ export async function fetchContentEditorIterablePushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Iterable push items");
+    throw new Error("Couldn't load Iterable push items");
   }
   const body = await response.json();
   return ("iterablePush" in body ? body.iterablePush?.items : undefined) ?? [];

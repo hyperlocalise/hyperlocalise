@@ -55,6 +55,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         projects: { list: async () => ({ projects: [] }) },
       },
       member: { list: async () => ({ members: [] }) },
+      savedView: { list: async () => [] },
     },
   }),
 }));
@@ -121,11 +122,11 @@ describe("NativeGlossaryDetail", () => {
     mocks.pageConcepts.mockResolvedValue(conceptsPage);
     renderDetail();
 
-    expect(await screen.findByText("Unable to load glossary")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load the glossary")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByRole("table")).toBeTruthy();
-    expect(screen.queryByText("Unable to load concepts")).toBeNull();
+    expect(screen.queryByText("Couldn't load concepts")).toBeNull();
     expect(mocks.pageConcepts).toHaveBeenCalledTimes(2);
   });
 
@@ -135,10 +136,10 @@ describe("NativeGlossaryDetail", () => {
     mocks.pageConcepts.mockResolvedValue(conceptsPage);
     renderDetail();
 
-    expect(await screen.findByText("Unable to load concepts")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load concepts")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-    await vi.waitFor(() => expect(screen.queryByText("Unable to load concepts")).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByText("Couldn't load concepts")).toBeNull());
     expect(mocks.pageConcepts).toHaveBeenCalledTimes(2);
   });
 
@@ -172,13 +173,12 @@ describe("NativeGlossaryDetail", () => {
     });
     await userEvent.click(await openDelete());
 
-    await vi.waitFor(() =>
-      expect(mocks.toastWarning).toHaveBeenCalledWith(
-        "Deleted 1 of 2 concepts. The rest are still selected.",
-        expect.anything(),
-      ),
-    );
-    expect(await screen.findByRole("toolbar", { name: /1 / })).toBeTruthy();
+    const partly = await screen.findByText("Deleted 1 of 2 concepts. The rest are still selected.");
+    const bar = screen.getByRole("toolbar");
+    expect(bar).toContainElement(partly);
+    expect(bar).toHaveTextContent("1 selected");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(mocks.toastWarning).not.toHaveBeenCalled();
   });
 
   it("counts the concepts and locks the dialog while it deletes them", async () => {

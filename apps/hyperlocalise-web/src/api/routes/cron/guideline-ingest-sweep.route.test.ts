@@ -16,13 +16,16 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { createGuidelineIngestSweepRoutes } from "./guideline-ingest-sweep.route";
 
-const { alwaysApplyMock, sweepMock } = vi.hoisted(() => ({
+const { alwaysApplyMock, sweepMock, sweepSourcesMock } = vi.hoisted(() => ({
   alwaysApplyMock: vi.fn(async () => 0),
   sweepMock: vi.fn(async () => ({ scanned: 2, republished: 2, failed: 0 })),
+  sweepSourcesMock: vi.fn(async () => ({ checked: 1, changed: 1, unreadable: 0, failed: 0 })),
 }));
 
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
-  createGoSvcServerClient: () => ({ guidelines: { sweep: sweepMock } }),
+  createGoSvcServerClient: () => ({
+    guidelines: { sweep: sweepMock, sweepSources: sweepSourcesMock },
+  }),
 }));
 
 vi.mock("@/lib/engine-setup/always-apply-existing-setup-guidance", () => ({
@@ -40,6 +43,7 @@ const authorized = { headers: { authorization: "Bearer cron-secret" } };
 describe("guideline ingest sweep cron route", () => {
   afterEach(() => {
     sweepMock.mockClear();
+    sweepSourcesMock.mockClear();
     alwaysApplyMock.mockClear();
   });
 
@@ -60,6 +64,18 @@ describe("guideline ingest sweep cron route", () => {
     const response = await createClient().index.$get({}, authorized);
 
     expect(alwaysApplyMock).toHaveBeenCalledOnce();
+    expect(response.status).toBe(200);
+    expect(sweepMock).toHaveBeenCalledOnce();
+  });
+
+  it("reads linked pages, and still sweeps when that fails", async () => {
+    sweepSourcesMock.mockRejectedValueOnce(
+      new GoSvcClientError({ code: "pipes_unavailable", message: "down", status: 503 }),
+    );
+
+    const response = await createClient().index.$get({}, authorized);
+
+    expect(sweepSourcesMock).toHaveBeenCalledOnce();
     expect(response.status).toBe(200);
     expect(sweepMock).toHaveBeenCalledOnce();
   });

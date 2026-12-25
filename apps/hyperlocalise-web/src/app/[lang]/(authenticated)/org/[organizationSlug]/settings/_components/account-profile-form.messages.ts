@@ -71,8 +71,8 @@ export const accountProfileFormMessages = defineMessages({
     description: "Validation when first name is empty on account settings",
   },
   saveError: {
-    defaultMessage: "Could not save your name.",
-    id: "ywy4KPnDer",
+    defaultMessage: "Couldn't save your name.",
+    id: "feJwRjx+dZ",
     description: "Toast when account name fails to save",
   },
 });

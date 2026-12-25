@@ -320,6 +320,7 @@ func main() {
 		h.knowledgeMemories.guidelineIngest = guidelineIngestPublisher
 	}
 	h.guidelineDocuments = newGuidelineDocumentAPI(h.knowledgeMemories, h.objects, guidelineIngestPublisher)
+	h.guidelineDocuments.pipes = h.pipes
 
 	guidelineSearch, closeGuidelines, err := configureGuidelineSearch(guidelinePool)
 	if err != nil {

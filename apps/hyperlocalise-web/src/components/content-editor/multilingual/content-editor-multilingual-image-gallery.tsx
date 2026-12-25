@@ -38,24 +38,25 @@ import { Text, Title } from "@/components/ui/typography";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+import { Language } from "@/components/ui/language";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
-import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
-import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
-import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
-import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
+import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
+import { ContentEditorSourceChangedBadge } from "@/packages/strings/describing-strings/source-changed-badge";
+import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
+import { useImageNaturalSize } from "@/packages/content-editor/showing-files/use-image-natural-size";
 import { isCatImageFileSegment } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-table";
-import { ContentEditorImageEditActions } from "./image-edit/content-editor-image-edit-actions";
-import { prepareImageEdit } from "./image-edit/content-editor-image-edit-canvas";
-import { ContentEditorImageEditOverlay } from "./image-edit/content-editor-image-edit-overlay";
-import { ContentEditorImageEditStore } from "./image-edit/content-editor-image-edit-store";
-import { imageEditMessages } from "./image-edit/content-editor-image-edit.messages";
+import { ContentEditorImageEditActions } from "@/packages/content-editor/editing-images/image-edit-actions";
+import { prepareImageEdit } from "@/packages/content-editor/editing-images/image-edit-canvas";
+import { ContentEditorImageEditOverlay } from "@/packages/content-editor/editing-images/image-edit-overlay";
+import { ContentEditorImageEditStore } from "@/packages/content-editor/editing-images/image-edit-store";
+import { imageEditMessages } from "@/packages/content-editor/editing-images/image-edit.messages";
 import { multilingualImageGalleryMessages as messages } from "./content-editor-multilingual-image-gallery.messages";
-import type { ImageEditDrawing } from "./store/content-editor-image-edit-drawing";
+import type { ImageEditDrawing } from "@/packages/content-editor/editing-images/image-edit-drawing";
 import type { ContentEditorImageGenerationController } from "./store/content-editor-image-generation-controller";
 import type { ContentEditorImageGenerationStore } from "./store/content-editor-image-generation-store";
 import { multilingualMessages } from "./content-editor-multilingual.messages";
@@ -116,7 +117,6 @@ function GalleryCard({
   children: ReactNode;
   footer?: ReactNode;
 }) {
-  const intl = useIntl();
   return (
     <Box
       tagName="article"
@@ -141,11 +141,8 @@ function GalleryCard({
       >
         <Box minWidth="0">
           <Title tagName="h3" lineClamp={1} typographyRole="group-title" tone="content">
-            {formatLocaleDisplayName(intl, locale)}
+            <Language locale={locale} />
           </Title>
-          <Text font="mono" size="xsmall" tone="subtle">
-            {locale}
-          </Text>
         </Box>
         {badge}
       </Box>
@@ -161,7 +158,7 @@ function GalleryCard({
 
 async function loadImage(src: string, signal: AbortSignal) {
   const response = await fetch(src, { signal });
-  if (!response.ok) throw new Error("Could not load the image to edit");
+  if (!response.ok) throw new Error("Couldn't load the image to edit");
   return response.blob();
 }
 
@@ -599,10 +596,7 @@ export const ContentEditorMultilingualImageGallery = observer(
                         });
                       }}
                     >
-                      {formatLocaleDisplayName(intl, locale)}{" "}
-                      <Text tagName="span" tone="subtle" size="inherit">
-                        {locale}
-                      </Text>
+                      <Language locale={locale} />
                     </DropdownMenuCheckboxItem>
                   ))}
                 </DropdownMenuGroup>

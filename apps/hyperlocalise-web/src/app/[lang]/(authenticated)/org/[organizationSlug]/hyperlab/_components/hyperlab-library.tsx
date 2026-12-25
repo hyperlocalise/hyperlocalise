@@ -36,16 +36,24 @@ import {
 } from "@/components/ui/view-toolbar";
 import { SearchField } from "@/components/ui/search-field";
 
-import { paginate } from "../../projects/[projectId]/releases/_components/releases-overview-model";
-import { ReleasesPagination } from "../../projects/[projectId]/releases/_components/releases-states";
 import { hyperlabMessages } from "./hyperlab.messages";
 import type { HyperlabFlag, HyperlabUsage } from "./hyperlab-api";
 import { HyperlabCreateFlagDialog } from "./hyperlab-create-dialogs";
-import { countRules, criterionToRuleGroup, summarizeCriterion } from "./hyperlab-criterion";
-import { EXPERIMENT_STATES, experimentState } from "./hyperlab-experiment-state";
+import {
+  countRules,
+  criterionToRuleGroup,
+  summarizeCriterion,
+} from "@/packages/hyperlab/building-audiences/audience-criterion";
+import {
+  EXPERIMENT_STATES,
+  experimentState,
+} from "@/packages/hyperlab/running-experiments/experiment-state";
 import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
 import { useHyperlabAudiencesQuery, useHyperlabFlagsQuery } from "./hyperlab-queries";
-import { EXPERIMENT_STATE_MESSAGES, HyperlabStatusBadge } from "./hyperlab-status-badge";
+import {
+  EXPERIMENT_STATE_MESSAGES,
+  HyperlabStatusBadge,
+} from "@/packages/hyperlab/running-experiments/status-badge";
 import {
   HyperlabEmptyState,
   HyperlabLoadError,
@@ -55,6 +63,8 @@ import {
   HyperlabTableRow,
 } from "./hyperlab-ui";
 import { libraryPaths, usageOf, usageProjects, usedInProject } from "./hyperlab-usage";
+import { paginate } from "@/packages/releases/browsing-distributions/release-pages";
+import { ReleasesPagination } from "@/packages/releases/browsing-distributions/releases-states";
 
 export const FLAG_KIND_BADGES = {
   experiment: messages.kindExperiment,

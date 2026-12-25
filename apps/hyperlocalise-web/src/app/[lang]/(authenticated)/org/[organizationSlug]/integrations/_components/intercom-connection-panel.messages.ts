@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const intercomConnectionPanelMessages = defineMessages({
   helpCentersFailed: {
-    id: "dtNdxs1zIz",
-    defaultMessage: "Failed to load the Help Centers from Intercom.",
+    id: "6pEz0UISOR",
+    defaultMessage: "Couldn't load the Help Centers from Intercom.",
     description: "Error on the connected Intercom panel in place of the list of Help Centers",
   },
   loadErrorDescription: {
-    defaultMessage: "Unable to load the Intercom connection right now.",
-    id: "odqLHGre3m",
+    defaultMessage: "Couldn't load the Intercom connection.",
+    id: "Lj0sht+Vom",
     description: "Intercom integration row description when connection status fails to load",
   },
   connectedStatus: {
@@ -72,18 +72,13 @@ export const intercomConnectionPanelMessages = defineMessages({
     description: "Disconnect button label while Intercom is being disconnected",
   },
   authorizeUrlFailedToast: {
-    defaultMessage: "Failed to start the Intercom connection.",
-    id: "POgqFuVLk+",
+    defaultMessage: "Couldn't start the Intercom connection.",
+    id: "wCMn9m+Net",
     description: "Toast when the Intercom WorkOS authorize URL cannot be created",
   },
-  disconnectedToast: {
-    defaultMessage: "Intercom disconnected.",
-    id: "X4e5FCrkXH",
-    description: "Toast after Intercom is disconnected",
-  },
   disconnectFailed: {
-    defaultMessage: "Failed to disconnect Intercom.",
-    id: "LewgKQxaFX",
+    defaultMessage: "Couldn't disconnect Intercom.",
+    id: "XPzWBbAKqV",
     description: "Toast when Intercom disconnect fails",
   },
 });

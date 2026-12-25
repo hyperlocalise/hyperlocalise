@@ -26,8 +26,8 @@ export const hubspotPushUiMessages = defineMessages({
     description: "Toast after a HubSpot push automation run is queued",
   },
   pushFailed: {
-    id: "sg405N0flU",
-    defaultMessage: "Could not queue HubSpot push",
+    id: "CShxzWggS6",
+    defaultMessage: "Couldn't start the HubSpot push",
     description: "Toast when queuing a HubSpot push automation run fails",
   },
   selectItemsTitle: {
@@ -53,11 +53,6 @@ export const hubspotPushUiMessages = defineMessages({
     description:
       "Warning in the HubSpot push dialog that blog posts need a HubSpot language on the blog",
   },
-  pushPolicyLabel: {
-    id: "bsYaITED8a",
-    defaultMessage: "Push policy",
-    description: "Label for the selected automation HubSpot overwrite rule",
-  },
   pushPolicyOverwrite: {
     id: "KKwJDyo6Qn",
     defaultMessage: "Overwrite HubSpot copies when the remote copy is newer.",
@@ -68,30 +63,10 @@ export const hubspotPushUiMessages = defineMessages({
     defaultMessage: "Keep HubSpot copies that teammates edited after the last push.",
     description: "Explains the selected automation keeps newer HubSpot copies",
   },
-  automationLabel: {
-    id: "q1Z6cLN3TO",
-    defaultMessage: "Automation",
-    description: "Label for choosing which HubSpot automation to push with",
-  },
-  searchItemsPlaceholder: {
-    id: "7hm07cqAw8",
-    defaultMessage: "Search items",
-    description: "Placeholder for filtering mapped HubSpot items",
-  },
   searchItemsLabel: {
     id: "Atsclr94+y",
     defaultMessage: "Search items",
     description: "Accessible label for the HubSpot item search field",
-  },
-  selectAllItems: {
-    id: "55xv+A+K/m",
-    defaultMessage: "Select all",
-    description: "Select every mapped HubSpot item in the push dialog",
-  },
-  clearItemSelection: {
-    id: "e0CvlXJ4ct",
-    defaultMessage: "Clear",
-    description: "Clear the HubSpot item selection",
   },
   loadingItems: {
     id: "eekYo93LGz",
@@ -99,8 +74,8 @@ export const hubspotPushUiMessages = defineMessages({
     description: "Shown while mapped HubSpot items load",
   },
   loadItemsError: {
-    id: "y7wsSxtRQK",
-    defaultMessage: "Could not load items",
+    id: "b9CYYxO2DQ",
+    defaultMessage: "Couldn't load items",
     description: "Error when mapped HubSpot items fail to load",
   },
   noItems: {
@@ -112,16 +87,6 @@ export const hubspotPushUiMessages = defineMessages({
     id: "bf0TtMsCUG",
     defaultMessage: "No matching items",
     description: "Empty state when HubSpot item search matches nothing",
-  },
-  lastPushFailed: {
-    id: "B7iMFgP2e0",
-    defaultMessage: "Last push failed",
-    description: "Hint that the previous HubSpot push for this item failed",
-  },
-  cancelItemSelection: {
-    id: "kse6ogMy60",
-    defaultMessage: "Cancel",
-    description: "Cancel the HubSpot item picker",
   },
   pushSelectedItems: {
     id: "xVjKDBvqPx",

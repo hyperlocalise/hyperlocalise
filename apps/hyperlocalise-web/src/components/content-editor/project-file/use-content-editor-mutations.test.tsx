@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
+import { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import {
   contentEditorApiTestContext,
   createCatComment,
@@ -119,13 +120,12 @@ vi.mock("@/lib/api-client-instance", () => ({
   },
 }));
 
-const toastWarningMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
 vi.mock("sonner", async (importOriginal) => {
   const actual = await importOriginal<typeof import("sonner")>();
   return {
     ...actual,
-    toast: Object.assign(actual.toast, { warning: toastWarningMock, error: toastErrorMock }),
+    toast: Object.assign(actual.toast, { error: toastErrorMock }),
   };
 });
 
@@ -140,7 +140,7 @@ vi.mock("./use-content-editor-segment-comments", async (importOriginal) => ({
   useInvalidateCatSegmentComments: () => invalidateSegmentCommentsMock,
 }));
 
-import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
+import { ContentEditorStaleFileError } from "@/packages/content-editor/working-together/file-save";
 import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import {
   ContentEditorRejectedSaveError,
@@ -206,6 +206,7 @@ function renderCatMutations(
       useContentEditorMutations({
         ...contentEditorApiTestContext,
         contentEditorFile,
+        failures: new ContentEditorFailures(),
         queueSync: queueSyncFake.sync,
         onTranslationSaved,
         goSvcClient,
@@ -460,10 +461,14 @@ describe("useContentEditorMutations", () => {
       expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
       { evenIfLive: true },
     );
-    expect(toastWarningMock).toHaveBeenCalledTimes(1);
-    expect(toastWarningMock).toHaveBeenCalledWith(
-      expect.stringContaining("Someone changed this translation after you opened it."),
-      expect.objectContaining({ id: expect.any(String) }),
+    expect(toastErrorMock).toHaveBeenCalledTimes(1);
+    expect(toastErrorMock).toHaveBeenCalledWith(
+      "Couldn't save the translation",
+      expect.objectContaining({
+        description: expect.stringContaining(
+          "Someone changed this translation after you opened it.",
+        ),
+      }),
     );
   });
 
@@ -507,9 +512,13 @@ describe("useContentEditorMutations", () => {
       expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
       { evenIfLive: true },
     );
-    expect(toastWarningMock).toHaveBeenLastCalledWith(
-      expect.stringContaining("Someone changed this translation after you opened it."),
-      expect.anything(),
+    expect(toastErrorMock).toHaveBeenLastCalledWith(
+      "Couldn't save the translation",
+      expect.objectContaining({
+        description: expect.stringContaining(
+          "Someone changed this translation after you opened it.",
+        ),
+      }),
     );
   });
 
@@ -844,6 +853,7 @@ describe("useContentEditorMutations", () => {
           ...contentEditorApiTestContext,
           sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
           contentEditorFile: allFilesQueue,
+          failures: new ContentEditorFailures(),
           queueSync: queueSyncFake.sync,
           goSvcClient,
           groupScope: { sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH },
@@ -960,6 +970,7 @@ describe("useContentEditorMutations", () => {
           sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
           contentEditorFile: allFilesQueue,
           retainedSegmentIdentityRef,
+          failures: new ContentEditorFailures(),
           queueSync: queueSyncFake.sync,
         }),
       { wrapper: ContentEditorTestProviders },
@@ -998,6 +1009,7 @@ describe("useContentEditorMutations", () => {
           ...contentEditorApiTestContext,
           sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
           contentEditorFile: allFilesQueue,
+          failures: new ContentEditorFailures(),
           queueSync: queueSyncFake.sync,
         }),
       { wrapper: ContentEditorTestProviders },
@@ -1041,7 +1053,7 @@ describe("useContentEditorMutations", () => {
         externalStringId: "segment-1",
         text: "Bonjour",
       }),
-    ).rejects.toThrow("Cannot save translation because the provider file identifier is missing.");
+    ).rejects.toThrow("Couldn't save the translation. The provider's file identifier is missing.");
     expect(contentEditorTranslationsPostMock).not.toHaveBeenCalled();
   });
 
@@ -1085,7 +1097,7 @@ describe("useContentEditorMutations", () => {
 
   it("surfaces API errors when posting comments fails", async () => {
     contentEditorCommentsPostMock.mockResolvedValue(
-      errorResponse("comment_post_failed", "Failed to post comment.", 403),
+      errorResponse("comment_post_failed", "Couldn't post the comment.", 403),
     );
 
     const { result } = renderCatMutations();
@@ -1095,7 +1107,7 @@ describe("useContentEditorMutations", () => {
         externalStringId: "segment-1",
         text: "Needs review.",
       }),
-    ).rejects.toThrow("Failed to post comment.");
+    ).rejects.toThrow("Couldn't post the comment.");
   });
 
   it("resolves comments and invalidates related queries", async () => {
@@ -1304,6 +1316,7 @@ describe("useContentEditorMutations", () => {
         useContentEditorMutations({
           ...contentEditorApiTestContext,
           contentEditorFile: nativeFile,
+          failures: new ContentEditorFailures(),
           queueSync: queueSyncFake.sync,
         }),
       { wrapper: ContentEditorTestProviders },
@@ -1620,6 +1633,119 @@ describe("useContentEditorMutations optimistic queue rows", () => {
         ],
       }),
     );
+  });
+
+  describe("source review", () => {
+    const groupScope = { sourcePath: contentEditorApiTestContext.sourcePath };
+
+    function renderReview(
+      answer: (body: { externalStringIds: string[]; group?: unknown }) => object,
+    ) {
+      const setSourceApproved = vi.fn(async (_org, _project, body) => answer(body));
+      const goSvcClient = { cat: { setSourceApproved } } as unknown as GoSvcClient;
+      const { result } = renderCatMutations(
+        nativeFileWith([
+          createCatSegment({ sourceText: "Checkout", sourceReviewPending: true }),
+          createCatSegment({
+            externalStringId: "segment-2",
+            sourceText: "Pay",
+            sourceReviewPending: true,
+          }),
+          createCatSegment({
+            externalStringId: "segment-3",
+            sourceText: "Save",
+            occurrenceCount: 3,
+            sourceReviewPending: true,
+          }),
+        ]),
+        goSvcClient,
+        undefined,
+        undefined,
+        groupScope,
+      );
+      return { result, bodies: () => setSourceApproved.mock.calls.map((call) => call[2]) };
+    }
+
+    it("approves the text on screen in one request, and a merged row's copies in its own", async () => {
+      const { result, bodies } = renderReview((body) => ({
+        updatedIds: body.group ? ["segment-3", "copy-1"] : body.externalStringIds,
+        changedIds: [],
+        approvedAt: body.group ? "second" : "first",
+      }));
+
+      let saved: unknown;
+      await act(async () => {
+        saved = await result.current.approveSourceText({
+          externalStringIds: ["segment-1", "segment-2", "segment-3"],
+        });
+      });
+
+      expect(saved).toEqual({
+        approvals: [
+          { externalStringIds: ["segment-1", "segment-2"], approvedAt: "first" },
+          { externalStringIds: ["segment-3", "copy-1"], approvedAt: "second" },
+        ],
+        changedIds: [],
+      });
+      expect(bodies()).toEqual([
+        {
+          sourcePath: groupScope.sourcePath,
+          externalStringIds: ["segment-1", "segment-2"],
+          sourceTexts: ["Checkout", "Pay"],
+          isApproved: true,
+        },
+        {
+          sourcePath: groupScope.sourcePath,
+          externalStringIds: ["segment-3"],
+          sourceTexts: ["Save"],
+          isApproved: true,
+          group: groupScope,
+        },
+      ]);
+      expect(queueSyncFake.rowMutations[0]!.mutation).toEqual({
+        kind: "set_source_review",
+        segmentIds: ["segment-1", "segment-2", "segment-3"],
+        isPending: false,
+      });
+      expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
+    });
+
+    it("reads the rows again when a text changed before the approval arrived", async () => {
+      const { result } = renderReview(() => ({
+        updatedIds: ["segment-1"],
+        changedIds: ["segment-2"],
+        approvedAt: "first",
+      }));
+      await act(async () => {
+        await result.current.approveSourceText({ externalStringIds: ["segment-1", "segment-2"] });
+      });
+      expect(queueSyncFake.rowMutations[0]!.confirm).not.toHaveBeenCalled();
+      expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1);
+      expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1", "segment-2"]);
+    });
+
+    it("takes back only the approvals it is given, copies included", async () => {
+      const { result, bodies } = renderReview(() => ({
+        updatedIds: ["segment-3", "copy-1"],
+        changedIds: [],
+        approvedAt: null,
+      }));
+      await act(async () => {
+        await result.current.undoSourceApproval({
+          rowIds: ["segment-3"],
+          approvals: [{ externalStringIds: ["segment-3", "copy-1"], approvedAt: "second" }],
+        });
+      });
+      expect(bodies()).toEqual([
+        {
+          sourcePath: groupScope.sourcePath,
+          externalStringIds: ["segment-3", "copy-1"],
+          isApproved: false,
+          approvedAt: "second",
+        },
+      ]);
+      expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-3"]);
+    });
   });
 
   it("drops a source text the server refuses and reads nothing", async () => {

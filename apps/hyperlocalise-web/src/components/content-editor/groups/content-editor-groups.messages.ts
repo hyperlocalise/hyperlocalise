@@ -35,16 +35,6 @@ export const groupMessages = defineMessages({
     defaultMessage: "Use project default",
     description: "Reset personal grouping preference",
   },
-  occurrences: {
-    id: "tty9Qguyd5",
-    defaultMessage: "{count, plural, one {# occurrence} other {# occurrences}}",
-    description: "Number of identical source occurrences",
-  },
-  occurrenceBadge: {
-    id: "UjdToCr2vA",
-    defaultMessage: "×{count}",
-    description: "Compact badge for how many identical strings a grouped queue row saves to",
-  },
   variantsHeading: {
     id: "Lr7AuUbkuo",
     defaultMessage: "{count, plural, one {# translation} other {# different translations}}",
@@ -117,13 +107,13 @@ export const groupMessages = defineMessages({
     description: "Menu item naming a translation variant by its text and occurrence count",
   },
   saveFailed: {
-    id: "uC9uH1Yi+P",
-    defaultMessage: "Could not save the translation.",
+    id: "EFt2qDYUHy",
+    defaultMessage: "Couldn't save the translation.",
     description: "Error when saving a translation variant fails",
   },
   loadFailed: {
-    id: "P0Zfg6wWEm",
-    defaultMessage: "Could not load translations for identical strings.",
+    id: "T1n6HfPd5d",
+    defaultMessage: "Couldn't load translations for identical strings.",
     description: "Error when translation variants cannot be loaded",
   },
   retry: {
@@ -135,12 +125,6 @@ export const groupMessages = defineMessages({
     id: "GRO2ZA5iZP",
     defaultMessage: "Different translations",
     description: "Badge on a grouped row whose identical strings have different translations",
-  },
-  occurrencesDivergent: {
-    id: "VP21W4YIkX",
-    defaultMessage:
-      "{count, plural, one {# occurrence} other {# occurrences}} with different translations",
-    description: "Tooltip on the occurrence badge of a grouped row whose copies disagree",
   },
   divergentSaveBlocked: {
     id: "A+0t4PwPV3",
@@ -170,8 +154,8 @@ export const groupMessages = defineMessages({
     description: "Character limit of one copy of a merged row",
   },
   copiesLoadFailed: {
-    id: "UHS4xAMePz",
-    defaultMessage: "Could not load the context notes of the other copies.",
+    id: "IKZ4wa0nf3",
+    defaultMessage: "Couldn't load the context notes of the other copies.",
     description: "Error when the copies of a merged row cannot be loaded in the Context section",
   },
   copiesAria: {

@@ -49,21 +49,21 @@ export const Default: Story = {};
 
 export const FilledIn: Story = {
   play: async ({ userEvent }) => {
-    await userEvent.type(
-      await screen.findByRole("textbox", { name: /^Name/ }),
-      "Onboarding emails",
-    );
-    await userEvent.click(screen.getByRole("combobox", { name: "Source locale" }));
-    await userEvent.click(await screen.findByRole("option", { name: /\(en-US\)$/ }));
-    await userEvent.click(screen.getByRole("combobox", { name: "Target locales" }));
-    await userEvent.click(await screen.findByRole("option", { name: /\(fr-FR\)$/ }));
-    await userEvent.click(await screen.findByRole("option", { name: /\(de-DE\)$/ }));
-    await userEvent.click(screen.getByRole("combobox", { name: /^Use in projects/ }));
-    await userEvent.click(await screen.findByRole("option", { name: "Lifecycle emails" }));
+    const field = (name: RegExp) => screen.findByRole("button", { name });
+    await userEvent.type(await screen.findByRole("textbox", { name: "Name" }), "Onboarding emails");
+    await userEvent.click(await field(/^Source locale:/));
+    await userEvent.click(await screen.findByRole("option", { name: /en-US$/ }));
+    await userEvent.click(await field(/^Target locales:/));
+    for (const locale of [/fr-FR$/, /de-DE$/, /ja-JP$/]) {
+      await userEvent.click(await screen.findByRole("option", { name: locale }));
+    }
     await userEvent.keyboard("{Escape}");
-    await expect(
-      screen.getByRole("button", { name: "Remove Lifecycle emails" }),
-    ).toBeInTheDocument();
+    await userEvent.click(await field(/^Use in projects:/));
+    await userEvent.click(await screen.findByRole("option", { name: /Lifecycle emails/ }));
+    await userEvent.keyboard("{Escape}");
+    await expect(await field(/^Use in projects:/)).toHaveAccessibleName(
+      "Use in projects: Lifecycle emails",
+    );
   },
 };
 

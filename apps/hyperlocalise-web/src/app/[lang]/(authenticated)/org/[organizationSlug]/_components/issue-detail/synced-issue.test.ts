@@ -17,9 +17,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { QueryReplySchema } from "@/lib/harmonia/gen/harmonia/v1/entities_pb";
 
 import { feedWithReplies } from "./synced-issue";
-import type { IssueActivity } from "./use-issue-activities";
-import type { IssueComment } from "./use-issue-comments";
-import type { IssueFeedItem, IssueFeedPage } from "./use-issue-feed";
+import type { IssueActivity } from "@/packages/queries/answering-queries/issue-feed";
+import type { IssueComment } from "@/packages/queries/answering-queries/issue-feed";
+import type { IssueFeedPage } from "./use-issue-feed";
+import type { IssueFeedItem } from "@/packages/queries/answering-queries/issue-feed";
 
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 24, 9, minute));
 const context = { projectId: "p", organizationId: "o", userId: "me", userName: "Ada" };

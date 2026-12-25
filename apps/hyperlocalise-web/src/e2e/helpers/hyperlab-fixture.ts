@@ -20,6 +20,7 @@ import { hyperlabKeysMessages } from "@/app/[lang]/(authenticated)/org/[organiza
 import { organizationPath } from "../constants";
 import { openDialog, openPage, waitForSettledPage } from "../fixtures/browser";
 import { publicApiRequest } from "./public-api";
+import { takeShownOnce } from "./copy-once-dialog";
 import { uiText } from "./ui-text";
 
 const EVALUATE_PATH = "/ofrep/v1/evaluate/flags";
@@ -69,21 +70,7 @@ export async function createHyperlabKey(page: Page, organizationSlug: string) {
     .getByRole("button", { name: uiText(hyperlabKeysMessages.createSubmit), exact: true })
     .click();
 
-  const reveal = page.getByRole("dialog", { name: uiText(hyperlabKeysMessages.revealTitle) });
-  const secret = await reveal
-    .getByRole("textbox", { name: uiText(hyperlabKeysMessages.secretLabel), exact: true })
-    .inputValue({ timeout: 30_000 });
-  await reveal
-    .getByRole("button", { name: uiText(hyperlabKeysMessages.done), exact: true })
-    .click();
-  // The key was read, not copied, so the page asks first.
-  const confirm = page.getByRole("alertdialog", {
-    name: uiText(hyperlabKeysMessages.dismissTitle),
-  });
-  await confirm
-    .getByRole("button", { name: uiText(hyperlabKeysMessages.dismissConfirm), exact: true })
-    .click();
-  await reveal.waitFor({ state: "hidden" });
+  const secret = await takeShownOnce(page, uiText(hyperlabKeysMessages.revealTitle));
   return { name, secret };
 }
 

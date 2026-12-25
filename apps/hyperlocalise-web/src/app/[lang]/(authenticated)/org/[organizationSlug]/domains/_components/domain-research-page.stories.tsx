@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, screen } from "storybook/test";
+
 import { DomainResearchShell } from "./domain-research-shell";
 import type { DomainResearchNavId } from "@/lib/domains/research-prototype";
 import { DomainOverviewView } from "./domain-overview-view";
@@ -89,6 +91,17 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Overview: Story = { args: { surface: "overview" } };
 export const Keywords: Story = { args: { surface: "keywords" } };
+/** The bar of selected keywords says how many were saved. */
+export const KeywordsSaved: Story = {
+  args: { surface: "keywords" },
+  play: async ({ canvas, userEvent }) => {
+    const rows = await canvas.findAllByRole("checkbox", { name: /^Select / });
+    await userEvent.click(rows[1]!);
+    await userEvent.click(rows[2]!);
+    await userEvent.click(await screen.findByRole("button", { name: /^Save/ }));
+    await expect(await screen.findByText(/keywords? saved$/)).toBeInTheDocument();
+  },
+};
 export const Ranks: Story = { args: { surface: "ranks" } };
 export const Brand: Story = { args: { surface: "brand" } };
 export const Prompts: Story = { args: { surface: "prompts" } };

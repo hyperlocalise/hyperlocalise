@@ -26,10 +26,10 @@ import type {
   VisualWorkflowGraphChange,
 } from "@/lib/visual-workflows/editor/visual-workflow-undo";
 
-import { ShortcutHintAnchor } from "../automation-shortcut-hint";
-import { automationUndoMessages } from "../automation-undo.messages";
-import { AUTOMATION_SHORTCUT_KEYS } from "../automation-shortcut-keys";
-import { useShortcutLabels } from "../automation-undo-controls";
+import { ShortcutHintAnchor } from "@/packages/automations/editing-automations/automation-shortcut-hint";
+import { automationUndoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
+import { AUTOMATION_SHORTCUT_KEYS } from "@/packages/automations/editing-automations/automation-shortcut-keys";
+import { useShortcutLabels } from "@/packages/automations/editing-automations/automation-undo-controls";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 
 export type VisualWorkflowUndoStep = UndoStep<VisualWorkflowGraph, VisualWorkflowGraphChange>;

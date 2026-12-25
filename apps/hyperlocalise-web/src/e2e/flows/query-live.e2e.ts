@@ -19,9 +19,9 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueCommentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment.messages";
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
-import { issueSheetSharedMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
+import { issueCommentMessages } from "@/packages/queries/answering-queries/issue-comment.messages";
+import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
+import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { contentEditorLinkedIssuesDialogMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
@@ -75,7 +75,7 @@ async function send(page: Page, text: string) {
 }
 
 const STATUS_FIELD = issueDetailPanelMessages.fieldStatus;
-const IN_PROGRESS = uiText(issueSheetSharedMessages.statusInProgress);
+const IN_PROGRESS = uiText(issueLabelMessages.statusInProgress);
 const showsField = (
   page: Page,
   field: Parameters<typeof queryField>[1],
@@ -132,7 +132,7 @@ describe("queries, live", () => {
     }
   }
 
-  // @journey query.work.reply
+  // @journey query.work.reply > query.work.live > query.work.offline
   it(
     "shows each other's replies and status, also those made without a connection",
     async () => {
@@ -166,7 +166,7 @@ describe("queries, live", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey query.work.reply
+  // @journey query.work.reply > query.work.offline.closed
   it(
     "sends a reply that was written offline after its tab was closed",
     async () => {
@@ -188,7 +188,7 @@ describe("queries, live", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey query.work
+  // @journey query.work > query.work.live
   it(
     "follows a priority, a new reply and a deleted one that were saved over REST",
     async () => {
@@ -210,7 +210,7 @@ describe("queries, live", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey query.work.find
+  // @journey query.work.find > query.work.live
   it(
     "adds, renames and removes queries in the project's open list",
     async () => {

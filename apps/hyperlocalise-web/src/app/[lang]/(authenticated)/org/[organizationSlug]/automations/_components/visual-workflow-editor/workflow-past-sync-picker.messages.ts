@@ -45,8 +45,8 @@ export const workflowPastSyncPickerMessages = defineMessages({
     description: "Accessible label of the spinner while a project's recent syncs and uploads load",
   },
   loadFailed: {
-    defaultMessage: "Recent syncs and uploads could not be loaded. Try again.",
-    id: "Qhd872cKzl",
+    defaultMessage: "Couldn't load recent syncs and uploads. Try again.",
+    id: "BjkBk0q8+y",
     description: "Shown when the list of a project's recent syncs and uploads fails to load",
   },
   empty: {
@@ -55,8 +55,8 @@ export const workflowPastSyncPickerMessages = defineMessages({
     description: "Shown when a project has no recent syncs or uploads to test a workflow with",
   },
   useFailed: {
-    defaultMessage: "The files of that sync or upload could not be loaded. Try again.",
-    id: "fyHHHvPM87",
+    defaultMessage: "Couldn't load the files of that sync or upload. Try again.",
+    id: "28Vm+aFcLb",
     description: "Shown when loading the files of a picked sync or upload fails",
   },
   noFilesLeft: {

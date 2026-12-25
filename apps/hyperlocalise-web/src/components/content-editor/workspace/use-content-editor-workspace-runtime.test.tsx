@@ -23,7 +23,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.fixture";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { ContentEditorSegmentConcordanceResult } from "@/components/content-editor/shared/dependencies";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
 import { findAdjacentSegmentIdMatching } from "./controllers/content-editor-navigation-controller";
@@ -769,7 +769,7 @@ describe("useContentEditorWorkspaceRuntime", () => {
   it("stores comment post errors without losing the current segment", async () => {
     const { result, store } = renderController(undefined, {
       review: {
-        onAddComment: vi.fn().mockRejectedValue(new Error("Failed to post comment.")),
+        onAddComment: vi.fn().mockRejectedValue(new Error("Couldn't post the comment.")),
       },
     });
 
@@ -780,9 +780,9 @@ describe("useContentEditorWorkspaceRuntime", () => {
           type: "comment",
         });
       }),
-    ).rejects.toThrow("Failed to post comment.");
+    ).rejects.toThrow("Couldn't post the comment.");
 
-    expect(store.segments.commentPostError).toBe("Failed to post comment.");
+    expect(store.segments.commentPostError).toBe("Couldn't post the comment.");
     expect(store.queue.selectedSegmentId).toBe("seg-02");
   });
 

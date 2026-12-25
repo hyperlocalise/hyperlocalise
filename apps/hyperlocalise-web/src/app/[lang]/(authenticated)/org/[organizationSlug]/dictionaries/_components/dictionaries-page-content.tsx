@@ -18,8 +18,8 @@ import { observer } from "mobx-react-lite";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { createDictionaryClient } from "@/lib/spellcheck-dictionary/client";
@@ -29,8 +29,12 @@ import {
   useDictionariesPageStore,
 } from "../store/dictionaries-store-context";
 import { dictionariesPageContentMessages } from "./dictionaries-page-content.messages";
-import { DictionariesPageView } from "./dictionaries-page-view";
-import { filterDictionaryListRows, type ApiDictionary } from "./dictionary-list";
+import { dictionariesPageViewMessages } from "@/packages/dictionaries/browsing-dictionaries/dictionaries-page-view.messages";
+import { DictionariesPageView } from "@/packages/dictionaries/browsing-dictionaries/dictionaries-page-view";
+import {
+  filterDictionaryListRows,
+  type DictionaryListRow,
+} from "@/packages/dictionaries/browsing-dictionaries/dictionary-list";
 
 const DICTIONARIES_PAGE_SIZE = 100;
 
@@ -59,6 +63,7 @@ const DictionariesPageContentView = observer(function DictionariesPageContentVie
   canWriteDictionaries: boolean;
 }) {
   const intl = useIntl();
+  const dictionariesHref = `/org/${organizationSlug}/dictionaries`;
   const router = useOrgRouter();
   const pageStore = useDictionariesPageStore();
   const { client: goSvcClient } = useGoSvcClient();
@@ -78,7 +83,7 @@ const DictionariesPageContentView = observer(function DictionariesPageContentVie
           },
         });
         return {
-          dictionaries: (response.dictionaries ?? []) as ApiDictionary[],
+          dictionaries: (response.dictionaries ?? []) as DictionaryListRow[],
           total: Number(response.total ?? 0),
           offset: pageParam,
         };
@@ -113,25 +118,21 @@ const DictionariesPageContentView = observer(function DictionariesPageContentVie
         });
       } catch (error) {
         throw new Error(
-          goSvcErrorMessage(
-            error,
-            intl.formatMessage(dictionariesPageContentMessages.createFailed),
-          ),
+          goSvcErrorMessage(error, intl.formatMessage(dictionariesPageViewMessages.createFailed)),
           { cause: error },
         );
       }
     },
     onSuccess: (body) => {
       pageStore.resetCreateDialog();
-      router.push(`/org/${organizationSlug}/dictionaries/${body.dictionary.id}`);
+      router.push(`${dictionariesHref}/${body.dictionary.id}`);
     },
     onError: (error) => {
       const message = goSvcErrorMessage(
         error,
-        intl.formatMessage(dictionariesPageContentMessages.createFailed),
+        intl.formatMessage(dictionariesPageViewMessages.createFailed),
       );
       pageStore.setCreateErrors({ ...pageStore.createErrors, submit: message });
-      toast.error(message);
     },
   });
 
@@ -148,7 +149,11 @@ const DictionariesPageContentView = observer(function DictionariesPageContentVie
 
   return (
     <DictionariesPageView
-      organizationSlug={organizationSlug}
+      renderDictionaryLink={({ dictionaryId, children }) => (
+        <OrgNavLink href={`${dictionariesHref}/${dictionaryId}`} prefetch>
+          {children}
+        </OrgNavLink>
+      )}
       dictionaries={filteredDictionaries}
       isLoading={dictionariesQuery.isLoading}
       isError={dictionariesQuery.isError}

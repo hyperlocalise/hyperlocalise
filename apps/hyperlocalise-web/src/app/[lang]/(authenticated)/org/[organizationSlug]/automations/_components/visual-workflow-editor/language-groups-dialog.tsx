@@ -35,6 +35,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
+import { LanguageList } from "@/components/ui/language";
 import { ApiResponseError } from "@/lib/api-error";
 
 import { workWhatMessages as messages } from "./work-what.messages";
@@ -276,6 +277,8 @@ function GroupsBody({
                   {editingId === group.id ? (
                     <GroupForm
                       idPrefix={`vw-language-group-${group.id}`}
+                      // People edit this list as text.
+                      // oxlint-disable-next-line hyperlocalise/require-language-cue
                       initial={{ name: group.name, locales: group.locales.join(", ") }}
                       submitLabel={messages.groupSave}
                       pending={update.isPending}
@@ -293,14 +296,8 @@ function GroupsBody({
                           <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
                             {group.name}
                           </Text>
-                          <Text
-                            tagName="span"
-                            font="mono"
-                            size="xsmall"
-                            breakBehavior="word"
-                            tone="subtle"
-                          >
-                            {group.locales.join(", ")}
+                          <Text tagName="span" size="xsmall">
+                            <LanguageList locales={group.locales} />
                           </Text>
                         </Box>
                         <Box

@@ -16,8 +16,10 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -52,6 +54,8 @@ export function CustomerIoConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const apiKeyFieldId = useId();
@@ -92,6 +96,7 @@ export function CustomerIoConnectionPanel({
   }, [settingsQuery.data?.region]);
 
   const disconnect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         await goSvcClient.pipes.disconnect(organizationSlug, CUSTOMER_IO_PIPES_SLUG);
@@ -111,18 +116,15 @@ export function CustomerIoConnectionPanel({
       setApiKey("");
       setSelectedRegion(null);
       setExpanded(false);
-      toast.success(intl.formatMessage(customerIoConnectionPanelMessages.disconnectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(customerIoConnectionPanelMessages.disconnectFailed),
-      );
+      failure.show(intl.formatMessage(customerIoConnectionPanelMessages.disconnectFailed), error);
     },
   });
 
   const saveConnection = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: { region: CustomerIoRegion; secret?: string }) => {
       try {
         await goSvcClient.marketing.saveSettings(organizationSlug, CUSTOMER_IO_PIPES_SLUG, payload);
@@ -145,14 +147,10 @@ export function CustomerIoConnectionPanel({
           queryKey: ["customer-io", organizationSlug],
         }),
       ]);
-      toast.success(intl.formatMessage(customerIoConnectionPanelMessages.savedToast));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(customerIoConnectionPanelMessages.saveFailed),
-      );
+      failure.show(intl.formatMessage(customerIoConnectionPanelMessages.saveFailed), error);
     },
   });
 
@@ -175,6 +173,9 @@ export function CustomerIoConnectionPanel({
             ? intl.formatMessage(pipesConnectionPanelMessages.reconnectHint, { providerName })
             : (summary?.detail ?? "")
       }
+      loadFailed={statusQuery.isError}
+      failure={failure.notice}
+      done={done.markAt()}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/customerio-logo.svg"} />}
       isConnected={isConnected}
       userIsAdmin={userCanManage}
@@ -264,6 +265,7 @@ export function CustomerIoConnectionPanel({
             <Button
               type="button"
               pending={saveConnection.isPending}
+              done={done.labelAt("save")}
               pendingLabel={<FormattedMessage {...customerIoConnectionPanelMessages.saving} />}
               disabled={!canSave}
               onClick={() => {

@@ -97,7 +97,7 @@ export const LoadError: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("We could not load this page. Try again."),
+      await canvas.findByText("Couldn't load this page. Try again."),
     ).toBeInTheDocument();
   },
 };

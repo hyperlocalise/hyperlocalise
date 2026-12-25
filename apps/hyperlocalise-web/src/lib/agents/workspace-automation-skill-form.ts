@@ -84,6 +84,8 @@ export const WORKSPACE_AUTOMATION_SKILL_TOOL_FIELDS: Record<
   push_storyblok_translations: ["storyblokConnectionId", "projectId"],
   import_zendesk_articles: ["zendeskConnectionId", "projectId"],
   push_zendesk_translations: ["zendeskConnectionId", "projectId"],
+  import_notion_pages: ["notion", "notionSources", "projectId"],
+  push_notion_translations: ["notion", "notionSources", "projectId"],
   import_google_drive_files: ["googleDrive", "projectId"],
   push_google_drive_translations: ["googleDrive", "projectId"],
   import_braze_templates: ["projectId"],
@@ -200,6 +202,9 @@ function enableSkillTool(
         zendeskEnabled: true,
         zendeskConnectionId: form.zendeskConnectionId || defaults.zendeskConnectionId || "",
       };
+    case "import_notion_pages":
+    case "push_notion_translations":
+      return { ...form, notionEnabled: true };
     case "import_google_drive_files":
     case "push_google_drive_translations":
       return {
@@ -354,6 +359,9 @@ function disableSkillTool(
     case "import_zendesk_articles":
     case "push_zendesk_translations":
       return { ...form, zendeskEnabled: false };
+    case "import_notion_pages":
+    case "push_notion_translations":
+      return { ...form, notionEnabled: false };
     case "import_google_drive_files":
     case "push_google_drive_translations":
       return { ...form, googleDriveEnabled: false };

@@ -21,7 +21,7 @@ import { successEnvelopeSchema } from "@/api/response.schema";
 import { projectIssueIdentifierSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
 import { optionalProjectIdSchema, projectIdSchema } from "@/lib/projects/identity/project-id";
 import { translationOrigins } from "@/lib/projects/translations/translation-origin-rule";
-import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 import {
   localeInputSchema,
   maxProjectTargetLocales,
@@ -317,7 +317,7 @@ export const projectFileProgressQuerySchema = z.object({
   locale: z.string().trim().min(1).max(32),
 });
 
-/** Per-file progress for one target locale. Native rows key on `sourcePath`, TMS rows on `externalResourceId`. */
+/** Per-file progress for one target locale, or for all of them together. Native rows key on `sourcePath`, TMS rows on `externalResourceId`. */
 export const projectFileProgressRecordSchema = z.object({
   sourcePath: z.string().optional(),
   externalResourceId: z.string().optional(),
@@ -328,6 +328,15 @@ export const projectFileProgressRecordSchema = z.object({
     translated: z.number(),
     approved: z.number(),
   }),
+  words: z
+    .object({
+      total: z.number(),
+      translated: z.number(),
+      approved: z.number(),
+    })
+    .optional(),
+  /** The size of the file itself, when the counts above add up several locales. */
+  source: z.object({ words: z.number(), phrases: z.number() }).optional(),
 });
 
 export const projectFileProgressResponseSchema = z.object({
@@ -363,6 +372,7 @@ export const projectFileCatQueueFilterSchema = z.enum([
   "with_comments",
   "source_changed",
   "changed_since_sync",
+  "source_review",
 ]);
 
 export const projectFileCatQueueSortSchema = z.enum([
@@ -1302,6 +1312,8 @@ export const projectFileCatSegmentSchema = z.object({
   looksLikeImageUrl: z.boolean().optional(),
   looksLikeVideoUrl: z.boolean().optional(),
   sourceTextEditable: z.boolean().optional(),
+  /** The source text waits for approval, and nobody can translate the string until then. */
+  sourceReviewPending: z.boolean().optional(),
   /** Native files: the tag behind each inline-tag placeholder in `sourceText`, by placeholder name. */
   inlineTags: z.record(z.string(), z.string()).optional(),
   /** Present when the queue spans multiple files (`sourcePath=*`). */

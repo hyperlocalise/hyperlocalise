@@ -12,8 +12,8 @@
  */
 import { DEFAULT_PRETRANSLATION_POLICY } from "@/lib/projects/pretranslation-policy";
 import { createLogger } from "@/lib/log";
-import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
-import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
+import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
+import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";
 import * as schema from "@/lib/database/schema";
 import type {
   ProjectFileProgressRecord,
@@ -608,6 +608,7 @@ function buildLiveProviderProject(input: {
     approvedTranslationsOnSourceChange: "stay_approved",
     deliveryRequirement: "any",
     sourceTextEditable: false,
+    sourceReviewRequired: false,
     pretranslationMemoryThreshold: DEFAULT_PRETRANSLATION_POLICY.memoryThreshold,
     pretranslationConfirmExactMatches: DEFAULT_PRETRANSLATION_POLICY.confirmExactMatches,
     pretranslationLockExactMatches: DEFAULT_PRETRANSLATION_POLICY.lockExactMatches,
@@ -971,6 +972,7 @@ export async function listTmsProviderLiveFileProgress(
       translationProgress: row.translationProgress,
       approvalProgress: row.approvalProgress,
       phrases: row.phrases,
+      words: row.words,
     }));
   } catch (error) {
     // Progress only decorates the file tree; never fail the editor over it.

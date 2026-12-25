@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -27,8 +27,6 @@ const api = vi.hoisted(() => ({
   postRun: vi.fn(),
   delete: vi.fn(),
 }));
-
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock("@/components/app-shell/org-nav-link", () => ({
   OrgNavLink: (props: { href: string }) => <a {...props} />,
@@ -374,9 +372,8 @@ describe("ProjectContentSyncPanel", () => {
     await user.type(folder, "/web");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    const { toast } = await import("sonner");
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
+      expect(screen.getByRole("alert")).toHaveTextContent(
         "A content sync automation already syncs this repository folder into the project. Pause it on the Automations page first.",
       ),
     );
@@ -448,11 +445,12 @@ describe("ProjectContentSyncPanel", () => {
     api.delete.mockResolvedValue(jsonResponse(409, { error: "content_sync_in_progress" }));
 
     await user.click(await screen.findByRole("button", { name: "Remove sync" }));
-    await user.click(await screen.findByRole("button", { name: "Remove" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove sync" }),
+    );
 
-    const { toast } = await import("sonner");
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
+      expect(screen.getByRole("alert")).toHaveTextContent(
         "A sync is running. Remove the sync once it finishes.",
       ),
     );
@@ -852,7 +850,7 @@ describe("ProjectContentSyncPanel", () => {
 
       expect(
         await screen.findByText(
-          "Unable to list the GitLab repositories. Check the connection in Integrations.",
+          "Couldn't list the GitLab repositories. Check the connection in Integrations.",
         ),
       ).toBeInTheDocument();
       expect(

@@ -13,13 +13,13 @@
  * Version 2.0 or later.
  */
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Column } from "@/components/ui/layout/column";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AutumnClientError, useCustomer, useListPlans } from "autumn-js/react";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
+import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -210,6 +210,8 @@ function ConfiguredBillingSettingsPanel({
   const intl = useIntl();
   const { client, loading: goSvcLoading } = useGoSvcClient();
   const [actionPending, setActionPending] = useState<string | null>(null);
+  const failure = useFailureNotice();
+  const [failedAction, setFailedAction] = useState<string | null>(null);
   const {
     data: customer,
     isLoading: customerLoading,
@@ -274,13 +276,19 @@ function ConfiguredBillingSettingsPanel({
   const billingError = customerError ?? plansError;
   const isLoading = customerLoading || plansLoading;
 
-  async function runBillingAction(actionId: string, action: () => Promise<unknown>) {
+  async function runBillingAction(
+    actionId: string,
+    failed: MessageDescriptor,
+    action: () => Promise<unknown>,
+  ) {
+    failure.clear();
     setActionPending(actionId);
     try {
       await action();
       await refetchCustomer();
     } catch (error) {
-      toast.error(formatBillingError(intl, error));
+      setFailedAction(actionId);
+      failure.show(intl.formatMessage(failed), formatBillingError(intl, error));
     } finally {
       setActionPending(null);
     }
@@ -291,13 +299,17 @@ function ConfiguredBillingSettingsPanel({
       status: "started",
       source: "billing",
     });
-    await runBillingAction(`attach-${planId}`, async () => {
-      await attach({ planId });
-      clientAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.planAttached, {
-        status: "succeeded",
-        source: "billing",
-      });
-    });
+    await runBillingAction(
+      `attach-${planId}`,
+      billingSettingsContentMessages.attachFailed,
+      async () => {
+        await attach({ planId });
+        clientAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.planAttached, {
+          status: "succeeded",
+          source: "billing",
+        });
+      },
+    );
   }
 
   async function handleCancelSubscription() {
@@ -305,7 +317,7 @@ function ConfiguredBillingSettingsPanel({
       return;
     }
 
-    await runBillingAction("cancel", () =>
+    await runBillingAction("cancel", billingSettingsContentMessages.cancelFailed, () =>
       updateSubscription({
         planId: activePlanId,
         cancelAction: "cancel_end_of_cycle",
@@ -318,7 +330,7 @@ function ConfiguredBillingSettingsPanel({
       return;
     }
 
-    await runBillingAction("uncancel", () =>
+    await runBillingAction("uncancel", billingSettingsContentMessages.restoreFailed, () =>
       updateSubscription({
         planId: activePlanId,
         cancelAction: "uncancel",
@@ -332,7 +344,9 @@ function ConfiguredBillingSettingsPanel({
         ? `${window.location.origin}/org/${organizationSlug}/settings/billing`
         : undefined;
 
-    await runBillingAction("portal", () => openCustomerPortal({ returnUrl }));
+    await runBillingAction("portal", billingSettingsContentMessages.portalFailed, () =>
+      openCustomerPortal({ returnUrl }),
+    );
   }
 
   if (isLoading) {
@@ -396,6 +410,7 @@ function ConfiguredBillingSettingsPanel({
           </Button>
         }
       />
+      {failedAction === "portal" ? failure.notice : null}
       {!canManageBilling ? (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...billingSettingsContentMessages.adminOnlyPortal} />
@@ -472,6 +487,7 @@ function ConfiguredBillingSettingsPanel({
               </Button>
             ) : null}
           </Box>
+          {failedAction === "cancel" || failedAction === "uncancel" ? failure.notice : null}
         </BillingCard>
       </Row>
 
@@ -616,6 +632,9 @@ function ConfiguredBillingSettingsPanel({
                     </Button>
                   )}
                 </Row>
+                {failedAction === `attach-${plan.id}` && failure.notice ? (
+                  <Box paddingTop="1u">{failure.notice}</Box>
+                ) : null}
               </Box>
             );
           })}

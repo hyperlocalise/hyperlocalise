@@ -16,22 +16,23 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
+import { DueDate } from "@/components/ui/due-date";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Title } from "@/components/ui/typography";
+import { LanguageList } from "@/components/ui/language";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
 import {
-  formatLocaleList,
   getCrowdinLanguageLabel,
   getCrowdinTargetLocales,
   getProviderPayloadString,
 } from "../../../../../jobs/_components/provider-crowdin-job-display";
 
-import { formatJobDetailDate, type ProviderBackedJobFields } from "./job-detail-types";
+import { type ProviderBackedJobFields } from "./job-detail-types";
 import { jobProviderDetailSectionViewMessages as messages } from "./job-provider-detail-section-view.messages";
 
 export type JobProviderExternalLinkRenderer = (props: { href: string; label: string }) => ReactNode;
@@ -138,12 +139,16 @@ export function JobProviderDetailSectionView({
                 />
                 <DetailRow
                   label={intl.formatMessage(messages.labelTargetLocales)}
-                  value={formatLocaleList(
-                    getCrowdinTargetLocales(
-                      job.externalProviderPayload,
-                      job.externalTargetLocales ?? [],
-                    ),
-                  )}
+                  value={
+                    <LanguageList
+                      locales={getCrowdinTargetLocales(
+                        job.externalProviderPayload,
+                        job.externalTargetLocales ?? [],
+                      )}
+                      show="full"
+                      empty={intl.formatMessage(messages.emptyValue)}
+                    />
+                  }
                 />
                 <div className="grid gap-1 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4">
                   <dt className="text-sm text-muted-foreground">
@@ -164,7 +169,11 @@ export function JobProviderDetailSectionView({
             ) : (
               <DetailRow
                 label={intl.formatMessage(messages.labelTargetLocales)}
-                value={job.externalTargetLocales?.join(", ")}
+                value={
+                  job.externalTargetLocales?.length ? (
+                    <LanguageList locales={job.externalTargetLocales} show="full" />
+                  ) : null
+                }
               />
             )}
             <DetailRow
@@ -173,7 +182,7 @@ export function JobProviderDetailSectionView({
             />
             <DetailRow
               label={intl.formatMessage(messages.labelDeadline)}
-              value={formatJobDetailDate(job.externalDueDate, intl)}
+              value={<DueDate value={job.externalDueDate} />}
             />
             <DetailRow
               label={intl.formatMessage(messages.labelExternalJobId)}

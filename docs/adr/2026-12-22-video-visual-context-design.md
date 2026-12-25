@@ -47,9 +47,22 @@ All under `/v1/orgs/{slug}/projects/{projectId}/cat/visual-context/captures`.
 - `POST …/revisions/{revisionId}/ranges` and `DELETE …/ranges/{rangeId}`: change the strings on screen.
 - `PUT …/{captureId}/captions`: choose or remove the caption file.
 
+- `POST …/revisions/{revisionId}/scans`, then `POST …/scans/{scanId}/start`: upload the frames and queue a search for strings.
+- `GET …/revisions/{revisionId}/suggestions`: the last search and the suggestions nobody decided on.
+- `POST …/suggestions/accept` and `DELETE …/suggestions/{suggestionId}`: accept (with corrections) or dismiss.
+
+## Suggested ranges (HL-1367)
+
+- **The browser picks the frames.** No service can decode video, so the browser does it, as it does the poster. It looks every 500 ms, or at 240 moments of a longer recording, and keeps a frame only when the picture changed, with the time it stays on screen. At most 60 frames are sent. When there are more, the longest-lasting of each group of neighbours is kept.
+- **One upload.** The JPEGs are joined into one object, and the scan row stores each frame's size and times.
+- **The screenshot matcher reads them.** The scan goes through the same queue as a `video_scan` message to `visual-context-match-lambda`, which runs Textract and the existing matching on each frame. A Lambda of an older version refuses the message and SQS sends it again, so the deploy order doesn't matter.
+- **Suggestions are not occurrences.** They stay in their own table until a person accepts them. Strings that fit a text equally well are kept together, for a person to choose from.
+- **Decisions survive a new search.** A search replaces only open suggestions. It leaves out a string at a time where it has a range or was dismissed.
+- **Clean-up.** A new scan, or deleting the capture or its branch, removes the frames. The rows go with the revision.
+- A search that takes over five minutes counts as lost, and a person can start another.
+
 ## Not in this change
 
-- Suggesting ranges from keyframes and OCR (HL-1367).
 - Changing cue times, and exporting a video with captions in it.
 - Cue position and styling. Captions show as plain text at the bottom.
 - Iris does not show videos.

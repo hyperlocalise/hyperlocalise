@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import type {
   McpServerConnectionSummary,
@@ -145,5 +145,18 @@ export const SignInRefused: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Choose tools" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent("refused the sign-in");
     await waitFor(() => expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible());
+  },
+};
+
+/** Asks first, because the key must be entered again. */
+export const Disconnect: Story = {
+  parameters: { msw: { handlers: handlers() } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect Term bank" }));
+    const question = await screen.findByRole("alertdialog", { name: "Disconnect Term bank?" });
+    await expect(
+      within(question).getByRole("button", { name: "Disconnect MCP server" }),
+    ).toBeEnabled();
   },
 };

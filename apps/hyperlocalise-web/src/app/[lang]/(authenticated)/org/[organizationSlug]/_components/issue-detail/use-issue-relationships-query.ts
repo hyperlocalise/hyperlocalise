@@ -16,20 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-
-export type IssueRelationshipPresentedKind =
-  | "related"
-  | "blocks"
-  | "blocked_by"
-  | "duplicate_of"
-  | "duplicate";
-
-export type IssueRelationship = {
-  id: string;
-  presentedKind: IssueRelationshipPresentedKind;
-  otherIssue: { issueId: string; projectId: string; title: string; status: string };
-  createdAt: string;
-};
+import type { IssueRelationship } from "@/packages/queries/answering-queries/issue-relationship";
 
 export const ISSUE_RELATIONSHIPS_QUERY_PREFIX = "issue-relationships";
 
@@ -64,7 +51,7 @@ export function useIssueRelationshipsQuery({
         )) as { relationships: IssueRelationship[] };
         return body.relationships;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load relationships"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't load relationships"), { cause: error });
       }
     },
   });

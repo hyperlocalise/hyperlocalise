@@ -14,7 +14,15 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { AGENT, hoursFromNow, inboxHandlers, JONAS, MIA, update } from "./inbox-bell.fixture";
+import {
+  AGENT,
+  hoursFromNow,
+  JONAS,
+  MIA,
+  update,
+} from "@/packages/inbox/following-updates/inbox-updates.fixture";
+
+import { inboxHandlers } from "./inbox-bell.fixture";
 import { VendorShellClient } from "../vendor-shell-client";
 
 const WEEK = [
@@ -120,7 +128,7 @@ export const Default: Story = {
       "checkout.summary.cta",
       "Proofread onboarding.json",
     ]);
-    await expect(rows[0]).toHaveTextContent("Overdue by 1 day · fr-FR");
+    await expect(rows[0]).toHaveTextContent("Overdue by 1 day · 🇫🇷French (France)");
     await expect(rows[1]).toHaveTextContent("Jonas Weber sent this back · Proofread checkout.json");
     await expect(rows[1]).toHaveTextContent("Too long for the button");
     await expect(rows[2]).toHaveTextContent("Due in 3 hours");
@@ -236,7 +244,7 @@ export const WorstCase: Story = {
       }
     };
     const waiting = await inbox.findAllByRole("listitem");
-    await expect(waiting[0]).toHaveTextContent("zh-Hant-HK, sr-Latn-RS +5");
+    await expect(waiting[0]).toHaveTextContent(/Chinese \(Traditional.*Serbian \(Latin.*\+5/);
     // Someone without a name is not called by their id.
     await expect(waiting[2]).toHaveTextContent("Sent back to you");
     await fits(waiting);
@@ -298,7 +306,7 @@ export const LoadFailed: Story = {
   },
   play: async ({ canvas }) => {
     const inbox = await openInbox(canvas, "Inbox");
-    await expect(await inbox.findByText("Could not load your updates.")).toBeInTheDocument();
+    await expect(await inbox.findByText("Couldn't load your updates.")).toBeInTheDocument();
     await expect(inbox.queryByText("No updates about your tasks yet")).not.toBeInTheDocument();
   },
 };

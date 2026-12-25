@@ -27,7 +27,8 @@
 // - a workflow's AI Agent step answers with what follows MOCK_AI_AGENT_ANSWER in its prompt, up to the
 //   end of the line
 // - MOCK_AI_CALL_TOOL <name> <JSON input> in a prompt makes an agent call that tool, and answer with
-//   what the tool returned. Without that tool it answers "No such tool: <name>, only <names>"
+//   what the tool returned. Without that tool it answers "No such tool: <name>, only <names>". Several
+//   of them, each on a line of its own, are called one after another
 // - the public chat of an automation answers "hello" with "<automation name> replies to: hello". When
 //   the automation has knowledge files it looks "hello" up in them first, and the answer ends with
 //   the files that had something: "(from returns.md)"
@@ -46,6 +47,9 @@
 //   it is asked work as above
 // - a review of a pull request names every added line of a JSON file. One with an unclosed "{" is a
 //   high-priority finding, with its file and line, and the others are fine
+// - an automation that works on a repository reads its latest commits with `git log`, or the commits of
+//   a pull request with `git diff`. It reviews them as a pull request, or with the skill that sums up
+//   changes counts the lines that each file got and lost
 // - a request to the bot in a pull request names its string in quotes, and is answered with the
 //   places where the clone has it: "Your cart" is in `locales/en.json:3`
 // - a translated image is the source PNG with other text in it. No pixels change: the text is in a
@@ -71,15 +75,23 @@
 //   it finds: "Pay now" is checkout.pay in Website: <link>
 // - a Slack message that says raise a query about "Pay now" in French: Is it a verb? makes the assistant
 //   find that string and raise the query, with what follows the colon as its title
+// - the assistant, asked for the context of "Your cart" as in the prompts the chat suggests, looks for the
+//   string in the repositories of the chat, and names the places. The app asks which repository, when
+//   the message does not name one and none was chosen
 // - the assistant, when files come with a message, looks for the project the message names, attaches it
 //   to the conversation and starts a translation job for each file. It says which it queued, or why not
+// - `hl` on a person's computer sends its own prompt, and gets the same translations as above. A model
+//   with "careless" in its name leaves out the placeholders, such as {name}
+// - `hl check --ai` finds a wrong meaning in a translation with one of the MOCK_AI_MQM_ markers above,
+//   and nothing in any other. `hl eval` gives a translation 1, or the marker's score: 0.8 for minor,
+//   0.4 for major and 0.2 for critical, whether it asks a language model or a decision model
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 //
 // It answers at two kinds of address and records which one each request used, and with which key:
 //
 // - 4010, plain HTTP: the managed gateway (AI_GATEWAY_BASE_URL), and its decision models
 //   (AI_GATEWAY_EVALUATE_BASE_URL). Also AWS Textract, which matches screenshots to strings:
-//   setup-aws.sh points visual-context-match-lambda here
+//   setup-aws.py points visual-context-match-lambda here
 // - 443, HTTPS: the AI providers in PROVIDER_HOSTS, which the web app calls with a workspace's own
 //   key. docker-compose.e2e.yml points those names here, so such a key never leaves the stack.
 //
@@ -92,6 +104,7 @@
 // - POST /rejected-keys { "key": "..." }: the providers refuse this key from now on, with 401
 // - POST /released { "name": "..." }: the replies held by MOCK_AI_HOLD_<name> go on, and later ones
 //   are not held
+// - GET /ca.pem: the CA certificate of the providers, for a program outside the stack to trust
 import { copyFileSync, readFileSync } from "node:fs";
 import { createServer as createHttpServer, request as httpRequest } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
@@ -147,12 +160,14 @@ const ONE_PIXEL_PNG = Buffer.from(
 const MQM_MARKER = /MOCK_AI_MQM_(minor|major|critical)/;
 /** The quality level of each severity: an index in `QE_QUALITY_LEVELS` in the web app. */
 const QUALITY_LEVELS = { critical: 0, major: 1, minor: 2, none: 4 };
+/** The rating, from 1 to 5, that `hl eval` gets for a translation with this severity. */
+const EVAL_RATINGS = { critical: 1, major: 2, minor: 4, none: 5 };
 const REFUSE_MARKER = "MOCK_AI_REFUSE";
 /** An answer for a workflow's Decide step: question ID, answer and likelihood. */
 const ANSWER_MARKER = /MOCK_AI_ANSWER_([a-z][a-z0-9_]*)=([\w.-]+)(?:@([\d.]+))?/g;
 const DEFAULT_LIKELIHOOD = 0.95;
 const AGENT_ANSWER = /MOCK_AI_AGENT_ANSWER (.+)/;
-const AGENT_TOOL_CALL = /MOCK_AI_CALL_TOOL (\S+) (\{.*\})/;
+const AGENT_TOOL_CALL = /MOCK_AI_CALL_TOOL (\S+) (\{.*\})/g;
 const HOLD_MARKER = /MOCK_AI_HOLD_([A-Za-z0-9]+)/;
 const BUSY_MARKER = /MOCK_AI_BUSY_(\d+)/;
 const FAIL_MARKER = /MOCK_AI_FAIL(?:_([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*))?/;
@@ -220,6 +235,8 @@ function suggest(locale, source, system) {
     ? translateMarkdown(locale, source)
     : translate(locale, source);
 }
+
+const withoutPlaceholders = (text) => text.replace(/\s*\{\w+\}/g, "");
 
 const json = (value) => ({ content: JSON.stringify(value) });
 const line = (text, label) => new RegExp(`^${label}: (.+)$`, "m").exec(text)?.[1].trim();
@@ -289,21 +306,27 @@ function automationToolCall(automationName, request) {
     create_issue: { issues: [{ title: `Filed by ${automationName}` }] },
     use_mcp_server: { objective: `Use the server for ${automationName}` },
     use_web_search: { objective: `What is new for ${automationName}?` },
+    use_ahrefs: { objective: `Look up the keywords of ${automationName}` },
+    use_semrush: { objective: `Look up the keywords of ${automationName}` },
+    use_zernio: { objective: `Make the ads of ${automationName}` },
   };
   const input = inputs[name] ?? {};
   return { toolCalls: [{ name, arguments: JSON.stringify(input) }] };
 }
 
-/** What an agent does that is told which tool to call: a tool call, then what the tool returned. */
+/** What an agent does that is told which tools to call: each call, then what the tools returned. */
 function toldToolCall(prompt, request) {
-  const [, name, input] = AGENT_TOOL_CALL.exec(prompt) ?? [];
-  if (!name) {
+  const calls = [...prompt.matchAll(AGENT_TOOL_CALL)];
+  if (calls.length === 0) {
     return undefined;
   }
-  const last = request.messages.at(-1);
-  if (last.role === "tool") {
-    return { content: `The tool returned: ${textOf(last)}` };
+  const asked = request.messages.findLastIndex(({ role }) => role === "user");
+  const answers = request.messages.slice(asked).filter(({ role }) => role === "tool");
+  const next = calls[answers.length];
+  if (!next) {
+    return { content: answers.map((answer) => `The tool returned: ${textOf(answer)}`).join("\n") };
   }
+  const [, name, input] = next;
   const offered = (request.tools ?? []).map((tool) => (tool.function ?? tool).name);
   return offered.includes(name)
     ? { toolCalls: [{ name, arguments: input }] }
@@ -323,6 +346,12 @@ function decide({ stateParts, questions }) {
   const ids = Object.keys(questions ?? {});
   if (ids.length > 0 && state?.segments && state.passages) {
     return decideGuidelines(state, questions, ids);
+  }
+  if (state?.segments && ids.includes("s1_mistranslation")) {
+    return decideFileCheck(state.segments, questions, ids);
+  }
+  if (state?.candidate && ids.includes("accuracy")) {
+    return decideEvalRating(state.candidate, questions, ids);
   }
   if (ids.length > 0 && Array.isArray(state) && ids.includes("s0_quality")) {
     return decideQuality(state, questions, ids);
@@ -454,6 +483,38 @@ function decideQuality(segments, questions, ids) {
       answers[id] = { type, probability: about === "accuracy" && severity !== "none" ? 1 : 0 };
     }
   }
+  return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
+}
+
+/**
+ * The AI checks of `hl check --ai`: `checkQuestion` in apps/cli/internal/i18n/aiqa. For the first
+ * string it asks "s1_mistranslation", "s1_quality" and so on.
+ */
+function decideFileCheck(segments, questions, ids) {
+  if (FAIL_MARKER.test(JSON.stringify(segments))) {
+    return refuse("The AI mock was asked to fail");
+  }
+  const answers = {};
+  for (const id of ids) {
+    const [, segmentId, check] = /^(s\d+)_(.+)$/.exec(id) ?? [];
+    const segment = segments.find((candidate) => candidate.id === segmentId);
+    if (!segment) {
+      return refuse(`The AI mock does not know the question ${id}`);
+    }
+    const severity = severityOf(segment.target);
+    const { type } = questions[id];
+    answers[id] =
+      type === "score"
+        ? { type, score: QUALITY_LEVELS[severity] }
+        : { type, probability: check === "mistranslation" && severity !== "none" ? 1 : 0 };
+  }
+  return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
+}
+
+/** The decision judge of `hl eval`: `ScoreRubric` in the same package. Levels count from 0. */
+function decideEvalRating(candidate, questions, ids) {
+  const score = EVAL_RATINGS[severityOf(candidate)] - 1;
+  const answers = Object.fromEntries(ids.map((id) => [id, { type: questions[id].type, score }]));
   return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
 }
 
@@ -874,6 +935,99 @@ function repositoryRequestReply(prompt, request) {
   return { content: places ? `"${text}" is in ${places}.` : `"${text}" is in no file.` };
 }
 
+/** The work of an automation on a repository: `startGithubRepositoryAgent` in the web app. */
+function repositoryTaskReply(prompt, system, request) {
+  const last = request.messages.at(-1);
+  if (last.role !== "tool") {
+    const range = /\b[0-9a-f]{40}\.\.[0-9a-f]{40}\b/.exec(prompt)?.[0];
+    const period = /Review changes from the last ([^.]+)\./.exec(prompt)?.[1];
+    const command = range ? `git diff ${range}` : `git log --patch --since="${period} ago"`;
+    return callTool("bash", { command });
+  }
+  const { success, stdout, stderr, error } = JSON.parse(textOf(last));
+  if (!success) {
+    throw new Error(`The repository agent could not read the changes: ${error ?? stderr}`);
+  }
+  return system.includes("## Summarise localisation changes")
+    ? summarizeChanges(stdout)
+    : reviewPullRequest(stdout);
+}
+
+/** How many lines each file got and lost: "- `locales/en.json`: 2 added, 0 removed". */
+function summarizeChanges(diff) {
+  const files = new Map();
+  let file;
+  for (const text of diff.split("\n")) {
+    const path = /^\+\+\+ b\/(.+)$/.exec(text)?.[1];
+    if (path) {
+      file = files.get(path) ?? { added: 0, removed: 0 };
+      files.set(path, file);
+    } else if (text.startsWith("diff --git")) {
+      file = undefined;
+    } else if (file && text.startsWith("+")) {
+      file.added += 1;
+    } else if (file && text.startsWith("-")) {
+      file.removed += 1;
+    }
+  }
+  const lines = [...files].map(
+    ([path, { added, removed }]) => `- \`${path}\`: ${added} added, ${removed} removed`,
+  );
+  return { content: ["## What changed", lines.join("\n") || "Nothing."].join("\n\n") };
+}
+
+/** A question about how code uses a string, as `chatDockMessages.promptSegmentContext` asks it. */
+const CODE_QUESTION = /\bthe context of "([^"]+)"/i;
+/** The answer to which repository a question is about. */
+const REPOSITORY_NAME = /^[\w.-]+\/[\w.-]+$/;
+
+/** Whether a chat turn needs a repository: `conversationClassificationSchema` in the web app. */
+function classifyChat(prompt) {
+  const heading = "\nLatest user message:\n";
+  const message = prompt.slice(prompt.lastIndexOf(heading) + heading.length);
+  const namesRepository = REPOSITORY_NAME.test(message.trim());
+  const aboutCode = CODE_QUESTION.test(message) || namesRepository;
+  return json({
+    needsRepositoryTools: aboutCode,
+    requiresPullRequest: false,
+    shouldAskForRepositoryClarification: false,
+    continuesRepositoryThread: false,
+    // Without the string, which may have a "/" too.
+    currentMessageSpecifiesRepository:
+      namesRepository ||
+      (aboutCode && /[\w.-]+\/[\w.-]+/.test(message.replace(/"[^"]*"/g, ""))),
+    confidence: 1,
+  });
+}
+
+/** The assistant's search for a string in each repository of the chat. */
+function chatCodeReply(prompt, system, request) {
+  // Someone who was asked which repository answers with its name only.
+  const question = REPOSITORY_NAME.test(prompt.trim())
+    ? request.messages.filter(({ role }) => role === "user").at(-2)
+    : null;
+  const text = CODE_QUESTION.exec(question ? textOf(question) : prompt)?.[1];
+  if (!text) {
+    return null;
+  }
+  // The main one, and those that `buildAdditionalRepositoriesInstructions` in the web app names.
+  const paths = [".", ...[...system.matchAll(/^- \S+ at \.\/(\S+)$/gm)].map(([, path]) => path)];
+  const results = toolResults(request);
+  if (results.length < paths.length) {
+    return callTool("grep", { pattern: text, path: paths[results.length] });
+  }
+  const failed = results.find(({ success }) => !success);
+  if (failed) {
+    return { content: `I can't search the code: ${failed.error}` };
+  }
+  const places = results.flatMap(({ matches }) =>
+    matches.map(({ path, line: number }) => `\`${path}:${number}\``),
+  );
+  return {
+    content: places.length > 0 ? `"${text}" is in ${places.join(", ")}.` : `"${text}" is in no file.`,
+  };
+}
+
 function stringContext(id, text, status) {
   return `<string-context id="${id}"${status ? ` status="${status}"` : ""}>\n${text}\n</string-context>`;
 }
@@ -1031,10 +1185,16 @@ function reply(request) {
   }
   // `hl run` in a sandbox: `buildMultiFileConfig` in src/lib/translation/sandbox.ts.
   const fileString = /^Translate from \S+ to (\S+)\.\n\n([\s\S]+)$/.exec(prompt);
+  // `hl run` and `hl eval` with their own prompt: `buildUserPrompt` in internal/i18n/translator.
+  const ownPrompt =
+    /^Translate only the following source text [^\n]+\n\nTarget language: (\S+)\nSource text:\n([\s\S]+)$/.exec(
+      prompt,
+    );
   // A string job (`stringTranslationPrompt`) and an editor suggestion (`editorCatRecommendationUser`
   // in go-svc) both end with the source text.
-  const source = fileString?.[2] ?? /\n\nSource text:\n\n([\s\S]+)$/.exec(prompt)?.[1];
-  const error = trouble(source ?? prompt, prompt, fileString?.[1]);
+  const source =
+    (fileString ?? ownPrompt)?.[2] ?? /\n\nSource text:\n\n([\s\S]+)$/.exec(prompt)?.[1];
+  const error = trouble(source ?? prompt, prompt, (fileString ?? ownPrompt)?.[1]);
   if (error) {
     return error;
   }
@@ -1047,6 +1207,16 @@ function reply(request) {
   if (fileString) {
     const translation = translate(fileString[1], source);
     return { content: dropsTags(source, request) ? withoutTags(translation) : translation };
+  }
+  if (ownPrompt) {
+    const isCareless = request.model?.includes("careless");
+    return { content: translate(ownPrompt[1], isCareless ? withoutPlaceholders(source) : source) };
+  }
+  // The judge of `hl eval`: `buildLLMJudgeUserPrompt` in apps/cli/internal/i18n/evalsvc.
+  if (prompt.startsWith("Evaluate this translation and return only the requested JSON.")) {
+    const candidate = /\n\nCandidate translation:\n([\s\S]+)$/.exec(prompt)?.[1] ?? "";
+    const severity = severityOf(candidate);
+    return json({ score: EVAL_RATINGS[severity] / 5, rationale: `Severity: ${severity}` });
   }
   const targetLocales = line(prompt, "Target locales");
   if (source && targetLocales) {
@@ -1095,14 +1265,7 @@ function reply(request) {
 
   // `classifyConversation` before a chat turn.
   if (prompt.startsWith("Classify this Hyperlocalise agent conversation")) {
-    return json({
-      needsRepositoryTools: false,
-      requiresPullRequest: false,
-      shouldAskForRepositoryClarification: false,
-      continuesRepositoryThread: false,
-      currentMessageSpecifiesRepository: false,
-      confidence: 1,
-    });
+    return classifyChat(prompt);
   }
   // A run of an automation: `buildWorkspaceOrchestratorUserMessage` in the web app.
   const automationName = /^Execute automation "(.+)" using the planned tools/.exec(prompt)?.[1];
@@ -1117,6 +1280,9 @@ function reply(request) {
   }
   if (/^Review pull request #\d+ \(/.test(prompt)) {
     return reviewPullRequest(prompt);
+  }
+  if (prompt.startsWith("Execute the customer task for ")) {
+    return repositoryTaskReply(prompt, system, request);
   }
   if (system.includes("\n\nThis workflow is read-only. Gather repository context")) {
     return repositoryRequestReply(prompt, request);
@@ -1138,7 +1304,8 @@ function reply(request) {
     const chatReply =
       chatFileReply(prompt, request) ??
       chatQueryReply(prompt, request) ??
-      chatImageReply(prompt, request);
+      chatImageReply(prompt, request) ??
+      chatCodeReply(prompt, system, request);
     if (chatReply) {
       return chatReply;
     }
@@ -1365,6 +1532,11 @@ async function handleProvider(req, res) {
 
 async function handleControl(req, res) {
   const url = new URL(req.url, "http://localhost");
+  if (req.method === "GET" && url.pathname === "/ca.pem") {
+    res.writeHead(200, { "content-type": "application/x-pem-file" });
+    res.end(readFileSync(`${CERT_DIR}/ca.pem`));
+    return;
+  }
   if (req.method === "GET" && url.pathname === "/requests") {
     const texts = url.searchParams.getAll("contains").filter(Boolean);
     const key = url.searchParams.get("key");

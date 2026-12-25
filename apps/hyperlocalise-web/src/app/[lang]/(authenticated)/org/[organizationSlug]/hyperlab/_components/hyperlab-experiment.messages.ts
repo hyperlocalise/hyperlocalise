@@ -15,21 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const hyperlabExperimentMessages = defineMessages({
-  stateScheduled: {
-    defaultMessage: "Scheduled",
-    id: "5erX15kuU3",
-    description: "Experiment state: turned on, waiting for its start time",
-  },
-  stateRunning: {
-    defaultMessage: "Running",
-    id: "FLqbh9ChEv",
-    description: "Experiment state: visitors are getting it now",
-  },
-  stateEnded: {
-    defaultMessage: "Ended",
-    id: "KzBo2fGeFh",
-    description: "Experiment state: past its end time",
-  },
   viewAll: {
     defaultMessage: "All",
     id: "GugDSmWOZM",
@@ -126,20 +111,10 @@ export const hyperlabExperimentMessages = defineMessages({
     id: "gIGgKzhU8E",
     description: "Button that turns the experiment on when its start time has passed",
   },
-  draftSaved: {
-    defaultMessage: "Draft saved",
-    id: "S00k5QLryk",
-    description: "Toast after an experiment is saved without running",
-  },
   draftNeedsReview: {
     defaultMessage: "Saved as a draft. Check the notes below before you turn it on.",
     id: "/JuhhIdp6U",
     description: "Toast when the draft was saved but not turned on",
-  },
-  experimentOn: {
-    defaultMessage: "Experiment is on",
-    id: "kEySArRRC0",
-    description: "Toast after the experiment is turned on",
   },
   problemName: {
     defaultMessage: "Give the experiment a name.",
@@ -258,36 +233,6 @@ export const hyperlabExperimentMessages = defineMessages({
     id: "7hsqxUa9kb",
     description: "Total of the version shares",
   },
-  startsLabel: {
-    defaultMessage: "Starts",
-    id: "0SpYQIR0az",
-    description: "Schedule group",
-  },
-  endsLabel: {
-    defaultMessage: "Ends",
-    id: "ZbrWHXzgXL",
-    description: "Schedule group",
-  },
-  occurrenceLabel: {
-    defaultMessage: "This time happens twice",
-    id: "6zUdFn9qao",
-    description: "Label of the choice between the two times a clock shows when clocks go back",
-  },
-  occurrenceEarlier: {
-    defaultMessage: "First time ({offset})",
-    id: "G9VsPY/rPO",
-    description: "The first of two occurrences of the same clock time. offset is like GMT-7",
-  },
-  occurrenceLater: {
-    defaultMessage: "Second time ({offset})",
-    id: "W1EPd3EKYt",
-    description: "The second of two occurrences of the same clock time. offset is like GMT-8",
-  },
-  scheduleOrderHint: {
-    defaultMessage: "The end must be after the start.",
-    id: "XPX0a+cbMt",
-    description: "Shown when the end time is not after the start time",
-  },
   comparisonTitle: {
     defaultMessage: "Translation differences",
     id: "HIrWd1utlZ",
@@ -360,80 +305,10 @@ export const hyperlabExperimentMessages = defineMessages({
     id: "pUqOrJiQQL",
     description: "One language missing from some versions. versions is a list of names",
   },
-  issuesBlocking: {
-    defaultMessage: "Fix these before it can run",
-    id: "tlq01wvccV",
-    description: "Heading above problems that stop an experiment from running",
-  },
-  issuesWarning: {
-    defaultMessage: "Check these first",
-    id: "MRkRtH8W0b",
-    description: "Heading above notes that do not stop the experiment",
-  },
   issuesRunning: {
     defaultMessage: "This experiment needs attention",
     id: "224WoaDA+t",
     description: "Heading above problems of an experiment that is running",
-  },
-  issueNoControl: {
-    defaultMessage: "Choose one version as the control.",
-    id: "pJr0RF7r05",
-    description: "Problem with an experiment",
-  },
-  issueSplitTotal: {
-    defaultMessage: "The version shares do not add up to 100%.",
-    id: "e/dQXibbxX",
-    description: "Problem with an experiment",
-  },
-  issueEndedSchedule: {
-    defaultMessage: "The end time has passed. Choose a later one.",
-    id: "WPA86pPyZr",
-    description: "Problem with an experiment",
-  },
-  issueNoEnabledFlag: {
-    defaultMessage: "No flag is turned on, so visitors would see no change.",
-    id: "isiwStBoMk",
-    description: "Problem with an experiment",
-  },
-  issueVariantWithoutFlag: {
-    defaultMessage: "{variant} has no flags and no content.",
-    id: "UnRbf9593U",
-    description: "Problem with a version",
-  },
-  issuePackWithoutFlag: {
-    defaultMessage:
-      "{variant} links {distribution} but has no flag turned on. Your site finds the content through a flag.",
-    id: "QOR7T+/QJy",
-    description: "Problem with a version",
-  },
-  issuePackRevoked: {
-    defaultMessage:
-      "{distribution}, linked to {variant}, has been revoked. Link another distribution.",
-    id: "48wHx68sjA",
-    description: "Problem with a version",
-  },
-  issuePackUnpublished: {
-    defaultMessage: "{distribution}, linked to {variant}, has no release yet. Publish it first.",
-    id: "YRgqeaS3H3",
-    description: "Problem with a version",
-  },
-  issuePackFormat: {
-    defaultMessage:
-      "The linked distributions use different file formats, so one app cannot read them all.",
-    id: "SZW3fyF6I3",
-    description: "Problem with an experiment",
-  },
-  issuePackLocales: {
-    defaultMessage:
-      "{distribution}, linked to {variant}, has no {locales}. Those visitors see your app's built-in text.",
-    id: "Zxzi5Pzinc",
-    description: "Note about a version. locales is a list of languages",
-  },
-  issueFlagConflict: {
-    defaultMessage:
-      "{flag} is also used by {experiment} at the same time. The newer experiment answers first.",
-    id: "KrWmuDtNjn",
-    description: "Note about an experiment",
   },
   summaryTitle: {
     defaultMessage: "Summary",
@@ -459,11 +334,6 @@ export const hyperlabExperimentMessages = defineMessages({
     defaultMessage: "Set for each version",
     id: "hW2iQRwoun",
     description: "Summary value when each version has its own audience",
-  },
-  percent: {
-    defaultMessage: "{value}%",
-    id: "ZHW+l2XJ5N",
-    description: "A percentage",
   },
   tabVariants: {
     defaultMessage: "Versions",
@@ -519,16 +389,6 @@ export const hyperlabExperimentMessages = defineMessages({
     defaultMessage: "Make another version the control to remove this one.",
     id: "BXzMyW56qf",
     description: "Shown on the control version instead of the remove button",
-  },
-  notOnTraffic: {
-    defaultMessage: "Not in the test",
-    id: "77dRwhWGeL",
-    description: "Label for visitors who do not enter the test",
-  },
-  allocationLabel: {
-    defaultMessage: "How visitors are split",
-    id: "7yee+ZeHsi",
-    description: "Accessible name of the bar that shows how visitors are split",
   },
   archivedNotice: {
     defaultMessage: "This experiment is archived. Restore it to make changes.",
@@ -836,9 +696,43 @@ export const hyperlabExperimentMessages = defineMessages({
     id: "MtRwVasWZA",
     description: "Button that loads older activity",
   },
-  refusedTitle: {
-    defaultMessage: "This change would break the running experiment",
-    id: "BC5j/cubiO",
-    description: "Toast title when a change to a running experiment is refused. The reasons follow",
+  refusedReason: {
+    defaultMessage: "This change would break the running experiment. {reasons}",
+    id: "SKteh2ZvmC",
+    description:
+      "Reason in a failure notice when a change to a running experiment is refused. {reasons} is one or more whole sentences",
+  },
+  changeFailed: {
+    defaultMessage: "Couldn't save the change",
+    id: "KaDNOHQg1Z",
+    description:
+      "Title of the notice when a change to an experiment, one of its versions or a flag was not saved",
+  },
+  addVersionFailed: {
+    defaultMessage: "Couldn't add the version",
+    id: "3T5J51f8kd",
+    description: "Title of the notice in the dialog that adds a version to an experiment",
+  },
+  removeVersionFailed: {
+    defaultMessage: "Couldn't remove the version",
+    id: "9zkAIaoFVZ",
+    description: "Shown in the question that removes a version of an experiment when it failed",
+  },
+  attachFlagFailed: {
+    defaultMessage: "Couldn't add the flag",
+    id: "+9BBoesKYg",
+    description:
+      "Title of the notice in the side panel that adds a flag to a version of an experiment",
+  },
+  createExperimentFailed: {
+    defaultMessage: "Couldn't save the experiment",
+    id: "0KXj1upUIR",
+    description: "Title of the notice above the buttons of the new experiment page",
+  },
+  lifecycleFailed: {
+    defaultMessage: "Couldn't change the experiment",
+    id: "ZthvURBDHk",
+    description:
+      "Title of the notice in the question that starts, pauses, ends, archives or deletes an experiment",
   },
 });

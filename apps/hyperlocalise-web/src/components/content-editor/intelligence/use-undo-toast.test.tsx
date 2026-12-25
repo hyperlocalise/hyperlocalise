@@ -16,14 +16,14 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorSegmentMaxLengthEditor } from "@/components/content-editor/segment/content-editor-segment-max-length-editor";
+import { ContentEditorSegmentMaxLengthEditor } from "@/packages/content-editor/changing-strings/length-limit";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
-import { ContentEditorKeyContextEditor } from "./content-editor-key-context-editor";
+import { ContentEditorKeyContextEditor } from "@/packages/content-editor/describing-keys/key-context-editor";
 import {
   ContentEditorKeyDetails,
   ContentEditorKeyDetailsEditingContext,
-} from "./content-editor-key-details";
+} from "@/packages/content-editor/describing-keys/key-details";
 
 const { toast } = vi.hoisted(() => ({
   toast: Object.assign(vi.fn(), { error: vi.fn() }),
@@ -114,6 +114,6 @@ describe("Undo after removing a string detail", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remove context" }));
     edit.onSetContext.mockRejectedValueOnce(new Error("Offline"));
     await undo("Context removed.");
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Could not put it back."));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't put it back."));
   });
 });

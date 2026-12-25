@@ -56,14 +56,9 @@ export const mcpServerAllowedToolsMessages = defineMessages({
     id: "WCdmZQVaxK",
     description: "Button that saves which tools of an MCP server automations may call",
   },
-  saved: {
-    defaultMessage: "Allowed tools saved.",
-    id: "yUTDkVwckE",
-    description: "Toast after saving which tools of an MCP server automations may call",
-  },
   saveFailed: {
-    defaultMessage: "Couldn’t save the allowed tools.",
-    id: "5Y3mCo+vPW",
+    defaultMessage: "Couldn't save the allowed tools.",
+    id: "g3BOvIcOwV",
     description: "Toast when saving which tools of an MCP server automations may call fails",
   },
   tryAgain: {
@@ -72,8 +67,8 @@ export const mcpServerAllowedToolsMessages = defineMessages({
     description: "Button that asks an MCP server for its tools once more",
   },
   loadFailedTitle: {
-    defaultMessage: "Couldn’t load the tools",
-    id: "o8Krt490jb",
+    defaultMessage: "Couldn't load the tools",
+    id: "Yv1x7CpGOg",
     description: "Title of the error when an MCP server's tools can't be listed",
   },
   loadFailed: {
@@ -82,9 +77,8 @@ export const mcpServerAllowedToolsMessages = defineMessages({
     description: "Reason shown when an MCP server's tools can't be listed and the cause is unknown",
   },
   unreachable: {
-    defaultMessage:
-      "The server could not be reached. Check that it is up and that the URL is right.",
-    id: "R/hNAJFGxo",
+    defaultMessage: "Couldn't reach the server. Check that it is up and that the URL is right.",
+    id: "usnr/JkJha",
     description: "Reason shown when an MCP server can't be reached",
   },
   timeout: {

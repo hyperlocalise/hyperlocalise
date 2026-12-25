@@ -203,7 +203,7 @@ describe("WorkspaceAutomationSanitySettings", () => {
   it("shows an error when document types do not load", async () => {
     mocks.documentTypes.mockRejectedValue(new Error("boom"));
     renderSettings({ form: DATASET });
-    expect(await screen.findByText("Failed to load document types.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load document types.")).toBeInTheDocument();
   });
 
   it("loads nothing without a connection, and shows field errors", () => {

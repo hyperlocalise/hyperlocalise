@@ -38,6 +38,11 @@
               "id": "deliver.experiment.roles",
               "title": "A translator reads and changes nothing",
               "who": "Translator"
+            },
+            {
+              "id": "deliver.experiment.leave",
+              "title": "Leave with unsaved changes",
+              "who": "Manager"
             }
           ]
         }

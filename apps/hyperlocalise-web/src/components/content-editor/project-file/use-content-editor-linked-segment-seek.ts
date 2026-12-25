@@ -14,6 +14,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import {
   serializeAdvancedQueueFilter,
@@ -142,6 +143,7 @@ const IDLE_RESULT: LinkedSegmentSeekResult = { settled: true, foundKey: null, li
 export function useContentEditorLinkedSegmentSeek(input: {
   /** The key or id from the link's `segment` parameter; null when no link is being opened. */
   linkKey: string | null;
+  failures: ContentEditorFailures;
   /** Changes when another file or locale is opened, which starts a new seek. */
   scopeIdentity: string;
   /** The rows loaded so far, as the queue pages hold them. */
@@ -182,6 +184,7 @@ export function useContentEditorLinkedSegmentSeek(input: {
 
   const {
     linkKey,
+    failures,
     segments,
     ready,
     hasMore,
@@ -321,11 +324,15 @@ export function useContentEditorLinkedSegmentSeek(input: {
         settle(null, "");
         // Leave the full list, not the empty Hidden list the last try left.
         if (state.triedHidden) setQueueAdvanced(scopeOnly(queueAdvanced));
-        toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotFound));
+        failures.showOnPage({
+          title: intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotOpened),
+          reason: intl.formatMessage(projectFileCatWorkspaceMessages.linkedStringNotFound),
+        });
         return;
       }
     }
   }, [
+    failures,
     hasMore,
     intl,
     linkKey,

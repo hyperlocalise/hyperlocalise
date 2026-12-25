@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -20,20 +19,20 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
-import { QaAttentionCard } from "@/components/qa/qa-attention-card";
+import { WorkspaceQaAttentionCard } from "@/components/qa/workspace-qa-attention-card";
 import { WORKSPACE_FEATURE_UNAVAILABLE_REASON } from "@/lib/flags/workos-flag-entities";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   OVERVIEW_PROJECT_LIMIT,
   mergeOverviewProjectsWithLive,
   type OverviewLiveProjectSource,
-  type WorkspaceOverviewSnapshot,
 } from "@/lib/workspace/overview-snapshot-model";
+import type { WorkspaceOverviewSnapshot } from "@/packages/workspace/viewing-overview/overview";
+import type { OverviewViewer } from "@/packages/workspace/viewing-overview/overview-mode";
 
 import { useTmsLiveProjects } from "../../_hooks/use-tms-live-projects";
 import { dashboardPageContentMessages } from "./dashboard-page-content.messages";
 import { DashboardPageView } from "./dashboard-page-view";
-import type { OverviewViewer } from "./overview-state-model";
 import { SlackConnectInviteBanner } from "./slack-connect-invite-banner";
 import {
   overviewQueryError,
@@ -228,13 +227,8 @@ export function DashboardPageContent({
         },
       }}
       onNewRequest={() => chatDock.openNewTab()}
-      qaAttentionCard={<QaAttentionCard organizationSlug={organizationSlug} />}
+      qaAttentionCard={<WorkspaceQaAttentionCard organizationSlug={organizationSlug} />}
       slackConnectCard={<SlackConnectInviteBanner organizationSlug={organizationSlug} />}
-      renderLink={({ href, className, children, onClick, ariaLabel }) => (
-        <Link href={href} className={className} onClick={onClick} aria-label={ariaLabel}>
-          {children}
-        </Link>
-      )}
     />
   );
 }

@@ -38,24 +38,27 @@ export const qaSendToJiraMenuMessages = defineMessages({
   sent: {
     defaultMessage:
       "Created {count, plural, one {# Jira issue} other {# Jira issues}} in {destination}",
-    id: "sjw6YZzEfi",
-    description: "Toast after QA findings were filed as Jira issues in a Jira project",
+    id: "BY3XdGW+V4",
+    description:
+      "Shown in the bar of selected findings after they were filed as Jira issues in a Jira project",
   },
   partlySent: {
     defaultMessage:
       "Created {count} of {total} Jira issues in {destination}. The findings still selected have no issue.",
-    id: "90ZU7ItQkc",
-    description: "Toast when only some QA findings were filed as Jira issues in a Jira project",
+    id: "WvYa+UJVLJ",
+    description:
+      "Shown in the bar of selected findings when only some QA findings were filed as Jira issues in a Jira project",
   },
   alreadySent: {
     defaultMessage:
       "{count, plural, one {This finding already has a Jira issue} other {These # findings already have a Jira issue}}",
-    id: "24t9zIj637",
-    description: "Toast when every QA finding to send had been filed in Jira before",
+    id: "7vGTJKxhDl",
+    description:
+      "Shown in the bar of selected findings when every QA finding to send had been filed in Jira before",
   },
   sendError: {
-    defaultMessage: "Could not create Jira issues.",
-    id: "3T7P6gCKa0",
+    defaultMessage: "Couldn't create Jira issues.",
+    id: "e1bfxRsp3q",
     description: "Toast when no QA findings could be filed as Jira issues",
   },
 });

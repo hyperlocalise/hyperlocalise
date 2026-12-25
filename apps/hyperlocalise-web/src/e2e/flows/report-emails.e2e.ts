@@ -13,8 +13,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { reportEmailsMessages as messages } from "@/components/reports/report-emails.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
+import { reportEmailsMessages as messages } from "@/packages/reports/emailing-reports/report-emails.messages";
+import { reportNamesMessages } from "@/packages/reports/filtering-reports/report-names.messages";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { DEFAULT_APP_LOCALE } from "@/lib/app-i18n/locales";
 import { db, schema } from "@/lib/database/client";
@@ -86,7 +86,7 @@ describe.skipIf(!REPORTS_ENABLED)("report emails", () => {
         timeZone: "UTC",
       }).format(Date.UTC(2026, 0, 7));
       const scheduleName = uiText(messages.weekSchedule, {
-        report: uiText(reportsPageMessages.tabActivity),
+        report: uiText(reportNamesMessages.tabActivity),
         weekday: wednesday,
       });
       const openButton = page.getByRole("button", { name: uiText(messages.open) });

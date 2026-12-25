@@ -16,17 +16,10 @@ import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -40,7 +33,8 @@ import type { TmEntryBulkTarget } from "./tm-entry-review";
 import {
   DEFAULT_EXPORT_METADATA,
   TmExportFormatField,
-  TmExportMetadataFields,
+  TmExportMetadataField,
+  tmExportMetadataWarning,
 } from "./tm-export-fields";
 import { exportTmSelection } from "./tm-export-selection";
 import { tmExportSelectionDialogMessages as messages } from "./tm-export-selection-dialog.messages";
@@ -60,11 +54,13 @@ export function TmExportSelectionDialog({
   organizationSlug,
   memoryId,
   selection,
+  onExported,
   onClose,
 }: {
   organizationSlug: string;
   memoryId: string;
   selection: TmExportSelection;
+  onExported: (count: number) => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
@@ -76,7 +72,9 @@ export function TmExportSelectionDialog({
   );
   const abortRef = useRef<AbortController | null>(null);
 
+  const failure = useFailureNotice();
   const exportSelection = useMutation({
+    onMutate: failure.clear,
     mutationFn: () => {
       const controller = new AbortController();
       abortRef.current = controller;
@@ -94,11 +92,12 @@ export function TmExportSelectionDialog({
     onSuccess: ({ count, ...file }) => {
       if (abortRef.current?.signal.aborted) return;
       saveGoSvcDownload(file, file.filename);
-      toast.success(intl.formatMessage(messages.done, { count }));
       onClose();
+      onExported(count);
     },
     onError: (error) => {
-      if (!abortRef.current?.signal.aborted) toast.error(error.message);
+      if (abortRef.current?.signal.aborted) return;
+      failure.show(intl.formatMessage(messages.failed), error);
     },
     onSettled: () =>
       queryClient.invalidateQueries({
@@ -112,21 +111,24 @@ export function TmExportSelectionDialog({
   };
 
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open) => {
         if (!open) close();
       }}
+      title={<FormattedMessage {...messages.title} />}
+      description={
+        <FormattedMessage {...messages.description} values={{ count: selection.count }} />
+      }
+      submitLabel={<FormattedMessage {...messages.submit} values={{ count: selection.count }} />}
+      submitIcon={<DownloadSimpleIcon data-icon="inline-start" />}
+      pending={pending}
+      cancelWhilePending
+      failure={failure.notice}
+      warning={tmExportMetadataWarning(metadata)}
+      onSubmit={() => exportSelection.mutate()}
     >
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} values={{ count: selection.count }} />
-          </DialogDescription>
-        </DialogHeader>
+      <Box>
         <TmExportFormatField
           value={format}
           formats={selection.onePair ? MEMORY_INTERCHANGE_FORMATS : FORMATS_FOR_MANY_PAIRS}
@@ -134,23 +136,14 @@ export function TmExportSelectionDialog({
           disabled={pending}
           onValueChange={setFormat}
         />
-        <TmExportMetadataFields value={metadata} disabled={pending} onValueChange={setMetadata} />
-        {pending ? (
-          <OperationProgress
-            label={<FormattedMessage {...messages.preparing} />}
-            slowHint={<FormattedMessage {...messages.preparingHint} />}
-          />
-        ) : null}
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={close}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button type="button" disabled={pending} onClick={() => exportSelection.mutate()}>
-            <DownloadSimpleIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.submit} values={{ count: selection.count }} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        <TmExportMetadataField value={metadata} disabled={pending} onValueChange={setMetadata} />
+      </Box>
+      {pending ? (
+        <OperationProgress
+          label={<FormattedMessage {...messages.preparing} />}
+          slowHint={<FormattedMessage {...messages.preparingHint} />}
+        />
+      ) : null}
+    </FormDialog>
   );
 }

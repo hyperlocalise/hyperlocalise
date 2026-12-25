@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import { useCallback, useEffect, useEffectEvent, type MutableRefObject } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -39,19 +40,19 @@ import {
   isSessionExpiredError,
   signInAgainUrl,
 } from "@/components/content-editor/shared/content-editor-session-expired-error";
-import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+import { ContentEditorStaleFileError } from "@/packages/content-editor/working-together/file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { ContentEditorStaleTranslationError } from "@/components/content-editor/shared/content-editor-stale-translation-error";
 import type {
   ContentEditorIssueType,
   ContentEditorQueueSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { requireProviderExternalResourceId } from "./project-file-content-editor-mapper";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 import { useInvalidateCatSegmentComments } from "./use-content-editor-segment-comments";
 import { projectFileCatSegmentCommentsQueryKey } from "./content-editor-segment-comments-key";
-import type { ContentEditorRefusedSaves } from "./content-editor-refused-saves";
+import type { ContentEditorRefusedSaves } from "@/packages/content-editor/working-together/refused-saves";
 import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import {
   loadedSegmentTargetText,
@@ -72,6 +73,8 @@ import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorMutationsMessages } from "./use-content-editor-mutations.messages";
 import { contentEditorSegmentSendBackMessages } from "../segment/content-editor-segment-send-back.messages";
 import { segmentRevisionsQueryKeyRoot } from "../activity-log/content-editor-segment-revisions-query-key";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
+import { projectSourceReviewQueryKey } from "@/lib/projects/source-review/source-review-query";
 import { catGroupVariantsQueryKeyRoot } from "../groups/use-content-editor-group-variants";
 import {
   qaHistoryQueryKey,
@@ -105,8 +108,6 @@ function isUnreachable(error: unknown) {
     (typeof navigator !== "undefined" && navigator.onLine === false)
   );
 }
-
-const TRANSLATION_CHANGED_TOAST_ID = "content-editor-translation-changed";
 
 /** The newer file a refused save names, or `undefined` when it was refused for another reason. */
 async function readStaleFileSrc(response: Response): Promise<string | null | undefined> {
@@ -183,6 +184,33 @@ function chunkItems<T>(items: T[], size: number): T[][] {
   const chunks: T[][] = [];
   for (let index = 0; index < items.length; index += size) {
     chunks.push(items.slice(index, index + size));
+  }
+  return chunks;
+}
+
+/** Strings one approval of source text changed, and its time, which taking it back has to name. */
+export type SourceApproval = { externalStringIds: string[]; approvedAt: string };
+
+/** go-svc takes 2 MB in a request, and a character is at most a few bytes of it. */
+const MAX_SOURCE_TEXT_BATCH_LENGTH = 300_000;
+
+/** Batches of strings sent with their source text, small enough for one request. */
+function chunkBySourceText<T extends { sourceText: string }>(rows: T[]): T[][] {
+  const chunks: T[][] = [];
+  let length = 0;
+  for (const row of rows) {
+    const last = chunks.at(-1);
+    length += row.sourceText.length;
+    if (
+      last &&
+      last.length < maxNativeContentEditorHiddenStringBatch &&
+      length <= MAX_SOURCE_TEXT_BATCH_LENGTH
+    ) {
+      last.push(row);
+    } else {
+      chunks.push([row]);
+      length = row.sourceText.length;
+    }
   }
   return chunks;
 }
@@ -367,6 +395,8 @@ export function useContentEditorMutations(input: {
   liveSync?: ContentEditorLiveSync | null;
   /** Shows a refused save where there is no live sync to do it. */
   refusedSaves?: ContentEditorRefusedSaves;
+  /** Shows under its string what a save or comment was refused for. */
+  failures: ContentEditorFailures;
   /** The server has approved a translation, which can be some time after it was sent. */
   onApprovalSynced?: () => void;
 }) {
@@ -410,6 +440,11 @@ export function useContentEditorMutations(input: {
     context?.handle.reject();
     void queueSync.refreshRows([...new Set(segmentIds)]).catch(() => undefined);
   };
+  /** The project overview says how many strings wait. */
+  const refreshSourceReviewCount = () =>
+    void queryClient.invalidateQueries({
+      queryKey: projectSourceReviewQueryKey(input.organizationSlug, input.projectId),
+    });
   /** The settled summary of a grouped row after a save that wrote all of its occurrences. */
   const groupSettleMutation = (
     variables: {
@@ -462,6 +497,22 @@ export function useContentEditorMutations(input: {
       })
       .catch(() => undefined);
 
+  /**
+   * Says under a string why its save was refused, unless its field already shows the newer text
+   * next to the person's own.
+   */
+  const showChangedMeanwhile = (
+    { externalStringId, targetLocale }: { externalStringId: string; targetLocale: string },
+    reason: string,
+  ) => {
+    const conflicts = (liveSync ? liveSync.edits : input.refusedSaves)?.conflicts;
+    if (conflicts?.noticeOn([externalStringId], targetLocale)) return;
+    input.failures.showOnString(externalStringId, {
+      title: intl.formatMessage(useContentEditorMutationsMessages.failedToSaveTranslation),
+      reason,
+    });
+  };
+
   /** Finishes an edit once the server has answered, however long ago the editor sent it. */
   const settleLiveEdit = useEffectEvent((settled: ContentEditorSettledEdit) => {
     const { edit, segmentId, sourcePath, targetLocale } = settled;
@@ -469,12 +520,16 @@ export function useContentEditorMutations(input: {
     const { organizationSlug, projectId } = input;
     if ("rejection" in settled) {
       if (settled.isAwaited) return;
-      const message = rejectionMessage(intl, settled.rejection);
-      if (settled.rejection.reason === RejectReason.CONFLICT) {
-        toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
-      } else {
-        toast.error(message);
-      }
+      // The conflict notice in its field already says that someone else changed the text.
+      if (liveSync?.edits.conflicts.noticeOn([segmentId], targetLocale)) return;
+      input.failures.showOnString(segmentId, {
+        title: intl.formatMessage(
+          intent.case === "addComment"
+            ? useContentEditorMutationsMessages.failedToPostComment
+            : useContentEditorMutationsMessages.failedToSaveTranslation,
+        ),
+        reason: rejectionMessage(intl, settled.rejection),
+      });
       return;
     }
     queueSync.noteRowsChanged([segmentId]);
@@ -615,8 +670,7 @@ export function useContentEditorMutations(input: {
         const message = intl.formatMessage(
           useContentEditorMutationsMessages.translationChangedSinceLoaded,
         );
-        // One toast however many rows a bulk approve finds changed.
-        toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
+        showChangedMeanwhile(cell, message);
         return new ContentEditorStaleTranslationError(message);
       };
       const saveLive = async () => {
@@ -651,7 +705,7 @@ export function useContentEditorMutations(input: {
           if (!(error instanceof ContentEditorRejectedSaveError)) throw error;
           const message = rejectionMessage(intl, error.rejection);
           if (error.rejection.reason !== RejectReason.CONFLICT) throw new Error(message);
-          toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
+          showChangedMeanwhile(cell, message);
           throw new ContentEditorStaleTranslationError(message);
         }
       };
@@ -744,6 +798,7 @@ export function useContentEditorMutations(input: {
     // A save that writes every occurrence of a grouped row settles the row's summary: show that
     // at once, so Approve is not held back by a divergence the save just resolved.
     onMutate: (variables): RowMutationContext => {
+      input.failures.clearString(variables.externalStringId);
       const mutation = groupSettleMutation(variables, {
         text: variables.text,
         isApproved: Boolean(variables.approve),
@@ -1620,6 +1675,128 @@ export function useContentEditorMutations(input: {
     },
   });
 
+  // Approving source text goes to go-svc, for native projects only. A merged row stands for
+  // several strings, so it is sent on its own and covers all of its copies.
+  const approveSourceMutation = useMutation({
+    mutationFn: async (mutationInput: {
+      externalStringIds: string[];
+      onProgress?: ContentEditorBulkProgressListener;
+    }) => {
+      const fallback = intl.formatMessage(contentEditorSourceReviewMessages.failed);
+      const cat = input.goSvcClient?.cat;
+      if (!cat) {
+        throw new Error(fallback);
+      }
+      const rows = new Map(
+        input.contentEditorFile?.segments.map((segment) => [segment.externalStringId, segment]),
+      );
+      // An approval is of the text on screen, so a string that is not there cannot be approved.
+      const read = [...new Set(mutationInput.externalStringIds)].flatMap((id) => {
+        const row = rows.get(id);
+        return row
+          ? [
+              {
+                id,
+                sourceText: row.sourceText,
+                group: resolveGroupSave(input.groupScope, row, undefined),
+              },
+            ]
+          : [];
+      });
+      const chunks = [
+        ...chunkBySourceText(read.filter((row) => !row.group)),
+        ...read.filter((row) => row.group).map((row) => [row]),
+      ];
+      const recordBatch = batchProgress(
+        chunks.map((chunk) => chunk.map((row) => row.id)),
+        mutationInput.onProgress,
+      );
+      const approvals: SourceApproval[] = [];
+      const changedIds: string[] = [];
+      for (const chunk of chunks) {
+        const externalStringIds = chunk.map((row) => row.id);
+        const group = chunk[0]!.group;
+        try {
+          const saved = await cat.setSourceApproved(
+            input.organizationSlug,
+            input.projectId,
+            {
+              sourcePath: input.sourcePath,
+              externalStringIds,
+              sourceTexts: chunk.map((row) => row.sourceText),
+              isApproved: true,
+              ...(group ? { group } : {}),
+            },
+            catOptions,
+          );
+          if (saved.approvedAt) {
+            approvals.push({ externalStringIds: saved.updatedIds, approvedAt: saved.approvedAt });
+          }
+          changedIds.push(...saved.changedIds);
+        } catch (error) {
+          throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+        }
+        recordBatch(externalStringIds);
+      }
+      return { approvals, changedIds };
+    },
+    onMutate: (variables): RowMutationContext =>
+      beginRowMutation({
+        kind: "set_source_review",
+        segmentIds: [...new Set(variables.externalStringIds)],
+        isPending: false,
+      }),
+    onError: (_error, variables, context) => {
+      settleFailedBatch(context, variables.externalStringIds);
+    },
+    onSuccess: ({ changedIds }, variables, context) => {
+      if (changedIds.length > 0) {
+        // Some rows show a text that is no longer there: read them again, still waiting.
+        settleFailedBatch(context, variables.externalStringIds);
+      } else {
+        context?.handle.confirm();
+      }
+      refreshSourceReviewCount();
+    },
+  });
+
+  const undoSourceApprovalMutation = useMutation({
+    mutationFn: async (mutationInput: { rowIds: string[]; approvals: SourceApproval[] }) => {
+      const fallback = intl.formatMessage(contentEditorSourceReviewMessages.failed);
+      const cat = input.goSvcClient?.cat;
+      if (!cat) {
+        throw new Error(fallback);
+      }
+      for (const approval of mutationInput.approvals) {
+        for (const externalStringIds of chunkItems(
+          approval.externalStringIds,
+          maxNativeContentEditorHiddenStringBatch,
+        )) {
+          try {
+            await cat.setSourceApproved(
+              input.organizationSlug,
+              input.projectId,
+              {
+                sourcePath: input.sourcePath,
+                externalStringIds,
+                isApproved: false,
+                approvedAt: approval.approvedAt,
+              },
+              catOptions,
+            );
+          } catch (error) {
+            throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+          }
+        }
+      }
+    },
+    // Someone else may have approved a string since, so the server says which wait again.
+    onSettled: async (_result, _error, { rowIds }) => {
+      refreshSourceReviewCount();
+      await queueSync.refreshRows(rowIds).catch(() => undefined);
+    },
+  });
+
   const maxLengthMutation = useMutation({
     mutationFn: async (mutationInput: { externalStringId: string; maxLength: number | null }) => {
       const { sourcePath } = resolveCatMutationFileIdentity(
@@ -2038,6 +2215,9 @@ export function useContentEditorMutations(input: {
     treatAsVideo: treatAsVideoMutation.mutateAsync,
     setStringsHidden: hiddenStringsMutation.mutateAsync,
     setStringsLocked: lockedStringsMutation.mutateAsync,
+    approveSourceText: approveSourceMutation.mutateAsync,
+    undoSourceApproval: undoSourceApprovalMutation.mutateAsync,
+    isSavingSourceReview: approveSourceMutation.isPending || undoSourceApprovalMutation.isPending,
     setMaxLength: maxLengthMutation.mutateAsync,
     isSavingMaxLength: maxLengthMutation.isPending,
     setSourceText: sourceTextMutation.mutateAsync,

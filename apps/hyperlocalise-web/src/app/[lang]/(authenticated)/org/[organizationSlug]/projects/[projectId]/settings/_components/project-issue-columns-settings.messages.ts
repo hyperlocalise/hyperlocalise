@@ -62,8 +62,8 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     description: "Loading state for issue columns settings",
   },
   loadError: {
-    defaultMessage: "Failed to load issue columns.",
-    id: "Z0zZRENUvf",
+    defaultMessage: "Couldn't load issue columns.",
+    id: "Yk4DavuPqB",
     description: "Error state when issue columns fail to load",
   },
   emptyCustom: {
@@ -76,15 +76,15 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     id: "bc/4smjeQZ",
     description: "Button to add a custom issue column",
   },
-  rename: {
-    defaultMessage: "Rename",
-    id: "IH9MgEJ3zF",
-    description: "Button to rename an issue column",
+  edit: {
+    defaultMessage: "Edit",
+    id: "EpiTyVUsBG",
+    description: "Button that opens the dialog that changes a query column",
   },
-  editOptions: {
-    defaultMessage: "Edit options",
-    id: "8nhfCkb631",
-    description: "Button to edit select options for an issue column",
+  editColumn: {
+    defaultMessage: "Edit {column}",
+    id: "/Pe6RDehCV",
+    description: "Accessible label of the button that opens the dialog that changes a query column",
   },
   show: {
     defaultMessage: "Show",
@@ -112,80 +112,25 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     description: "Button to delete a custom issue column",
   },
   deleteTitle: {
-    defaultMessage: "Delete column?",
-    id: "SlLtLEkppm",
+    defaultMessage: "Delete {label}?",
+    id: "dXJzJNTsan",
     description: "Title for delete issue column confirmation dialog",
+  },
+  deleteConfirm: {
+    defaultMessage: "Delete column",
+    id: "XfiOOoWBTy",
+    description: "Button that confirms deleting a column of the queries list",
+  },
+  deleteFailed: {
+    defaultMessage: "Couldn't delete the column",
+    id: "ANiAIuQJIU",
+    description: "In the question before deleting a column of the queries list, when it fails",
   },
   deleteDescription: {
     defaultMessage:
-      "Delete “{label}”? Values stored for this column on existing issues will be removed.",
-    id: "fZ6vM82PvA",
+      "The column goes from every query in this project, with the values people entered in it.",
+    id: "/T8bx5C3uu",
     description: "Description for delete issue column confirmation dialog",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "3DGUvjJg6U",
-    description: "Cancel button for issue column dialogs",
-  },
-  save: {
-    defaultMessage: "Save",
-    id: "/VCDNxDquX",
-    description: "Save button for issue column edit dialogs",
-  },
-  saving: {
-    defaultMessage: "Saving...",
-    id: "8Uj/LcQ4Dh",
-    description: "Save button label while saving an issue column",
-  },
-  renameTitle: {
-    defaultMessage: "Rename column",
-    id: "7gM4E5eO9R",
-    description: "Title for rename issue column dialog",
-  },
-  iconField: {
-    defaultMessage: "Icon",
-    id: "Wt0qOYiWFy",
-    description: "Icon field for a custom issue column",
-  },
-  labelField: {
-    defaultMessage: "Label",
-    id: "z5qDgQyncE",
-    description: "Label field for an issue column",
-  },
-  keyField: {
-    defaultMessage: "Key",
-    id: "Uq3Txt1tW6",
-    description: "Key field for a new issue column",
-  },
-  typeField: {
-    defaultMessage: "Type",
-    id: "8Fr9Wuahxt",
-    description: "Type field for a new issue column",
-  },
-  optionsField: {
-    defaultMessage: "Options (comma-separated)",
-    id: "6fr/i0ftu1",
-    description: "Options field for a select issue column",
-  },
-  createTitle: {
-    defaultMessage: "Add column",
-    id: "RX7jcy2gor",
-    description: "Title for create issue column dialog",
-  },
-  create: {
-    defaultMessage: "Create",
-    id: "EMwUmCsnLL",
-    description: "Submit button for create issue column dialog",
-  },
-  creating: {
-    defaultMessage: "Creating...",
-    id: "GQCiwmNekJ",
-    description: "Submit button label while creating an issue column",
-  },
-  editOptionsTitle: {
-    defaultMessage: "Edit options",
-    id: "vwPIIQYtBh",
-    description: "Title for edit select options dialog",
   },
   typeText: {
     defaultMessage: "Text",
@@ -203,8 +148,8 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     description: "Issue column type label for select",
   },
   typeUser: {
-    defaultMessage: "User",
-    id: "4rjsoyM0nm",
+    defaultMessage: "Person",
+    id: "M2du3Jf1Bn",
     description: "Issue column type label for user",
   },
   typeEnrichment: {
@@ -212,39 +157,9 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     id: "ZG+BNMFwQl",
     description: "Issue column type label for enrichment",
   },
-  toastCreated: {
-    defaultMessage: "Column created",
-    id: "98krmAHTt0",
-    description: "Toast after creating an issue column",
-  },
-  toastUpdated: {
-    defaultMessage: "Column updated",
-    id: "VQrFBtzNZC",
-    description: "Toast after updating an issue column",
-  },
-  toastDeleted: {
-    defaultMessage: "Column deleted",
-    id: "sWeXphmV4h",
-    description: "Toast after deleting an issue column",
-  },
-  toastReordered: {
-    defaultMessage: "Column order saved",
-    id: "ap7pcG+5Mr",
-    description: "Toast after reordering issue columns",
-  },
-  toastHidden: {
-    defaultMessage: "Column hidden",
-    id: "TGxX41HjAL",
-    description: "Toast after hiding an issue column",
-  },
-  toastShown: {
-    defaultMessage: "Column shown",
-    id: "KzbmFnFtRO",
-    description: "Toast after showing an issue column",
-  },
   toastError: {
-    defaultMessage: "Unable to update columns",
-    id: "BlBj/2poZ0",
+    defaultMessage: "Couldn't update columns",
+    id: "VkDrYUrB2h",
     description: "Toast when an issue column mutation fails",
   },
 });

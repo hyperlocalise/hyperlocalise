@@ -20,22 +20,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { ConversationMessageList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-message-list";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { WorkspaceConversationMessageList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-conversation-message-list";
 import { createInboxApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api";
 import type {
   Conversation,
   ConversationMessage,
   InboxCurrentUser,
   StreamedAssistantMessage,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
-import { ReplyComposer } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer";
+} from "@/packages/inbox/following-conversations/conversation";
+import { WorkspaceReplyComposer } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-reply-composer";
 import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Text, TypographyMuted } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { apiClient } from "@/lib/api-client-instance";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
@@ -46,7 +46,12 @@ import { ChatDockEmptyState } from "./chat-dock-empty-state";
 import { buildChatTurnControls } from "./chat-dock-turn-controls";
 import { chatDockMessages } from "./chat-dock.messages";
 import { CHAT_DOCK_MAX_CONCURRENT_STREAMS } from "./store/chat-dock-persistence";
-import { resolveChatDockMessageProjectId, type ChatDockStore } from "./store/chat-dock-store";
+import {
+  CHAT_REPLY_FAILED,
+  type ChatDockSendOptions,
+  type ChatDockStore,
+  resolveChatDockMessageProjectId,
+} from "./store/chat-dock-store";
 import { getChatStreamController } from "./chat-stream-controllers";
 
 const COLLAPSE_GLYPH = "−";
@@ -145,14 +150,15 @@ export const ChatDockPanel = observer(function ChatDockPanel({
     async (input: { conversationId: string; responseToMessageId: string; text: string }) => {
       const result = await streamController.start(input);
       if (!result.started && result.reason === "max_streams") {
-        toast.error(
+        store.setLastError(
+          input.conversationId,
           intl.formatMessage(chatDockMessages.maxStreams, {
             count: CHAT_DOCK_MAX_CONCURRENT_STREAMS,
           }),
         );
       }
     },
-    [intl, streamController],
+    [intl, store, streamController],
   );
 
   const messages = messagesQuery.data ?? [];
@@ -184,29 +190,17 @@ export const ChatDockPanel = observer(function ChatDockPanel({
   ]);
 
   const createConversationMutation = useMutation({
-    mutationFn: (input: {
-      text: string;
-      files: File[];
-      projectId?: string;
-      repositoryFullName?: string;
-    }) => inboxApi.createConversation(organizationSlug, input),
+    mutationFn: (input: { text: string; files: File[] } & ChatDockSendOptions) =>
+      inboxApi.createConversation(organizationSlug, input),
   });
 
   const sendMessageMutation = useMutation({
-    mutationFn: (input: {
-      text: string;
-      files: File[];
-      projectId?: string;
-      repositoryFullName?: string;
-    }) => inboxApi.sendMessage(organizationSlug, conversationId, input),
+    mutationFn: (input: { text: string; files: File[] } & ChatDockSendOptions) =>
+      inboxApi.sendMessage(organizationSlug, conversationId, input),
   });
 
   const onSendMessage = useCallback(
-    async (
-      text: string,
-      files: File[],
-      options?: { projectId?: string; repositoryFullName?: string },
-    ) => {
+    async (text: string, files: File[], options?: ChatDockSendOptions) => {
       if (!tab) {
         return;
       }
@@ -235,8 +229,8 @@ export const ChatDockPanel = observer(function ChatDockPanel({
           const result = await createConversationMutation.mutateAsync({
             text,
             files,
+            ...options,
             projectId,
-            repositoryFullName: options?.repositoryFullName,
           });
           streamController.rememberPageContext(result.message?.id, pageContext);
           store.setDraft(pendingId, "");
@@ -251,7 +245,6 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         } catch (error) {
           console.error(error);
           store.setLastError(pendingId, intl.formatMessage(chatDockMessages.createFailed));
-          toast.error(intl.formatMessage(chatDockMessages.createFailed));
           throw error;
         }
         return;
@@ -262,8 +255,8 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         const sent = await sendMessageMutation.mutateAsync({
           text,
           files,
+          ...options,
           projectId,
-          repositoryFullName: options?.repositoryFullName,
         });
         streamController.rememberPageContext(sent?.id, pageContext);
         store.setDraft(tab.id, "");
@@ -274,7 +267,6 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       } catch (error) {
         console.error(error);
         store.setLastError(tab.id, intl.formatMessage(chatDockMessages.sendFailed));
-        toast.error(intl.formatMessage(chatDockMessages.sendFailed));
         throw error;
       }
     },
@@ -325,7 +317,8 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         store,
         streamController,
         onEditText: (text) => store.setDraft(tab.id, text),
-        onStopFailed: () => toast.error(intl.formatMessage(chatDockMessages.stopFailed)),
+        onStopFailed: () =>
+          store.setLastError(tab.id, intl.formatMessage(chatDockMessages.stopFailed)),
       });
 
   return (
@@ -395,18 +388,6 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         </Box>
       </header>
 
-      {tab.lastError ? (
-        <div className="flex max-h-[25%] flex-col border-b border-border bg-destructive-muted wrap-anywhere">
-          <ScrollArea>
-            <Box paddingX="1.5u" paddingY="1u">
-              <TypographyMuted size="xsmall" tone="critical">
-                {tab.lastError}
-              </TypographyMuted>
-            </Box>
-          </ScrollArea>
-        </div>
-      ) : null}
-
       <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
         {tab.isPending ? (
           <ChatDockEmptyState
@@ -425,7 +406,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
             }}
           />
         ) : (
-          <ConversationMessageList
+          <WorkspaceConversationMessageList
             conversationId={tab.id}
             currentUser={currentUser}
             isLoading={messagesQuery.isLoading}
@@ -438,6 +419,19 @@ export const ChatDockPanel = observer(function ChatDockPanel({
             streamedAssistant={streamedAssistant}
           />
         )}
+
+        {tab.lastError ? (
+          <Box flexSize="fixed" paddingX="1.5u" paddingBottom="1.5u">
+            <FailureNotice
+              title={
+                tab.lastError === CHAT_REPLY_FAILED
+                  ? intl.formatMessage(chatDockMessages.replyFailed)
+                  : tab.lastError
+              }
+              onDismiss={() => store.setLastError(tab.id, null)}
+            />
+          </Box>
+        ) : null}
 
         {aiFeaturesAccess.disabledBy ? (
           <Box border="top">
@@ -452,7 +446,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
             </Box>
           </Box>
         ) : aiFeaturesAccess.status === "allowed" ? (
-          <ReplyComposer
+          <WorkspaceReplyComposer
             key={tab.id}
             disabled={isBusy}
             draft={tab.draft}

@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
+import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -30,7 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Language } from "@/components/ui/language";
 import type {
   MemoryImportSampleChange,
   MemoryImportSummary,
@@ -91,18 +93,27 @@ export function TmImportSkippedReasons({ summary }: { summary: MemoryImportSumma
 
 function SampleTranslation({ sample }: { sample: MemoryImportSampleChange }) {
   if (!sample.previousTargetText) return sample.targetText;
+  if (sample.change === "updated") {
+    return (
+      <Text
+        tagName="span"
+        size="small"
+        dir="auto"
+        lang={sample.targetLocale}
+        breakBehavior="anywhere"
+      >
+        <RevisionDiffText
+          before={sample.previousTargetText}
+          after={sample.targetText}
+          locale={sample.targetLocale}
+        />
+      </Text>
+    );
+  }
   return (
     <Rows spacing="0.5u">
-      {sample.change === "updated" ? (
-        <Text tagName="span" size="small" tone="subtle">
-          <VisuallyHidden>
-            <FormattedMessage {...messages.previousTranslation} />
-          </VisuallyHidden>{" "}
-          <del>{sample.previousTargetText}</del>
-        </Text>
-      ) : null}
       <Text tagName="span" size="small">
-        {sample.targetText}
+        <MessageText text={sample.targetText} />
       </Text>
       {sample.change === "skipped" ? (
         <Text tagName="span" size="small" tone="subtle">
@@ -157,7 +168,7 @@ export function TmImportSampleChanges({ samples }: { samples: MemoryImportSample
                   overflow="anywhere"
                   label={<FormattedMessage {...messages.sourceColumn} />}
                 >
-                  {sample.sourceText}
+                  <MessageText text={sample.sourceText} />
                 </TableCell>
                 <TableCell
                   overflow="anywhere"
@@ -165,8 +176,8 @@ export function TmImportSampleChanges({ samples }: { samples: MemoryImportSample
                 >
                   <SampleTranslation sample={sample} />
                 </TableCell>
-                <TableCell mono label={<FormattedMessage {...messages.localeColumn} />}>
-                  {sample.targetLocale}
+                <TableCell label={<FormattedMessage {...messages.localeColumn} />}>
+                  <Language locale={sample.targetLocale} show="name" />
                 </TableCell>
               </TableRow>
             );

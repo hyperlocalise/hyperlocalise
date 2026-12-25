@@ -17,8 +17,10 @@ import { FloppyDiskIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { siGitlab } from "simple-icons";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,6 +40,8 @@ import {
 import { createApiClient } from "@/lib/api-client";
 import { readApiError } from "@/lib/api-error";
 
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "./connection-disconnect-dialog.messages";
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
 import { GitLabEgressAddresses } from "./gitlab-egress-addresses";
 import { CollapsibleIntegrationRow } from "./integration-row";
@@ -183,6 +187,8 @@ export function GitLabServerConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const nameFieldId = useId();
   const hostFieldId = useId();
@@ -194,7 +200,9 @@ export function GitLabServerConnectionPanel({
   const [hostChoice, setHostChoice] = useState<GitLabHost | null>(null);
   const [serverUrl, setServerUrl] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState("");
-  const [confirmingRemove, setConfirmingRemove] = useState<string | null>(null);
+  // The question still shows its connection while it fades out.
+  const [disconnecting, setDisconnecting] = useState<GitLabConnection | null>(null);
+  const [asking, setAsking] = useState(false);
   const userCanManage = !disabled;
   const listKey = gitlabConnectionsQueryKey(organizationSlug);
   // The default is what the rest of the app reads as "the" connection.
@@ -213,8 +221,7 @@ export function GitLabServerConnectionPanel({
   const connections = connectionsQuery.data ?? [];
   const defaultConnection = connections[0] ?? null;
   // Which connection chat and automations move to once this one is gone: the oldest remaining.
-  const nextDefaultAfter = (connection: GitLabConnection) =>
-    connections.find((candidate) => candidate.id !== connection.id) ?? null;
+  const nextDefault = connections.find((candidate) => candidate.id !== disconnecting?.id);
   const hostItems: { value: GitLabHost; label: string }[] = [
     { value: "gitlab.com", label: intl.formatMessage(messages.hostGitLabCom) },
     { value: "server", label: intl.formatMessage(messages.hostServer) },
@@ -231,7 +238,7 @@ export function GitLabServerConnectionPanel({
   const changeExpanded = (open: boolean) => {
     setExpanded(open);
     if (!open) {
-      setConfirmingRemove(null);
+      setAsking(false);
       // Stops checks still waiting on the servers; their answers would be thrown away anyway.
       void queryClient.cancelQueries({
         queryKey: ["gitlab", organizationSlug, "connection-check"],
@@ -241,6 +248,7 @@ export function GitLabServerConnectionPanel({
   };
 
   const save = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (input: {
       connectionId: string | null;
       json: { name: string; serverUrl: string; accessToken: string };
@@ -262,23 +270,27 @@ export function GitLabServerConnectionPanel({
         ? { connection: body.gitlabConnection, check: body.check }
         : null;
     },
-    onSuccess: async (saved) => {
+    onSuccess: async (saved, { connectionId }) => {
       clearForm();
-      setConfirmingRemove(null);
+      setAsking(false);
       // Saving has just checked the connection, so the open row needn't check it again.
       if (saved) {
         const result: GitLabConnectionCheckResult = { working: true, ...saved.check };
         queryClient.setQueryData(checkQueryKey(organizationSlug, saved.connection), result);
       }
       await refreshGitLabQueries();
-      toast.success(intl.formatMessage(messages.saved));
+      done.show(
+        intl.formatMessage(connectionId ? doneMarkMessages.saved : doneMarkMessages.added),
+        saved?.connection.id,
+      );
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
+      failure.show(intl.formatMessage(messages.saveFailed), error);
     },
   });
 
   const makeDefault = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connection: GitLabConnection) => {
       const response = await api.api.orgs[":organizationSlug"].gitlab.connections[
         ":connectionId"
@@ -290,38 +302,32 @@ export function GitLabServerConnectionPanel({
     },
     onSuccess: async (connection) => {
       await refreshGitLabQueries();
-      toast.success(intl.formatMessage(messages.defaultSaved, { name: connection.name }));
+      done.show(intl.formatMessage(doneMarkMessages.saved), connection.id);
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.defaultFailed),
-      );
+      failure.show(intl.formatMessage(messages.defaultFailed), error);
     },
   });
 
   const remove = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connection: GitLabConnection) => {
       const response = await api.api.orgs[":organizationSlug"].gitlab.connections[
         ":connectionId"
       ].$delete({ param: { organizationSlug, connectionId: connection.id } });
       // Already removed elsewhere since this page loaded: the outcome is the same.
       if (!response.ok && response.status !== 404) {
-        throw new Error(await readApiError(response, intl.formatMessage(messages.removeFailed)));
+        throw new Error(await readApiError(response, ""));
       }
     },
     onSuccess: async (_removed, connection) => {
-      setConfirmingRemove(null);
+      setAsking(false);
       // A Change form open for another connection keeps what was typed.
       if (editing?.mode === "change" && editing.connection.id === connection.id) {
         clearForm();
       }
       await refreshGitLabQueries();
-      toast.success(intl.formatMessage(messages.removed));
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.removeFailed),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
   });
 
@@ -331,7 +337,7 @@ export function GitLabServerConnectionPanel({
     setHostChoice(null);
     setServerUrl(null);
     setAccessToken("");
-    setConfirmingRemove(null);
+    setAsking(false);
   };
 
   // GitLab.com or a company's own server is an explicit choice, so a company token is never
@@ -379,6 +385,9 @@ export function GitLabServerConnectionPanel({
                 })
               : intl.formatMessage(messages.description)
       }
+      loadFailed={connectionsQuery.isError}
+      failure={failure.notice}
+      done={done.markAt()}
       icon={<SimpleBrandIcon icon={siGitlab} colored={defaultConnection !== null} />}
       isConnected={defaultConnection !== null}
       userIsAdmin={userCanManage}
@@ -402,7 +411,7 @@ export function GitLabServerConnectionPanel({
                 spacing="0.5u"
                 borderRadius="standard"
                 border="standard"
-                background="canvas"
+                background={done.labelAt(connection.id) ? "positive" : "canvas"}
                 padding="1.5u"
                 aria-label={connection.name}
               >
@@ -421,6 +430,7 @@ export function GitLabServerConnectionPanel({
                       <FormattedMessage {...messages.defaultBadge} />
                     </Badge>
                   ) : null}
+                  {done.markAt(connection.id)}
                 </Row>
                 <Text size="small" tone="subtle">
                   <FormattedMessage
@@ -444,87 +454,41 @@ export function GitLabServerConnectionPanel({
                 />
                 {canEdit ? (
                   <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
-                    {confirmingRemove === connection.id ? (
-                      <>
-                        <p className="basis-full text-end text-xs text-muted-foreground">
-                          <FormattedMessage
-                            {...messages.removeConfirm}
-                            values={{ count: connection.syncCount }}
-                          />{" "}
-                          {connection.isDefault ? (
-                            nextDefaultAfter(connection) ? (
-                              <>
-                                <FormattedMessage
-                                  {...messages.removeDefaultNext}
-                                  values={{ name: nextDefaultAfter(connection)?.name }}
-                                />
-                                {nextDefaultAfter(connection)?.serverUrl !==
-                                connection.serverUrl ? (
-                                  <>
-                                    {" "}
-                                    <FormattedMessage {...messages.removeDefaultOtherServer} />
-                                  </>
-                                ) : null}
-                              </>
-                            ) : (
-                              <FormattedMessage {...messages.removeLast} />
-                            )
-                          ) : null}
-                        </p>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => setConfirmingRemove(null)}
-                        >
-                          <FormattedMessage {...messages.cancel} />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          pending={remove.isPending}
-                          pendingLabel={<FormattedMessage {...messages.removing} />}
-                          disabled={busy}
-                          onClick={() => remove.mutate(connection)}
-                        >
-                          <FormattedMessage {...messages.removeNow} />
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        {connection.isDefault ? null : (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            disabled={busy}
-                            onClick={() => makeDefault.mutate(connection)}
-                          >
-                            <FormattedMessage {...messages.makeDefault} />
-                          </Button>
-                        )}
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => startChange(connection)}
-                        >
-                          <FormattedMessage {...messages.change} />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => setConfirmingRemove(connection.id)}
-                        >
-                          <FormattedMessage {...messages.remove} />
-                        </Button>
-                      </>
+                    {connection.isDefault ? null : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => makeDefault.mutate(connection)}
+                      >
+                        <FormattedMessage {...messages.makeDefault} />
+                      </Button>
                     )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => startChange(connection)}
+                    >
+                      <FormattedMessage {...messages.change} />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={busy}
+                      aria-label={intl.formatMessage(disconnectMessages.label, {
+                        name: connection.name,
+                      })}
+                      onClick={() => {
+                        setDisconnecting(connection);
+                        setAsking(true);
+                      }}
+                    >
+                      <FormattedMessage {...messages.disconnect} />
+                    </Button>
                   </Row>
                 ) : null}
               </Box>
@@ -681,6 +645,43 @@ export function GitLabServerConnectionPanel({
           </form>
         ) : null}
       </Box>
+      <ConnectionDisconnectDialog
+        name={asking ? (disconnecting?.name ?? null) : null}
+        service="GitLab"
+        description={
+          disconnecting ? (
+            <>
+              <FormattedMessage
+                {...messages.disconnectBody}
+                values={{ count: disconnecting.syncCount }}
+              />{" "}
+              {!disconnecting.isDefault ? null : nextDefault ? (
+                <FormattedMessage
+                  {...messages.removeDefaultNext}
+                  values={{ name: nextDefault.name }}
+                />
+              ) : (
+                <FormattedMessage {...messages.removeLast} />
+              )}{" "}
+              {disconnecting.isDefault &&
+              nextDefault &&
+              nextDefault.serverUrl !== disconnecting.serverUrl ? (
+                <FormattedMessage {...messages.removeDefaultOtherServer} />
+              ) : null}
+            </>
+          ) : null
+        }
+        warning={<FormattedMessage {...messages.disconnectWarning} />}
+        pending={remove.isPending}
+        error={remove.error}
+        onClose={() => {
+          setAsking(false);
+          remove.reset();
+        }}
+        onConfirm={() => {
+          if (disconnecting) remove.mutate(disconnecting);
+        }}
+      />
     </CollapsibleIntegrationRow>
   );
 }

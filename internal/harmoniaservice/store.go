@@ -8,6 +8,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/contenteditor"
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -25,14 +26,6 @@ const scopeKeysSQL = `k.organization_id = $1 and k.project_id = $2
     and k.repository_source_file_id = $3::uuid and k.branch_name = $4`
 
 const (
-	// keyColumns also reads $5, the scope's locale.
-	keyColumns = `k.id::text, k.project_id, k.branch_name, coalesce(k.repository_source_file_id::text, ''),
-    k.key, k.source_text, coalesce(k.context, ''), coalesce(k.max_length, 0), k.tags, k.is_hidden,
-    k.version, k.updated_at, coalesce(k.design_url, ''), coalesce(k.position, 0), coalesce(k.type, ''),
-    case when k.metadata->>'contentKind' in ('image_url', 'video_url') then k.metadata->>'contentKind' else '' end,
-    k.inline_tags, coalesce(k.plural_category, ''),
-    coalesce(k.plural_target_only and not plural_category_used(k.plural_category, $5::text), false),
-    k.hidden_by_sync_at is not null or trim(k.source_text) = ':::' or trim(k.source_text) like ':::callout%'`
 	translationColumns = `t.id::text, t.translation_key_id::text, t.target_locale, t.text, t.status::text,
     t.origin::text, t.version, coalesce(t.reviewed_by_user_id::text, ''), t.reviewed_at, t.updated_at,
     coalesce(t.source_outdated, false)`
@@ -44,6 +37,16 @@ const (
 	lockColumns = `l.id::text, k.id::text, l.target_locale, coalesce(l.locked_by_user_id::text, ''),
     l.version, l.created_at`
 )
+
+// keyColumns also reads $5, the scope's locale.
+var keyColumns = `k.id::text, k.project_id, k.branch_name, coalesce(k.repository_source_file_id::text, ''),
+    k.key, k.source_text, coalesce(k.context, ''), coalesce(k.max_length, 0), k.tags, k.is_hidden,
+    k.version, k.updated_at, coalesce(k.design_url, ''), coalesce(k.position, 0), coalesce(k.type, ''),
+    case when k.metadata->>'contentKind' in ('image_url', 'video_url') then k.metadata->>'contentKind' else '' end,
+    k.inline_tags, coalesce(k.plural_category, ''),
+    coalesce(k.plural_target_only and not plural_category_used(k.plural_category, $5::text), false),
+    k.hidden_by_sync_at is not null or trim(k.source_text) = ':::' or trim(k.source_text) like ':::callout%',
+    ` + sourcereview.AwaitsSQL("k")
 
 // scopeQueries read each entity of a scope. $5 is the locale; the change reader adds
 // $6, the ids it wants.
@@ -254,7 +257,8 @@ func scanHarmoniaRecord(kind harmoniafeed.EntityKind, rows pgx.Rows) (*harmoniav
 		var updatedAt time.Time
 		if err := rows.Scan(&key.Id, &key.ProjectId, &key.Branch, &key.FileId, &key.Name, &key.SourceText,
 			&key.Context, &maxLength, &key.Tags, &key.Hidden, &key.Version, &updatedAt, &key.DesignUrl,
-			&key.Position, &key.Type, &key.ContentKind, &key.InlineTags, &key.PluralCategory, &key.UnusedPluralForm, &key.Unlisted); err != nil {
+			&key.Position, &key.Type, &key.ContentKind, &key.InlineTags, &key.PluralCategory, &key.UnusedPluralForm, &key.Unlisted,
+			&key.SourceReviewPending); err != nil {
 			return nil, 0, err
 		}
 		key.MaxLength = maxLength
@@ -341,6 +345,10 @@ func recordID(record *harmoniav1.Record) string {
 		return entity.Query.GetId()
 	case *harmoniav1.Record_QueryReply:
 		return entity.QueryReply.GetId()
+	case *harmoniav1.Record_GlossaryConcept:
+		return entity.GlossaryConcept.GetId()
+	case *harmoniav1.Record_LanguageResources:
+		return entity.LanguageResources.GetId()
 	default:
 		return ""
 	}
@@ -373,6 +381,10 @@ func entityKind(kind harmoniafeed.EntityKind) harmoniav1.EntityKind {
 		return harmoniav1.EntityKind_ENTITY_KIND_QUERY
 	case harmoniafeed.KindQueryReply:
 		return harmoniav1.EntityKind_ENTITY_KIND_QUERY_REPLY
+	case harmoniafeed.KindGlossaryConcept:
+		return harmoniav1.EntityKind_ENTITY_KIND_GLOSSARY_CONCEPT
+	case harmoniafeed.KindDictionary:
+		return harmoniav1.EntityKind_ENTITY_KIND_LANGUAGE_RESOURCES
 	default:
 		return harmoniav1.EntityKind_ENTITY_KIND_UNSPECIFIED
 	}

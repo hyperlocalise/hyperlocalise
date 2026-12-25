@@ -14,6 +14,8 @@
  */
 import { useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useTmsUserConnectCta } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta";
 import { TmsUserConnectButton } from "@/components/app-shell/tms-user-connect-button";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
@@ -34,6 +36,7 @@ export function TmsUserConnectionErrorPanel({
   className?: string;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const query = useTmsUserConnectCta(organizationSlug);
   const resolved = query.data;
 
@@ -59,12 +62,16 @@ export function TmsUserConnectionErrorPanel({
       ) : null}
       {resolved?.showConnectCta ? (
         <Box paddingTop="2u">
-          <TmsUserConnectButton
-            organizationSlug={organizationSlug}
-            providerKind={resolved.providerKind}
-            providerDisplayName={resolved.providerDisplayName}
-            connectMethod={resolved.connectMethod}
-          />
+          <Rows spacing="1u">
+            <TmsUserConnectButton
+              organizationSlug={organizationSlug}
+              providerKind={resolved.providerKind}
+              providerDisplayName={resolved.providerDisplayName}
+              connectMethod={resolved.connectMethod}
+              failure={failure}
+            />
+            {failure.notice}
+          </Rows>
         </Box>
       ) : null}
     </div>

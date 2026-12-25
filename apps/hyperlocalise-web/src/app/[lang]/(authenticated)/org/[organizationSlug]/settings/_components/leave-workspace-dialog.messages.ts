@@ -21,10 +21,14 @@ export const leaveWorkspaceDialogMessages = defineMessages({
     description: "Title of the dialog confirming that the person leaves a workspace",
   },
   description: {
-    defaultMessage:
-      "You will lose access to this workspace and its projects. To come back, an admin has to invite you again.",
-    id: "xzl3uN35Vr",
+    defaultMessage: "You lose access to this workspace and its projects.",
+    id: "gj5LYg9nuk",
     description: "What leaving a workspace means, in the leave workspace dialog",
+  },
+  comeBack: {
+    defaultMessage: "To come back, an admin has to invite you again.",
+    id: "oGh99vhPaj",
+    description: "Warning in the leave workspace dialog",
   },
   checking: {
     defaultMessage: "Checking what changes when you leave…",
@@ -56,14 +60,9 @@ export const leaveWorkspaceDialogMessages = defineMessages({
       "Button in the leave workspace dialog that moves on to another workspace after access was lost",
   },
   checkFailed: {
-    defaultMessage: "Could not check what changes when you leave.",
-    id: "oiJegD5+SZ",
+    defaultMessage: "Couldn't check what changes when you leave.",
+    id: "C1sLxHElC2",
     description: "Shown when the leave workspace dialog could not load what stops working",
-  },
-  tryAgain: {
-    defaultMessage: "Try again",
-    id: "Siv+JUHnHq",
-    description: "Button that retries loading what changes when the person leaves a workspace",
   },
   lastAdmin: {
     defaultMessage:
@@ -86,8 +85,8 @@ export const leaveWorkspaceDialogMessages = defineMessages({
       "Heading above automations that sign in to other services with the leaving person's accounts",
   },
   leaveFailed: {
-    defaultMessage: "Could not leave the workspace. Try again.",
-    id: "P3hJ1/69DS",
+    defaultMessage: "Couldn't leave the workspace. Try again.",
+    id: "EaUeRDri3x",
     description: "Error in the leave workspace dialog when leaving failed",
   },
   cancel: {

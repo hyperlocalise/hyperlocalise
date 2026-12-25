@@ -136,13 +136,13 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Loading state for the visual workflow executions tab",
   },
   executionsLoadFailed: {
-    defaultMessage: "Runs couldn’t be loaded.",
-    id: "C29zSRheuv",
+    defaultMessage: "Couldn't load runs.",
+    id: "ayNIs48XHf",
     description: "Shown in the visual workflow executions tab when its list of runs failed to load",
   },
   executionLoadFailed: {
-    defaultMessage: "This run couldn’t be loaded.",
-    id: "oCKUW2gdoG",
+    defaultMessage: "Couldn't load this run.",
+    id: "Thm309V2wG",
     description: "Shown in the visual workflow executions tab when the selected run failed to load",
   },
   executionsEmpty: {
@@ -1537,8 +1537,8 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Action of the missing test values toast that opens the step's Test tab",
   },
   testRunCouldNotStart: {
-    defaultMessage: "The test run could not start.",
-    id: "94INRlGgGA",
+    defaultMessage: "Couldn't start the test run.",
+    id: "4he1etKKLy",
     description: "Toast when the request that starts a workflow test run fails",
   },
   testSettingsHint: {
@@ -1547,16 +1547,26 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "0pyGkDDDgZ",
     description: "In the test settings popover of the workflow editor, where test values are set",
   },
+  runCopiedToTestData: {
+    defaultMessage: "{count, plural, one {Copied to # step} other {Copied to # steps}}",
+    id: "iyJpa45O0c",
+    description:
+      "Shown for two seconds beside a button, after a past run's values were copied into the steps' test data",
+  },
+  runNotCopiedToTestData: {
+    defaultMessage: "Couldn't use this run as test data",
+    id: "kFF9dVmql4",
+    description: "Under a past workflow run, when none of its values could be copied",
+  },
+  runNotCopiedToTestDataReason: {
+    defaultMessage: "No step in this workflow has a result from this run. Choose another run.",
+    id: "x9YlpHXJIV",
+    description: "Why none of a past run's values were copied into the steps' test data",
+  },
   useRunAsTestData: {
     defaultMessage: "Use as test data",
     id: "CQU1/0C8er",
     description: "Button on a past workflow run that copies its values into the steps' test data",
-  },
-  usedRunAsTestData: {
-    defaultMessage:
-      "Test data taken from this run for {count, plural, one {# step} other {# steps}}.",
-    id: "1Dpcm8IxPm",
-    description: "Toast after a past workflow run's values were copied into the steps' test data",
   },
   triggerType: {
     defaultMessage: "Trigger",
@@ -2447,15 +2457,19 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Toast when a server-backed visual workflow test run fails",
   },
   testRunNeedsAttention: {
-    defaultMessage: "Workflow test run needs attention.",
-    id: "dP/o6eq7W6",
-    description:
-      "Toast when a server-backed visual workflow test run stops and needs a person to look at it",
+    defaultMessage: "The test run needs your attention",
+    id: "zXwjGkjrpL",
+    description: "Above the test button, when a test run stopped and a person has to look at it",
   },
   testRunCancelled: {
-    defaultMessage: "Workflow test run was cancelled.",
-    id: "4HsKuM+mjb",
-    description: "Toast when a server-backed visual workflow test run is cancelled",
+    defaultMessage: "The test run was cancelled",
+    id: "QDvpPMencU",
+    description: "Above the test button, when a test run was cancelled",
+  },
+  testRunShow: {
+    defaultMessage: "See run",
+    id: "dgt4unu+4f",
+    description: "Button beside the result of a test run that opens the run",
   },
   testingWorkflow: {
     defaultMessage: "Testing…",
@@ -2566,14 +2580,9 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "kXUdWEZuUt",
     description: "Label on the if-node false output handle",
   },
-  saved: {
-    defaultMessage: "Saved",
-    id: "C6xexxLShL",
-    description: "Confirmation after saving a visual workflow",
-  },
   saveFailed: {
-    defaultMessage: "Could not save workflow",
-    id: "vZgNJeOOdN",
+    defaultMessage: "Couldn't save the workflow",
+    id: "6+mpSMVi2J",
     description: "Toast when saving a visual workflow fails",
   },
   statusConflict: {
@@ -2598,21 +2607,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "ZQ3jq911qr",
     description:
       "Toast when activating a visual workflow fails because its trigger only runs manually",
-  },
-  statusUpdateFailed: {
-    defaultMessage: "Could not update workflow status.",
-    id: "h9YbborQ5w",
-    description: "Toast when publishing or pausing a visual workflow fails for another reason",
-  },
-  activated: {
-    defaultMessage: "Workflow activated",
-    id: "wv8HUfa79G",
-    description: "Toast when a visual workflow is activated",
-  },
-  paused: {
-    defaultMessage: "Workflow paused",
-    id: "W3kvUxF+V1",
-    description: "Toast when a visual workflow is paused",
   },
   forEachCollection: {
     defaultMessage: "Collection expression",
@@ -3503,8 +3497,8 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Shown instead of the webhook URL before the workflow is saved",
   },
   webhookUrlLoadFailed: {
-    defaultMessage: "Could not load the webhook URL.",
-    id: "ZT2jyG9aex",
+    defaultMessage: "Couldn't load the webhook URL.",
+    id: "AsB7EApHDX",
     description: "Shown when the webhook URL fails to load",
   },
   webhookCopy: {
@@ -4505,5 +4499,23 @@ export const visualWorkflowEditorMessages = defineMessages({
     defaultMessage: "{type} · required",
     id: "vQPeCl00ud",
     description: "Type of a workflow field that must be filled in",
+  },
+  publishFailed: {
+    defaultMessage: "Couldn't publish the workflow",
+    id: "jjhpc3qm/4",
+    description:
+      "Title of the notice under the workflow editor header when turning a workflow on, or saving one that is on, fails to publish it",
+  },
+  pauseFailed: {
+    defaultMessage: "Couldn't pause the workflow",
+    id: "4i4TD/XO/+",
+    description:
+      "Title of the notice under the workflow editor header when turning a workflow off fails",
+  },
+  connectFailed: {
+    defaultMessage: "Couldn't connect these steps",
+    id: "bgBxfM3T8M",
+    description:
+      "Title of the notice beside a step when the line dropped on it is not allowed. The reason follows.",
   },
 });

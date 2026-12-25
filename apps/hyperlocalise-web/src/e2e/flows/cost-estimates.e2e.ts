@@ -20,9 +20,12 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { costEstimateTabMessages as messages } from "@/components/reports/cost-estimate-tab.messages";
-import { quoteDialogMessages } from "@/components/reports/quote-dialog.messages";
-import { reportsPageMessages } from "@/components/reports/reports-page.messages";
+import { costEstimateTabMessages as messages } from "@/packages/reports/reading-reports/cost-estimate-tab.messages";
+import { rateTextMessages } from "@/packages/reports/pricing-work/rate-text.messages";
+import { reportFormatMessages } from "@/packages/reports/showing-figures/report-format.messages";
+import { quoteDialogMessages } from "@/packages/reports/pricing-work/quote-dialog.messages";
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
+import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
 import { db, schema } from "@/lib/database/client";
 import { analyseTaskLanguage } from "@/lib/reporting/task-analysis";
 
@@ -60,7 +63,7 @@ const FEE_TASK = "Check the cover";
 
 const chosenHere = (card: { name: string }) =>
   uiText(messages.pricedByCell, { card: card.name, sources: uiText(messages.pricedBy_chosen) });
-const NO_LINE = { weighted: "—", rate: uiText(messages.noRate), cost: "—" };
+const NO_LINE = { weighted: "—", rate: uiText(rateTextMessages.noRate), cost: "—" };
 
 /**
  * A workspace with two rate cards that price French reviews, and a project with a memory and three
@@ -152,7 +155,7 @@ async function countMoney(organizationId: string) {
 
 /** Picks the card that prices what no task or budget prices, in the report's filters. */
 const chooseCard = (page: Page, name: string) =>
-  toggleFilter(page, uiText(reportsPageMessages.rateCard), name);
+  toggleFilter(page, uiText(reportsFiltersMessages.rateCard), name);
 
 /** Creates a quote from the open estimate and reads its Excel file, by the headings of its lines. */
 async function downloadQuote(page: Page) {
@@ -165,7 +168,7 @@ async function downloadQuote(page: Page) {
     page,
     dialog.getByRole("button", { name: uiText(quoteDialogMessages.downloadExcel) }),
   );
-  await dialog.getByRole("button", { name: uiText(quoteDialogMessages.cancel) }).click();
+  await dialog.getByRole("button", { name: uiText(formDialogMessages.cancel) }).click();
   const book = XLSX.read(body, { type: "buffer" });
   const rows = XLSX.utils.sheet_to_json<(string | number)[]>(book.Sheets[book.SheetNames[0]!]!, {
     header: 1,
@@ -216,7 +219,7 @@ describe.skipIf(!REPORTS_ENABLED)("cost estimates", () => {
               language: FRENCH,
               words: "20",
               weighted: "15",
-              rate: uiText(messages.perBasis_word, { rate }),
+              rate: uiText(reportFormatMessages.perBasis_word, { rate }),
               pricedBy: chosenHere(card),
               cost,
             },
@@ -282,7 +285,7 @@ describe.skipIf(!REPORTS_ENABLED)("cost estimates", () => {
             language: FRENCH,
             words: "13",
             weighted: "8",
-            rate: uiText(messages.perBasis_word, { rate: "$0.20" }),
+            rate: uiText(reportFormatMessages.perBasis_word, { rate: "$0.20" }),
             pricedBy: chosenHere(STANDARD),
             cost: "$1.66",
           },
@@ -290,7 +293,7 @@ describe.skipIf(!REPORTS_ENABLED)("cost estimates", () => {
             language: FRENCH,
             words: "2",
             weighted: "—",
-            rate: uiText(messages.fixedFee),
+            rate: uiText(rateTextMessages.fixedFee),
             pricedBy: "—",
             cost: "—",
           },
@@ -308,11 +311,11 @@ describe.skipIf(!REPORTS_ENABLED)("cost estimates", () => {
 
       // The manager may look at the rate cards but not change them.
       await page
-        .getByRole("button", { name: uiText(reportsPageMessages.viewRates), exact: true })
+        .getByRole("button", { name: uiText(reportsFiltersMessages.viewRates), exact: true })
         .waitFor(VISIBLE);
       expect(
         await page
-          .getByRole("button", { name: uiText(reportsPageMessages.manageRates), exact: true })
+          .getByRole("button", { name: uiText(reportsFiltersMessages.manageRates), exact: true })
           .count(),
       ).toBe(0);
       const estimate = `/reports/cost-estimate?jobIds=${tasks.french}`;

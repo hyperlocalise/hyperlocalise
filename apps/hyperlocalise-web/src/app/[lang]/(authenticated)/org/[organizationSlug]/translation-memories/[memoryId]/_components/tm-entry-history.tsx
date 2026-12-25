@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ChangedText } from "@/components/ui/changed-text";
 import type { ReactNode } from "react";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
@@ -95,7 +96,7 @@ function VersionTexts({ event }: { event: MemoryEntryAuditEventRecord }) {
     <>
       {before && pair(before) !== pair(after) ? (
         <TypographyP size="small">
-          <RevisionDiffText before={pair(before)} after={pair(after)} />
+          <ChangedText whole before={pair(before)} after={pair(after)} />
         </TypographyP>
       ) : null}
       {before?.sourceText !== after.sourceText ? (
@@ -124,11 +125,19 @@ export function TmEntryHistory({
   canRestore,
   isRestoring,
   onRestore,
+  failedVersion,
+  failure,
+  restoredMarkAt,
 }: {
   detail: MemoryEntryDetailResponse;
   canRestore: boolean;
   isRestoring: boolean;
   onRestore: (version: number) => void;
+  /** The version that was not restored, and the notice that says so. */
+  failedVersion?: number;
+  failure?: ReactNode;
+  /** Shows on the version that was just restored. */
+  restoredMarkAt?: (version: number) => ReactNode;
 }) {
   const intl = useIntl();
   const events = detail.auditEvents;
@@ -154,6 +163,7 @@ export function TmEntryHistory({
                     <FormattedMessage {...messages.currentVersion} />
                   </Badge>
                 ) : null}
+                {restoredMarkAt?.(event.version)}
               </Row>
               <TypographyP size="xsmall" tone="subtle">
                 {event.actorDisplayName ??
@@ -184,6 +194,7 @@ export function TmEntryHistory({
                   </Button>
                 </Box>
               ) : null}
+              {event.version === failedVersion ? failure : null}
             </Box>
           ))}
         </List>

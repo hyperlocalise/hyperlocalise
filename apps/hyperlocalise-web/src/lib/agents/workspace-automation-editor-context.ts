@@ -34,6 +34,7 @@ const connectionsSchema = z.object({
   webflow: z.boolean().optional(),
   storyblok: z.boolean().optional(),
   zendesk: z.boolean().optional(),
+  notion: z.boolean().optional(),
   google_drive: z.boolean().optional(),
   braze: z.boolean().optional(),
   customer_io: z.boolean().optional(),

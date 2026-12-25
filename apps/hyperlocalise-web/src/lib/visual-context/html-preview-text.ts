@@ -15,7 +15,7 @@ import {
   HTML_PREVIEW_ACTIVE_ATTRIBUTE,
   HTML_PREVIEW_WARNING_ATTRIBUTE,
 } from "@/lib/visual-context/html-preview-document";
-import type { PreviewBundleManifest } from "@/lib/visual-context/preview-bundle-upload";
+import type { PreviewBundleManifest } from "@/lib/visual-context/preview-bundle-manifest";
 
 /** What the preview shows in each mapped node: the translation, or the source to compare. */
 export type HtmlPreviewTextMode = "target" | "source";

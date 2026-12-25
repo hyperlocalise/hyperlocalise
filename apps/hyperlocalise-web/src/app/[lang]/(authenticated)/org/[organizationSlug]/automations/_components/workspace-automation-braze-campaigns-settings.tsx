@@ -12,70 +12,28 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandItems,
-  CommandList,
-} from "@/components/ui/command";
-import { Label } from "@/components/ui/label";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
-import type { BrazeExistingTranslationPolicy } from "@/lib/braze/existing-translation-policy";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { ContentPicker } from "@/packages/automations/choosing-content/content-picker";
+import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
+import {
+  SourceLanguageField,
+  uniqueLocales,
+} from "@/packages/automations/choosing-content/source-language-field";
+
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
-
-const BRAZE_EXISTING_TRANSLATION_POLICY_LABELS: Record<
-  BrazeExistingTranslationPolicy,
-  MessageDescriptor
-> = {
-  seed_empty: connectorSettingsMessages.policySeedEmpty,
-  refresh_imported: connectorSettingsMessages.policyRefreshImported,
-  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
-};
-
-type LibraryItem = { id: string; name: string };
 
 function toggleId(ids: string[], id: string): string[] {
   return ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id];
-}
-
-function uniqueLocales(values: Array<string | null | undefined>): string[] {
-  const locales: string[] = [];
-  const seen = new Set<string>();
-  for (const value of values) {
-    const locale = value?.trim();
-    if (!locale || seen.has(locale)) {
-      continue;
-    }
-    seen.add(locale);
-    locales.push(locale);
-  }
-  return locales;
 }
 
 export function WorkspaceAutomationBrazeCampaignsSettings({
@@ -96,8 +54,6 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
   onChange: (next: WorkspaceAutomationFormState) => void;
 }) {
   const intl = useIntl();
-  const [campaignPickerOpen, setCampaignPickerOpen] = useState(false);
-  const [canvasPickerOpen, setCanvasPickerOpen] = useState(false);
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const libraryEnabled = form.brazeCampaignsEnabled && brazeConnected;
   const libraryQuery = useQuery({
@@ -107,28 +63,6 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
   });
   const libraryLoading = libraryQuery.isLoading || (libraryEnabled && goSvcLoading);
 
-  const campaigns = useMemo(() => {
-    const loaded = libraryQuery.data?.campaigns ?? [];
-    const byId = new Map(loaded.map((item) => [item.id, item]));
-    const extras = form.brazeCampaignIds
-      .filter((id) => !byId.has(id))
-      .map((id) => ({ id, name: id }));
-    return [...loaded, ...extras];
-  }, [form.brazeCampaignIds, libraryQuery.data?.campaigns]);
-  const canvases = useMemo(() => {
-    const loaded = libraryQuery.data?.canvases ?? [];
-    const byId = new Map(loaded.map((item) => [item.id, item]));
-    const extras = form.brazeCanvasIds
-      .filter((id) => !byId.has(id))
-      .map((id) => ({ id, name: id }));
-    return [...loaded, ...extras];
-  }, [form.brazeCanvasIds, libraryQuery.data?.canvases]);
-  const selectedCampaignNames = campaigns
-    .filter((item) => form.brazeCampaignIds.includes(item.id))
-    .map((item) => item.name);
-  const selectedCanvasNames = canvases
-    .filter((item) => form.brazeCanvasIds.includes(item.id))
-    .map((item) => item.name);
   const sourceLocaleOptions = uniqueLocales([
     projectSourceLocale,
     form.brazeSourceLocale,
@@ -140,114 +74,57 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
       <Text size="small" tone="subtle">
         <FormattedMessage {...connectorSettingsMessages.brazeCampaignPermissions} />
       </Text>
-      <Rows spacing="1u">
-        <Label htmlFor="braze-campaigns-source-locale">
-          <FormattedMessage {...connectorSettingsMessages.sourceLocale} />
-        </Label>
-        <Select
-          value={form.brazeSourceLocale}
-          onValueChange={(locale) => {
-            if (typeof locale === "string") {
-              onChange({ ...form, brazeSourceLocale: locale });
-            }
-          }}
-        >
-          <SelectTrigger id="braze-campaigns-source-locale" width="full">
-            <SelectValue>
-              {form.brazeSourceLocale
-                ? formatLocaleOptionLabel(intl, form.brazeSourceLocale)
-                : intl.formatMessage(connectorSettingsMessages.chooseSourceLocale)}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {sourceLocaleOptions.map((locale) => (
-              <SelectItem key={locale} value={locale} label={formatLocaleOptionLabel(intl, locale)}>
-                {formatLocaleOptionLabel(intl, locale)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {errors.brazeSourceLocale ? (
-          <Text size="small" tone="critical">
-            {errors.brazeSourceLocale}
-          </Text>
-        ) : null}
-      </Rows>
+      <SourceLanguageField
+        id="braze-campaigns-source-locale"
+        value={form.brazeSourceLocale}
+        locales={sourceLocaleOptions}
+        error={errors.brazeSourceLocale}
+        onChange={(locale) => onChange({ ...form, brazeSourceLocale: locale })}
+      />
 
-      <LibraryPicker
+      <ContentPicker
         id="braze-campaigns"
         label={intl.formatMessage(connectorSettingsMessages.brazeCampaigns)}
         hint="Leave empty to import every eligible draft campaign."
-        open={campaignPickerOpen}
-        onOpenChange={setCampaignPickerOpen}
-        connected={brazeConnected}
+        disabled={!brazeConnected}
         loading={libraryLoading}
-        error={libraryQuery.isError}
-        items={campaigns}
+        loadError={
+          libraryQuery.isError ? (
+            <FormattedMessage {...connectorSettingsMessages.brazeCampaignsLoadError} />
+          ) : null
+        }
+        items={libraryQuery.data?.campaigns ?? []}
         selectedIds={form.brazeCampaignIds}
-        selectedNames={selectedCampaignNames}
         emptyLabel={intl.formatMessage(connectorSettingsMessages.allDraftCampaigns)}
         onToggle={(id) =>
           onChange({ ...form, brazeCampaignIds: toggleId(form.brazeCampaignIds, id) })
         }
       />
 
-      <LibraryPicker
+      <ContentPicker
         id="braze-canvases"
         label={intl.formatMessage(connectorSettingsMessages.brazeCanvases)}
         hint="Leave empty to import every eligible draft Canvas."
-        open={canvasPickerOpen}
-        onOpenChange={setCanvasPickerOpen}
-        connected={brazeConnected}
+        disabled={!brazeConnected}
         loading={libraryLoading}
-        error={libraryQuery.isError}
-        items={canvases}
+        loadError={
+          libraryQuery.isError ? (
+            <FormattedMessage {...connectorSettingsMessages.brazeCampaignsLoadError} />
+          ) : null
+        }
+        items={libraryQuery.data?.canvases ?? []}
         selectedIds={form.brazeCanvasIds}
-        selectedNames={selectedCanvasNames}
         emptyLabel={intl.formatMessage(connectorSettingsMessages.allDraftCanvases)}
         onToggle={(id) => onChange({ ...form, brazeCanvasIds: toggleId(form.brazeCanvasIds, id) })}
       />
 
-      <Rows spacing="1u">
-        <Label htmlFor="braze-campaigns-existing-translation-policy">
-          <FormattedMessage {...connectorSettingsMessages.existingBrazeTranslations} />
-        </Label>
-        <Select
-          value={form.brazeExistingTranslationPolicy}
-          onValueChange={(policy) => {
-            if (
-              policy !== "seed_empty" &&
-              policy !== "refresh_imported" &&
-              policy !== "overwrite_all"
-            ) {
-              return;
-            }
-            onChange({ ...form, brazeExistingTranslationPolicy: policy });
-          }}
-        >
-          <SelectTrigger id="braze-campaigns-existing-translation-policy" width="full">
-            <SelectValue>
-              {intl.formatMessage(
-                BRAZE_EXISTING_TRANSLATION_POLICY_LABELS[form.brazeExistingTranslationPolicy],
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(
-              Object.entries(BRAZE_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [BrazeExistingTranslationPolicy, MessageDescriptor]
-              >
-            ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
-                {intl.formatMessage(label)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.existingBrazeTranslationsHint} />
-        </Text>
-      </Rows>
+      <ExistingTranslationsField
+        id="braze-campaigns-existing-translation-policy"
+        label={<FormattedMessage {...connectorSettingsMessages.existingBrazeTranslations} />}
+        hint={<FormattedMessage {...connectorSettingsMessages.existingBrazeTranslationsHint} />}
+        value={form.brazeExistingTranslationPolicy}
+        onChange={(policy) => onChange({ ...form, brazeExistingTranslationPolicy: policy })}
+      />
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
@@ -258,108 +135,6 @@ export function WorkspaceAutomationBrazeCampaignsSettings({
         />
         <FormattedMessage {...connectorSettingsMessages.overwriteBrazeTranslations} />
       </label>
-    </Rows>
-  );
-}
-
-function LibraryPicker({
-  id,
-  label,
-  hint,
-  open,
-  onOpenChange,
-  connected,
-  loading,
-  error,
-  items,
-  selectedIds,
-  selectedNames,
-  emptyLabel,
-  onToggle,
-}: {
-  id: string;
-  label: string;
-  hint: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  connected: boolean;
-  loading: boolean;
-  error: boolean;
-  items: LibraryItem[];
-  selectedIds: string[];
-  selectedNames: string[];
-  emptyLabel: string;
-  onToggle: (id: string) => void;
-}) {
-  const intl = useIntl();
-  return (
-    <Rows spacing="1u">
-      <Label htmlFor={id}>{label}</Label>
-      {loading ? (
-        <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
-          <Spinner />
-          <FormattedMessage {...connectorSettingsMessages.loadingLibrary} />
-        </Row>
-      ) : error ? (
-        <Text size="small" tone="critical">
-          <FormattedMessage {...connectorSettingsMessages.brazeCampaignsLoadError} />
-        </Text>
-      ) : (
-        <Popover open={open} onOpenChange={onOpenChange}>
-          <PopoverTrigger
-            render={
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!connected || items.length === 0}
-                width="full"
-                align="between"
-                weight="regular"
-                id={id}
-              />
-            }
-          >
-            <Text tagName="span" lineClamp={1} alignment="start" size="inherit">
-              {selectedNames.length > 0 ? selectedNames.join(", ") : emptyLabel}
-            </Text>
-          </PopoverTrigger>
-          <PopoverContent align="start" width="anchor" padding="0">
-            <Command>
-              <CommandInput placeholder={intl.formatMessage(connectorSettingsMessages.search)} />
-              <CommandList aria-label={label} aria-multiselectable={true}>
-                <CommandGroup>
-                  <CommandItems
-                    items={items}
-                    search={(item) => ({ label: item.name, keywords: [item.id] })}
-                  >
-                    {(item) => {
-                      const checked = selectedIds.includes(item.id);
-                      return (
-                        <CommandItem
-                          key={item.id}
-                          value={item.id}
-                          checked={checked}
-                          onSelect={() => onToggle(item.id)}
-                        >
-                          <Text tagName="span" lineClamp={1} size="inherit">
-                            {item.name}
-                          </Text>
-                        </CommandItem>
-                      );
-                    }}
-                  </CommandItems>
-                </CommandGroup>
-              </CommandList>
-              <CommandEmpty>
-                <FormattedMessage {...connectorSettingsMessages.noItemsFound} />
-              </CommandEmpty>
-            </Command>
-          </PopoverContent>
-        </Popover>
-      )}
-      <Text size="small" tone="subtle">
-        {hint}
-      </Text>
     </Rows>
   );
 }

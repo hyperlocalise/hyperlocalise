@@ -16,6 +16,84 @@
 import { defineMessages } from "react-intl";
 
 export const webhooksPageContentMessages = defineMessages({
+  createDialogDescription: {
+    defaultMessage: "Sends events to an address of your own.",
+    id: "SQrzIxcRnz",
+    description: "Read out to screen readers when the dialog that adds a webhook endpoint opens",
+  },
+  urlPlaceholder: {
+    defaultMessage: "https://example.com/webhooks",
+    id: "Ku2txvhmy3",
+    description: "Placeholder of the address of a new webhook endpoint. Keep the address as it is",
+  },
+  urlHint: {
+    defaultMessage: "A public HTTPS address",
+    id: "ABZfJEITS2",
+    description:
+      "Beside the buttons of the dialog that adds a webhook endpoint: which addresses work",
+  },
+  urlMissing: {
+    defaultMessage: "Enter the address of the endpoint.",
+    id: "Bh2xN7sgZY",
+    description: "Error under the address of a new webhook endpoint",
+  },
+  eventsMissing: {
+    defaultMessage: "Choose at least one job or content change.",
+    id: "EuMT9aUDSt",
+    description: "Error under the events of a new webhook endpoint when none is chosen",
+  },
+  descriptionPlaceholder: {
+    defaultMessage: "What it is for",
+    id: "yYFbQvLCoS",
+    description: "Placeholder of the description of a new webhook endpoint",
+  },
+  noJobEvents: {
+    defaultMessage: "No job changes",
+    id: "zol+CgXKGC",
+    description: "Value of the job changes that a webhook endpoint gets, when none is chosen",
+  },
+  noContentEvents: {
+    defaultMessage: "No content changes",
+    id: "UajWazdrgG",
+    description: "Value of the content changes that a webhook endpoint gets, when none is chosen",
+  },
+  allContentEvents: {
+    defaultMessage: "All content changes",
+    id: "ocNT6Q6Z2U",
+    description: "Value of the content changes that a webhook endpoint gets, when all are chosen",
+  },
+  searchEvents: {
+    defaultMessage: "Search changes…",
+    id: "YXql2qoEgA",
+    description: "Placeholder of the search in the list of events that a webhook endpoint can get",
+  },
+  searchProjects: {
+    defaultMessage: "Search projects…",
+    id: "pzBe0Y7OsZ",
+    description: "Placeholder of the search in the list of projects for a new webhook endpoint",
+  },
+  createFailed: {
+    defaultMessage: "Couldn't add the endpoint",
+    id: "HndUBAM1yu",
+    description: "Title of the failure when a webhook endpoint could not be added",
+  },
+  secretDialogDescription: {
+    defaultMessage: "Use it to check the webhook-signature header on each request.",
+    id: "GEv/GY4FUU",
+    description:
+      "What the signing secret of a webhook endpoint is for. Keep webhook-signature as it is",
+  },
+  copySecret: {
+    defaultMessage: "Copy secret",
+    id: "JuUmCTYvsg",
+    description: "Button that copies the signing secret of a webhook endpoint",
+  },
+  secretLost: {
+    defaultMessage:
+      "You can't see it again. If you lose it, rotate the signing secret of this endpoint.",
+    id: "NB3cuKpl8+",
+    description: "Text of the question when people close the signing secret without copying it",
+  },
   pageTitle: {
     defaultMessage: "Webhooks",
     id: "SDPV5gwpkL",
@@ -43,8 +121,8 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Shown while webhook endpoints load",
   },
   loadFailed: {
-    defaultMessage: "Could not load webhook endpoints.",
-    id: "Y9uN+w96On",
+    defaultMessage: "Couldn't load webhook endpoints.",
+    id: "RzjX+gwiSr",
     description: "Error shown when webhook endpoints fail to load",
   },
   emptyTitle: {
@@ -201,14 +279,21 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Status of a webhook delivery that failed for good",
   },
   testSucceeded: {
-    defaultMessage: "Test event delivered.",
-    id: "hoakqYsbr6",
-    description: "Toast after a test webhook event is delivered",
+    defaultMessage: "Delivered",
+    id: "YGM7a3zf26",
+    description:
+      "Replaces the words on the Send test button for two seconds after the test event was delivered",
   },
   testFailed: {
-    defaultMessage: "Test event failed: {reason}",
-    id: "ERGECKyMdD",
-    description: "Toast after a test webhook event fails, with a short error code",
+    defaultMessage: "Couldn't deliver the test event",
+    id: "cLv5xC2dPt",
+    description: "Title of the message shown when a test webhook event was not delivered",
+  },
+  testFailedReason: {
+    defaultMessage: "Reason: {reason}",
+    id: "EKeN0DMUm6",
+    description:
+      "Why a test webhook event was not delivered. The reason is a short error code or an HTTP status",
   },
   actionFailed: {
     defaultMessage: "Something went wrong. Try again.",
@@ -219,12 +304,6 @@ export const webhooksPageContentMessages = defineMessages({
     defaultMessage: "Add webhook endpoint",
     id: "EK98wA5/s7",
     description: "Title of the dialog that adds a webhook endpoint",
-  },
-  createDialogDescription: {
-    defaultMessage:
-      "Use a public HTTPS URL. Leave job changes unticked to receive all job events; content events are sent only when selected.",
-    id: "UrL9uwYzPO",
-    description: "Description of the dialog that adds a webhook endpoint",
   },
   urlLabel: {
     defaultMessage: "Endpoint URL",
@@ -291,68 +370,36 @@ export const webhooksPageContentMessages = defineMessages({
     id: "yzMoCz6Bfe",
     description: "Submit button in the dialog that adds a webhook endpoint",
   },
-  creating: {
-    defaultMessage: "Adding…",
-    id: "CiXaHf0N/j",
-    description: "Submit button label while a webhook endpoint is being added",
-  },
   secretDialogTitle: {
     defaultMessage: "Signing secret",
     id: "LdX11hDGkn",
     description: "Title of the dialog that shows a webhook signing secret once",
-  },
-  secretDialogDescription: {
-    defaultMessage:
-      "Copy this secret now; it will not be shown again. Use it to check the webhook-signature header on each request.",
-    id: "58CkPn5dyT",
-    description: "Description of the dialog that shows a webhook signing secret once",
-  },
-  copy: {
-    defaultMessage: "Copy",
-    id: "1iXDNHE3jG",
-    description: "Button that copies the webhook signing secret",
-  },
-  copied: {
-    defaultMessage: "Copied",
-    id: "g2bWZ/8g5i",
-    description: "Button label after the webhook signing secret is copied",
-  },
-  copyFailed: {
-    defaultMessage: "Could not copy the secret.",
-    id: "cKuOYFO8W2",
-    description: "Toast when copying the webhook signing secret fails",
-  },
-  done: {
-    defaultMessage: "Done",
-    id: "ar9H1OA/pE",
-    description: "Button that closes the webhook signing secret dialog",
   },
   deleteDialogTitle: {
     defaultMessage: "Delete this endpoint?",
     id: "c2gGM7FI2X",
     description: "Title of the dialog that confirms deleting a webhook endpoint",
   },
-  deleteDialogDescription: {
-    defaultMessage: "It stops receiving events at once, and its delivery history is removed.",
-    id: "7hn7lpQ8FF",
-    description: "Description of the dialog that confirms deleting a webhook endpoint",
+  deleteAddress: {
+    defaultMessage: "This address stops getting events",
+    id: "5EbxXijydZ",
+    description: "Above the address of the webhook endpoint, in the question before deleting it",
   },
-  deleted: {
-    defaultMessage: "Endpoint deleted.",
-    id: "udK74uH/OP",
-    description: "Toast after a webhook endpoint is deleted",
+  deleteFailed: {
+    defaultMessage: "Couldn't delete the endpoint",
+    id: "Nv8UCcVxPu",
+    description: "In the question before deleting a webhook endpoint, when it fails",
+  },
+  deleteDialogDescription: {
+    defaultMessage: "It stops receiving events at once, and its delivery history goes with it.",
+    id: "kCJQFWqneA",
+    description: "Description of the dialog that confirms deleting a webhook endpoint",
   },
   contentEventsLabel: {
     defaultMessage: "Content changes",
     id: "fJRMRBJ2jM",
     description:
       "Label above the content event type checkboxes (files, strings, translations) when adding a webhook endpoint",
-  },
-  contentEventsHint: {
-    defaultMessage: "Content events are sent only when you pick them.",
-    id: "Fjm40r0RX9",
-    description:
-      "Hint under the content event checkboxes: endpoints get content events only when listed",
   },
   eventSourceFileUploaded: {
     defaultMessage: "Source file uploaded",
@@ -428,8 +475,24 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Button that queues a finished webhook delivery to be sent again",
   },
   redeliverQueued: {
-    defaultMessage: "Delivery queued. It is sent within a minute.",
-    id: "3ZPFa/dMsh",
-    description: "Toast after a webhook delivery is queued to be sent again",
+    defaultMessage: "Queued",
+    id: "l5dPVVIJni",
+    description:
+      "Shown for two seconds beside a webhook delivery after it was queued to be sent again",
+  },
+  updateFailed: {
+    defaultMessage: "Couldn't update the webhook endpoint",
+    id: "4Qaz91fIXl",
+    description: "Title of the message shown when switching a webhook endpoint on or off fails",
+  },
+  rotateFailed: {
+    defaultMessage: "Couldn't rotate the signing secret",
+    id: "r2tLhmZ2X4",
+    description: "Title of the message shown when a new webhook signing secret could not be made",
+  },
+  redeliverFailed: {
+    defaultMessage: "Couldn't send the delivery again",
+    id: "oq0IXtvVSO",
+    description: "Title of the message shown when a webhook delivery could not be queued again",
   },
 });

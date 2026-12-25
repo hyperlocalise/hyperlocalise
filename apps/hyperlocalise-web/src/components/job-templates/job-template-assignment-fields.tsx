@@ -12,30 +12,33 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId } from "react";
-import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { useMemo } from "react";
+import { ListChecksIcon, UserCircleDashedIcon, UserIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { WORKSPACE_ROLE_ICONS } from "@/components/role-icons/role-icons";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  taskAssignmentModeOptions,
+  taskAutoStrategyOptions,
+} from "@/packages/jobs/completing-jobs/task-assignment-options";
+import { taskAssignmentOptionsMessages } from "@/packages/jobs/completing-jobs/task-assignment-options.messages";
+import {
+  isTaskAudienceRole,
+  TaskAudienceList,
+  type TaskAudienceChoices,
+  type TaskAudienceEntry,
+} from "@/packages/jobs/completing-jobs/task-audience-list";
+import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import {
-  newDraftKey,
-  type JobTemplateAssignmentDraft,
-  type JobTemplateAssignmentDraftError,
-  type JobTemplateAssignmentMode,
-  type JobTemplateAutoStrategy,
+import type {
+  JobTemplateAssignmentDraft,
+  JobTemplateAssignmentDraftError,
+  JobTemplateAssignmentMode,
+  JobTemplateAudienceDraftRow,
 } from "@/lib/projects/job-templates/job-template-assignment-draft";
 
 import { jobTemplateAssignmentFieldsMessages as messages } from "./job-template-assignment-fields.messages";
@@ -43,21 +46,26 @@ import { jobTemplateAssignmentFieldsMessages as messages } from "./job-template-
 /** At most this many people and teams on one step, as the template schema allows. */
 const MAX_AUDIENCE_ROWS = 20;
 
-export type JobTemplateAssigneeOption = { id: string; label: string };
-
+/** Who can do a job template step. */
 export type JobTemplateAssigneeOptions = {
-  /** Active members, by WorkOS user id. */
-  people: JobTemplateAssigneeOption[];
-  teams: JobTemplateAssigneeOption[];
+  /** People are active members, by WorkOS user id. */
+  choices: TaskAudienceChoices;
+  loading: boolean;
+  failed: boolean;
 };
 
+const NO_CHOICES: TaskAudienceChoices = { people: [], teams: [] };
+
 /** Active members and every team, vendor teams included, for job template step pickers. */
-export function useJobTemplateAssigneeOptions(organizationSlug: string, enabled: boolean) {
+export function useJobTemplateAssigneeOptions(
+  organizationSlug: string,
+  enabled: boolean,
+): JobTemplateAssigneeOptions {
   const { client, loading } = useGoSvcClient();
-  return useQuery({
+  const query = useQuery({
     queryKey: ["job-template-assignee-options", organizationSlug] as const,
     enabled: enabled && !loading,
-    queryFn: async (): Promise<JobTemplateAssigneeOptions> => {
+    queryFn: async (): Promise<TaskAudienceChoices> => {
       const [members, teams] = await Promise.all([
         client.member.list(organizationSlug),
         client.team.list(organizationSlug),
@@ -65,37 +73,50 @@ export function useJobTemplateAssigneeOptions(organizationSlug: string, enabled:
       return {
         people: members.members
           .filter((member) => member.status === "active")
-          .map((member) => ({
-            id: member.workosUserId,
-            label: member.displayName || member.email,
+          .map(({ workosUserId, userId, displayName, email, avatarUrl, availability }) => ({
+            id: workosUserId,
+            name: displayName || email,
+            email: displayName ? email : undefined,
+            userId,
+            avatarUrl,
+            availability,
           })),
-        teams: teams.teams.map((team) => ({ id: team.id, label: team.name })),
+        teams: teams.teams.map(({ id, name }) => ({ id, name })),
       };
     },
   });
+  return useMemo(
+    () => ({
+      choices: query.data ?? NO_CHOICES,
+      loading: query.isPending,
+      failed: query.isError,
+    }),
+    [query.data, query.isPending, query.isError],
+  );
 }
-
-const MODE_LABELS: Record<JobTemplateAssignmentMode, MessageDescriptor> = {
-  direct: messages.modeDirect,
-  claim: messages.modeClaim,
-  auto: messages.modeAuto,
-  unassigned: messages.modeUnassigned,
-  at_apply: messages.modeAtApply,
-};
-
-const STRATEGIES: { value: JobTemplateAutoStrategy; label: MessageDescriptor }[] = [
-  { value: "least_busy", label: messages.strategyLeastBusy },
-  { value: "round_robin", label: messages.strategyRoundRobin },
-  { value: "first", label: messages.strategyFirst },
-];
 
 export function assignmentDraftErrorMessage(error: JobTemplateAssignmentDraftError) {
   return error === "person_required" ? messages.personRequired : messages.audienceRequired;
 }
 
+const shownRoles = (row: JobTemplateAudienceDraftRow) =>
+  (row.roles ?? []).filter(isTaskAudienceRole);
+
+/** Roles that the list can't show stay on a row until someone changes its roles. */
+function rowsFromEntries(
+  entries: readonly TaskAudienceEntry[],
+  rows: readonly JobTemplateAudienceDraftRow[],
+): JobTemplateAudienceDraftRow[] {
+  return entries.map(({ key, kind, id, roles }) => {
+    const row = rows.find((other) => other.key === key);
+    return row && shownRoles(row).join() === roles.join() ? row : { key, kind, id, roles };
+  });
+}
+
 /**
- * Who does a job template step: one person, the first of some people and teams to claim it, one
- * of them picked automatically, nobody yet, or (in the template editor) whoever applies says.
+ * Who does a job template step, as `OptionRow`s: one person, the first of some people and teams to
+ * claim it, one of them picked automatically, nobody yet, or (in the template editor) whoever
+ * applies says.
  */
 export function JobTemplateAssignmentFields({
   value,
@@ -112,219 +133,140 @@ export function JobTemplateAssignmentFields({
   modes: readonly JobTemplateAssignmentMode[];
   disabled?: boolean;
   error?: JobTemplateAssignmentDraftError;
-  /** Accessible name of the mode select; defaults to "Who does it". */
+  /** Names the row that says how the task is given out; "Who does it" when left out. */
   label?: string;
 }) {
   const intl = useIntl();
-  const ids = { mode: useId(), person: useId(), strategy: useId() };
-  const modeItems = modes.map((mode) => ({
-    value: mode,
-    label: intl.formatMessage(MODE_LABELS[mode]),
-  }));
+  const modeOptions = {
+    ...taskAssignmentModeOptions(intl),
+    unassigned: {
+      value: "unassigned",
+      label: intl.formatMessage(messages.modeUnassigned),
+      description: intl.formatMessage(messages.modeUnassignedHint),
+      icon: <UserCircleDashedIcon aria-hidden className="size-4" />,
+    },
+    at_apply: {
+      value: "at_apply",
+      label: intl.formatMessage(messages.modeAtApply),
+      description: intl.formatMessage(messages.modeAtApplyHint),
+      icon: <ListChecksIcon aria-hidden className="size-4" />,
+    },
+  } as const;
+  const strategies = taskAutoStrategyOptions(intl);
+  const modeLabel = label ?? intl.formatMessage(messages.modeLabel);
+  const personLabel = intl.formatMessage(messages.personLabel);
+  const person = options.choices.people.find(({ id }) => id === value.workosUserId);
+  const loadError = options.failed
+    ? intl.formatMessage(taskAssignmentOptionsMessages.choicesFailed)
+    : null;
+  const errorText = error ? intl.formatMessage(assignmentDraftErrorMessage(error)) : null;
+  const mode = modeOptions[value.mode];
   const update = (patch: Partial<JobTemplateAssignmentDraft>) => onChange({ ...value, ...patch });
-  const updateRow = (key: string, patch: Partial<JobTemplateAssignmentDraft["audience"][number]>) =>
-    update({
-      audience: value.audience.map((row) => (row.key === key ? { ...row, ...patch } : row)),
-    });
-  const knownPerson = options.people.some((person) => person.id === value.workosUserId);
 
   return (
-    <Box display="grid" spacing="1.5u">
-      <Box display="grid" spacing="1u">
-        <Label htmlFor={ids.mode}>{label ?? intl.formatMessage(messages.modeLabel)}</Label>
-        <Select
+    <>
+      <OptionRow label={modeLabel} help={"description" in mode ? mode.description : null}>
+        <OptionSelect<JobTemplateAssignmentMode>
+          label={modeLabel}
           value={value.mode}
-          items={modeItems}
+          options={modes.map((choice) => modeOptions[choice])}
           disabled={disabled}
-          onValueChange={(mode) => {
-            const next = modes.find((entry) => entry === mode);
-            if (!next) return;
-            update({
-              mode: next,
-              // Claim and auto start with one empty row to fill in.
-              audience:
-                (next === "claim" || next === "auto") && value.audience.length === 0
-                  ? [{ key: newDraftKey(), kind: "team", id: "" }]
-                  : value.audience,
-            });
-          }}
-        >
-          <SelectTrigger id={ids.mode} width="full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {modeItems.map((item) => (
-              <SelectItem key={item.value} value={item.value} label={item.label}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Box>
+          onValueChange={(next) => update({ mode: next })}
+        />
+      </OptionRow>
 
       {value.mode === "direct" ? (
-        <Box display="grid" spacing="1u">
-          <Label htmlFor={ids.person}>
-            <FormattedMessage {...messages.personLabel} />
-          </Label>
-          <Select
-            value={value.workosUserId || null}
+        <OptionRow label={personLabel} error={errorText}>
+          <PropertyMenu
+            name={personLabel}
+            showCaret
+            icon={
+              person ? (
+                <PersonAvatar
+                  name={person.name}
+                  userId={person.userId}
+                  avatarUrl={person.avatarUrl}
+                  size="xs"
+                />
+              ) : (
+                <UserIcon />
+              )
+            }
+            empty={!person}
+            value={
+              person?.name ??
+              (!value.workosUserId
+                ? intl.formatMessage(messages.choosePerson)
+                : options.loading || options.failed
+                  ? "…"
+                  : intl.formatMessage(messages.personLeft))
+            }
+            searchPlaceholder={intl.formatMessage(messages.searchPeople)}
+            loading={options.loading}
+            error={loadError}
             disabled={disabled}
-            items={[
-              ...options.people.map((person) => ({ value: person.id, label: person.label })),
-              // Someone who has since left stays visible until replaced.
-              ...(value.workosUserId && !knownPerson
-                ? [{ value: value.workosUserId, label: value.workosUserId }]
-                : []),
+            groups={[
+              {
+                id: "people",
+                options: options.choices.people.map(
+                  ({ id, name, email, userId, avatarUrl, availability }) => ({
+                    value: id,
+                    label: name,
+                    description: email,
+                    note: <AvailabilityBadge periods={availability} />,
+                    keywords: email ? [email] : undefined,
+                    icon: (
+                      <PersonAvatar name={name} userId={userId} avatarUrl={avatarUrl} size="xs" />
+                    ),
+                    checked: id === value.workosUserId,
+                    onSelect: () => update({ workosUserId: id }),
+                  }),
+                ),
+              },
             ]}
-            onValueChange={(id) => {
-              if (id) update({ workosUserId: id });
-            }}
-          >
-            <SelectTrigger
-              id={ids.person}
-              width="full"
-              aria-invalid={error === "person_required" || undefined}
-            >
-              <SelectValue placeholder={intl.formatMessage(messages.choosePerson)} />
-            </SelectTrigger>
-            <SelectContent>
-              {options.people.map((person) => (
-                <SelectItem key={person.id} value={person.id}>
-                  {person.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Box>
+          />
+        </OptionRow>
       ) : null}
 
       {value.mode === "auto" ? (
-        <Box display="grid" spacing="1u">
-          <Label htmlFor={ids.strategy}>
-            <FormattedMessage {...messages.strategyLabel} />
-          </Label>
-          <Select
+        <OptionRow
+          label={intl.formatMessage(taskAssignmentOptionsMessages.strategyLabel)}
+          help={strategies.find((option) => option.value === value.strategy)?.description}
+        >
+          <OptionSelect
+            label={intl.formatMessage(taskAssignmentOptionsMessages.strategyLabel)}
             value={value.strategy}
+            options={strategies}
             disabled={disabled}
-            items={STRATEGIES.map((choice) => ({
-              value: choice.value,
-              label: intl.formatMessage(choice.label),
-            }))}
-            onValueChange={(strategy) => {
-              const choice = STRATEGIES.find((entry) => entry.value === strategy);
-              if (choice) update({ strategy: choice.value });
-            }}
-          >
-            <SelectTrigger id={ids.strategy} width="full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {STRATEGIES.map((choice) => (
-                <SelectItem key={choice.value} value={choice.value}>
-                  {intl.formatMessage(choice.label)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Box>
+            onValueChange={(strategy) => update({ strategy })}
+          />
+        </OptionRow>
       ) : null}
 
       {value.mode === "claim" || value.mode === "auto" ? (
-        <fieldset className="grid gap-2">
-          <legend className="mb-1 text-sm font-medium">
-            <FormattedMessage {...messages.audienceLabel} />
-          </legend>
-          {value.audience.map((row, index) => {
-            const rowOptions = row.kind === "user" ? options.people : options.teams;
-            const known = rowOptions.some((option) => option.id === row.id);
-            const chooseLabel = intl.formatMessage(
-              row.kind === "user" ? messages.choosePerson : messages.chooseTeam,
-            );
-            return (
-              <Row key={row.key} spacing="1u" alignY="center" width="auto">
-                <Select
-                  value={row.kind}
-                  disabled={disabled}
-                  items={[
-                    { value: "user", label: intl.formatMessage(messages.person) },
-                    { value: "team", label: intl.formatMessage(messages.team) },
-                  ]}
-                  onValueChange={(kind) => {
-                    if (kind === "user" || kind === "team") updateRow(row.key, { kind, id: "" });
-                  }}
-                >
-                  <SelectTrigger
-                    width="2xs"
-                    aria-label={intl.formatMessage(messages.kindLabel, { index: index + 1 })}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="user">{intl.formatMessage(messages.person)}</SelectItem>
-                    <SelectItem value="team">{intl.formatMessage(messages.team)}</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={row.id || null}
-                  disabled={disabled}
-                  items={[
-                    ...rowOptions.map((option) => ({ value: option.id, label: option.label })),
-                    ...(row.id && !known ? [{ value: row.id, label: row.id }] : []),
-                  ]}
-                  onValueChange={(id) => {
-                    if (id) updateRow(row.key, { id });
-                  }}
-                >
-                  <SelectTrigger width="fill" aria-label={chooseLabel}>
-                    <SelectValue placeholder={chooseLabel} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {rowOptions.map((option) => (
-                      <SelectItem key={option.id} value={option.id}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={disabled}
-                  aria-label={intl.formatMessage(messages.removeRow, { index: index + 1 })}
-                  onClick={() =>
-                    update({ audience: value.audience.filter((entry) => entry.key !== row.key) })
-                  }
-                >
-                  <TrashIcon className="size-4" />
-                </Button>
-              </Row>
-            );
-          })}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            width="content"
-            disabled={disabled || value.audience.length >= MAX_AUDIENCE_ROWS}
-            onClick={() =>
-              update({
-                audience: [...value.audience, { key: newDraftKey(), kind: "team", id: "" }],
-              })
+        <OptionRow
+          label={intl.formatMessage(taskAssignmentOptionsMessages.assigneesLabel)}
+          error={errorText}
+        >
+          <TaskAudienceList
+            value={value.audience.map((row) => ({
+              key: row.key,
+              kind: row.kind,
+              id: row.id,
+              roles: shownRoles(row),
+            }))}
+            choices={options.choices}
+            roleIcons={WORKSPACE_ROLE_ICONS}
+            max={MAX_AUDIENCE_ROWS}
+            loading={options.loading}
+            error={loadError}
+            disabled={disabled}
+            onValueChange={(entries) =>
+              update({ audience: rowsFromEntries(entries, value.audience) })
             }
-          >
-            <PlusIcon className="size-4" />
-            <FormattedMessage {...messages.addRow} />
-          </Button>
-        </fieldset>
+          />
+        </OptionRow>
       ) : null}
-
-      {error ? (
-        <Text role="alert" size="xsmall" tone="critical">
-          <FormattedMessage {...assignmentDraftErrorMessage(error)} />
-        </Text>
-      ) : null}
-    </Box>
+    </>
   );
 }

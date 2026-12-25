@@ -12,10 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { PretranslationFields } from "@/components/projects/pretranslation-fields";
 import { Box } from "@/components/ui/layout/box";
@@ -40,6 +42,8 @@ export function ProjectPretranslationSettings({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   // The same key as the Content Editor behavior section, so the page loads the settings once.
@@ -62,6 +66,7 @@ export function ProjectPretranslationSettings({
     },
   });
   const updateMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (change: Partial<PretranslationPolicy>) => {
       try {
         const body = await goSvcClient.project.updateContentEditorBehavior(
@@ -80,16 +85,12 @@ export function ProjectPretranslationSettings({
         );
       }
     },
-    onSuccess: (contentEditorBehavior) => {
+    onSuccess: (contentEditorBehavior, change) => {
       queryClient.setQueryData(queryKey, contentEditorBehavior);
-      toast.success(intl.formatMessage(projectContentEditorBehaviorMessages.saved));
+      done.show(intl.formatMessage(doneMarkMessages.saved), Object.keys(change)[0]);
     },
     onError: (error) =>
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(projectContentEditorBehaviorMessages.updateError),
-      ),
+      failure.show(intl.formatMessage(projectContentEditorBehaviorMessages.updateError), error),
   });
   const pretranslation = behaviorQuery.data?.pretranslation;
 
@@ -117,10 +118,12 @@ export function ProjectPretranslationSettings({
         <PretranslationFields
           idPrefix="project-pretranslation"
           value={pretranslation}
+          markAt={done.markAt}
           disabled={!canManage || updateMutation.isPending}
           onChange={(change) => updateMutation.mutate(change)}
         />
       )}
+      {failure.notice}
     </Box>
   );
 }

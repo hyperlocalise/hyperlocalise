@@ -13,14 +13,16 @@
  * Version 2.0 or later.
  */
 import { observer } from "mobx-react-lite";
+import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
+import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
+import { useContentEditorMutationsMessages as mutationMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 
-import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
-import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorSideBySidePanel } from "@/components/content-editor/side-by-side/content-editor-side-by-side-panel";
 import { useTmBestMatches } from "@/components/content-editor/side-by-side/use-tm-best-matches";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
@@ -80,7 +82,7 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
   const queue = useContentEditorQueueStore();
   const segments = useContentEditorSegmentStore();
   const intelligence = useContentEditorIntelligenceStore();
-  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const attemptOnString = useAttemptOnString();
   const inputs = readViewInputs(store);
   const focusedSegment = inputs.selectedSegment;
   const showTmMatchColumn = Boolean(tmMatchPercentBySegmentId);
@@ -100,9 +102,9 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
   );
   const explainGuideline = review.onExplainGuideline
     ? (segmentId: string, check: ContentEditorFormatCheck) => {
-        void Promise.resolve(review.onExplainGuideline?.(segmentId, check)).catch((error) => {
-          if (!notifyAiCreditRefusal(error)) throw error;
-        });
+        attemptOnString(segmentId, failureMessages.explain, () =>
+          review.onExplainGuideline?.(segmentId, check),
+        );
       }
     : undefined;
 
@@ -191,25 +193,34 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
         }
         onTreatAsImage={
           editing.onTreatAsImage
-            ? (segmentId, treatAsImage) => void editing.onTreatAsImage?.(segmentId, treatAsImage)
+            ? (segmentId, treatAsImage) =>
+                attemptOnString(segmentId, mutationMessages.failedToUpdateImageMode, () =>
+                  editing.onTreatAsImage?.(segmentId, treatAsImage),
+                )
             : undefined
         }
         onTreatAsVideo={
           editing.onTreatAsVideo
-            ? (segmentId, treatAsVideo) => void editing.onTreatAsVideo?.(segmentId, treatAsVideo)
+            ? (segmentId, treatAsVideo) =>
+                attemptOnString(segmentId, mutationMessages.failedToUpdateVideoMode, () =>
+                  editing.onTreatAsVideo?.(segmentId, treatAsVideo),
+                )
             : undefined
         }
         onRegenerateImage={
           editing.onRegenerateImage
             ? (segmentId) =>
-                void Promise.resolve(editing.onRegenerateImage?.(segmentId)).catch((error) => {
-                  if (!notifyAiCreditRefusal(error)) throw error;
-                })
+                attemptOnString(segmentId, mutationMessages.failedToRegenerateImage, () =>
+                  editing.onRegenerateImage?.(segmentId),
+                )
             : undefined
         }
         onUploadImage={
           editing.onUploadImage
-            ? (segmentId, file) => void editing.onUploadImage?.(segmentId, file)
+            ? (segmentId, file) =>
+                attemptOnString(segmentId, mutationMessages.failedToUploadImage, () =>
+                  editing.onUploadImage?.(segmentId, file),
+                )
             : undefined
         }
         onToggleLocked={

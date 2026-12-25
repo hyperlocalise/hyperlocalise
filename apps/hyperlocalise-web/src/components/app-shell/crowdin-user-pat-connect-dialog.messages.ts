@@ -69,8 +69,8 @@ export const crowdinUserPatConnectDialogMessages = defineMessages({
     description: "Pending label while Crowdin personal access token connection is in progress",
   },
   connectFailed: {
-    defaultMessage: "Failed to connect Crowdin",
-    id: "6eyR0nBKXG",
+    defaultMessage: "Couldn't connect Crowdin",
+    id: "uNM+UaFhib",
     description: "Toast error when Crowdin personal access token connection fails",
   },
   connected: {

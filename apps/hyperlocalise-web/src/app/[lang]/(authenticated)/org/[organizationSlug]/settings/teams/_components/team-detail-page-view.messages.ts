@@ -65,11 +65,6 @@ export const teamDetailPageViewMessages = defineMessages({
     id: "8Wsdxcak0K",
     description: "Confirm button to update a team member’s role",
   },
-  updatingRole: {
-    defaultMessage: "Updating...",
-    id: "Gk7YcyvJlX",
-    description: "Submit button label while a team member role is being updated",
-  },
   backToTeams: {
     defaultMessage: "Back to teams",
     id: "wtUAi5KCmb",
@@ -112,8 +107,8 @@ export const teamDetailPageViewMessages = defineMessages({
     description: "Loading state for the team detail page",
   },
   loadFailed: {
-    defaultMessage: "Team failed to load.",
-    id: "dWHXPEdP65",
+    defaultMessage: "Couldn't load the team.",
+    id: "zvTy3hhUxm",
     description: "Error heading when a team fails to load",
   },
   loadFailedFallback: {
@@ -147,19 +142,19 @@ export const teamDetailPageViewMessages = defineMessages({
     description: "Description of the edit team dialog on the detail page",
   },
   removeMemberTitle: {
-    defaultMessage: "Remove team member",
-    id: "UqeBgW87bt",
-    description: "Title of the remove team member confirmation dialog",
+    defaultMessage: "Remove {email} from the team?",
+    id: "yRxMLX2fsa",
+    description: "Question before someone is removed from a team",
   },
   removeMemberDescription: {
-    defaultMessage: "{email} will lose access to projects scoped to this team.",
-    id: "Z6vGjRVdyz",
-    description: "Remove member confirmation when the member email is known",
+    defaultMessage: "They lose access to projects scoped to this team.",
+    id: "hfLFHzqJf/",
+    description: "What removing someone from a team does",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "Nx+ZrjUtj2",
-    description: "Cancel button in the remove member dialog",
+  removeMemberWarning: {
+    defaultMessage: "To bring them back, you need to add them again.",
+    id: "1uxVrFRXqm",
+    description: "Warning in the question before someone is removed from a team",
   },
   removeMemberConfirm: {
     defaultMessage: "Remove member",
@@ -173,10 +168,15 @@ export const teamDetailPageViewMessages = defineMessages({
     description: "Description under the members heading of a vendor team, with an invite link",
   },
   removeVendorMemberDescription: {
+    defaultMessage: "They stay in the workspace, in no team.",
+    id: "tiRlWc2Ewp",
+    description: "What removing someone from a vendor team does",
+  },
+  removeVendorMemberWarning: {
     defaultMessage:
-      "{email} will no longer be limited to their tasks: they get back what their role allows in the workspace, in no team.",
-    id: "C2LMJrTr1L",
-    description: "Confirmation when removing someone from a vendor team",
+      "They are no longer limited to their tasks: they get back what their role allows in the workspace.",
+    id: "zqcMKLTcjO",
+    description: "Warning in the question before someone is removed from a vendor team",
   },
   lastVendorManagerWarning: {
     defaultMessage:

@@ -2360,6 +2360,55 @@
       "when": 1798121332249,
       "tag": "0336_drop_unused_provider_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 337,
+      "version": "7",
+      "when": 1798121807877,
+      "tag": "0337_source_text_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 339,
+      "version": "7",
+      "when": 1798149282088,
+      "tag": "0339_visual_context_video_suggestions",
+      "breakpoints": true
+    },
+    {
+      "idx": 340,
+      "version": "7",
+      "when": 1798150704205,
+      "tag": "0340_guideline_document_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 341,
+      "version": "7",
+      "when": 1798157681103,
+      "tag": "0341_sync_language_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 342,
+      "version": "7",
+      "when": 1798162860103,
+      "tag": "0342_notion_page_sync_states",
+      "breakpoints": true
+    },
+    {
+      "idx": 343,
+      "version": "7",
+      "when": 1798162920103,
+      "tag": "0343_prune_sync_changes_oldest_first",
+      "breakpoints": true
+    },
+    {
+      "idx": 344,
+      "version": "7",
+      "when": 1798164575778,
+      "tag": "0344_user_availability_periods",
+      "breakpoints": true
     }
   ]
 }

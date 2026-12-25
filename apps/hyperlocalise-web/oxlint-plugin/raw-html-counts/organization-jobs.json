@@ -1,0 +1,4 @@
+{
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.tsx": 2,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/provider-job-description-field.tsx": 1
+}

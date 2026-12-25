@@ -4,6 +4,7 @@ go_library(
     name = "harmoniaservice",
     srcs = [
         "access.go",
+        "language.go",
         "mutate-queries.go",
         "mutator.go",
         "queries.go",
@@ -14,12 +15,15 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/harmoniaservice",
     visibility = ["//:__subpackages__"],
     deps = [
+        "//internal/acceptedwords",
         "//internal/contenteditor",
         "//internal/harmoniafeed",
         "//internal/harmoniagateway",
+        "//internal/languagelog",
         "//internal/publicauth",
         "//internal/queries",
         "//internal/servicelog",
+        "//internal/sourcereview",
         "//internal/synctag",
         "//proto/harmonia/v1:harmonia",
         "@com_github_google_uuid//:uuid",
@@ -32,6 +36,7 @@ go_library(
 go_test(
     name = "harmoniaservice_test",
     srcs = [
+        "language_test.go",
         "queries_test.go",
         "status-watch_test.go",
     ],

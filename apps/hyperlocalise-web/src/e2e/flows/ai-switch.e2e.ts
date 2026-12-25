@@ -15,12 +15,14 @@
  * server refuses AI there, whatever the page shows, and that a project outside it goes on.
  */
 import type { Page } from "playwright";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { aiSwitchMessages } from "@/components/ai-switch/ai-switch.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -58,7 +60,7 @@ async function switchAiOff(page: Page, scope: Scope) {
   await waitForSettledPage(page);
   await control.click();
   await vi.waitFor(async () => expect(await control.isChecked()).toBe(false), SAVED);
-  await page.getByText(uiText(aiSwitchMessages.switchedOff)).first().waitFor({ state: "visible" });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Asks for an AI translation with an API key, and returns the status and the error code. */

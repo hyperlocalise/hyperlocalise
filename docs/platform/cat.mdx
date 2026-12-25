@@ -83,6 +83,16 @@ Markdown and HTML documents are saved paragraph by paragraph. If you and someone
 
 In a project with **Allow source text editing** turned on, administrators, localization managers and developers can change a string's source text from the **Source text** section of the side panel: select the pencil, edit the text, and select **Save source text** (or press ⌘↵). In a project set to send approved translations to review when source text changes, tick **Keep translations approved** for a typo or punctuation fix. The section appears on strings in JSON, JSONC and ARB files, not on hidden strings or in the merged-strings view; a string locked in any language can't be edited. An upload or repository sync keeps the edit, and a GitLab sync sends it back to the repository; see [Edit source text in Hyperlocalise](/platform/guides/update-source-content#edit-source-text-in-hyperlocalise).
 
+### Review source text
+
+In a project with [**Review source text before translation**](/platform/projects/settings#review-the-source-text-first) turned on, a string whose source text isn't approved yet has a **Source to review** badge and can't be translated.
+
+1. Set the queue's status filter to **Source to review**, or select **Review source text** on the project's **Overview**.
+2. Open a string and read its source text. If it is right, select **Approve source**. If not, [edit it](#edit-source-text): saving the correction approves it.
+3. To approve several strings, tick them and choose **More** → **Approve source**.
+
+Administrators, localization managers and developers can approve source text. The string opens for translation in every language at once. **Undo** in the confirmation takes the approval back.
+
 Format checks on the segment include **Placeholders & ICU** and **Length**. Fix those before you approve. Unreal Engine tags in gettext `.po` files appear as chips such as **UE#0**; keep them and translate the words around them. See [Unreal Engine rich text in gettext PO](/cli/reference/formats/gettext#unreal-engine-rich-text).
 
 ### Check strings in a recording
@@ -92,9 +102,21 @@ On native projects, a recorded walkthrough of your app can show reviewers where 
 1. On the project's **Screenshots** page, select **Upload preview** and choose an MP4 file, up to 200 MB. H.264 plays in every browser.
 2. Open the video's menu and select **Video and strings**.
 3. To mark a string that is visible in the recording, set **Start** and **End** (or select **Use current time**), search for the string, and pick it.
-4. To play subtitles, choose an SRT or WebVTT file of the project, up to 10 MB, under **Captions**.
+4. To find strings without searching for each one, select **Suggest strings** and [check what it finds](#check-suggested-strings).
+5. To play subtitles, choose an SRT or WebVTT file of the project, up to 10 MB, under **Captions**.
 
 When you open one of those strings, **Visual Context** in the side panel shows the recording at that moment. **Caption** strings play over the picture with your draft as you type. **Recorded on screen** strings are part of the recording, so your translation doesn't change them. If the video can't be loaded, you can still edit and approve the string.
+
+#### Check suggested strings
+
+**Suggest strings** reads the text in the recording and compares it with the strings of the branch. Keep the window open while your browser reads the recording. After that you can close it, and the suggestions are there when you come back.
+
+- **Clear match** means the text on screen matches one string. Select **Accept**, or accept all of them at once.
+- **Check the string** means several strings match, or the text differs a little. Pick the right string, then select **Accept**.
+- To correct the times or choose another string, select **Edit**.
+- **Dismiss** removes a suggestion.
+
+Nothing is marked until you accept it. You can select **Suggest again** later, for example after you add strings: it keeps the strings you marked and doesn't bring back what you dismissed at that time. Long recordings are read less often per second, so text that is on screen only briefly can be missed. Text of the chosen caption file isn't suggested. You need permission to manage screenshots, and [AI must be on](/platform/workspace/turn-off-ai) for the project.
 
 ## Filter the queue
 
@@ -109,12 +131,13 @@ The filters that are on show in a row above the strings. Select a value to chang
 - **Untranslated**: on native projects, this includes strings whose translation was rejected
 - **Not approved**
 - **Approved**
+- **Source to review**, in a project that [reviews source text first](/platform/projects/settings#review-the-source-text-first)
 - **Source changed**
 - **New or changed since last sync** (native projects only): source strings the last repository sync or upload added or changed
 - **Unsaved translations**
 - **Skipped**
 
-Strings with open queries are under **Queries**. Provider-specific filters such as **QA issues** and **Machine translations** appear when the connected TMS supports them. Native and Crowdin projects can also filter by **Labels**, **Added** and **Updated** dates, **String type**, **Screenshots**, **Comments** and **Visibility**. **Status**, **Queries**, **Translated by**, **Machine or human** and **Machine translations** can't be combined with each other yet: choosing one replaces the other.
+Strings with open queries are under **Queries**. Provider-specific filters such as **QA issues** and **Pre-translated** appear when the connected TMS supports them. Native and Crowdin projects can also filter by **Labels**, **Added** and **Updated** dates, **String type**, **Screenshots**, **Comments** and **Visibility**. **Status**, **Queries**, **Translated by**, **Text from** and **Pre-translated** can't be combined with each other yet: choosing one replaces the other.
 
 On native projects, labels are the strings' tags. Choose them under **Labels**, type `tag:` and the tag's name in the search box and pick it from the suggestions, or click a tag in the context panel. Labels picked in the menu show strings with any of them. To show only strings that carry all of them, select **any of** in the row to change it to **all of**.
 
@@ -124,18 +147,19 @@ On a native project, administrators and localization managers also find **Hide s
 
 To translate the ticked strings with AI, choose **Add to a task…** in the selection menu on a native project, set **Task type** to **AI translation** on the **New task** tab, pick the languages (the editor's language is ticked first), and choose **Translate**. The strings are translated in the background and their translations update as each one finishes. By default only missing translations are filled, along with Needs review translations that just repeat the source; tick **Also replace translations that are not approved yet** to redo all unapproved ones. Approved translations, locked strings, and hidden strings are never changed, and every result is **Needs review**. An answer that only repeats the source is not saved; it is sent back once like the problems below (one-word strings such as brand names, strings made only of placeholders, and languages that share the source's language, such as English (UK) from English (US), may stay the same). An answer that is empty, over the string's max length, misses a glossary term, or breaks a placeholder or the file's format is sent back to the AI once with what was wrong. If the second answer still breaks a placeholder or the format or is unusable, that language is left untranslated and listed as failed on the job; one that only misses a glossary term is saved for review. The work runs as a job you can follow from the toast's **Open job** or the project's **Jobs** page, and it is charged like a file translation job.
 
-### Machine or human
+### Who wrote a translation
 
-Every translation in a native project records whether a machine or a person wrote its text. Use **Filter queue** → **Machine or human** to narrow the queue to one label, and see each version's label in the string's history.
+Every translation in a native project records who wrote its text. Use **Filter queue** → **Text from** to narrow the queue to one of them, and see the icon and word for each version in the string's history.
 
 | Label | Meaning |
 | --- | --- |
-| **Machine** | Written by a translation job or the agent, and not changed since. Approving it unchanged keeps it **Machine**. |
-| **Machine, post-edited** | Machine text a person then changed. |
-| **Human** | Written by a person, with no machine text before it. |
-| **Unknown** | Imported from a file or an integration that doesn't say who wrote it. |
+| **AI** | Written by a translation job or the agent, and not changed since. Approving it unchanged keeps it **AI**. |
+| **AI, edited** | AI text a person then changed. |
+| **Translation memory** | Filled in from the translation memory by a translation job. |
+| **Person** | Written by a person, with no AI text before it. |
+| **Import** | Imported from a file or an integration that doesn't say who wrote it. |
 
-Approving or rejecting a translation never changes its label; only a change to the text does. Translations written before November 2026 were labelled from their history: a save with no earlier machine version is **Human**.
+Approving or rejecting a translation never changes its label; only a change to the text does. Translations written before November 2026 were labelled from their history: a save with no earlier AI version is **Person**.
 
 **Load more** continues the infinite-scroll list.
 

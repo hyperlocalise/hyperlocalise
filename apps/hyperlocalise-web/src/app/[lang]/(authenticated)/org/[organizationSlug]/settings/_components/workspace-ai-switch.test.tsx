@@ -22,18 +22,17 @@ import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-st
 import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entities";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn(), toastError: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { workspace: mocks }, loading: false }),
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/org/acme/settings" }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: mocks.toastError } }));
 
 import { WorkspaceAiSwitch } from "./workspace-ai-switch";
 
 function AiStatus() {
-  return <output>{useAiFeaturesAccess().status}</output>;
+  return <output data-testid="ai-status">{useAiFeaturesAccess().status}</output>;
 }
 
 function renderSwitch() {
@@ -69,7 +68,8 @@ describe("WorkspaceAiSwitch", () => {
 
     expect(mocks.update).toHaveBeenCalledExactlyOnceWith("acme", { aiDisabled: true });
     await waitFor(() => expect(control).not.toBeChecked());
-    expect(screen.getByRole("status")).toHaveTextContent("switched_off");
+    expect(screen.getByTestId("ai-status")).toHaveTextContent("switched_off");
+    expect(document.querySelector("[data-slot=done-mark]")).toHaveTextContent("Saved");
   });
 
   it("leaves the switch as it was when the save fails", async () => {
@@ -79,8 +79,8 @@ describe("WorkspaceAiSwitch", () => {
 
     await userEvent.click(control);
 
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledOnce());
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(control).toBeChecked();
-    expect(screen.getByRole("status")).toHaveTextContent("allowed");
+    expect(screen.getByTestId("ai-status")).toHaveTextContent("allowed");
   });
 });

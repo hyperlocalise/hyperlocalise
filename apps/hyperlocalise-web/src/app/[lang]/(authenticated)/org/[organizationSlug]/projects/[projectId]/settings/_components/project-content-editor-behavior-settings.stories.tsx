@@ -30,6 +30,7 @@ function handlers(deliveryRequirement: ProjectDeliveryRequirement) {
     approvedTranslationsOnSourceChange: "stay_approved",
     deliveryRequirement,
     sourceTextEditable: false,
+    sourceReviewRequired: true,
     canManage: true,
   };
   return [
@@ -85,6 +86,20 @@ export const DeliveryChoices: Story = {
   },
 };
 
+/** "Saved" shows beside the name of the setting that changed, and nowhere else. */
+export const SettingSaved: Story = {
+  parameters: { msw: { handlers: handlers("two_reviews") } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("switch", { name: "Review source text before translation" }),
+    );
+    const mark = await canvas.findByText("Saved");
+    await expect(mark.parentElement).toHaveTextContent(
+      "Review source text before translation Saved",
+    );
+  },
+};
+
 /** German labels run about a third longer, and compounds have nowhere to break. */
 export const WorstCase: Story = {
   decorators: [
@@ -98,6 +113,25 @@ export const WorstCase: Story = {
     const setting = await canvas.findByRole("combobox", { name: "Übersetzungen ausliefern" });
     const section = setting.closest("section")!;
     await expect(section.scrollWidth).toBeLessThanOrEqual(section.clientWidth);
+  },
+};
+
+/** A failed save shows in the setting that people changed. */
+export const SaveFailed: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.patch(PATH, () => HttpResponse.json({ error: "x" }, { status: 500 })),
+        ...handlers("any"),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("combobox", { name: "Deliver translations" }));
+    await userEvent.click(await screen.findByRole("option", { name: /After one review/ }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't update the Content Editor behavior",
+    );
   },
 };
 

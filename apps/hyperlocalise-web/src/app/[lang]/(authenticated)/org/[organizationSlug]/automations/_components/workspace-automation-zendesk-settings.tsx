@@ -21,33 +21,20 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import { apiClient } from "@/lib/api-client-instance";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
 import { mapProjectLocalesToZendesk, type ZendeskLocaleTarget } from "@/lib/zendesk/zendesk-locale";
+import { ConnectionField } from "@/packages/automations/choosing-content/connection-field";
+import { ExistingTranslationsField } from "@/packages/automations/choosing-content/existing-translations-field";
 
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
-
-type ExistingTranslationPolicy = WorkspaceAutomationFormState["zendeskExistingTranslationPolicy"];
-
-const POLICY_LABELS: Record<ExistingTranslationPolicy, MessageDescriptor> = {
-  seed_empty: connectorSettingsMessages.policySeedEmpty,
-  refresh_imported: connectorSettingsMessages.policyRefreshImported,
-  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
-};
 
 const SKIPPED_LABELS: Record<
   NonNullable<ZendeskLocaleTarget["skippedReason"]>,
@@ -89,7 +76,7 @@ export function WorkspaceAutomationZendeskSettings({
         ":connectionId"
       ]["help-center"].$get({ param: { organizationSlug, connectionId } });
       if (!response.ok) {
-        throw new Error("Failed to load the Zendesk help center");
+        throw new Error("Couldn't load the Zendesk help center");
       }
       return (await response.json()).zendeskHelpCenter;
     },
@@ -154,59 +141,23 @@ export function WorkspaceAutomationZendeskSettings({
       flexDirection="column"
       spacing="2u"
     >
-      <Rows spacing="1u">
-        <Label htmlFor="zendesk-connection">
-          <FormattedMessage {...connectorSettingsMessages.connection} />
-        </Label>
-        {connections.length === 0 ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...connectorSettingsMessages.connectZendeskFirst} />
-          </Text>
-        ) : (
-          <Select
-            value={connectionId || undefined}
-            onValueChange={(next) => {
-              if (next) {
-                onChange({ ...form, zendeskConnectionId: next, zendeskSectionIds: [] });
-              }
-            }}
-            disabled={!zendeskConnected}
-          >
-            <SelectTrigger
-              id="zendesk-connection"
-              width="full"
-              aria-invalid={Boolean(errors.zendeskConnectionId)}
-            >
-              <SelectValue
-                placeholder={intl.formatMessage(connectorSettingsMessages.selectZendeskConnection)}
-              >
-                {selectedConnection?.displayName}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {connections.map((connection) => (
-                <SelectItem
-                  key={connection.id}
-                  value={connection.id}
-                  label={connection.displayName}
-                >
-                  {connection.displayName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        {errors.zendeskConnectionId ? (
-          <Text data-slot="field-error" size="small" tone="critical">
-            {errors.zendeskConnectionId}
-          </Text>
-        ) : null}
-        {helpCenterQuery.isError ? (
-          <Text size="small" tone="critical">
+      <ConnectionField
+        id="zendesk-connection"
+        value={form.zendeskConnectionId}
+        connections={connections}
+        placeholder={intl.formatMessage(connectorSettingsMessages.selectZendeskConnection)}
+        emptyHint={<FormattedMessage {...connectorSettingsMessages.connectZendeskFirst} />}
+        error={errors.zendeskConnectionId}
+        loadError={
+          helpCenterQuery.isError ? (
             <FormattedMessage {...connectorSettingsMessages.zendeskLoadError} />
-          </Text>
-        ) : null}
-      </Rows>
+          ) : null
+        }
+        disabled={!zendeskConnected}
+        onChange={(connectionId) =>
+          onChange({ ...form, zendeskConnectionId: connectionId, zendeskSectionIds: [] })
+        }
+      />
 
       <Rows spacing="1u">
         <Label>
@@ -264,7 +215,7 @@ export function WorkspaceAutomationZendeskSettings({
             <List size="small" tone="subtle" spacing="0.5u">
               {mapping.targets.map((target) => (
                 <ListItem key={target.projectLocale}>
-                  {formatLocaleOptionLabel(intl, target.projectLocale)}
+                  <Language locale={target.projectLocale} />
                   {" → "}
                   {target.zendeskLocale === null
                     ? intl.formatMessage(SKIPPED_LABELS[target.skippedReason])
@@ -283,38 +234,13 @@ export function WorkspaceAutomationZendeskSettings({
         </Text>
       </Rows>
 
-      <Rows spacing="1u">
-        <Label htmlFor="zendesk-existing-translation-policy">
-          <FormattedMessage {...connectorSettingsMessages.existingZendeskTranslations} />
-        </Label>
-        <Select
-          value={form.zendeskExistingTranslationPolicy}
-          onValueChange={(policy) => {
-            if (policy) {
-              onChange({
-                ...form,
-                zendeskExistingTranslationPolicy: policy as ExistingTranslationPolicy,
-              });
-            }
-          }}
-        >
-          <SelectTrigger id="zendesk-existing-translation-policy" width="full">
-            <SelectValue>
-              {intl.formatMessage(POLICY_LABELS[form.zendeskExistingTranslationPolicy])}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {Object.entries(POLICY_LABELS).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
-                {intl.formatMessage(label)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...connectorSettingsMessages.existingZendeskTranslationsHint} />
-        </Text>
-      </Rows>
+      <ExistingTranslationsField
+        id="zendesk-existing-translation-policy"
+        label={<FormattedMessage {...connectorSettingsMessages.existingZendeskTranslations} />}
+        hint={<FormattedMessage {...connectorSettingsMessages.existingZendeskTranslationsHint} />}
+        value={form.zendeskExistingTranslationPolicy}
+        onChange={(policy) => onChange({ ...form, zendeskExistingTranslationPolicy: policy })}
+      />
 
       <SettingCheckbox
         label={connectorSettingsMessages.zendeskPublish}

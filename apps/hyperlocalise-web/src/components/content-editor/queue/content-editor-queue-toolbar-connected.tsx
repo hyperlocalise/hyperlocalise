@@ -20,6 +20,7 @@ import { createPortal } from "react-dom";
 import { Box } from "@/components/ui/layout/box";
 import {
   ViewToolbarExtensionActiveFilters,
+  ViewToolbarExtensionViews,
   ViewToolbarExtensionControls,
 } from "@/components/ui/view-toolbar-connected";
 
@@ -34,7 +35,9 @@ import {
 } from "./content-editor-queue-filter";
 import { ContentEditorQueueToolbar } from "./content-editor-queue-toolbar";
 import { CAT_QUEUE_TOOLBAR_HOST_ID } from "./content-editor-queue-toolbar-host";
+import type { ContentEditorQueueViewState } from "./content-editor-queue-view-format";
 import { ContentEditorViewMenu } from "./content-editor-view-menu";
+import { ContentEditorSavedViews } from "./content-editor-saved-views";
 import { useContentEditorGrouping } from "@/components/content-editor/groups/content-editor-grouping-context";
 import {
   useContentEditorBulkActionStore,
@@ -71,6 +74,7 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkUnhide,
     onBulkLock,
     onBulkUnlock,
+    onBulkApproveSource,
     onBulkCreateTask,
     onBulkEditTags,
     onDownloadFilteredView,
@@ -102,6 +106,7 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkUnhide?: () => void;
     onBulkLock?: () => void;
     onBulkUnlock?: () => void;
+    onBulkApproveSource?: () => void;
     onBulkCreateTask?: () => void;
     onBulkEditTags?: () => void;
     onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
@@ -176,6 +181,22 @@ export const ContentEditorQueueToolbarConnected = observer(
       [onQueueSortChange, store],
     );
 
+    const openSavedView = ({
+      filter,
+      qualifier,
+      advanced,
+      search,
+      sort,
+    }: ContentEditorQueueViewState) => {
+      handleFilterChange(filter);
+      onQueueFilterQualifierChange?.(qualifier);
+      // The editor stays on the task it was opened for.
+      const jobId = queueAdvanced?.jobId;
+      onQueueAdvancedChange?.(jobId ? { ...advanced, jobId } : advanced);
+      handleSearchChange(search);
+      handleSortChange(sort);
+    };
+
     if (fileViewOnly) {
       // File view lists the queue's strings beside the document, so merging identical strings
       // still applies there. Keep the View menu, which holds that choice, without the queue tools.
@@ -187,6 +208,9 @@ export const ContentEditorQueueToolbarConnected = observer(
 
     const toolbar = (
       <ContentEditorQueueToolbar
+        savedViews={
+          <ViewToolbarExtensionViews store={store.viewToolbar} maxVisibleSavedViews={2} />
+        }
         extensionControls={<ViewToolbarExtensionControls store={store.viewToolbar} />}
         search={queue.search}
         onSearchChange={onQueueSearchChange ? handleSearchChange : undefined}
@@ -217,6 +241,7 @@ export const ContentEditorQueueToolbarConnected = observer(
         onBulkUnhide={onBulkUnhide}
         onBulkLock={onBulkLock}
         onBulkUnlock={onBulkUnlock}
+        onBulkApproveSource={onBulkApproveSource}
         onBulkCreateTask={onBulkCreateTask}
         onDismissNewTaskHint={showNewTaskHint ? dismissNewTaskHint : undefined}
         onBulkEditTags={onBulkEditTags}
@@ -242,7 +267,26 @@ export const ContentEditorQueueToolbarConnected = observer(
       return null;
     }
 
-    const activeFilters = <ViewToolbarExtensionActiveFilters store={store.viewToolbar} />;
+    const activeFilters = (
+      <>
+        {organizationSlug && projectId && onQueueAdvancedChange && onQueueSearchChange ? (
+          <ContentEditorSavedViews
+            toolbar={store.viewToolbar}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            state={{
+              filter: store.queue.filter,
+              qualifier: queueFilterQualifier,
+              advanced: queueAdvanced,
+              search: queue.search,
+              sort: queueSort,
+            }}
+            onOpen={openSavedView}
+          />
+        ) : null}
+        <ViewToolbarExtensionActiveFilters store={store.viewToolbar} />
+      </>
+    );
 
     if (!host) {
       return (

@@ -144,7 +144,7 @@ describe("DictionariesPageContent", () => {
     );
   });
 
-  it("shows a toast and dialog error when creating a dictionary fails", async () => {
+  it("keeps the dialog open and says why when creating a dictionary fails", async () => {
     const user = userEvent.setup();
     apiMocks.createDictionary.mockRejectedValue(new Error("Insufficient permissions"));
 
@@ -159,14 +159,13 @@ describe("DictionariesPageContent", () => {
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByRole("textbox", { name: "Name" }), "Product terms");
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Description (optional)" }),
+      within(dialog).getByRole("textbox", { name: "Description" }),
       "Names of our products",
     );
     await user.click(within(dialog).getByRole("button", { name: "Create dictionary" }));
 
-    await waitFor(() => {
-      expect(apiMocks.toastError).toHaveBeenCalledWith("Insufficient permissions");
-    });
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Insufficient permissions");
+    expect(apiMocks.toastError).not.toHaveBeenCalled();
     expect(apiMocks.createDictionary).toHaveBeenCalledWith(
       expect.objectContaining({
         json: expect.objectContaining({

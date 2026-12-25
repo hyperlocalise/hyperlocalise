@@ -14,7 +14,7 @@
 
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -30,12 +30,6 @@ const mocks = vi.hoisted(() => ({
   deleteFigmaConnection: vi.fn(),
   regenerateFigmaConnectionToken: vi.fn(),
   listApiKeys: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -105,11 +99,17 @@ describe("FigmaConnectionPanel", () => {
     expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
   });
 
+  it("says when connections do not load", async () => {
+    mocks.listFigmaConnections.mockRejectedValue(new Error("down"));
+    renderWithProviders(<FigmaConnectionPanel organizationSlug="acme" />);
+    expect(await screen.findByText("Couldn't load Figma connections.")).toBeInTheDocument();
+  });
+
   it("asks for a key before saving", async () => {
     await openPanel("Connect");
     await userEvent.click(await screen.findByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith("Choose an API key."));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Choose an API key."));
     expect(mocks.createFigmaConnection).not.toHaveBeenCalled();
   });
 
@@ -119,6 +119,7 @@ describe("FigmaConnectionPanel", () => {
       connectionToken: "hl_figma_secret",
     });
     await openPanel("Connect");
+    mocks.listFigmaConnections.mockResolvedValue({ figmaConnections: [connection] });
     await chooseKeyAndSave();
 
     await waitFor(() =>
@@ -128,7 +129,9 @@ describe("FigmaConnectionPanel", () => {
         enabled: true,
       }),
     );
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("Figma connection saved.");
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Added"),
+    ).toBeInTheDocument();
   });
 
   it("shows the reason a connection was refused", async () => {
@@ -143,7 +146,9 @@ describe("FigmaConnectionPanel", () => {
     await chooseKeyAndSave();
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("API key was not found for this workspace."),
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "API key was not found for this workspace.",
+      ),
     );
   });
 
@@ -153,11 +158,18 @@ describe("FigmaConnectionPanel", () => {
     await openPanel("Manage");
 
     expect(await screen.findByText("Design team")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Figma connection deleted."),
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect Design team" }));
+    expect(mocks.deleteFigmaConnection).not.toHaveBeenCalled();
+    await userEvent.click(
+      within(screen.getByRole("alertdialog", { name: "Disconnect Design team?" })).getByRole(
+        "button",
+        { name: "Disconnect Figma" },
+      ),
     );
+
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
+    ).toBeInTheDocument();
     expect(mocks.deleteFigmaConnection).toHaveBeenCalledWith("acme", "conn_1");
   });
 

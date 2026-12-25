@@ -15,8 +15,8 @@
 
 import { useMemo } from "react";
 
-import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
-import type { MarkdownMentions } from "@/packages/editing-markdown/mention-links";
+import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
+import type { MarkdownMentions } from "@/packages/documents/editing-markdown/mention-links";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 

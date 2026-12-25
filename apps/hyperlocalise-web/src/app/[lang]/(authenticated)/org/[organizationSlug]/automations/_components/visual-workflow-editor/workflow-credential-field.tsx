@@ -44,7 +44,7 @@ export function WorkflowCredentialField({
     queryKey: ["workflow-credentials", organizationSlug],
     queryFn: async () => {
       const response = await fetch(path, { credentials: "include" });
-      if (!response.ok) throw await readApiResponseError(response, "Unable to load credentials");
+      if (!response.ok) throw await readApiResponseError(response, "Couldn't load credentials");
       return ((await response.json()) as { credentials: { id: string; name: string }[] })
         .credentials;
     },
@@ -57,7 +57,7 @@ export function WorkflowCredentialField({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, value: secret }),
       });
-      if (!response.ok) throw await readApiResponseError(response, "Unable to save credential");
+      if (!response.ok) throw await readApiResponseError(response, "Couldn't save credential");
       return ((await response.json()) as { credential: { id: string } }).credential;
     },
     onSuccess: (credential) => {
@@ -151,8 +151,8 @@ export function WorkflowCredentialField({
       {query.error || mutation.error ? (
         <FieldDescription role="alert">
           {intl.formatMessage({
-            defaultMessage: "Could not load or save credentials. Try again.",
-            id: "K/Rmat/d9W",
+            defaultMessage: "Couldn't load or save credentials. Try again.",
+            id: "QhXB/Mb7AG",
             description: "Workflow credential error",
           })}
         </FieldDescription>

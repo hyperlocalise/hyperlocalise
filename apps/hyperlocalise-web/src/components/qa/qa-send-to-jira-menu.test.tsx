@@ -28,12 +28,7 @@ const mocks = vi.hoisted(() => ({
   listJiraProjects: vi.fn(),
   createJiraQaFindingIssues: vi.fn(),
   authorizeUrl: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  showFailure: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -73,6 +68,7 @@ async function openMenu(findingIds: string[] = ["f1"]) {
       organizationSlug="acme"
       findingIds={findingIds}
       disabled={false}
+      failure={{ show: mocks.showFailure, clear: vi.fn() }}
       onSent={onSent}
     />,
   );
@@ -94,7 +90,7 @@ describe("QaSendToJiraMenu", () => {
     ["jira_not_connected", 400, "Connect your Jira account to send findings there."],
     ["jira_pipes_needs_reauthorization", 400, "Connect your Jira account to send findings there."],
     ["jira_credentials_invalid", 400, "Connect your Jira account to send findings there."],
-    ["jira_request_failed", 503, "Could not load Jira projects."],
+    ["jira_request_failed", 503, "Couldn't load Jira projects."],
   ])("explains %s", async (code, status, text) => {
     mocks.listJiraProjects.mockRejectedValue(goSvcError(code, status));
     await openMenu();
@@ -158,16 +154,17 @@ describe("QaSendToJiraMenu", () => {
     });
     const onSent = await openMenu(["f1", "f2"]);
     await chooseProject();
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"]));
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"], expect.anything()));
     expect(mocks.createJiraQaFindingIssues).toHaveBeenCalledWith("acme", {
       siteId: "s1",
       jiraProjectId: "10001",
       findingIds: ["f1", "f2"],
     });
-    expect(mocks.toastSuccess).toHaveBeenCalledWith(
-      "Created 1 of 2 Jira issues in Localization. The findings still selected have no issue.",
-      expect.objectContaining({ action: expect.objectContaining({ label: "Open LOC-1" }) }),
-    );
+    expect(onSent.mock.calls[0]![1]).toMatchObject({
+      reasons: [
+        "Created 1 of 2 Jira issues in Localization. The findings still selected have no issue.",
+      ],
+    });
   });
 
   it("says when every finding had an issue already", async () => {
@@ -179,11 +176,10 @@ describe("QaSendToJiraMenu", () => {
     });
     const onSent = await openMenu();
     await chooseProject();
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"]));
-    expect(mocks.toastSuccess).toHaveBeenCalledWith(
-      "This finding already has a Jira issue",
-      expect.anything(),
-    );
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(["f1"], expect.anything()));
+    expect(onSent.mock.calls[0]![1]).toMatchObject({
+      title: "This finding already has a Jira issue",
+    });
   });
 
   it.each([
@@ -196,12 +192,14 @@ describe("QaSendToJiraMenu", () => {
       goSvcError("jira_credentials_invalid", 400),
       "Connect your Jira account to send findings there.",
     ],
-    [goSvcError("jira_request_failed", 503), "Could not create Jira issues."],
+    [goSvcError("jira_request_failed", 503), undefined],
   ])("explains why nothing was sent: %s", async (error, text) => {
     mocks.createJiraQaFindingIssues.mockRejectedValue(error);
     const onSent = await openMenu();
     await chooseProject();
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(text));
+    await waitFor(() =>
+      expect(mocks.showFailure).toHaveBeenCalledWith("Couldn't create Jira issues.", text),
+    );
     expect(onSent).not.toHaveBeenCalled();
     expect(mocks.listJiraProjects).toHaveBeenCalledTimes(2);
   });

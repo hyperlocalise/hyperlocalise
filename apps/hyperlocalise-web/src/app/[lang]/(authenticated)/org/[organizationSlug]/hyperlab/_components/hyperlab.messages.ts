@@ -15,6 +15,16 @@
 import { defineMessages } from "react-intl";
 
 export const hyperlabMessages = defineMessages({
+  flagKeyPlaceholder: {
+    defaultMessage: "Flag key, such as japan-checkout-cta",
+    id: "Z9esbVLaDR",
+    description: "Placeholder of the key of a new Hyperlab flag. Keep the example as it is",
+  },
+  flagNotePlaceholder: {
+    defaultMessage: "What it changes, and where",
+    id: "MdGxyuutQV",
+    description: "Placeholder of the description of a new Hyperlab flag",
+  },
   overviewTitle: {
     defaultMessage: "Hyperlab",
     id: "F9TKZ7VAEV",
@@ -87,8 +97,8 @@ export const hyperlabMessages = defineMessages({
     description: "Empty count on a Hyperlab home card",
   },
   homeFailedCount: {
-    defaultMessage: "Could not load",
-    id: "JJS6v4yMLE",
+    defaultMessage: "Couldn't load",
+    id: "XvTChSNeAf",
     description: "Home card count when that resource failed to load",
   },
   howItWorksTitle: {
@@ -214,24 +224,14 @@ export const hyperlabMessages = defineMessages({
     description: "Cancel button in Hyperlab dialogs",
   },
   loadError: {
-    defaultMessage: "We could not load this page. Try again.",
-    id: "Y/N3J2JfQ8",
+    defaultMessage: "Couldn't load this page. Try again.",
+    id: "BDWVQ1fL6R",
     description: "Generic load error for Hyperlab pages",
   },
   loading: {
     defaultMessage: "Loading…",
     id: "awOa5dMYx4",
     description: "Loading state for Hyperlab pages",
-  },
-  saveSuccess: {
-    defaultMessage: "Saved",
-    id: "Bf9K7N84st",
-    description: "Toast after a successful Hyperlab save",
-  },
-  createSuccess: {
-    defaultMessage: "Created",
-    id: "wGEGHcQdgU",
-    description: "Toast after a successful Hyperlab create",
   },
   deleteSuccess: {
     defaultMessage: "Deleted",
@@ -313,20 +313,10 @@ export const hyperlabMessages = defineMessages({
     id: "wk3PSCT0hz",
     description: "Label for experiment status",
   },
-  statusDraft: {
-    defaultMessage: "Draft",
-    id: "he5Mu8XAgG",
-    description: "Experiment status draft",
-  },
   statusActive: {
     defaultMessage: "On",
     id: "pqlWRAaR3+",
     description: "Experiment status active",
-  },
-  statusArchived: {
-    defaultMessage: "Archived",
-    id: "m9qaahMbE0",
-    description: "Experiment status archived",
   },
   statusExpired: {
     defaultMessage: "Ended",
@@ -343,31 +333,6 @@ export const hyperlabMessages = defineMessages({
     id: "fYLfw9YZEc",
     description: "Button to archive an experiment",
   },
-  startDateLabel: {
-    defaultMessage: "Start date",
-    id: "9cLs6xInYn",
-    description: "Label for experiment start date",
-  },
-  startTimeLabel: {
-    defaultMessage: "Start time",
-    id: "/rt02FtsLl",
-    description: "Label for experiment start time",
-  },
-  endDateLabel: {
-    defaultMessage: "End date",
-    id: "iRA8eH3NfJ",
-    description: "Label for experiment end date",
-  },
-  endTimeLabel: {
-    defaultMessage: "End time",
-    id: "hm9/43e7py",
-    description: "Label for experiment end time",
-  },
-  timezoneLabel: {
-    defaultMessage: "Timezone",
-    id: "g+dqlGrXPT",
-    description: "Label for experiment timezone",
-  },
   scheduleColumn: {
     defaultMessage: "When it runs",
     id: "1XNL0pGEyo",
@@ -382,11 +347,6 @@ export const hyperlabMessages = defineMessages({
     defaultMessage: "Who sees it, and how many",
     id: "Ja/m0N2Vv1",
     description: "Heading for experiment rollout card",
-  },
-  rolloutLabel: {
-    defaultMessage: "Share of visitors",
-    id: "aSYebYY/zD",
-    description: "Label for rollout percentage",
   },
   rolloutHint: {
     defaultMessage: "100% means everyone in the audience can enter the test.",
@@ -464,22 +424,6 @@ export const hyperlabMessages = defineMessages({
     id: "+g4oD8eEBW",
     description: "Warning when variant rollouts do not sum to 100 percent",
   },
-  nestedRulesHint: {
-    defaultMessage:
-      "This audience also has advanced conditions. Those stay in place when you save.",
-    id: "m1Ls3vxDvB",
-    description: "Hint that nested audience criteria are preserved",
-  },
-  scheduleNonexistent: {
-    defaultMessage: "That local time does not exist when clocks jump forward. Pick another time.",
-    id: "/S7CREbQ3+",
-    description: "Error when a scheduled wall time is skipped by DST",
-  },
-  scheduleAmbiguous: {
-    defaultMessage: "Clocks go back at this time, so it happens twice. Choose which one you mean.",
-    id: "gsDC4GaMOp",
-    description: "Hint when a scheduled wall time happens twice during DST fallback",
-  },
   control: {
     defaultMessage: "Original",
     id: "Lvl0VQRg+D",
@@ -495,25 +439,10 @@ export const hyperlabMessages = defineMessages({
     id: "r0tLUePFNr",
     description: "Empty state inside an experiment with no variants",
   },
-  variantOtaTitle: {
-    defaultMessage: "String distribution",
-    id: "dnMi8xOjl4",
-    description: "Heading for the OTA distribution bound to a Hyperlab variant",
-  },
   variantOtaHint: {
     defaultMessage: "Visitors who get this version see the translations from this distribution.",
     id: "3LSg6aFxNr",
     description: "Hint for binding a CDN distribution to a Hyperlab variant",
-  },
-  variantOtaNone: {
-    defaultMessage: "None",
-    id: "fpxDVs2F1Y",
-    description: "Option to leave a Hyperlab variant unbound from a CDN distribution",
-  },
-  variantOtaEmpty: {
-    defaultMessage: "No CDN distributions in this workspace yet. Create one on a native project.",
-    id: "MlwSNmFoXs",
-    description: "Empty state when Hyperlab has no OTA distributions to bind",
   },
   variantFlagsTitle: {
     defaultMessage: "Flags on this version",
@@ -571,13 +500,14 @@ export const hyperlabMessages = defineMessages({
     description: "Button to delete a variant",
   },
   deleteVariantConfirmTitle: {
-    defaultMessage: "Remove this version?",
-    id: "WiMazzkPhc",
+    defaultMessage: "Remove {name}?",
+    id: "ym/zeOmqRy",
     description: "Confirm dialog title for deleting a variant",
   },
   deleteVariantConfirmBody: {
-    defaultMessage: "“{name}” will be removed from this experiment. This cannot be undone.",
-    id: "KePBZ202q8",
+    defaultMessage:
+      "Its flags are removed with it, and visitors who got this version get the control instead.",
+    id: "adhVF+mFvN",
     description: "Confirm dialog body for deleting a variant",
   },
   cannotDeleteOnlyVariant: {
@@ -586,19 +516,25 @@ export const hyperlabMessages = defineMessages({
     description: "Error when deleting the last variant",
   },
   deleteExperimentTitle: {
-    defaultMessage: "Delete this experiment?",
-    id: "TBVtdvWNHo",
+    defaultMessage: "Delete {name}?",
+    id: "r0oTkSllYN",
     description: "Confirm dialog title for deleting an experiment",
   },
   deleteExperimentBody: {
-    defaultMessage: "“{name}” and its versions will be deleted. This cannot be undone.",
-    id: "bI+YTOZIIO",
+    defaultMessage:
+      "{count, plural, =0 {It has no versions yet.} one {Its version is deleted too.} other {Its # versions are deleted too.}} Flags and audiences stay, for other experiments.",
+    id: "BBi4Ro3HHe",
     description: "Confirm dialog body for deleting an experiment",
   },
   deleteExperiment: {
     defaultMessage: "Delete experiment",
     id: "1qmea9tlQm",
     description: "Confirm button to delete an experiment",
+  },
+  deleteExperimentFailed: {
+    defaultMessage: "Couldn't delete {name}",
+    id: "ebPSyyHJVi",
+    description: "Error in the question that deletes an experiment",
   },
   audiencesTitle: {
     defaultMessage: "Audiences",
@@ -639,62 +575,6 @@ export const hyperlabMessages = defineMessages({
     defaultMessage: "Who is in this group",
     id: "XYc39kK48R",
     description: "Heading for the audience rule builder",
-  },
-  matchAll: {
-    defaultMessage: "Match all rules",
-    id: "oiLDAv4P0Y",
-    description: "AND combiner for audience rules",
-  },
-  matchAny: {
-    defaultMessage: "Match any rule",
-    id: "MkqKhlkKrU",
-    description: "OR combiner for audience rules",
-  },
-  matchModeLabel: {
-    defaultMessage: "How rules combine",
-    id: "CPPeiPgMQ5",
-    description:
-      "Accessible name of the select that chooses whether an audience needs all rules or any rule",
-  },
-  addRule: {
-    defaultMessage: "Add rule",
-    id: "kNmR4YupCp",
-    description: "Button to add an audience rule",
-  },
-  removeRule: {
-    defaultMessage: "Remove",
-    id: "KCFYEP2kSl",
-    description: "Button to remove an audience rule",
-  },
-  ruleAttributeLabel: {
-    defaultMessage: "Visitor detail",
-    id: "ESCNKuncv0",
-    description: "Label for the audience rule attribute",
-  },
-  ruleMatchLabel: {
-    defaultMessage: "Match",
-    id: "s5RugBAR2H",
-    description: "Label for the audience rule match operator",
-  },
-  ruleValueLabel: {
-    defaultMessage: "Value",
-    id: "J/R20j7EMz",
-    description: "Label for the audience rule value",
-  },
-  ruleValueHint: {
-    defaultMessage: "For several values, separate them with commas.",
-    id: "uHGxQOzsqu",
-    description: "Hint for multi-value audience rules",
-  },
-  customAttribute: {
-    defaultMessage: "Something else",
-    id: "FJ2ymqjEF1",
-    description: "Option to type a custom audience attribute",
-  },
-  noRules: {
-    defaultMessage: "No rules yet. Add one so this audience matches the right visitors.",
-    id: "QJRO0AEOO2",
-    description: "Empty state inside the audience rule builder",
   },
   audienceEveryone: {
     defaultMessage: "Everyone",

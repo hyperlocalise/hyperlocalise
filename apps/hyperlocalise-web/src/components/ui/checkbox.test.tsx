@@ -44,7 +44,7 @@ describe("Checkbox", () => {
 
     checkbox.focus();
     await user.keyboard(" ");
-    expect(onCheckedChange).toHaveBeenCalledExactlyOnceWith(true);
+    expect(onCheckedChange).toHaveBeenCalledExactlyOnceWith(true, { shiftKey: false });
     expect(checkbox).toBePartiallyChecked();
   });
 
@@ -59,7 +59,7 @@ describe("Checkbox", () => {
     );
 
     await user.click(screen.getByText("Send for review"));
-    expect(onCheckedChange).toHaveBeenCalledExactlyOnceWith(true);
+    expect(onCheckedChange).toHaveBeenCalledExactlyOnceWith(true, { shiftKey: false });
   });
 
   it("leaves the press and the state to the row when decorative", () => {

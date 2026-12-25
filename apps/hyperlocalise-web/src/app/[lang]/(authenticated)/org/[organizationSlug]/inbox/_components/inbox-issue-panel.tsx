@@ -26,7 +26,7 @@ import {
 } from "../../_components/issue-detail/issue-detail-panel";
 import { useIssueDetailQuery } from "../../_components/issue-detail/use-issue-detail-query";
 
-import { inboxNotificationsMessages as messages } from "./inbox-notifications.messages";
+import { inboxNotificationsMessages as messages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
 
 export function InboxIssuePanel({
   organizationSlug,

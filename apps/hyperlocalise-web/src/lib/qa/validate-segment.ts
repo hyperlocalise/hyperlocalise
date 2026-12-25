@@ -30,10 +30,10 @@ import { extractCustomPlaceholderSpans } from "@/lib/i18n/placeholder-patterns";
 import { countRunes } from "./count-runes";
 import type {
   TranslationQaCheck,
-  TranslationQaCheckType,
   TranslationQaGlossaryTerm,
   TranslationQaSegmentInput,
 } from "./types";
+import type { TranslationQaCheckType } from "@/packages/qa/setting-checks/qa-check";
 
 const PLACEHOLDER_PATTERN = /\{[^{}\s]+\}|%\d*\$?[sd]|%\w+/gu;
 // An ICU plural, selectordinal or select block: `{count, plural, …}`.

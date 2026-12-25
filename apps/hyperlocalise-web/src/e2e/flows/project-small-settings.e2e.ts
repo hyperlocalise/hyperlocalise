@@ -16,11 +16,11 @@ import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
 import { projectNativeConnectCliPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-native-connect-cli-panel.messages";
-import { defaultJobTemplateSelectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/default-job-template-select.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
+import { defaultJobTemplateSelectMessages } from "@/packages/projects/editing-projects/default-job-template-select.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { jobTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-templates-page-content.messages";
 import { db, schema } from "@/lib/database/client";
-import { projectIconPickerMessages } from "@/packages/choosing-project-icons/project-icon-picker.messages";
+import { projectIconPickerMessages } from "@/packages/projects/choosing-project-icons/project-icon-picker.messages";
 
 import { e2eUrl, organizationPath, organizationProjectsPath } from "../constants";
 import {
@@ -173,12 +173,12 @@ describe("small project settings", () => {
         ["user", proofreader.userId],
       ]);
 
-      const none = uiText(createJobHumanStepsSectionMessages.noTemplate);
+      const none = uiText(createJobHumanStepsSectionMessages.templateLabel);
       const expectNoTemplate = async (target: NativeProjectFixture) => {
         const plain = await openCreateJobDialog(page, target, [fileName]);
         // The choice changes once the templates are there, so wait for them first.
         await waitForSettledPage(page);
-        expect(await templatePicker(plain).innerText()).toContain(none);
+        expect(await templatePicker(plain).innerText()).toMatch(new RegExp(`${none}$`));
       };
       await expectNoTemplate(other);
 
@@ -221,7 +221,7 @@ describe("small project settings", () => {
         await openPage(page, organizationProjectsPath(project.organizationSlug), "page-projects");
         return readTile(
           page
-            .getByRole("table", { name: uiText(projectsPageContentMessages.pageTitle) })
+            .getByRole("table", { name: uiText(projectsPageViewMessages.pageTitle) })
             .getByRole("row")
             .filter({ hasText: name }),
         );

@@ -75,6 +75,7 @@ import {
   translationLinks,
 } from "../helpers/sanity-fixture";
 import { uiText } from "../helpers/ui-text";
+import { failureNotice } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -159,9 +160,7 @@ describe("Sanity", () => {
       await page.getByRole("option", { name: uiText(panelMessages.apiTokenMethodOption) }).click();
       const input = row.getByTestId("sanity-api-token-input");
       const save = row.getByRole("button", { name: uiText(panelMessages.saveApiToken) });
-      const refusal = page
-        .locator("[data-sonner-toast]")
-        .filter({ hasText: "Sanity refused this API token." });
+      const refusal = failureNotice(page, "Sanity refused this API token.");
 
       await input.fill(wrongToken);
       await save.click();

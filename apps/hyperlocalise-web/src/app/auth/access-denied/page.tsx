@@ -36,14 +36,14 @@ function getAccessDeniedCopy(reason: AccessDeniedReason | undefined, intl: IntlS
     case "workos-membership-lookup-failed":
       return {
         title: intl.formatMessage({
-          defaultMessage: "Could not verify membership",
-          id: "qdFC9Qh/uN",
+          defaultMessage: "Couldn't verify membership",
+          id: "bsFq9xBSFX",
           description: "Access denied page title when WorkOS membership lookup fails",
         }),
         description: intl.formatMessage({
           defaultMessage:
-            "Your account is signed in, but we could not confirm your organization membership. Try again in a moment.",
-          id: "t6vvaCuOOb",
+            "Your account is signed in, but we couldn't confirm your organization membership. Try again in a moment.",
+          id: "3CL/MhDk95",
           description: "Access denied page summary when WorkOS membership lookup fails",
         }),
         body: intl.formatMessage({
@@ -98,8 +98,8 @@ function getAccessDeniedCopy(reason: AccessDeniedReason | undefined, intl: IntlS
           description: "Access denied page title when the organization slug is missing",
         }),
         description: intl.formatMessage({
-          defaultMessage: "We could not determine which organization to open.",
-          id: "gQQcuhRlkz",
+          defaultMessage: "Couldn't determine which organization to open.",
+          id: "FlNCBdRW0g",
           description: "Access denied page summary when the organization slug is missing",
         }),
         body: intl.formatMessage({
@@ -133,8 +133,8 @@ function getAccessDeniedCopy(reason: AccessDeniedReason | undefined, intl: IntlS
     case "callback":
       return {
         title: intl.formatMessage({
-          defaultMessage: "Sign-in could not be completed",
-          id: "DDsxRVuOKN",
+          defaultMessage: "Couldn't complete sign-in",
+          id: "rMi/ySVEdV",
           description: "Access denied page title when the auth callback fails",
         }),
         description: intl.formatMessage({

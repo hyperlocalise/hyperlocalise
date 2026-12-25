@@ -14,8 +14,8 @@ import { WarningCircleIcon, CheckCircleIcon, InfoIcon } from "@phosphor-icons/re
 
 import { cn } from "@/lib/primitives/cn";
 
-import { formatCheckStatusClass } from "@/components/content-editor/segment/content-editor-tone";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import { formatCheckStatusClass } from "@/packages/strings/describing-strings/format-check-tone";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 export function ContentEditorFormatCheckStatusIcon({
   status,

@@ -19,6 +19,7 @@ import {
   errorCode,
   useIssueTrackerMenu,
   type IssueTrackerMenuCopy,
+  type IssueTrackerMenuFailure,
 } from "@/components/issue-tracker/use-issue-tracker-menu";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,13 +49,14 @@ function requiredFields(error: unknown): string[] {
 /**
  * Lists the Jira projects the person can create issues in, or offers to connect Jira, and sends
  * something to the project they pick. A company can have hundreds, so the list can be searched.
- * `onSend` tells the person when it worked; the menu tells them when it did not.
+ * `onSend` tells the person when it worked; `failure` shows when it did not.
  */
 export function JiraProjectMenu({
   organizationSlug,
   copy,
   notice,
   trigger,
+  failure,
   onSend,
 }: {
   organizationSlug: string;
@@ -62,6 +64,8 @@ export function JiraProjectMenu({
   /** Shown instead of the projects when nothing can be sent. */
   notice?: string;
   trigger: (state: { sending: boolean }) => ReactElement;
+  /** The `useFailureNotice` of the place the menu is in, which shows its `notice`. */
+  failure: IssueTrackerMenuFailure;
   onSend: (project: JiraProjectOption) => Promise<void>;
 }) {
   const intl = useIntl();
@@ -75,6 +79,7 @@ export function JiraProjectMenu({
     messages,
     copy,
     onSend,
+    failure,
     sendErrorText: (error) => {
       const code = errorCode(error);
       if (code === "jira_required_fields") {

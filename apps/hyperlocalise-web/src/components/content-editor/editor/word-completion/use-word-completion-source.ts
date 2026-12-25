@@ -17,9 +17,9 @@ import {
   parseProjectFileCatSegmentTargetQueryKey,
   SEGMENT_TARGET_QUERY_KEY_PREFIX,
 } from "@/components/content-editor/project-file/content-editor-segment-target-key";
-import { hasInternalMarkup } from "@/components/content-editor/message-format/content-editor-internal-markup";
-import type { ContentEditorMessageToken } from "@/components/content-editor/message-format/content-editor-message-format";
-import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
+import { hasInternalMarkup } from "@/packages/strings/showing-messages/internal-markup";
+import type { ContentEditorMessageToken } from "@/packages/strings/showing-messages/message-format";
+import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { resolveSegmentIntelligenceForDisplay } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 
@@ -100,9 +100,17 @@ export function useWordCompletionSource({
             segmentId,
           });
         }
-        return [...(workspace?.segments.drafts.values() ?? [])].flatMap((draft) =>
-          draft.segmentId !== segmentId && draft.savedTargetText ? [draft.savedTargetText] : [],
-        );
+        if (!workspace) return [];
+        // Most strings have no draft: a loaded translation gets one only while people edit it.
+        const loaded = new Set([
+          ...workspace.queue.segmentMeta.keys(),
+          ...workspace.segments.drafts.keys(),
+        ]);
+        loaded.delete(segmentId);
+        return [...loaded].slice(-MAX_TRANSLATIONS).flatMap((id) => {
+          const saved = workspace.targetState(id)?.savedTargetText;
+          return saved ? [saved] : [];
+        });
       },
     }),
     [queryClient, workspace, segmentId, targetLocale, queueLocale, organizationSlug, projectId],

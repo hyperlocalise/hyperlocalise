@@ -21,6 +21,7 @@ import type {
   MemoryRecord,
 } from "@/api/routes/memory/memory.schema";
 import type { MemoryEntryReplaceRequest } from "@/lib/go-svc/go-svc-client.types";
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
 import type { ProjectRecord } from "@/api/routes/project/project.schema";
 import type { MemorySaveProjectsBody } from "@/lib/go-svc/go-svc-client.types";
 
@@ -86,6 +87,7 @@ export function createTranslationMemoryDetailMswHandlers({
   memoryLoading = false,
   memoryMissing = false,
   entriesLoading = false,
+  savedViews = [],
 }: {
   memory: MemoryRecord;
   entries: MemoryEntryRecord[];
@@ -97,11 +99,13 @@ export function createTranslationMemoryDetailMswHandlers({
   memoryLoading?: boolean;
   memoryMissing?: boolean;
   entriesLoading?: boolean;
+  savedViews?: SavedViewRecord[];
 }) {
   let currentEntries = [...entries];
   let currentAttachedProjects = [...attachedProjects];
 
   return [
+    http.get("*/v1/orgs/:organizationSlug/saved-views", () => HttpResponse.json({ savedViews })),
     http.get("*/v1/orgs/:organizationSlug/translation-memories/:memoryId", async () => {
       if (memoryLoading) {
         await delay("infinite");

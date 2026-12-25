@@ -205,14 +205,9 @@ export const tmSettingsPageMessages = defineMessages({
     id: "99pVL20xtr",
     description: "Button that saves the settings of a translation memory",
   },
-  saved: {
-    defaultMessage: "Memory settings saved",
-    id: "kPFJCDdZhE",
-    description: "Notice after the settings of a translation memory were saved",
-  },
   saveFailed: {
-    defaultMessage: "Couldn't save the memory settings. Try again.",
-    id: "gB/Yv4gt1F",
+    defaultMessage: "Couldn't save the memory settings",
+    id: "DdiigV5jdY",
     description: "Notice when the settings of a translation memory were not saved",
   },
 });

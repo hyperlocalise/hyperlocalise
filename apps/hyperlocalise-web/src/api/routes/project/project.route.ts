@@ -269,6 +269,7 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 import { ensureOrganizationProjectRecord } from "@/lib/projects/organization/organization-project-service";
 import { normalizeProjectId } from "@/lib/projects/identity/project-id";
+import { countShownMemoryMatches } from "@/lib/memory/count-shown-memory-matches";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import {
@@ -322,6 +323,11 @@ import {
   updateContentEditorExternalTmSegment,
   type ContentEditorExternalTmSegmentError,
 } from "@/lib/translation/content-editor-external-tm-segment";
+import {
+  isAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
 import {
   inferSupportedDocumentTranslationFileFormat,
   inferSupportedImageTranslationFileFormat,
@@ -1665,6 +1671,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             );
           }
 
+          if (
+            await isAwaitingSourceReview({
+              projectId: params.projectId,
+              translationKeyId: body.externalStringId,
+            })
+          ) {
+            return conflictResponse(c, SOURCE_REVIEW_PENDING_CODE, SOURCE_REVIEW_PENDING_MESSAGE);
+          }
+
           const translation = await saveNativeProjectContentEditorTranslation({
             organizationId: c.var.auth.organization.localOrganizationId,
             projectId: params.projectId,
@@ -1963,6 +1978,18 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
                 : undefined,
             canReadFallbackLocale,
           });
+          countShownMemoryMatches(
+            {
+              userId: c.var.auth.user.localUserId,
+              projectId: params.projectId,
+              targetLocale: body.targetLocale,
+              key: body.key,
+              context: body.context,
+              sourceText: body.sourceText,
+            },
+            found.translationMemoryMatches,
+            options.deferAfterResponse,
+          );
           const concordance = lookupOnly ? toLookupOnlyConcordance(found) : found;
 
           return c.json({ concordance }, 200);

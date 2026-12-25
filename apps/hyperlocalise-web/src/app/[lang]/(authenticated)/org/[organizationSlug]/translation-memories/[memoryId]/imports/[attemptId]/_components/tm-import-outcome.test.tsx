@@ -136,7 +136,7 @@ describe("a finished import", () => {
       diagnostics: [{ severity: "error", code: "invalid_csv", message: "Line 2 has a quote." }],
     });
     const table = await screen.findByRole("table", { name: "What to fix" });
-    expect(within(table).getByText("The file could not be read")).toBeInTheDocument();
+    expect(within(table).getByText("Couldn't read the file")).toBeInTheDocument();
     expect(within(table).getByText("Whole file")).toBeInTheDocument();
     expect(within(table).getByText("Line 2 has a quote.")).toBeInTheDocument();
 

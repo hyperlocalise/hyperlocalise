@@ -27,10 +27,11 @@ import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { LocaleNameList } from "@/components/locale-name/locale-name";
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { GuidelineSourceSummary } from "@/packages/guidelines/linking-notion-pages/guideline-source-summary";
+import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -42,6 +43,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { LanguageList } from "@/components/ui/language";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import {
   guidelineDocumentLocales,
@@ -183,15 +185,15 @@ function GuidelineStatusBadge({ status }: { status: GuidelineDocument["status"] 
   }
   if (status === "failed") {
     return (
-      <Badge variant="destructive">
+      <StatusBadge status="failed">
         <FormattedMessage {...messages.failed} />
-      </Badge>
+      </StatusBadge>
     );
   }
   return (
-    <Badge variant="secondary">
+    <StatusBadge status="running">
       <FormattedMessage {...messages.processing} />
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -276,15 +278,9 @@ function GuidelineDocumentRow({
               </Text>
             )}
             <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingTop="0.5u">
-              <LocaleNameList
-                locales={locales}
-                className="text-xs text-muted-foreground"
-                empty={
-                  <Text tagName="span" size="xsmall" tone="subtle">
-                    {intl.formatMessage(messages.allLocales)}
-                  </Text>
-                }
-              />
+              <Text tagName="span" size="xsmall" tone="subtle">
+                <LanguageList locales={locales} empty={intl.formatMessage(messages.allLocales)} />
+              </Text>
               {document.mandatory ? (
                 <Badge variant="outline">
                   <FormattedMessage {...messages.alwaysApply} />
@@ -292,6 +288,11 @@ function GuidelineDocumentRow({
               ) : null}
               <GuidelineStatusBadge status={document.status} />
             </Box>
+            {document.source ? (
+              <Box paddingTop="0.5u">
+                <GuidelineSourceSummary source={document.source} />
+              </Box>
+            ) : null}
           </Box>
         </Box>
         <CollapsibleContent>

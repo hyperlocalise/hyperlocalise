@@ -68,8 +68,6 @@ function renderMembersPage(overrides: Partial<Parameters<typeof MembersPageView>
     isLoading: false,
     loadError: null,
     isInviteOpen: false,
-    inviteEmail: "",
-    inviteRole: "member" as const,
     inviteTeams: [
       {
         id: "team-default",
@@ -83,20 +81,16 @@ function renderMembersPage(overrides: Partial<Parameters<typeof MembersPageView>
         updatedAt: "2026-01-01T00:00:00.000Z",
       },
     ],
-    inviteTeamId: "team-default",
-    inviteRequiresTeam: true,
+    defaultInviteTeamId: "team-default",
     isLoadingTeams: false,
     teamsLoadError: null,
-    isInviting: false,
     removingMember: null,
     isRemoving: false,
     editingMember: null,
     isUpdatingRole: false,
     onInviteOpenChange: vi.fn(),
-    onInviteEmailChange: vi.fn(),
-    onInviteRoleChange: vi.fn(),
-    onInviteTeamIdChange: vi.fn(),
-    onInviteSubmit: vi.fn(),
+    onInvite: vi.fn(async () => {}),
+    onInvited: vi.fn(),
     onRemovingMemberChange: vi.fn(),
     onRemoveMember: vi.fn(),
     onEditingMemberChange: vi.fn(),
@@ -183,7 +177,7 @@ describe("MembersPageView", () => {
     renderMembersPage({
       isInviteOpen: true,
       inviteTeams: [],
-      inviteTeamId: "",
+      defaultInviteTeamId: "",
     });
 
     expect(
@@ -194,12 +188,11 @@ describe("MembersPageView", () => {
     expect(screen.getByRole("button", { name: "Send invitation" })).toBeEnabled();
   });
 
-  it("hides the team selector when inviting an operator role", () => {
-    renderMembersPage({
-      isInviteOpen: true,
-      inviteRole: "admin",
-      inviteRequiresTeam: false,
-    });
+  it("hides the team selector when inviting an operator role", async () => {
+    const user = userEvent.setup();
+    renderMembersPage({ isInviteOpen: true });
+    await user.click(screen.getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: /^Admin/ }));
 
     expect(screen.queryByText("Team")).not.toBeInTheDocument();
   });

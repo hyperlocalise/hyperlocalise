@@ -13,12 +13,14 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { TrashIcon, FloppyDiskIcon } from "@phosphor-icons/react";
+import { LinkBreakIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { siSemrush } from "simple-icons";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -31,6 +33,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "./connection-disconnect-dialog.messages";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { semrushConnectionPanelMessages } from "./semrush-connection-panel.messages";
@@ -75,13 +79,17 @@ export function SemrushConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const connectionsQuery = useSemrushConnections(organizationSlug);
+  const [disconnecting, setDisconnecting] = useState<{ id: string; name: string } | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<SemrushConnectionForm>(emptyForm);
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: SemrushConnectionForm) => {
       const apiKey = payload.apiKey.trim();
       if (!apiKey) {
@@ -108,22 +116,19 @@ export function SemrushConnectionPanel({
       }
       return response.json();
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(semrushConnectionPanelMessages.saveSucceeded));
+    onSuccess: async ({ semrushConnection }) => {
       setAdding(false);
       setForm(emptyForm());
       await queryClient.invalidateQueries({ queryKey: ["semrush-connections", organizationSlug] });
+      done.show(intl.formatMessage(doneMarkMessages.added), semrushConnection.id);
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(semrushConnectionPanelMessages.saveFailed),
-      );
+      failure.show(intl.formatMessage(semrushConnectionPanelMessages.saveFailed), error);
     },
   });
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       const response = await api.api.orgs[":organizationSlug"]["semrush-connections"][
         ":connectionId"
@@ -138,21 +143,13 @@ export function SemrushConnectionPanel({
         if (body?.error === "semrush_connection_in_use") {
           throw new Error(intl.formatMessage(semrushConnectionPanelMessages.deleteInUse));
         }
-        throw new Error(
-          body?.message || intl.formatMessage(semrushConnectionPanelMessages.deleteFailed),
-        );
+        throw new Error(body?.message ?? "");
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(semrushConnectionPanelMessages.deleteSucceeded));
+      setDisconnecting(null);
       await queryClient.invalidateQueries({ queryKey: ["semrush-connections", organizationSlug] });
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(semrushConnectionPanelMessages.deleteFailed),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
   });
 
@@ -175,7 +172,14 @@ export function SemrushConnectionPanel({
   return (
     <CollapsibleIntegrationRow
       name={intl.formatMessage(semrushConnectionPanelMessages.rowName)}
-      description={intl.formatMessage(semrushConnectionPanelMessages.rowDescription)}
+      description={
+        connectionsQuery.isError
+          ? intl.formatMessage(semrushConnectionPanelMessages.fetchFailed)
+          : intl.formatMessage(semrushConnectionPanelMessages.rowDescription)
+      }
+      loadFailed={connectionsQuery.isError}
+      failure={failure.notice}
+      done={done.markAt()}
       icon={<SimpleBrandIcon icon={siSemrush} colored={isConnected} />}
       isConnected={isConnected}
       userIsAdmin={!disabled}
@@ -191,6 +195,7 @@ export function SemrushConnectionPanel({
               <Box
                 tagName="li"
                 key={connection.id}
+                background={done.labelAt(connection.id) ? "positive" : undefined}
                 display="flex"
                 flexWrap="wrap"
                 alignY="center"
@@ -212,6 +217,7 @@ export function SemrushConnectionPanel({
                   </Text>
                 </Box>
                 <Row spacing="1u" alignY="center" width="auto">
+                  {done.markAt(connection.id)}
                   {connection.enabled ? (
                     <Badge variant="secondary">
                       <FormattedMessage {...semrushConnectionPanelMessages.enabled} />
@@ -222,10 +228,14 @@ export function SemrushConnectionPanel({
                     variant="ghost"
                     size="icon-sm"
                     disabled={disabled || deleteMutation.isPending}
-                    aria-label={intl.formatMessage(semrushConnectionPanelMessages.delete)}
-                    onClick={() => deleteMutation.mutate(connection.id)}
+                    aria-label={intl.formatMessage(disconnectMessages.label, {
+                      name: connection.displayName,
+                    })}
+                    onClick={() =>
+                      setDisconnecting({ id: connection.id, name: connection.displayName })
+                    }
                   >
-                    <TrashIcon />
+                    <LinkBreakIcon />
                   </Button>
                 </Row>
               </Box>
@@ -304,6 +314,21 @@ export function SemrushConnectionPanel({
           </Box>
         ) : null}
       </Rows>
+      <ConnectionDisconnectDialog
+        name={disconnecting?.name ?? null}
+        service="Semrush"
+        description={<FormattedMessage {...semrushConnectionPanelMessages.disconnectBody} />}
+        warning={<FormattedMessage {...semrushConnectionPanelMessages.disconnectWarning} />}
+        pending={deleteMutation.isPending}
+        error={deleteMutation.error}
+        onClose={() => {
+          setDisconnecting(null);
+          deleteMutation.reset();
+        }}
+        onConfirm={() => {
+          if (disconnecting) deleteMutation.mutate(disconnecting.id);
+        }}
+      />
     </CollapsibleIntegrationRow>
   );
 }

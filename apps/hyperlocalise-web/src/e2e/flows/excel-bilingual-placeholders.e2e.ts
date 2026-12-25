@@ -28,6 +28,7 @@ import {
   fillWorkbookTargets,
   fillXliffTargets,
   importBilingualFile,
+  importResult,
   toast,
 } from "../helpers/bilingual-files";
 import {
@@ -47,7 +48,7 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import { downloadTranslations, openFilesPage, uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { uiPattern } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 420_000;
 const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -314,18 +315,16 @@ describe("placeholders in a workbook translated in a bilingual file", () => {
       };
 
       await importBilingualFile(page, file);
-      const result = toast(
+      await importResult(
         page,
         uiPattern(contentEditorImportDialogMessages.importQaMustFix, { count: 1, keys: "pay" }),
-      ).first();
-      await result.waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
-      const summary = await result.innerText();
-      expect(summary).toContain(
-        uiText(contentEditorImportDialogMessages.importSuccess, { imported: 2 }),
-      );
-      expect(summary).toContain(
-        uiText(contentEditorImportDialogMessages.importProtected, { count: 1 }),
-      );
+      ).waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      for (const line of [
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 2 }),
+        uiPattern(contentEditorImportDialogMessages.importProtected, { count: 1 }),
+      ]) {
+        expect(await importResult(page, line).count()).toBe(1);
+      }
       const imported = {
         gift: { text: entered.gift, status: "needs_review" },
         parcel: { text: entered.parcel, status: "needs_review" },

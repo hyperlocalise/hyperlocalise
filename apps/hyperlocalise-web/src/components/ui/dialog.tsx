@@ -168,6 +168,7 @@ function DialogContent({
   spacing = "3u",
   children,
   showCloseButton = true,
+  closeCorner = "inset",
   ...props
 }: DialogSurfaceProps & {
   /** Maximum width from the `sm` breakpoint up. Phones always get the full width. */
@@ -186,6 +187,8 @@ function DialogContent({
   /** Gap between the header, body and footer. */
   spacing?: LayoutSpace;
   showCloseButton?: boolean;
+  /** `snug` lines the close button up with the title of a `DialogHeader inset="compact"`. */
+  closeCorner?: "inset" | "snug";
 }) {
   const layoutClassName = cn(paddingClassNames[padding], gapClassNames[spacing]);
   const scrollsAsOne = scroll === "content";
@@ -195,7 +198,7 @@ function DialogContent({
         render={
           <SDK.DialogClose
             render={
-              <Button variant="ghost" corner="inset" size="icon-sm">
+              <Button variant="ghost" corner={closeCorner} size="icon-sm">
                 <XIcon />
                 <span className="sr-only">
                   <FormattedMessage {...dialogMessages.close} />

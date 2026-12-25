@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const domainResearchShellMessages = defineMessages({
-  localeLabel: {
-    defaultMessage: "Research locale",
-    id: "M7q1LgOgRx",
-    description: "Shared locale selector label",
-  },
   editLocales: {
     defaultMessage: "Edit locales",
     id: "D6IBUTnPaw",
@@ -35,19 +30,14 @@ export const domainResearchShellMessages = defineMessages({
     id: "eQHvXLzoHf",
     description: "Explanation when a verified domain has no saved research locales",
   },
-  localeScope: {
-    defaultMessage: "Applies to every research view.",
-    id: "3bYYLdUKAu",
-    description: "Research locale scope help",
-  },
   loading: {
     defaultMessage: "Loading domain research…",
     id: "x0FiVbjynu",
     description: "Loading state for a live linked domain research page",
   },
   loadError: {
-    defaultMessage: "Could not load domain research.",
-    id: "mJWxbqwGL6",
+    defaultMessage: "Couldn't load domain research.",
+    id: "kTtxd1f7uo",
     description: "Error state when live domain research fails to load",
   },
 });

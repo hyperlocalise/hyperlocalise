@@ -27,19 +27,14 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Description of the project Sync panel",
   },
   loadError: {
-    defaultMessage: "Unable to load sync settings.",
-    id: "CTGr9CwLJv",
+    defaultMessage: "Couldn't load the sync settings.",
+    id: "R+xz3tZj99",
     description: "Error shown when the project sync settings fail to load",
   },
   saveError: {
-    defaultMessage: "Unable to save sync settings.",
-    id: "cN7lGns1+R",
+    defaultMessage: "Couldn't save the sync settings.",
+    id: "bsd+lwFXBf",
     description: "Error shown when saving the project sync settings fails",
-  },
-  saved: {
-    defaultMessage: "Sync settings saved.",
-    id: "ELF+12oSuA",
-    description: "Toast shown after the project sync settings are saved",
   },
   repositoryLabel: {
     defaultMessage: "Repository",
@@ -126,12 +121,12 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   syncStarted: {
     defaultMessage: "Sync started.",
-    id: "izSm4OVUTX",
-    description: "Toast shown after Sync now starts a project sync",
+    id: "hTJoIyVnsC",
+    description: "Read to screen readers after Sync now starts a project sync",
   },
   syncStartError: {
-    defaultMessage: "Unable to start the sync.",
-    id: "erwKpxK+ds",
+    defaultMessage: "Couldn't start the sync.",
+    id: "E8ukDCqD67",
     description: "Error shown when Sync now fails to start a project sync",
   },
   syncInProgress: {
@@ -156,29 +151,18 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Title of the dialog confirming removal of the project sync settings",
   },
   removeDescription: {
-    defaultMessage:
-      "The settings and the run history are deleted. Files already in the project stay.",
-    id: "pnBGoxuR5t",
+    defaultMessage: "Its settings and run history are deleted. Files already in the project stay.",
+    id: "GI1MHVd5oz",
     description: "Description of the dialog confirming removal of the project sync settings",
   },
-  removeCancel: {
-    defaultMessage: "Cancel",
-    id: "qCA5FK7jVt",
-    description: "Cancel button in the dialog confirming removal of the project sync settings",
-  },
   removeConfirm: {
-    defaultMessage: "Remove",
-    id: "nWS380YnWC",
+    defaultMessage: "Remove sync",
+    id: "9mB6GQzTBy",
     description: "Confirm button in the dialog confirming removal of the project sync settings",
   },
-  removed: {
-    defaultMessage: "Sync removed.",
-    id: "dfPeYtLjRq",
-    description: "Toast shown after the project sync settings are removed",
-  },
   removeError: {
-    defaultMessage: "Unable to remove the sync.",
-    id: "RaStbLcbsa",
+    defaultMessage: "Couldn't remove the sync.",
+    id: "dWlyJzszXO",
     description: "Error shown when removing the project sync settings fails",
   },
   readOnly: {
@@ -309,8 +293,8 @@ export const projectContentSyncPanelMessages = defineMessages({
       "Example repository folder shown in the empty repository folder field of the project Sync panel",
   },
   loadConnectionsError: {
-    defaultMessage: "Unable to load the repositories. Reload the page to try again.",
-    id: "fkrYmhHuuT",
+    defaultMessage: "Couldn't load the repositories. Reload the page to try again.",
+    id: "npX0TC/Ktj",
     description:
       "Error shown when the list of repositories for the project Sync panel fails to load",
   },
@@ -341,13 +325,13 @@ export const projectContentSyncPanelMessages = defineMessages({
       "Error shown when saving the project sync while an active content sync automation covers the same repository folder",
   },
   runFolderMissing: {
-    defaultMessage: "The repository folder was not found or could not be read.",
-    id: "BxGtFLZNTw",
+    defaultMessage: "Couldn't read the repository folder. Check that it exists.",
+    id: "FXpCVe4oNY",
     description: "Error shown for a project sync run whose repository folder was missing",
   },
   runPullFailed: {
-    defaultMessage: "Some source files could not be imported.",
-    id: "zeRvYqj5Gy",
+    defaultMessage: "Couldn't import some source files.",
+    id: "PmrwMUjk/g",
     description: "Error shown for a project sync run where some source files failed to import",
   },
   runStale: {
@@ -482,8 +466,8 @@ export const projectContentSyncPanelMessages = defineMessages({
       "Shown in the project Sync panel when the sync's GitLab connection no longer exists",
   },
   gitlabUnavailable: {
-    defaultMessage: "Unable to list the GitLab repositories. Check the connection in Integrations.",
-    id: "wfI6r/Q+hm",
+    defaultMessage: "Couldn't list the GitLab repositories. Check the connection in Integrations.",
+    id: "4zw7xS534G",
     description: "Shown in the project Sync panel when the GitLab repositories can't be read",
   },
   branchLabel: {
@@ -546,9 +530,8 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Error shown when the GitLab repository chosen for the project sync is not found",
   },
   errorGitLabUnavailable: {
-    defaultMessage:
-      "GitLab couldn't be reached. Try again or check the connection in Integrations.",
-    id: "vLmy8LFeIy",
+    defaultMessage: "Couldn't reach GitLab. Try again or check the connection in Integrations.",
+    id: "fPLrzLUH/m",
     description: "Error shown when GitLab can't be reached while saving the project sync",
   },
   runUnmatched: {
@@ -601,8 +584,8 @@ export const projectContentSyncPanelMessages = defineMessages({
 
   bitbucketUnavailable: {
     defaultMessage:
-      "Unable to list the Bitbucket repositories. Check the connection in Integrations.",
-    id: "0z0VW5nvlL",
+      "Couldn't list the Bitbucket repositories. Check the connection in Integrations.",
+    id: "bjYA56m1ee",
     description: "Shown in the project Sync panel when the Bitbucket repositories can't be read",
   },
 
@@ -630,9 +613,8 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
 
   errorBitbucketUnavailable: {
-    defaultMessage:
-      "Bitbucket couldn't be reached. Try again or check the connection in Integrations.",
-    id: "4GcT6yvYDX",
+    defaultMessage: "Couldn't reach Bitbucket. Try again or check the connection in Integrations.",
+    id: "1dl5SlT/eI",
     description: "Error shown when Bitbucket can't be reached while saving the project sync",
   },
 

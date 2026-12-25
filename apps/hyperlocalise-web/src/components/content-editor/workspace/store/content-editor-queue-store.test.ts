@@ -17,7 +17,7 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { readCatQueueSelectionModePreference } from "@/components/content-editor/queue/use-content-editor-queue-selection-mode";
 
-import type { ContentEditorQueueSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorQueueSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorQueueStore } from "./content-editor-queue-store";
 

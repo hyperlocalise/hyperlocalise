@@ -21,8 +21,8 @@ export const slackIntegrationRowMessages = defineMessages({
     description: "Slack integration name on the integrations page",
   },
   loadErrorDescription: {
-    defaultMessage: "Unable to load Slack settings right now.",
-    id: "5bWs0pTrNJ",
+    defaultMessage: "Couldn't load Slack settings.",
+    id: "uwTqDhNbJK",
     description: "Slack integration row description when settings fail to load",
   },
   disconnectedDescription: {
@@ -61,23 +61,13 @@ export const slackIntegrationRowMessages = defineMessages({
     description: "Button label to disable the Slack agent",
   },
   installUrlFailedToast: {
-    defaultMessage: "Failed to generate Slack install URL",
-    id: "b1jBVJ44Vr",
+    defaultMessage: "Couldn't create the Slack install link",
+    id: "IbjsEUkMYX",
     description: "Toast when Slack OAuth install URL generation fails",
   },
-  connectedToast: {
-    defaultMessage: "Slack connected",
-    id: "k8bxVI/FQf",
-    description: "Toast after returning from successful Slack OAuth",
-  },
-  enabledToast: {
-    defaultMessage: "Slack agent enabled",
-    id: "/zPj/3x/+q",
-    description: "Toast after enabling the Slack agent",
-  },
-  disabledToast: {
-    defaultMessage: "Slack agent disabled",
-    id: "gso6nAA1gq",
-    description: "Toast after disabling the Slack agent",
+  updateFailed: {
+    defaultMessage: "Couldn't change the Slack agent",
+    id: "lUW7BUAEOv",
+    description: "Title of the message shown when turning the Slack agent on or off failed",
   },
 });

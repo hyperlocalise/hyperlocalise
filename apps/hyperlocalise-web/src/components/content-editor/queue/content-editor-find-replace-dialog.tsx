@@ -12,6 +12,8 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
+import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -41,6 +43,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Language } from "@/components/ui/language";
 import type {
   CatReplaceFindIn,
   CatReplaceMatch,
@@ -70,6 +73,7 @@ const SKIP_LABELS: Record<CatReplaceSkipReason, MessageDescriptor> = {
   hidden: messages.skipReasonHidden,
   approved: messages.skipReasonApproved,
   qa: messages.skipReasonQa,
+  sourceReview: messages.skipReasonSourceReview,
 };
 
 const FIND_IN_OPTIONS: readonly CatReplaceFindIn[] = ["target", "source"];
@@ -253,7 +257,10 @@ export function ContentEditorFindReplaceDialog({
             <FormattedMessage {...messages.title} />
           </DialogTitle>
           <DialogDescription>
-            <FormattedMessage {...messages.description} values={{ locale }} />
+            <FormattedMessage
+              {...messages.description}
+              values={{ locale: <Language locale={locale} show="code" /> }}
+            />
           </DialogDescription>
         </DialogHeader>
 
@@ -448,21 +455,20 @@ export function ContentEditorFindReplaceDialog({
                   </Box>
                 </Row>
                 <Text size="small" tone="subtle">
-                  {current.sourceText}
+                  <MessageText text={current.sourceText} />
                 </Text>
-                {previewInput?.findIn === "target" ? (
-                  <>
-                    <p className="text-sm line-through decoration-muted-foreground/60">
-                      {current.targetText}
-                    </p>
-                    {current.replacedText !== undefined ? (
-                      <Text size="small" weight="medium">
-                        {current.replacedText}
-                      </Text>
-                    ) : null}
-                  </>
+                {previewInput?.findIn === "target" && current.replacedText !== undefined ? (
+                  <Text size="small" dir="auto" lang={locale} breakBehavior="anywhere">
+                    <RevisionDiffText
+                      before={current.targetText}
+                      after={current.replacedText}
+                      locale={locale}
+                    />
+                  </Text>
                 ) : current.targetText ? (
-                  <Text size="small">{current.targetText}</Text>
+                  <Text size="small">
+                    <MessageText text={current.targetText} />
+                  </Text>
                 ) : null}
                 {current.skip ? (
                   <Box>

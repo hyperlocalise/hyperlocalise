@@ -14,34 +14,27 @@
  */
 "use client";
 
-import { useId, useRef } from "react";
-import { PlusIcon } from "@phosphor-icons/react";
+import { useRef } from "react";
+import { KeyIcon, PlusIcon, TranslateIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { LocaleMenu } from "@/components/locale-menu/locale-menu";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog, FormDialogTextFrame } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
-import { Rows } from "@/components/ui/layout/rows";
-import { Textarea } from "@/components/ui/textarea";
+import { OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { StatusMark } from "@/components/ui/status-badge";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { localeDirection } from "@/lib/i18n/locales";
 
 import { tmAddEntryDialogMessages } from "./tm-add-entry-dialog.messages";
-import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { TmEntryPlaceholderCheck } from "./tm-entry-placeholder-check";
-import { TmEntryReviewStateField } from "./tm-entry-review-state";
+import { TM_ENTRY_STATUS_MESSAGES, tmEntryEffectMessage } from "./tm-entry-review-state";
+import { tmEntryReviewStateMessages as reviewStateMessages } from "./tm-entry-review-state.messages";
 import { translationMemoryDetailPageContentMessages as messages } from "./translation-memory-detail-page-content.messages";
 import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
 import type { TmEntryForm } from "../store/translation-memory-detail-store";
@@ -69,11 +62,10 @@ export const TmAddEntryDialog = observer(function TmAddEntryDialog({
   const { client } = useGoSvcClient();
   const form = store.entryForm;
   const targetRef = useRef<HTMLTextAreaElement>(null);
-  const sourceId = useId();
-  const targetId = useId();
-  const keyId = useId();
+  const failure = useFailureNotice();
 
   const saveEntry = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (values: TmEntryForm) => {
       const key = values.key.trim();
       try {
@@ -93,124 +85,128 @@ export const TmAddEntryDialog = observer(function TmAddEntryDialog({
       }
     },
     onSuccess: async () => {
-      await onAdded();
       store.closeDialog("add-entry");
-      toast.success(intl.formatMessage(messages.entryAdded));
+      await onAdded();
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.saveEntryFailed), error.message),
   });
 
+  const reviewStatus = canReview ? form.reviewStatus : "pending";
+  const reviewLabel = intl.formatMessage(reviewStateMessages.label);
+  const keyLabel = intl.formatMessage(tmAddEntryDialogMessages.keyLabel);
+
   return (
-    <Dialog
+    <FormDialog
       open={store.dialog === "add-entry"}
       onOpenChange={(open) => {
-        if (!open) store.closeDialog("add-entry");
+        if (open || saveEntry.isPending) return;
+        store.closeDialog("add-entry");
+        failure.clear();
       }}
+      size="2xl"
+      title={<FormattedMessage {...messages.addEntryDialogTitle} />}
+      description={<FormattedMessage {...messages.addEntryDialogDescription} />}
+      submitLabel={<FormattedMessage {...messages.addEntry} />}
+      submitIcon={<PlusIcon data-icon="inline-start" />}
+      submitDisabled={!store.canSubmitEntry}
+      pending={saveEntry.isPending}
+      failure={failure.notice}
+      note={
+        store.canSubmitEntry ? null : (
+          <FormattedMessage {...tmAddEntryDialogMessages.textsMissing} />
+        )
+      }
+      onSubmit={() => saveEntry.mutate(form)}
     >
-      <DialogContent size="2xl">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.addEntryDialogTitle} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.addEntryDialogDescription} />
-          </DialogDescription>
-        </DialogHeader>
-        <Rows spacing="2u">
-          <Grid columns={{ medium: 2, base: 1 }} spacing="1.5u">
-            <Rows spacing="0.5u">
-              <TmEntryLocaleField
-                label={intl.formatMessage(messages.sourceLocaleLabel)}
-                value={form.sourceLocale}
-                locales={buildTmEntryLocaleOptions({
-                  localeCoverage,
-                  selected: form.sourceLocale,
-                })}
-                onValueChange={(sourceLocale) => store.patchEntryForm({ sourceLocale })}
+      <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
+        <FormDialogTextFrame
+          heading={
+            <LocaleMenu
+              name={intl.formatMessage(messages.sourceLocaleLabel)}
+              value={form.sourceLocale || null}
+              placeholder={intl.formatMessage(tmAddEntryDialogMessages.sourceLocalePlaceholder)}
+              locales={buildTmEntryLocaleOptions({ localeCoverage })}
+              allowOther
+              showCaret
+              onValueChange={(sourceLocale) => store.patchEntryForm({ sourceLocale })}
+            />
+          }
+          help={
+            store.sourceLocaleOrigin ? (
+              <FormattedMessage
+                {...(store.sourceLocaleOrigin === "memory"
+                  ? tmAddEntryDialogMessages.sourceLocaleHint
+                  : tmAddEntryDialogMessages.sourceLocaleProjectHint)}
               />
-              {store.sourceLocaleOrigin ? (
-                <FieldDescription>
-                  <FormattedMessage
-                    {...(store.sourceLocaleOrigin === "memory"
-                      ? tmAddEntryDialogMessages.sourceLocaleHint
-                      : tmAddEntryDialogMessages.sourceLocaleProjectHint)}
-                  />
-                </FieldDescription>
-              ) : null}
-            </Rows>
-            <TmEntryLocaleField
-              label={intl.formatMessage(messages.targetLocaleLabel)}
-              value={form.targetLocale}
-              locales={buildTmEntryLocaleOptions({
-                localeCoverage,
-                selected: form.targetLocale,
-              })}
+            ) : null
+          }
+          label={intl.formatMessage(messages.sourceTextLabel)}
+          placeholder={intl.formatMessage(messages.sourceTextLabel)}
+          lang={form.sourceLocale || undefined}
+          dir={localeDirection(form.sourceLocale)}
+          autoFocus
+          value={form.sourceText}
+          onValueChange={(sourceText) => store.patchEntryForm({ sourceText })}
+        />
+        <FormDialogTextFrame
+          heading={
+            <LocaleMenu
+              name={intl.formatMessage(messages.targetLocaleLabel)}
+              value={form.targetLocale || null}
+              placeholder={intl.formatMessage(tmAddEntryDialogMessages.targetLocalePlaceholder)}
+              icon={<TranslateIcon />}
+              locales={buildTmEntryLocaleOptions({ localeCoverage })}
+              allowOther
+              showCaret
               onValueChange={(targetLocale) => store.patchEntryForm({ targetLocale })}
             />
-            <Field density="compact">
-              <FieldLabel htmlFor={sourceId}>
-                <FormattedMessage {...messages.sourceTextLabel} />
-              </FieldLabel>
-              <Textarea
-                id={sourceId}
-                value={form.sourceText}
-                onChange={(event) => store.patchEntryForm({ sourceText: event.target.value })}
-              />
-            </Field>
-            <Field density="compact">
-              <FieldLabel htmlFor={targetId}>
-                <FormattedMessage {...messages.targetTextLabel} />
-              </FieldLabel>
-              <Textarea
-                id={targetId}
-                ref={targetRef}
-                value={form.targetText}
-                onChange={(event) => store.patchEntryForm({ targetText: event.target.value })}
-              />
-            </Field>
-          </Grid>
-          <TmEntryPlaceholderCheck
-            source={form.sourceText}
-            target={form.targetText}
-            targetRef={targetRef}
-            onTargetChange={(targetText) => store.patchEntryForm({ targetText })}
+          }
+          label={intl.formatMessage(messages.targetTextLabel)}
+          placeholder={intl.formatMessage(messages.targetTextLabel)}
+          lang={form.targetLocale || undefined}
+          dir={localeDirection(form.targetLocale)}
+          ref={targetRef}
+          value={form.targetText}
+          onValueChange={(targetText) => store.patchEntryForm({ targetText })}
+        />
+      </Grid>
+      <TmEntryPlaceholderCheck
+        source={form.sourceText}
+        target={form.targetText}
+        targetRef={targetRef}
+        onTargetChange={(targetText) => store.patchEntryForm({ targetText })}
+      />
+      <Box>
+        <OptionRow
+          label={reviewLabel}
+          help={<FormattedMessage {...tmEntryEffectMessage(reviewStatus)} />}
+        >
+          <OptionSelect
+            label={reviewLabel}
+            value={reviewStatus}
+            options={(canReview ? APPROVER_STATUSES : DRAFT_ONLY).map((status) => ({
+              value: status,
+              label: intl.formatMessage(TM_ENTRY_STATUS_MESSAGES[status]),
+              icon: <StatusMark size="small" status={status === "approved" ? "done" : "waiting"} />,
+            }))}
+            disabled={!canReview || saveEntry.isPending}
+            onValueChange={(status) => store.patchEntryForm({ reviewStatus: status })}
           />
-          <Field density="compact">
-            <FieldLabel htmlFor={keyId}>
-              <FormattedMessage {...tmAddEntryDialogMessages.keyLabel} />
-            </FieldLabel>
-            <Input
-              id={keyId}
-              value={form.key}
-              maxLength={1000}
-              onChange={(event) => store.patchEntryForm({ key: event.target.value })}
-            />
-            <FieldDescription>
-              <FormattedMessage {...tmAddEntryDialogMessages.keyHint} />
-            </FieldDescription>
-          </Field>
-          <TmEntryReviewStateField
-            value={canReview ? form.reviewStatus : "pending"}
-            options={canReview ? APPROVER_STATUSES : DRAFT_ONLY}
-            onValueChange={(status) =>
-              store.patchEntryForm({ reviewStatus: status === "approved" ? "approved" : "pending" })
-            }
+        </OptionRow>
+        <OptionRow
+          label={keyLabel}
+          help={<FormattedMessage {...tmAddEntryDialogMessages.keyHint} />}
+        >
+          <OptionInput
+            label={keyLabel}
+            icon={<KeyIcon />}
+            width="full"
+            maxLength={1000}
+            value={form.key}
+            onValueChange={(key) => store.patchEntryForm({ key })}
           />
-        </Rows>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => store.closeDialog("add-entry")}>
-            <FormattedMessage {...messages.cancelAddEntry} />
-          </Button>
-          <Button
-            type="button"
-            disabled={!store.canSubmitEntry || saveEntry.isPending}
-            onClick={() => saveEntry.mutate(form)}
-          >
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.addEntry} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </OptionRow>
+      </Box>
+    </FormDialog>
   );
 });

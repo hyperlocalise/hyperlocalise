@@ -23,21 +23,14 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 /**
  * - `working`: an agent is on it right now.
  * - `waiting`: not started, or no longer known to be going.
- * - `finished`: an agent ended its work. Grey, because nobody has checked it.
- * - `passed`: a check passed, a person approved, or the result is saved.
+ * - `passed`: it went well: an agent finished, a check passed, a person approved, or the result is
+ *   saved. Green, as `done` is on a `StatusBadge`.
  * - `failed`: it needs a fix.
  * - `stopped`: it ended without a result.
  */
-export type StatusPanelStatus =
-  | "working"
-  | "waiting"
-  | "finished"
-  | "passed"
-  | "failed"
-  | "stopped";
+export type StatusPanelStatus = "working" | "waiting" | "passed" | "failed" | "stopped";
 
 const DISC_CLASS_NAMES = {
-  finished: "bg-muted text-muted-foreground",
   passed: "bg-success-muted text-success",
   failed: "bg-destructive-muted text-destructive",
 } as const;
@@ -69,7 +62,6 @@ export function StatusIcon({
       return <CircleIcon {...a11y} className={quietClassName} />;
     case "stopped":
       return <ProhibitIcon {...a11y} className={quietClassName} />;
-    case "finished":
     case "passed":
     case "failed":
       return (
@@ -246,6 +238,7 @@ export function StatusPanelItem({
   media,
   detail,
   action,
+  failure,
   children,
 }: {
   /** A 16px avatar or icon. */
@@ -253,21 +246,23 @@ export function StatusPanelItem({
   detail?: ReactNode;
   /** As on a `StatusPanelRow`. */
   action?: ReactNode;
+  /** The `notice` of `useFailureNotice`, for an `action` that did not work. */
+  failure?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <li
-      data-slot="status-panel-item"
-      className="group/line flex min-h-6.5 items-center gap-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0"
-    >
-      {media}
-      <span className="min-w-0 truncate">{children}</span>
-      {detail ? (
-        <span data-slot="status-panel-detail" className={DETAIL_CLASS_NAME}>
-          {detail}
-        </span>
-      ) : null}
-      {action ? <LineAction>{action}</LineAction> : null}
+    <li data-slot="status-panel-item">
+      <div className="group/line flex min-h-6.5 items-center gap-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0">
+        {media}
+        <span className="min-w-0 truncate">{children}</span>
+        {detail ? (
+          <span data-slot="status-panel-detail" className={DETAIL_CLASS_NAME}>
+            {detail}
+          </span>
+        ) : null}
+        {action ? <LineAction>{action}</LineAction> : null}
+      </div>
+      {failure}
     </li>
   );
 }
@@ -275,7 +270,7 @@ export function StatusPanelItem({
 // The value reads as plain text. What marks it as a control shows once it is pointed at, focused or
 // open, and always on a touch screen, where nothing can point at it.
 const CONTROL_CLASS_NAME =
-  "-mx-2 flex min-h-7 items-center [&_button]:h-7 [&_input]:h-7 [&_button]:border-transparent [&_button>svg:last-child]:size-3.5 [&_button>svg:last-child]:opacity-0 [&_button>svg:last-child]:transition-opacity [&_button:is(:hover,:focus-visible,[aria-expanded=true])>svg:last-child]:opacity-100 pointer-coarse:[&_button>svg:last-child]:opacity-100";
+  "-mx-2 flex min-h-7 items-center [&_button]:h-7 [&_input]:h-7 [&_button]:border-transparent [&_button>svg:last-child]:size-3.5 [&_button>svg:last-child]:opacity-0 [&_button>svg:last-child]:transition-opacity [&_button:is(:hover,:focus-visible,[aria-expanded=true])>svg:last-child]:opacity-100 pointer-coarse:[&_button>svg:last-child]:opacity-100 [&_[data-slot=control-failure]]:px-2 [&_[data-slot=control-failure]_button]:h-5";
 
 /**
  * A row or an item that is a control with 8px of padding at its sides, such as a status `Select`

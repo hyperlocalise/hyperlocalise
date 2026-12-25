@@ -42,7 +42,7 @@ export function createChatRunApi(client: ApiClient, organizationSlug: string): C
         param: { organizationSlug, conversationId },
       });
       if (response.status !== 200) {
-        throw await readApiResponseError(response, "Failed to load the reply");
+        throw await readApiResponseError(response, "Couldn't load the reply");
       }
       const body = await response.json();
       if (!body.run) {
@@ -65,7 +65,7 @@ export function createChatRunApi(client: ApiClient, organizationSlug: string): C
         return false;
       }
       if (response.status !== 202) {
-        throw await readApiResponseError(response, "Failed to stop the reply");
+        throw await readApiResponseError(response, "Couldn't stop the reply");
       }
       return true;
     },
@@ -88,7 +88,7 @@ export async function fetchFullToolOutput(
     param: input,
   });
   if (response.status !== 200) {
-    throw await readApiResponseError(response, "Failed to load the full tool result");
+    throw await readApiResponseError(response, "Couldn't load the full tool result");
   }
   const body = await response.json();
   return body.toolOutput.output;

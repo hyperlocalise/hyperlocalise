@@ -1,7 +1,7 @@
 {
   "title": "For developers",
   "order": 22,
-  "about": "The command line, the public API, webhooks and AI assistants (MCP).",
+  "about": "The command line, which also works with other TMSs, the public API, webhooks and AI assistants (MCP).",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
   "stages": [
@@ -75,6 +75,104 @@
           "id": "dev.settings",
           "title": "Copy the project's CLI and CI settings",
           "who": "Developer"
+        }
+      ]
+    },
+    {
+      "id": "cli-local",
+      "title": "Command line without an account",
+      "steps": [
+        {
+          "id": "dev.init",
+          "title": "Set up a config file",
+          "who": "Developer"
+        },
+        {
+          "id": "dev.run",
+          "title": "Translate files on your computer with your own AI key",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "dev.run.local",
+              "title": "Use a model that runs on your computer",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.run.changed",
+              "title": "Translate only what is new or changed",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.run.prune",
+              "title": "Remove the translations of texts that are gone",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "dev.status",
+          "title": "See how much of each language is translated",
+          "who": "Developer"
+        },
+        {
+          "id": "dev.check",
+          "title": "Check translation files for mistakes",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "dev.check.fix",
+              "title": "Let AI translate the wrong ones again",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.check.ai",
+              "title": "Let AI look for a wrong meaning",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "dev.extract",
+          "title": "Collect the texts from React code",
+          "who": "Developer"
+        },
+        {
+          "id": "dev.ci",
+          "title": "Check translations in a pull request, and stop it when some are missing",
+          "who": "Developer"
+        },
+        {
+          "id": "dev.eval",
+          "title": "Score models and prompts on your own test set",
+          "who": "Developer"
+        }
+      ]
+    },
+    {
+      "id": "cli-tms",
+      "title": "Command line with another TMS",
+      "steps": [
+        {
+          "id": "dev.tms",
+          "title": "Push and pull files of Crowdin, Phrase, Lokalise or Smartling",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "dev.tms.libraries",
+              "title": "Move glossaries, translation memories and branches",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.tms.sync",
+              "title": "Sync the strings of Lokalise",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.tms.others",
+              "title": "Push and pull the strings of POEditor, LILT, Weblate, Tolgee, Transifex or Pontoon",
+              "who": "Developer"
+            }
+          ]
         }
       ]
     },
@@ -154,6 +252,19 @@
           "id": "dev.search",
           "title": "Read QA results, search strings and set custom fields",
           "who": "Developer"
+        },
+        {
+          "id": "dev.metadata",
+          "title": "Keep your own data on strings",
+          "who": "Developer"
+        },
+        {
+          "id": "dev.report",
+          "title": "Read reports",
+          "who": "Developer",
+          "steps": [
+            { "id": "dev.report.task", "title": "Read the report of one task", "who": "Developer" }
+          ]
         }
       ]
     },
@@ -169,6 +280,16 @@
             {
               "id": "dev.hook.retry",
               "title": "The receiver fails, and it is sent again",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.hook.again",
+              "title": "See past deliveries, and send one again",
+              "who": "Developer"
+            },
+            {
+              "id": "dev.hook.test",
+              "title": "Send a test event",
               "who": "Developer"
             },
             {
@@ -225,6 +346,12 @@
           "who": "Manager"
         },
         { "id": "dev.assistant-query", "title": "Raise and answer a query", "who": "Translator" },
+        { "id": "dev.assistant-report", "title": "Read a report", "who": "Developer" },
+        {
+          "id": "dev.assistant-screenshot",
+          "title": "Add a screenshot to a string, and look at it",
+          "who": "Developer"
+        },
         { "id": "dev.assistant-task", "title": "Claim and release a task", "who": "Translator" },
         { "id": "dev.assistant-workflow", "title": "Run a workflow once", "who": "Developer" },
         {

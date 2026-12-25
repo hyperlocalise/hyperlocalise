@@ -1,0 +1,20 @@
+# Editing images
+
+Translates a picture: finds its text, generates the translated picture and edits it with AI.
+
+- `image-workspace.tsx`: `ContentEditorImageWorkspace`, the whole screen for one picture
+- `image-canvas.tsx`: the picture with a frame around each text, and the comparison slider
+- `image-edit-actions.tsx`, `image-edit-overlay.tsx`, `image-edit-store.ts`: markup, comments and
+  erasing, also used in the gallery of all languages
+- `image-text-requests.ts`: what the app has to provide to read and save the text
+
+```tsx
+<ContentEditorImageWorkspace
+  {...picture}
+  textRequestsFor={textRequestsFor}
+  describeRefusal={describeRefusal}
+/>
+```
+
+`textRequestsFor` must stay the same function between renders, because a new one loads the text again.
+Without it the text can't be read. The app's version is `content-editor-workspace-image.tsx`.

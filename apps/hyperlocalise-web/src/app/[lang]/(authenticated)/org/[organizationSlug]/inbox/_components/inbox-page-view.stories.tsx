@@ -18,22 +18,24 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import {
   approvalConversationFixture,
   approvalNotificationFixture,
-  approvalRequestFixture,
+  issueNotificationsFixture,
+  glossaryProposalsWaitingFixture,
+  guidelineSourceFailedNotificationFixture,
+  runFailedNotificationFixture,
+  sourceChangedNotificationFixture,
+  taskNotificationsFixture,
+} from "@/packages/inbox/browsing-inbox/inbox-notifications.fixture";
+import {
   conversationsFixture,
   createConversation,
   createStreamedAssistantMessage,
   currentUserFixture,
-  issueNotificationsFixture,
-  glossaryProposalsWaitingFixture,
-  runFailedNotificationFixture,
-  sourceChangedNotificationFixture,
-  taskNotificationsFixture,
   linkedJobsFixture,
   longTranscriptFixture,
   messagesFixture,
-} from "./inbox.fixture";
-import { InboxPageView } from "./inbox-page-view";
-import type { InboxItemHref } from "./inbox-list";
+} from "@/packages/inbox/following-conversations/conversations.fixture";
+import { approvalRequestFixture } from "@/packages/inbox/reading-updates/approval-request.fixture";
+import { InboxPageView, type InboxItemHref } from "./inbox-page-view";
 import {
   issueSheetIssuesFixture,
   issueSheetProjectId,
@@ -210,7 +212,7 @@ export const ConversationsLoadError: Story = {
     conversationsIsError: true,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Unable to load inbox.")).toBeInTheDocument();
+    await expect(canvas.getByText("Couldn't load the inbox.")).toBeInTheDocument();
   },
 };
 
@@ -331,7 +333,7 @@ export const TaskNotificationSelected: Story = {
       within(panel).getByRole("heading", { name: "Post-edit page-1-0-1.json" }),
     ).toBeInTheDocument();
     await expect(within(panel).getByText("Overdue by 6h")).toBeInTheDocument();
-    await expect(within(panel).getByText("🇩🇪 German (Germany)")).toBeInTheDocument();
+    await expect(within(panel).getAllByText("German (Germany)")).not.toHaveLength(0);
     await expect(within(panel).getByText("Otto Klein")).toBeInTheDocument();
     await expect(within(panel).getByRole("link", { name: "Open task" })).toBeInTheDocument();
     await expect(within(panel).getByRole("heading", { name: "History" })).toBeInTheDocument();
@@ -376,6 +378,24 @@ export const RunFailedNotificationSelected: Story = {
       "href",
       `/org/acme/automations/visual-workflows/${visualWorkflowId}?run=${runId}`,
     );
+  },
+};
+
+export const GuidelineSourceFailedNotificationSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [guidelineSourceFailedNotificationFixture, ...taskNotificationsFixture],
+    unreadNotificationCount: 4,
+    selection: { kind: "notification", id: guidelineSourceFailedNotificationFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: guidelineSourceFailedNotificationFixture,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("region", { name: "Guideline with a page that can't be read" }),
+    ).toBeVisible();
   },
 };
 

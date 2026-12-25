@@ -55,7 +55,7 @@ import { createTeam, localIds, moveToTeam, setProjectTeam } from "../helpers/lib
 import { signInMcpClient } from "../helpers/mcp-client";
 import { memberRow, openMembersPage, orgRequest } from "../helpers/members";
 import { createApiKey, publicApiJson, publicApiRequest } from "../helpers/public-api";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageNameText, languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const SOURCE_TEXT = "Welcome home";
@@ -224,7 +224,7 @@ async function chooseOwningTeamLocales(page: Page, projectId: string, locales: r
   });
   await dialog.waitFor({ state: "visible" });
   for (const locale of TARGET_LOCALES) {
-    const checkbox = dialog.getByRole("checkbox", { name: locale });
+    const checkbox = dialog.getByRole("checkbox", { name: languageOptionText(locale) });
     if ((await checkbox.isChecked()) !== locales.includes(locale)) {
       await checkbox.click();
     }
@@ -398,8 +398,8 @@ describe("a project's access list", () => {
       await sharedRow
         .getByText(uiText(projectAccessPathMessages.directGrant, { role: translatorLabel }))
         .waitFor({ state: "visible" });
-      await sharedRow.getByText("fr-FR").waitFor({ state: "visible" });
-      expect(await sharedRow.getByText("de-DE").count()).toBe(0);
+      await sharedRow.getByText(languageNameText("fr-FR")).waitFor({ state: "visible" });
+      expect(await sharedRow.getByText(languageNameText("de-DE")).count()).toBe(0);
 
       const reviewerRow = memberRow(page, teamReviewer.email);
       await reviewerRow
@@ -410,7 +410,7 @@ describe("a project's access list", () => {
           }),
         )
         .waitFor({ state: "visible" });
-      await reviewerRow.getByText("de-DE").waitFor({ state: "visible" });
+      await reviewerRow.getByText(languageNameText("de-DE")).waitFor({ state: "visible" });
 
       await memberRow(page, admin.email)
         .getByText(uiText(projectAccessPathMessages.workspaceRole))
@@ -521,8 +521,10 @@ describe("a project's access list", () => {
       const ownLanguages = page.getByRole("group", {
         name: uiText(projectPeoplePanelMessages.owningTeamLanguagesLabel),
       });
-      await ownLanguages.getByText("fr-FR").waitFor({ state: "visible", timeout: 30_000 });
-      expect(await ownLanguages.getByText("de-DE").count()).toBe(0);
+      await ownLanguages
+        .getByText(languageNameText("fr-FR"))
+        .waitFor({ state: "visible", timeout: 30_000 });
+      expect(await ownLanguages.getByText(languageNameText("de-DE")).count()).toBe(0);
       const limited = await readAccessPeople(adminAuthorization, admin.organizationSlug, projectId);
       expect(
         sortedPaths(

@@ -11,7 +11,9 @@
  * Version 2.0 or later.
  */
 // @vitest-environment happy-dom
+import { toast } from "sonner";
 import { cleanup, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
@@ -19,6 +21,8 @@ import {
   ContentEditorTaskScopeProvider,
   type ContentEditorTaskScope,
 } from "@/components/content-editor/shared/content-editor-task-scope-context";
+
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 
 import { SegmentRevisions } from "./content-editor-segment-revisions";
 
@@ -50,6 +54,20 @@ function renderHistory(taskScope: ContentEditorTaskScope | null) {
           revision("machine", "needs_review"),
         ],
         nextCursor: null,
+      })),
+      restoreSegmentRevision: vi.fn(async () => {
+        throw new GoSvcClientError({
+          code: "source_review_pending",
+          message: "Waiting",
+          status: 409,
+        });
+      }),
+      undoOperation: vi.fn(async () => ({
+        operationId: "undo:1",
+        restoredCount: 1,
+        skippedChangedCount: 0,
+        skippedLockedCount: 0,
+        skippedSourceReviewCount: 2,
       })),
     },
   };
@@ -89,5 +107,33 @@ describe("a string's history for someone here through a task", () => {
     await screen.findAllByRole("button", { name: "Restore this version" });
     expect(count("Restore this version")).toBe(4);
     expect(count("Undo this change everywhere")).toBe(0);
+  });
+});
+
+describe("a string whose source text waits for review", () => {
+  it("says why a version can't be restored", async () => {
+    renderHistory(null);
+
+    const [restore] = await screen.findAllByRole("button", { name: "Restore this version" });
+    await userEvent.click(restore!);
+    const notice = await screen.findByRole("alert");
+    expect(notice.closest("li")).toContainElement(restore!);
+    expect(notice).toHaveTextContent(
+      "Couldn't restore the versionThe source text waits for review. You can restore a version once it's approved.",
+    );
+  });
+
+  it("counts the strings an undo left alone", async () => {
+    const success = vi.spyOn(toast, "success");
+    renderHistory(null);
+
+    const [undo] = await screen.findAllByRole("button", { name: "Undo this change everywhere" });
+    await userEvent.click(undo!);
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await vi.waitFor(() =>
+      expect(success).toHaveBeenCalledWith(expect.any(String), {
+        description: expect.stringMatching(/^2 strings were left as they are/),
+      }),
+    );
   });
 });

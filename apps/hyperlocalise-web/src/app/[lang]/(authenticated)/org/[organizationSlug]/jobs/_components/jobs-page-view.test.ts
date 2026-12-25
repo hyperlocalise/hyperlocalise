@@ -13,7 +13,7 @@
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { formatJobTime, getJobName, taskDetailSummary, type ApiJob } from "./job-row";
+import { formatJobTime, getJobName, type ApiJob } from "./job-row";
 import { getJobDisplayStatusMessage } from "./jobs-page-view.messages";
 
 function createJob(overrides: Partial<ApiJob> = {}): ApiJob {
@@ -88,62 +88,6 @@ describe("getJobName", () => {
         }),
       ),
     ).toBe("home.json");
-  });
-});
-
-describe("taskDetailSummary", () => {
-  it("includes unfinished locales on a partially succeeded file job", () => {
-    const summary = taskDetailSummary(
-      createJob({
-        assigneeType: "agent",
-        status: "succeeded",
-        outcomePayload: {
-          outputFiles: [{ locale: "de-DE" }],
-          failedLocales: ["ja-JP"],
-          followUpJobId: "job_retry",
-        },
-      }),
-    );
-
-    expect(summary).toContain("Unfinished: ja-JP");
-  });
-
-  it("appends the stored failure reason for failed jobs", () => {
-    const summary = taskDetailSummary(
-      createJob({
-        assigneeType: "agent",
-        status: "failed",
-        lastError: "translating the json file failed. This is usually temporary. Try again.",
-        inputPayload: {
-          sourceFileId: "file_abc",
-          targetLocales: ["ja-JP", "ko-KR"],
-        },
-        outcomePayload: {
-          failedLocales: ["ja-JP"],
-        },
-      }),
-    );
-
-    expect(summary).toContain(
-      "Translating the json file failed. This is usually temporary. Try again.",
-    );
-    expect(summary).toContain("Unfinished: ja-JP");
-  });
-
-  it("does not append failure details for human-assigned jobs", () => {
-    const summary = taskDetailSummary(
-      createJob({
-        assigneeType: "user",
-        status: "failed",
-        lastError: "Marked failed by user",
-        inputPayload: {
-          sourceFileId: "file_abc",
-          targetLocales: ["ja-JP"],
-        },
-      }),
-    );
-
-    expect(summary).not.toContain("Marked failed by user");
   });
 });
 

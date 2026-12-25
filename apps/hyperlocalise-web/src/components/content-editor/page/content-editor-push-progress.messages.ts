@@ -46,10 +46,69 @@ export const contentEditorPushProgressMessages = defineMessages({
     id: "OiwlgVlbmX",
     description: "Reload mapped items and locale progress in a Content editor push dialog",
   },
-  ineligibleSelectionError: {
-    defaultMessage:
-      "Some selected items have no locales ready to push. Deselect them or approve translations first.",
-    id: "s5fbO82G4x",
-    description: "Toast when a Content editor push confirm includes items with nothing to push",
+  approved: {
+    defaultMessage: "Approved",
+    id: "leR2uDXg4q",
+    description: "Legend of the progress bars in a push dialog: the approved part",
+  },
+  translated: {
+    defaultMessage: "Translated",
+    id: "YwmJm5wr7x",
+    description: "Legend of the progress bars in a push dialog: translated and not approved yet",
+  },
+  selectAll: {
+    defaultMessage: "Select all",
+    id: "2I3CcuYnEC",
+    description: "Selects every item in the list of a push dialog that can be pushed",
+  },
+  clear: {
+    defaultMessage: "Clear",
+    id: "fg+us7XOud",
+    description: "Unselects every item in the list of a push dialog",
+  },
+  automation: {
+    defaultMessage: "Automation",
+    id: "8KeFUgygM6",
+    description: "Names the field for the automation that a push dialog uses",
+  },
+  changeAutomation: {
+    defaultMessage: "Change automation…",
+    id: "fKrgs3tXs6",
+    description: "Placeholder of the list of automations in a push dialog",
+  },
+  ready: {
+    defaultMessage: "Ready",
+    id: "R0Y1JRv5zQ",
+    description: "State of an item in a push dialog: all of its text is approved",
+  },
+  partlyApproved: {
+    defaultMessage: "Partly approved",
+    id: "79sMJ+jCkh",
+    description: "State of an item in a push dialog: only its approved text is pushed",
+  },
+  notApproved: {
+    defaultMessage: "Nothing approved",
+    id: "3LtGfgcU15",
+    description: "State of an item in a push dialog that can't be pushed yet",
+  },
+  failed: {
+    defaultMessage: "Last push failed",
+    id: "gj+MubOOMX",
+    description: "State of an item in a push dialog whose last push went wrong",
+  },
+  moreLocales: {
+    defaultMessage: "Show {count, plural, one {# more locale} other {# more locales}}",
+    id: "NTwZ+7guRe",
+    description: "Button under the first locales of an item in a push dialog",
+  },
+  nothingSelected: {
+    defaultMessage: "Choose what to push",
+    id: "qhfOGbe0rx",
+    description: "Beside the buttons of a push dialog while nothing is selected",
+  },
+  selectedLocales: {
+    defaultMessage: "Pushes approved text in {count, plural, one {# locale} other {# locales}}",
+    id: "oGFZ1Zq1DR",
+    description: "Beside the buttons of a push dialog: what will happen",
   },
 });

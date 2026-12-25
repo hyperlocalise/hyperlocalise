@@ -14,7 +14,7 @@
 
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -53,6 +53,7 @@ function renderDialog(overrides: Partial<MemoryDetails> = {}) {
       <MemoryDetailsDialog
         organizationSlug="acme"
         memory={open ? { ...memory, ...refreshed } : null}
+        onSaved={vi.fn()}
         onClose={() => setOpen(false)}
       />
     );
@@ -106,12 +107,12 @@ describe("MemoryDetailsDialog", () => {
 
   it("counts the description, refuses one that is too long, and refuses an empty name", async () => {
     const { user } = renderDialog();
-    expect(screen.getByText("7 / 280")).toBeInTheDocument();
+    expect(screen.getByText("Description: 7 / 280")).toBeInTheDocument();
     const description = await field(/^Description/);
     await user.clear(description);
     await user.click(description);
     await user.paste("x".repeat(281));
-    expect(screen.getByText("281 / 280")).toBeInTheDocument();
+    expect(screen.getByText("Description: 281 / 280")).toBeInTheDocument();
     await user.click(save());
     expect(screen.getByText("Use 280 characters or fewer.")).toBeInTheDocument();
 
@@ -142,10 +143,10 @@ describe("MemoryDetailsDialog", () => {
 
   it("locks the source locale and explains why", async () => {
     renderDialog();
-    const locale = await field(/^Source locale/);
-    expect(locale).toHaveValue("English (United States) (en-US)");
-    expect(locale).toHaveAttribute("readonly");
-    expect(locale).toHaveAccessibleDescription(/can't change after entries are added/);
+    const row = within(await screen.findByRole("group", { name: "Source locale" }));
+    expect(row.getByText("English (United States)")).toBeInTheDocument();
+    expect(row.getByText(/can't change after entries are added/)).toBeInTheDocument();
+    expect(row.queryByRole("button")).toBeNull();
   });
 
   it("lets the source locale change while there are no entries, and the targets at any time", async () => {
@@ -154,12 +155,12 @@ describe("MemoryDetailsDialog", () => {
       sourceLocale: "en-US",
       targetLocales: ["fr-FR"],
     });
-    const source = await screen.findByRole("combobox", { name: "Source locale" });
-    expect(source).toHaveTextContent("English (United States) (en-US)");
+    const source = await screen.findByRole("button", { name: /^Source locale/ });
+    expect(source).toHaveTextContent("English (United States)");
     await user.click(source);
-    await user.click(await screen.findByRole("option", { name: /\(ja-JP\)$/ }));
-    await user.click(screen.getByRole("combobox", { name: "Target locales" }));
-    await user.click(await screen.findByRole("option", { name: /\(de-DE\)$/ }));
+    await user.click(await screen.findByRole("option", { name: /ja-JP$/ }));
+    await user.click(screen.getByRole("button", { name: /^Target locales/ }));
+    await user.click(await screen.findByRole("option", { name: /de-DE$/ }));
     await user.click(save());
     await waitFor(() =>
       expect(updateMock).toHaveBeenCalledWith("acme", "memory-1", {

@@ -17,19 +17,17 @@ import { EyeIcon, EyeSlashIcon, StackIcon } from "@phosphor-icons/react";
 import { useDefaultLayout, type LayoutStorage } from "react-resizable-panels";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import type {
-  ProjectFileProgressRecord,
-  ProjectFileRecord,
-} from "@/api/routes/project/project.schema";
-import type { ProjectFileTreeActionsConfig } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu";
+import type { BrowsedFile, FileProgress } from "@/packages/files/browsing-files/browsed-file";
+import type { FileActions } from "@/packages/files/browsing-files/file-actions";
 import { ContentEditorRepositorySelect } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers";
 import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
-import { ProjectFilesTree } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree";
-import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
-import { projectFilesTreeCollapsedFoldersStorageKey } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/use-project-files-tree-collapsed-folders";
+import { ProjectFilesTree } from "@/packages/files/browsing-files/project-files-tree";
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
+import { projectFilesTreeCollapsedFoldersStorageKey } from "@/packages/files/browsing-files/use-project-files-tree-collapsed-folders";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { SearchField } from "@/components/ui/search-field";
@@ -66,16 +64,16 @@ export function ContentEditorFilesSidebar({
   className,
   collapsedFoldersScope,
 }: {
-  files: ProjectFileRecord[];
+  files: BrowsedFile[];
   /** Remembers collapsed folders per scope (e.g. org and project) across reloads. */
   collapsedFoldersScope?: string;
-  fileProgress?: readonly ProjectFileProgressRecord[];
+  fileProgress?: readonly FileProgress[];
   selectedSourcePath: string | null;
   /** Changing it selects `selectedSourcePath` in the list again; see `ProjectFilesTree`. */
   selectionRevision?: number;
   onSelectFile: (sourcePath: string) => void;
   /** Each file's "..." menu. Omit to show none. */
-  fileActions?: ProjectFileTreeActionsConfig;
+  fileActions?: FileActions;
   allFilesSelected?: boolean;
   onSelectAllFiles?: () => void;
   repositoryFullNames?: readonly string[];
@@ -211,7 +209,7 @@ export function ContentEditorFilesSidebar({
             className={cn(
               "flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
               allFilesSelected
-                ? "bg-muted font-medium text-foreground"
+                ? "bg-primary-muted font-medium text-foreground"
                 : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",
             )}
             onClick={handleSelectAllFiles}
@@ -221,6 +219,13 @@ export function ContentEditorFilesSidebar({
           </button>
         ) : null}
         <Box minHeight="0" flexSize="grow">
+          {files.length === 0 ? (
+            <Box paddingX="1u" paddingY="2u">
+              <Text tagName="p" size="small" tone="subtle" alignment="center">
+                <FormattedMessage {...contentEditorFilesSidebarMessages.noFiles} />
+              </Text>
+            </Box>
+          ) : null}
           <ProjectFilesTree
             files={files}
             selectedSourcePath={allFilesSelected ? "" : (selectedSourcePath ?? "")}
@@ -254,7 +259,7 @@ export const CAT_FILES_LAYOUT_ID = "content-editor-page-files";
 
 const FILES_PANEL_IDS = ["files", "workspace"] as const;
 const FILES_DEFAULT_SIZE = "17.5rem";
-const FILES_MIN_SIZE = "12rem";
+const FILES_MIN_SIZE = "14rem";
 const FILES_MAX_SIZE = "30rem";
 const WORKSPACE_MIN_SIZE = "28rem";
 /** Complement of the compact workspace breakpoint in `content-editor-workspace.tsx`. */

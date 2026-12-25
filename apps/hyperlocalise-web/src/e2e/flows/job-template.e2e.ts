@@ -14,10 +14,10 @@ import { and, eq } from "drizzle-orm";
 import type { Locator, Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
 import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
-import { jobComesAfterFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-comes-after-field.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobComesAfterFieldMessages } from "@/packages/jobs/editing-jobs/job-comes-after-field.messages";
+import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { jobTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-template-dialog.messages";
 import { jobTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-templates-page-content.messages";
 import { db, schema } from "@/lib/database/client";
@@ -105,7 +105,7 @@ async function openTaskFromInbox(page: Page, organizationSlug: string, jobId: st
 
 function markDoneButton(scope: Page | Locator) {
   return scope.getByRole("button", {
-    name: uiText(nativeJobDetailContentMessages.markTaskDone),
+    name: uiText(jobStatusDialogsMessages.markTaskDone),
     exact: true,
   });
 }
@@ -457,9 +457,9 @@ describe("job templates", () => {
       expect(appliedResponse.status()).toBe(400);
       const appliedBody = (await appliedResponse.json()) as { error: string; message: string };
       expect(appliedBody).toMatchObject({ error: "assignee_not_found" });
-      // Submitting anyway says why in a toast.
-      await page
-        .locator("[data-sonner-toast]")
+      // Submitting anyway says why in the dialog.
+      await createDialog
+        .getByRole("alert")
         .getByText(appliedBody.message, { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
 

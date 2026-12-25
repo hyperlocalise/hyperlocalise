@@ -12,11 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import type {
   MemoryEntryActor,
   MemoryEntryDetailResponse,
@@ -40,12 +43,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
-import { ApiResponseError } from "@/lib/api-error";
+import { Text, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
+import { TmEntryOrigin } from "./tm-entry-origin";
 import { tmEntryDetailMessages as messages } from "./tm-entry-detail.messages";
 import {
   fetchTmEntryDetail,
@@ -222,6 +226,10 @@ export function TmEntryDetailSheet({
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [isEditing, setIsEditing] = useState(startInEditMode);
+  const saveFailure = useFailureNotice();
+  const restoreFailure = useFailureNotice();
+  const clearSaveFailure = saveFailure.clear;
+  const clearRestoreFailure = restoreFailure.clear;
   const [staleConflict, setStaleConflict] = useState(false);
   const [form, setForm] = useState<EntryForm | null>(null);
   const targetRef = useRef<HTMLTextAreaElement>(null);
@@ -253,6 +261,12 @@ export function TmEntryDetailSheet({
     setStaleConflict(false);
     setIsEditing(startInEditMode && canChange);
   }, [canChange, detail, startInEditMode]);
+
+  // A failure belongs to the entry it happened on.
+  useEffect(() => {
+    clearSaveFailure();
+    clearRestoreFailure();
+  }, [clearRestoreFailure, clearSaveFailure, entryId, open]);
 
   const localeOptions = useMemo(
     () =>
@@ -289,7 +303,9 @@ export function TmEntryDetailSheet({
     ]);
   }
 
+  const done = useDoneMark();
   const saveEntry = useMutation({
+    onMutate: saveFailure.clear,
     mutationFn: async (values: EntryForm) => {
       if (!detail || !entryId) {
         throw new Error(intl.formatMessage(messages.saveFailed));
@@ -326,18 +342,19 @@ export function TmEntryDetailSheet({
       await showSaved(body);
       setIsEditing(false);
       setStaleConflict(false);
-      toast.success(intl.formatMessage(messages.saved));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "entry");
     },
     onError: (error) => {
       if (isStaleMemoryEntryError(error)) {
         setStaleConflict(true);
         return;
       }
-      toast.error(error instanceof ApiResponseError ? error.message : error.message);
+      saveFailure.show(intl.formatMessage(messages.saveFailed), error);
     },
   });
 
   const restoreVersion = useMutation({
+    onMutate: restoreFailure.clear,
     mutationFn: async (version: number) => {
       if (!detail || !entryId) {
         throw new Error(intl.formatMessage(messages.restoreFailed));
@@ -347,16 +364,17 @@ export function TmEntryDetailSheet({
         expectedVersion: detail.memoryEntry.version,
       })) as MemoryEntryDetailResponse;
     },
-    onSuccess: async (body) => {
+    onSuccess: async (body, version) => {
       await showSaved(body);
-      toast.success(intl.formatMessage(messages.restored));
+      done.show(intl.formatMessage(doneMarkMessages.restored), `version-${version}`);
     },
     onError: (error) => {
       if (isStaleMemoryEntryError(error)) {
         setStaleConflict(true);
         return;
       }
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.restoreFailed)));
+      const title = intl.formatMessage(messages.restoreFailed);
+      restoreFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -431,7 +449,9 @@ export function TmEntryDetailSheet({
 
                 <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                   <TmEntryReviewBadge status={detail.memoryEntry.reviewStatus} />
-                  <Badge variant="outline">{detail.provenance.origin}</Badge>
+                  <Text tagName="span" size="xsmall">
+                    <TmEntryOrigin origin={detail.provenance.origin} />
+                  </Text>
                   {detail.provenance.provider ? (
                     <Badge variant="outline">{detail.provenance.provider}</Badge>
                   ) : null}
@@ -514,18 +534,22 @@ export function TmEntryDetailSheet({
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.sourceTextLabel} />
                       </TypographyP>
-                      <TypographyP size="small">{detail.memoryEntry.sourceText}</TypographyP>
+                      <TypographyP size="small">
+                        <MessageText text={detail.memoryEntry.sourceText} />
+                      </TypographyP>
                       <TypographyP size="xsmall" tone="subtle">
-                        {formatLocaleOptionLabel(intl, detail.memoryEntry.sourceLocale)}
+                        <Language locale={detail.memoryEntry.sourceLocale} />
                       </TypographyP>
                     </Box>
                     <Box>
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.targetTextLabel} />
                       </TypographyP>
-                      <TypographyP size="small">{detail.memoryEntry.targetText}</TypographyP>
+                      <TypographyP size="small">
+                        <MessageText text={detail.memoryEntry.targetText} />
+                      </TypographyP>
                       <TypographyP size="xsmall" tone="subtle">
-                        {formatLocaleOptionLabel(intl, detail.memoryEntry.targetLocale)}
+                        <Language locale={detail.memoryEntry.targetLocale} />
                       </TypographyP>
                     </Box>
                     <Box>
@@ -561,7 +585,9 @@ export function TmEntryDetailSheet({
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.originLabel} />
                       </TypographyP>
-                      <TypographyP size="small">{detail.provenance.origin}</TypographyP>
+                      <Text tagName="span" size="small">
+                        <TmEntryOrigin origin={detail.provenance.origin} />
+                      </Text>
                     </Box>
                     {detail.provenance.provider ? (
                       <Box display="grid" spacing="0.25u">
@@ -665,7 +691,7 @@ export function TmEntryDetailSheet({
                           />
                         </TypographyP>
                         <TypographyP size="xsmall" tone="subtle">
-                          {variant.targetText}
+                          <MessageText text={variant.targetText} />
                           {variant.context ? ` · ${variant.context}` : ""}
                         </TypographyP>
                       </button>
@@ -679,6 +705,9 @@ export function TmEntryDetailSheet({
                   canRestore={canEdit && !isEditing && !staleConflict}
                   isRestoring={restoreVersion.isPending}
                   onRestore={(version) => restoreVersion.mutate(version)}
+                  failedVersion={restoreVersion.variables}
+                  failure={restoreFailure.notice}
+                  restoredMarkAt={(version) => done.markAt(`version-${version}`)}
                 />
               </>
             ) : null}
@@ -686,6 +715,7 @@ export function TmEntryDetailSheet({
         </SheetBody>
 
         <SheetFooter>
+          {saveFailure.notice}
           {canChange && detail && form ? (
             isEditing ? (
               <Row spacing="1u" width="auto">
@@ -709,13 +739,14 @@ export function TmEntryDetailSheet({
                     setForm(formFromDetail(detail));
                     setIsEditing(false);
                     setStaleConflict(false);
+                    saveFailure.clear();
                   }}
                 >
                   <FormattedMessage {...messages.cancel} />
                 </Button>
               </Row>
             ) : (
-              <Button type="button" onClick={() => setIsEditing(true)}>
+              <Button type="button" done={done.labelAt("entry")} onClick={() => setIsEditing(true)}>
                 <PencilSimpleIcon data-icon="inline-start" />
                 <FormattedMessage {...(canEdit ? messages.edit : messages.changeReviewState)} />
               </Button>

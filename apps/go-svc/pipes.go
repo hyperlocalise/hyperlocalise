@@ -240,6 +240,7 @@ func (api *pipesAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+base+"/{provider}/settings", api.getSettings)
 	route("PUT "+base+"/{provider}/settings", api.putSettings)
 	api.registerGoogleDrive(mux, verifier)
+	api.registerNotion(mux, verifier)
 	api.registerMarketing(mux, verifier)
 	api.registerCMS(mux, verifier)
 	api.registerDevTools(mux, verifier)

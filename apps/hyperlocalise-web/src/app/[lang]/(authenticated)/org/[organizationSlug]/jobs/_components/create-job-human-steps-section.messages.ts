@@ -15,10 +15,10 @@
 import { defineMessages } from "react-intl";
 
 export const createJobHumanStepsSectionMessages = defineMessages({
-  heading: {
-    defaultMessage: "Human steps",
-    id: "oBf7KkUlNL",
-    description: "Heading of the create-job section that applies a job template",
+  searchTemplates: {
+    defaultMessage: "Search job templates",
+    id: "rjB8BjQxSQ",
+    description: "Search field above the job templates in the create-job dialog",
   },
   templateLabel: {
     defaultMessage: "Job template",
@@ -37,14 +37,14 @@ export const createJobHumanStepsSectionMessages = defineMessages({
   },
   aiHeadHint: {
     defaultMessage:
-      "This template starts with AI translation, so it makes the AI job itself. The title, task type and assignees above aren't used.",
-    id: "WPizZij5sX",
+      "This template starts with AI translation, so it makes the AI job itself. It doesn't use the title.",
+    id: "YzA/xz+b0D",
     description: "Hint in the create-job dialog when the chosen job template starts with AI",
   },
   translateHeadHint: {
     defaultMessage:
-      "This template starts with a person translating, so it makes no AI job. The title, task type and assignees above aren't used.",
-    id: "Y/AZWpRWfT",
+      "This template starts with a person translating, so it makes no AI job. It doesn't use the title.",
+    id: "ulgMzIkjoG",
     description:
       "Hint in the create-job dialog when the chosen job template starts with a translate step for a person",
   },

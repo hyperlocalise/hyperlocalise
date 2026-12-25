@@ -29,11 +29,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { apiClient } from "@/lib/api-client-instance";
 
 import { hyperlabMessages as sharedMessages } from "./hyperlab.messages";
 import { hyperlabExperimentMessages as messages } from "./hyperlab-experiment.messages";
-import { localeCoverage, type PackSummary } from "./hyperlab-experiment-state";
+import {
+  localeCoverage,
+  type PackSummary,
+} from "@/packages/hyperlab/running-experiments/experiment-state";
 import { readHyperlabJson } from "./hyperlab-api";
 import {
   HyperlabLoadError,
@@ -243,7 +247,7 @@ export function HyperlabPackComparison({
                   <FormattedMessage
                     {...messages.coverageMissing}
                     values={{
-                      locale: entry.locale,
+                      locale: <Language locale={entry.locale} show="code" />,
                       versions: intl.formatList(entry.missingFrom, { type: "conjunction" }),
                     }}
                   />

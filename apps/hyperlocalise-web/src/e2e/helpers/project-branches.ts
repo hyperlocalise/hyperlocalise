@@ -16,10 +16,12 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { projectBranchesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/branches/_components/project-branches-page-content.messages";
-import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
+import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "./done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { organizationPath } from "../constants";
 import { openDialog, openPage } from "../fixtures/browser";
 import {
@@ -144,7 +146,7 @@ export async function startSourceUpload(
   );
   if (deleteMissing) {
     await page
-      .getByRole("checkbox", { name: uiText(projectFilesPageContentMessages.deleteMissingKeys) })
+      .getByRole("checkbox", { name: uiText(filesToUploadMessages.deleteMissingKeys) })
       .check();
   }
   await uploadPickedFile(page, SOURCE_FILE_NAME);
@@ -267,7 +269,7 @@ type NewBranch = {
 /** The button that creates a branch. Only people who can manage branches have it. */
 export function createBranchButton(branchesPage: Locator) {
   return branchesPage.getByRole("button", {
-    name: uiText(projectBranchesPageContentMessages.createAction),
+    name: uiText(branchesPageMessages.createAction),
     exact: true,
   });
 }
@@ -283,12 +285,10 @@ export async function fillBranchForm(
   branchesPage: Locator,
   { name, title, copyFrom }: NewBranch,
 ) {
-  await branchesPage
-    .getByLabel(uiText(projectBranchesPageContentMessages.nameLabel), { exact: true })
-    .fill(name);
+  await branchesPage.getByLabel(uiText(branchesPageMessages.nameLabel), { exact: true }).fill(name);
   if (title !== undefined) {
     await branchesPage
-      .getByLabel(uiText(projectBranchesPageContentMessages.titleLabel), { exact: true })
+      .getByLabel(uiText(branchesPageMessages.titleLabel), { exact: true })
       .fill(title);
   }
   if (copyFrom !== undefined) {
@@ -303,10 +303,7 @@ export async function fillBranchForm(
 export async function submitBranch(page: Page, branchesPage: Locator, branch: NewBranch) {
   await fillBranchForm(page, branchesPage, branch);
   await createBranchButton(branchesPage).click();
-  await waitForBranchToast(
-    page,
-    uiText(projectBranchesPageContentMessages.createSuccess, { name: branch.name }),
-  );
+  await waitForDone(page, doneMarkMessages.created);
   await branchRow(branchesPage, branch.name).waitFor({
     state: "visible",
     timeout: PAGE_TIMEOUT_MS,
@@ -334,44 +331,41 @@ export async function setBranchProtected(
   const row = branchRow(branchesPage, branchName);
   await row.getByRole("switch").click();
   await row
-    .getByText(uiText(projectBranchesPageContentMessages.protectedBadge), { exact: true })
+    .getByText(uiText(branchesPageMessages.protectedBadge), { exact: true })
     .waitFor({ state: isProtected ? "visible" : "detached", timeout: PAGE_TIMEOUT_MS });
 }
 
 /** The button that opens the sync dialog of a branch. `main` and a merged branch have none. */
 export function syncButton(branchesPage: Locator, branchName: string) {
   return branchRow(branchesPage, branchName).getByRole("button", {
-    name: uiText(projectBranchesPageContentMessages.syncAction),
+    name: uiText(branchesPageMessages.syncAction),
     exact: true,
   });
 }
 
 /** Opens the Branches page and syncs a branch from its parent. */
 export async function syncBranch(page: Page, project: NativeProjectFixture, branchName: string) {
-  // Opened again for each sync, so the toast is this sync's.
+  // Opened again for each sync, so the answer is this sync's.
   const branchesPage = await openBranchesPage(page, project);
   const dialog = await openDialog(
     page,
     syncButton(branchesPage, branchName),
-    uiText(projectBranchesPageContentMessages.syncTitle, { name: branchName }),
+    uiText(branchesPageMessages.syncTitle, { name: branchName }),
   );
   await dialog
     .getByRole("button", {
-      name: uiText(projectBranchesPageContentMessages.confirmSync),
+      name: uiText(branchesPageMessages.confirmSync),
       exact: true,
     })
     .click();
-  await toast(
-    page,
-    uiText(projectBranchesPageContentMessages.syncSuccess, { name: branchName }),
-  ).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  await waitForDone(page, branchesPageMessages.synced);
   await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
 }
 
 /** The button that opens the merge dialog of a branch. A merged branch has none. */
 export function mergeButton(branchesPage: Locator, branchName: string) {
   return branchRow(branchesPage, branchName).getByRole("button", {
-    name: uiText(projectBranchesPageContentMessages.mergeAction),
+    name: uiText(branchesPageMessages.mergeAction),
     exact: true,
   });
 }
@@ -386,15 +380,15 @@ export async function openMergeDialog(
   const dialog = await openDialog(
     page,
     mergeButton(branchesPage, branchName),
-    uiText(projectBranchesPageContentMessages.mergeTitle, { name: branchName }),
+    uiText(branchesPageMessages.mergeTitle, { name: branchName }),
   );
   // The whole line, so a "removed" the test did not name does not match.
   const preview = [
-    uiText(projectBranchesPageContentMessages.mergeAdded, { added: counts.added }),
-    uiText(projectBranchesPageContentMessages.mergeChanged, { changed: counts.changed }),
-    uiText(projectBranchesPageContentMessages.mergeConflicted, { conflicted: counts.conflicted }),
+    uiText(branchesPageMessages.mergeAdded, { added: counts.added }),
+    uiText(branchesPageMessages.mergeChanged, { changed: counts.changed }),
+    uiText(branchesPageMessages.mergeConflicted, { conflicted: counts.conflicted }),
     ...(counts.removed
-      ? [uiText(projectBranchesPageContentMessages.mergeRemoved, { removed: counts.removed })]
+      ? [uiText(branchesPageMessages.mergeRemoved, { removed: counts.removed })]
       : []),
   ].join(" · ");
   await dialog
@@ -406,7 +400,7 @@ export async function openMergeDialog(
 /** The switch that hides on the parent what the branch removed. Only there when it removed some. */
 export function hideRemovedSwitch(dialog: Locator) {
   return dialog.getByRole("switch", {
-    name: uiText(projectBranchesPageContentMessages.mergePropagateRemovals),
+    name: uiText(branchesPageMessages.mergePropagateRemovals),
   });
 }
 
@@ -417,7 +411,7 @@ export async function submitMerge(page: Page, dialog: Locator, choice: MessageDe
   await page.getByRole("option", { name: uiText(choice), exact: true }).click();
   await dialog
     .getByRole("button", {
-      name: uiText(projectBranchesPageContentMessages.confirmMerge),
+      name: uiText(branchesPageMessages.confirmMerge),
       exact: true,
     })
     .click();
@@ -431,17 +425,14 @@ export async function confirmMerge(
   choice: MessageDescriptor,
 ) {
   await submitMerge(page, dialog, choice);
-  await toast(
-    page,
-    uiText(projectBranchesPageContentMessages.mergeSuccess, { name: branchName }),
-  ).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+  await waitForDone(page, branchesPageMessages.mergedBadge);
   await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
 }
 
 /** The button that asks to delete a branch. `main` and a merged branch have none. */
 export function deleteButton(branchesPage: Locator, branchName: string) {
   return branchRow(branchesPage, branchName).getByRole("button", {
-    name: uiText(projectBranchesPageContentMessages.deleteAction),
+    name: uiText(branchesPageMessages.deleteAction),
     exact: true,
   });
 }
@@ -450,30 +441,28 @@ export function deleteButton(branchesPage: Locator, branchName: string) {
 export async function openDeleteDialog(page: Page, branchesPage: Locator, branchName: string) {
   await deleteButton(branchesPage, branchName).click();
   const dialog = page.getByRole("alertdialog", {
-    name: uiText(projectBranchesPageContentMessages.deleteTitle, { name: branchName }),
+    name: uiText(branchesPageMessages.deleteTitle, { name: branchName }),
   });
   await dialog.waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
   return dialog;
 }
 
-/** Confirms the open confirmation. The page closes it whether or not the branch can be deleted. */
+/** Confirms the open confirmation. It closes only once the branch is deleted. */
 export async function confirmDelete(dialog: Locator) {
   await dialog
     .getByRole("button", {
-      name: uiText(projectBranchesPageContentMessages.confirmDelete),
+      name: uiText(branchesPageMessages.confirmDelete),
       exact: true,
     })
     .click();
-  await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
 }
 
 /** Deletes a branch without merging it, and confirms. */
 export async function deleteBranch(page: Page, branchesPage: Locator, branchName: string) {
-  await confirmDelete(await openDeleteDialog(page, branchesPage, branchName));
-  await waitForBranchToast(
-    page,
-    uiText(projectBranchesPageContentMessages.deleteSuccess, { name: branchName }),
-  );
+  const dialog = await openDeleteDialog(page, branchesPage, branchName);
+  await confirmDelete(dialog);
+  await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.deleted);
   await branchRow(branchesPage, branchName).waitFor({
     state: "detached",
     timeout: PAGE_TIMEOUT_MS,
