@@ -221,6 +221,7 @@ export default defineConfig({
       "hyperlocalise/no-hand-made-selection-bar": "error",
       "hyperlocalise/no-hand-typed-dash": "error",
       "hyperlocalise/one-changed-text": "error",
+      "hyperlocalise/one-chart-look": "error",
       "hyperlocalise/status-badge": "error",
     },
     overrides: [
@@ -264,6 +265,22 @@ export default defineConfig({
           "src/components/marketing/**",
         ],
         rules: { "hyperlocalise/no-hand-typed-dash": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.{ts,tsx}",
+          // The charts themselves.
+          "src/components/ui/**",
+          // A picture's zoom, and a drawing of a customer's own page.
+          "src/packages/content-editor/editing-images/image-canvas.tsx",
+          "src/components/content-editor/visual-editor/content-editor-visual-editor-preview.tsx",
+          // Pages with their own look, and emails and share images, which can't use the components.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+          "src/emails/**",
+          "src/lib/og/**",
+        ],
+        rules: { "hyperlocalise/one-chart-look": "off" },
       },
       {
         // Nobody reads these in the app, and tests need text as people write it.

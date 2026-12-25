@@ -24,7 +24,7 @@ const meta = {
   tags: ["autodocs"],
   args: {
     values: WORDS,
-    shape: "area",
+    shape: "line",
     baseline: "zero",
     tone: "primary",
     size: "medium",
@@ -51,8 +51,23 @@ type Story = StoryObj<typeof Sparkline>;
 /** With `label` and `pointLabels`, a pointer or the arrow keys can move through the points. */
 export const Default: Story = {};
 
-/** `bars` for a few separate counts, such as one for each day. */
-export const Bars: Story = { args: { shape: "bars", tone: "positive" } };
+/**
+ * `bars` for a few separate counts, such as one for each day. They start at 0, so the day without
+ * words has no bar, and the newest is strongest. `ends` says which dates they cover.
+ */
+export const Bars: Story = { args: { shape: "bars", ends: ["Dec 1", "Dec 7"] } };
+
+/** `critical` and `warning` are for figures that are bad news themselves, such as errors. */
+export const Status: Story = {
+  args: {
+    shape: "bars",
+    tone: "critical",
+    values: [14, 9, 11, 4, 2],
+    label: "Errors",
+    pointLabels: ["Dec 1: 14", "Dec 2: 9", "Dec 3: 11", "Dec 4: 4", "Dec 5: 2"],
+    ends: ["Dec 1", "Dec 5"],
+  },
+};
 
 /** `baseline="fit"` zooms in on a figure that is never near zero. */
 export const Fit: Story = {
@@ -66,5 +81,5 @@ export const Fit: Story = {
 
 /** Without labels it is decoration beside a figure that says the same, and screen readers skip it. */
 export const Decorative: Story = {
-  args: { label: undefined, pointLabels: undefined, tone: "neutral", size: "small" },
+  args: { label: undefined, pointLabels: undefined, size: "small" },
 };

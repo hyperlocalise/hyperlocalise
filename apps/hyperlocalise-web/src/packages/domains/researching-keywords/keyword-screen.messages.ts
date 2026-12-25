@@ -98,6 +98,12 @@ export const keywordScreenMessages = defineMessages({
     id: "P39hls014a",
     description: "Keyword research screen: trends",
   },
+  trendsChart: {
+    defaultMessage: "Monthly searches, {period}",
+    id: "zjPTn2T5yw",
+    description:
+      "Name of the chart of a keyword's monthly searches for screen readers. {period} is a range of months, such as March – September 2026",
+  },
   noTrend: {
     defaultMessage: "No monthly search history for this keyword yet.",
     id: "7ockoYickt",

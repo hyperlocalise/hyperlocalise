@@ -279,6 +279,18 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the In A Table story in [`estimate.stories.tsx`](apps/hyperlocalise-web/src/components/ui/estimate.stories.tsx).
   <!-- 2026-12-25: "Work on measured or estimated design language", then chose "A. Sign on the number" from three mock-ups (HL-2482) -->
 
+- **Every chart can be read without pointing at it: a scale from 0, a legend with each part's total and share, and the last date always named. Use the charts in `components/ui`: [`BarChart`](apps/hyperlocalise-web/src/components/ui/bar-chart.tsx), [`LineChart`](apps/hyperlocalise-web/src/components/ui/line-chart.tsx), [`RankedBars`](apps/hyperlocalise-web/src/components/ui/ranked-bars.tsx), [`SplitBar`](apps/hyperlocalise-web/src/components/ui/split-bar.tsx) and [`Sparkline`](apps/hyperlocalise-web/src/components/ui/sparkline.tsx).**
+  - Colors: blue, teal, purple, pink and brown, in that order, and grey for "Other". Every pair is easy to tell apart, also with color blindness, so a series keeps its color when others are left out. Red, amber and green mean a status, such as open errors, and never a series.
+  - 0 has no bar. A bar that isn't complete is striped, and its details say why: "So far" or "Only Nov 27 – 29".
+  - A small chart has no scale, so it names its first and last date. Its line is always blue: the change beside it says whether that is good news.
+  - While it loads, when it is empty and when it failed, its place is as high as the chart: `ChartSkeleton`, `ChartEmpty` and `ChartLoadError`. An empty chart says "in these dates" when other dates may have something, and offers them.
+
+  Why: Reports' charts had no scale, so people had to point at each bar to learn its size, and two of their colors looked the same to many people.
+  Not for: one number (`Stat`), or how much is done (`Meter`).
+  Lint: `hyperlocalise/one-chart-look`, which stops chart libraries, hand-picked chart colors and hand-drawn bars.
+  Example: the Default story in [`bar-chart.stories.tsx`](apps/hyperlocalise-web/src/components/ui/bar-chart.stories.tsx).
+  <!-- 2026-12-25: "Work on all, can we incorporate linter to make it faster to check", then chose "A. Clear" from three mock-ups (HL-2503) -->
+
 - **Who wrote a translation is an icon and a word: [`WrittenBy`](apps/hyperlocalise-web/src/components/ui/written-by.tsx). There are four writers, with the same icon, color and word on every screen.**
 
   | Writer             | Looks like           | Means                                                       |
