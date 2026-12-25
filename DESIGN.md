@@ -295,7 +295,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`delete-glossary-dialog.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/delete-glossary-dialog.tsx).
   <!-- 2026-12-24: "work on all 5", about "Asking before deleting: offer Undo when it can come back and a question when it can't. Typing the name is only for a whole project, memory or glossary" -->
 
-- **Use a toast only when the place is gone: Undo after its page closed, a result people need now on another page, or a shortcut that changed something out of view. Show one at a time, with a button or a link, and never make it the only place for the news.**
+- **Use a toast only when the place is gone: Undo after its page closed, a result people need now on another page, or a shortcut that changed something out of view. Show one at a time, with a button or a link, and never make it the only place for the news.** The lint rule `no-success-toast` reports the others. For a toast that belongs, disable the rule for that line and say why its place is gone.
   Why: when toasts are rare, the one that appears gets read.
   <!-- 2026-12-24: "Use toast sparely" -->
 
@@ -393,7 +393,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx), and [`content-editor-agent-context.tsx`](apps/hyperlocalise-web/src/packages/content-editor/describing-keys/agent-context.tsx) for one agent action inside a slim tool panel.
   <!-- 2026-12-23: "we want to have a design pattern for multiplayer and agents collaboration", then "the design accent, color cue and spacing" and "i like the mock"; 2026-12-24: the grey check for a finished agent became green, "work on all 5" -->
 
-- **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one result in the bar people pressed it in, with [`useSelectionResult`](apps/hyperlocalise-web/src/components/ui/selection-result.tsx). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the bar says why, and offers "Try again" when trying again can work. A result without problems goes away by itself.** `toastBulkResult` is only on older screens; don't add it to new ones.
+- **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one result in the bar people pressed it in, with [`useSelectionResult`](apps/hyperlocalise-web/src/components/ui/selection-result.tsx). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the bar says why, and offers "Try again" when trying again can work. A result without problems goes away by itself.**
   Why: people look at the bar when they press its button, and two messages, or a cleared selection, leave people to work out for themselves which items still need doing.
   Example: [`project-screenshots-page-content.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.tsx).
   <!-- 2026-12-22: same request; 2026-12-24: the toast went, after "Use toast sparely" and "work on all 5" -->

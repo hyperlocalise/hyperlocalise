@@ -26,6 +26,7 @@ import noNestedCards from "./rules/no-nested-cards.ts";
 import noOutsetStateIndicators from "./rules/no-outset-state-indicators.ts";
 import noRawHtml from "./rules/no-raw-html.ts";
 import noSparklesIcon from "./rules/no-sparkles-icon.ts";
+import noSuccessToast from "./rules/no-success-toast.ts";
 import oneChangedText from "./rules/one-changed-text.ts";
 import oneIconPerMeaning from "./rules/one-icon-per-meaning.ts";
 import packageBoundaries from "./rules/package-boundaries.ts";
@@ -59,6 +60,7 @@ export default definePlugin({
     "no-outset-state-indicators": noOutsetStateIndicators,
     "no-raw-html": noRawHtml,
     "no-sparkles-icon": noSparklesIcon,
+    "no-success-toast": noSuccessToast,
     "one-changed-text": oneChangedText,
     "one-icon-per-meaning": oneIconPerMeaning,
     "package-boundaries": packageBoundaries,

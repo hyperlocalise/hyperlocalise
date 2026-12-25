@@ -228,6 +228,7 @@ export function DeleteSharedItem({
   const deleteMutation = useMutation({
     mutationFn: request,
     onSuccess: () => {
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
       toast.success(intl.formatMessage(messages.deleted, { name }));
       onDeleted();
     },

@@ -289,7 +289,7 @@ export function ProjectScreenshotsPageContent({
         if (screenshots.some((screenshot) => screenshot.id === screenshotId)) {
           announce(text);
         } else if (outcome.status === "matched") {
-          // Its card is on another page or under another filter.
+          // oxlint-disable-next-line hyperlocalise/no-success-toast -- Its card is on another page or under another filter.
           toast.success(text);
         } else {
           toast.error(text);

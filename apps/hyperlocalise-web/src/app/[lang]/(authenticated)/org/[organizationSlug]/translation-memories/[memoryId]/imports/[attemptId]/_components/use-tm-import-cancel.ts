@@ -64,6 +64,7 @@ export function useTmImportCancel({
           queryKey: tmImportAttemptsQueryKey(organizationSlug, memoryId),
         });
       }
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- People go on to another page.
       toast.success(intl.formatMessage(messages.cancelled));
       router.push(memoryDeleted ? library : `${library}/${memoryId}`);
     },
