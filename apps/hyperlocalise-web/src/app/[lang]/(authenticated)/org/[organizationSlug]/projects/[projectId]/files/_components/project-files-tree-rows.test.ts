@@ -13,12 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { createProjectFileRecord } from "./project-files.fixture";
-import {
-  arrangeProjectFiles,
-  cutFileName,
-  matchesProjectFileSearch,
-  shortFolderPath,
-} from "./project-files-tree-rows";
+import { arrangeProjectFiles, matchesProjectFileSearch } from "./project-files-tree-rows";
 
 function arrange(...paths: string[]) {
   const rows = arrangeProjectFiles(
@@ -59,21 +54,5 @@ describe("matchesProjectFileSearch", () => {
     expect(matchesProjectFileSearch("apps/Storefront/en.json", "storefront")).toBe(true);
     expect(matchesProjectFileSearch("apps/Storefront/en.json", "en store")).toBe(true);
     expect(matchesProjectFileSearch("apps/Storefront/en.json", "store fr.json")).toBe(false);
-  });
-});
-
-describe("names", () => {
-  it("keeps the end of a long name, and whole letters", () => {
-    expect(cutFileName("home.json")).toEqual(["home.json", ""]);
-    expect(cutFileName("checkout-payment-confirmation-errors.json")).toEqual([
-      "checkout-payment-confirmati",
-      "on-errors.json",
-    ]);
-    expect(cutFileName(`${"\u{1F600}".repeat(20)}.docx`)[1]).toBe(`${"\u{1F600}".repeat(9)}.docx`);
-  });
-
-  it("shows the first and last of many folders", () => {
-    expect(shortFolderPath(["web", "messages"])).toBe("web / messages");
-    expect(shortFolderPath(["apps", "storefront", "src", "en"])).toBe("apps / \u2026 / en");
   });
 });

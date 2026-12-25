@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileLabel } from "@/components/ui/file-label";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
@@ -41,7 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 import { Language, LanguageList } from "@/components/ui/language";
 
 import { distributionSettingsDialogMessages as messages } from "./distribution-settings-dialog.messages";
@@ -375,15 +376,14 @@ export function DistributionSettingsDialog({
                 {branchFiles.map((file) => (
                   <label key={file.id} className="flex items-center gap-2 text-sm">
                     <Checkbox
+                      aria-label={file.sourcePath}
                       checked={draft.fileIds.includes(file.id)}
                       disabled={fieldsDisabled}
                       onCheckedChange={() =>
                         update({ fileIds: toggleValue(draft.fileIds, file.id) })
                       }
                     />
-                    <Text tagName="span" font="mono" size="xsmall">
-                      {file.sourcePath}
-                    </Text>
+                    <FileLabel path={file.sourcePath} />
                   </label>
                 ))}
                 {missingFileIds.map((fileId) => (

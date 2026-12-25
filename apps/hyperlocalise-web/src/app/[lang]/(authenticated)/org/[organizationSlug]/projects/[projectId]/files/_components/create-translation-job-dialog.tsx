@@ -12,14 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  DatabaseIcon,
-  FileTextIcon,
-  ProhibitIcon,
-  SlidersHorizontalIcon,
-} from "@phosphor-icons/react";
+import { DatabaseIcon, ProhibitIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
@@ -220,7 +216,7 @@ export function CreateTranslationJobDialog({
           minWidth="0"
           paddingStart="1u"
         >
-          <FileTextIcon size={14} aria-hidden />
+          {file ? <FileKindIcon path={file.sourcePath} size="small" /> : null}
           <MiddleCutText>{file?.sourcePath ?? intl.formatMessage(messages.thisFile)}</MiddleCutText>
         </Box>
       </OptionRow>

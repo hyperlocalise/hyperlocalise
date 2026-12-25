@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useState, type ReactNode } from "react";
-import { ClockIcon, FileTextIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
+import { ClockIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 import { z } from "zod";
@@ -358,7 +359,7 @@ export function UseTranslationAsSourceDialog({
       ) : (
         <Box>
           <OptionRow label={<FormattedMessage {...messages.fileLabel} />}>
-            <SetValue icon={<FileTextIcon className="size-3.5" aria-hidden />}>
+            <SetValue icon={<FileKindIcon path={sourcePath} size="small" />}>
               <MiddleCutText>{sourcePath}</MiddleCutText>
             </SetValue>
           </OptionRow>

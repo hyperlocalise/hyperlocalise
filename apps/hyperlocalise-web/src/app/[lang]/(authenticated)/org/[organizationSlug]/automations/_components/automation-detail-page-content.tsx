@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileLabel } from "@/components/ui/file-label";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { Rows } from "@/components/ui/layout/rows";
@@ -867,6 +868,7 @@ export function AutomationDetailPageContent({
                       className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-accent-muted"
                     >
                       <Checkbox
+                        aria-label={file.sourcePath}
                         checked={checked}
                         onCheckedChange={(nextChecked) => {
                           setSelectedSourcePaths((current) =>
@@ -876,9 +878,7 @@ export function AutomationDetailPageContent({
                           );
                         }}
                       />
-                      <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="xsmall">
-                        {file.sourcePath}
-                      </Text>
+                      <FileLabel path={file.sourcePath} />
                     </label>
                   );
                 })}

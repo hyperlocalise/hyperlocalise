@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowElbowDownRightIcon, GlobeIcon, UploadSimpleIcon } from "@phosphor-icons/react";
@@ -27,7 +28,6 @@ import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { Text } from "@/components/ui/typography";
-import { ProjectFilesIcon } from "@/components/ui/app-icons";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import {
   inspectTranslationFile,
@@ -536,7 +536,7 @@ function ImportFileRowItem({
                   value: path,
                   label: path,
                   cutLabel: "middle",
-                  icon: <ProjectFilesIcon />,
+                  icon: <FileKindIcon path={path} size="small" />,
                   checked: path === row.sourcePath,
                   onSelect: () => onChange({ sourcePath: path }),
                 })),

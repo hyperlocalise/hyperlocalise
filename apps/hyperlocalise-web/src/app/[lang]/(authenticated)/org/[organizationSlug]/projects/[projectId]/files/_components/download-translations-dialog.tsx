@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useEffect, useState } from "react";
 import {
   CheckCircleIcon,
   DownloadSimpleIcon,
-  FileIcon,
   FilesIcon,
   FlaskIcon,
   GlobeIcon,
@@ -424,7 +424,13 @@ export function DownloadTranslationsDialog({
               showCaret
               width="2xl"
               name={sourceFilesLabel}
-              icon={otherFileCount > 0 ? <FilesIcon /> : <FileIcon />}
+              icon={
+                otherFileCount > 0 || firstSourcePath === undefined ? (
+                  <FilesIcon />
+                ) : (
+                  <FileKindIcon path={firstSourcePath} size="small" />
+                )
+              }
               empty={firstSourcePath === undefined}
               value={
                 firstSourcePath === undefined ? (
@@ -461,7 +467,7 @@ export function DownloadTranslationsDialog({
                     value: sourcePath,
                     label: sourcePath,
                     cutLabel: "middle",
-                    icon: <FileIcon />,
+                    icon: <FileKindIcon path={sourcePath} size="small" />,
                     checked: selectedSourcePaths.includes(sourcePath),
                     onSelect: () => toggleSourcePath(sourcePath),
                   })),

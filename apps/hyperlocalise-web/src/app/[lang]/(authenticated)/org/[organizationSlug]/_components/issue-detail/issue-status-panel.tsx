@@ -10,15 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useState, type ReactNode } from "react";
-import {
-  FileIcon,
-  FlagIcon,
-  LayoutIcon,
-  TranslateIcon,
-  UserIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { FlagIcon, LayoutIcon, TranslateIcon, UserIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -548,7 +542,7 @@ export function IssueStatusPanel({
           </StatusPanelControl>
         ) : issue.sourcePath ? (
           <StatusPanelRow
-            icon={<FileIcon aria-hidden className="text-subtle-foreground" />}
+            icon={<FileKindIcon path={issue.sourcePath} size="small" />}
             label={issue.sourcePath.split("/").at(-1)}
             detail={stringLinked ? null : editorLink}
           />

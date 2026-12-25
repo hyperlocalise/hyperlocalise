@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { fileKindAndSize, FileRow } from "@/components/ui/file-drop-area";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
 import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
@@ -107,7 +108,6 @@ import {
   sortFilesByPath,
 } from "./project-files-tree-panel";
 import { ProjectFilesTable } from "./project-files-table";
-import { formatBytes } from "./project-files-shared";
 import { projectFilesPageContentMessages as messages } from "./project-files-page-content.messages";
 import { useProjectFileActions } from "./use-project-file-actions";
 import {
@@ -1451,12 +1451,21 @@ export function ProjectFilesPageContentView({
                 const wrongSourceLocale = wrongSourceLocales?.get(fileKey(file));
                 return (
                   <ListItem key={fileKey(file)}>
-                    <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-                      <Box minWidth="0">
-                        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                          <TypographyP font="mono" lineClamp={1} size="small" tone="content">
-                            {sourcePathForFile(file)}
-                          </TypographyP>
+                    <FileRow
+                      file={file}
+                      path={sourcePathForFile(file)}
+                      frame="none"
+                      disabled={isUploading}
+                      onRemove={() => onRemoveSelectedFile(file)}
+                      detail={
+                        <Row
+                          spacing="1u"
+                          spacingY="0.5u"
+                          alignY="center"
+                          wrap="wrap"
+                          constrainChildren={false}
+                        >
+                          {fileKindAndSize(intl, file)}
                           {bilingual ? (
                             <Badge intent="info" appearance="muted">
                               <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
@@ -1482,20 +1491,8 @@ export function ProjectFilesPageContentView({
                             </Badge>
                           ) : null}
                         </Row>
-                        <TypographyP size="xsmall" tone="subtle">
-                          {formatBytes(file.size, intl)}
-                        </TypographyP>
-                      </Box>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={isUploading}
-                        onClick={() => onRemoveSelectedFile(file)}
-                      >
-                        <FormattedMessage {...messages.remove} />
-                      </Button>
-                    </Row>
+                      }
+                    />
                     {wrongSourceLocale ? (
                       <Box
                         tagName="p"

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { cutFileName, shortFolderPath } from "@/components/ui/file-path";
 import type { FileTreeRowDecoration } from "@pierre/trees";
 import type { IntlShape } from "react-intl";
 
@@ -24,7 +25,7 @@ import { fileKindMessages } from "@/components/ui/file-kind.messages";
 import { projectFileMarkIcon, type ProjectFileMark } from "./project-files-tree-icons";
 import { projectFilesTreeMessages as messages } from "./project-files-tree.messages";
 import type { ProjectFilesTreeLayout } from "./project-files-tree-styles";
-import { cutFileName, shortFolderPath, type ProjectFileRow } from "./project-files-tree-rows";
+import type { ProjectFileRow } from "./project-files-tree-rows";
 
 export type ProjectFileProgressLookup = {
   bySourcePath: Map<string, ProjectFileProgressRecord>;
