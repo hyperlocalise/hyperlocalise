@@ -156,6 +156,8 @@ export async function runImportIntercomArticles(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   workflowRunId?: string | null;
+  /** Where new articles go. Without it, a folder named after the Help Center as it is now. */
+  projectFolder?: string;
 }): Promise<ImportIntercomArticlesResult> {
   const { intercom, projectId, helpCenterId } = readIntercomConfig(input.automation);
   const importScopeKey = buildIntercomImportScopeKey({
@@ -346,6 +348,7 @@ export async function runImportIntercomArticles(input: {
   const sourcePathByArticleId = assignIntercomArticleSourcePaths({
     helpCenterId,
     helpCenterName,
+    projectFolder: input.projectFolder,
     articles,
     existingMappings,
   });
@@ -365,6 +368,7 @@ export async function runImportIntercomArticles(input: {
           helpCenterId,
           articleId: article.id,
           helpCenterName,
+          projectFolder: input.projectFolder,
           articleTitle: article.title,
         });
 

@@ -769,16 +769,16 @@ func parseRetryScope(scope string) (bool, error) {
 // remaining, only those that did not finish. It returns the languages it retries. A queued job can
 // be retried too, which is how someone restarts one whose workflow never began.
 func (api *projectAPI) retryJob(ctx context.Context, actor projectActor, scope jobScope, remaining bool) ([]string, error) {
-	job, _, err := api.requeueJob(ctx, actor, scope, remaining, false)
+	job, locales, err := api.requeueJob(ctx, actor, scope, remaining, false)
 	if err != nil {
 		return nil, err
 	}
-	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, job.projectID(), job.ModelSource); err != nil {
+	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, job.projectID(), job.ModelSource, locales); err != nil {
 		return nil, err
 	}
 	// The plan check above calls the billing provider, so it runs between two short
 	// transactions instead of holding the job's lock.
-	job, locales, err := api.requeueJob(ctx, actor, scope, remaining, true)
+	job, locales, err = api.requeueJob(ctx, actor, scope, remaining, true)
 	if err != nil {
 		return nil, err
 	}
