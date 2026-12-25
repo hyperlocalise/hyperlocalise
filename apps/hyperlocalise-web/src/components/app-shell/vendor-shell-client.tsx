@@ -69,6 +69,7 @@ import { AppShellStoreProvider } from "./store/app-shell-store-context";
 import { SidebarStoreBridge } from "./store/sidebar-store-bridge";
 import { vendorShellMessages } from "./vendor-shell.messages";
 import { InboxBell } from "./inbox-bell/inbox-bell";
+import { VendorWhatsNewDialog, VendorWhatsNewItem } from "./whats-new/workspace-whats-new";
 
 type VendorShellClientProps = {
   children: ReactNode;
@@ -96,6 +97,7 @@ export function VendorShellClient({
   const pathname = usePathname();
   const router = useRouter();
   const [languageDialogOpen, setLanguageDialogOpen] = useState(false);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const homePath = vendorHomePath(activeOrganization.slug);
   const teamPath = vendorTeamPath(activeOrganization.slug);
@@ -254,6 +256,10 @@ export function VendorShellClient({
                         <GlobeIcon className="size-4" />
                         <FormattedMessage {...localeDialogMessages.menuItem} />
                       </DropdownMenuItem>
+                      <VendorWhatsNewItem
+                        organizationSlug={activeOrganization.slug}
+                        onOpen={() => setWhatsNewOpen(true)}
+                      />
                       <DropdownMenuSeparator />
                       <DropdownMenuItem render={<Link href="/auth/select-organization" />}>
                         <BuildingsIcon className="size-4" />
@@ -288,6 +294,11 @@ export function VendorShellClient({
           </SidebarInset>
         </SidebarProvider>
         <LocaleDialog open={languageDialogOpen} onOpenChange={setLanguageDialogOpen} />
+        <VendorWhatsNewDialog
+          organizationSlug={activeOrganization.slug}
+          open={whatsNewOpen}
+          onOpenChange={setWhatsNewOpen}
+        />
         <LeaveWorkspaceDialog
           open={leaveOpen}
           organizationSlug={activeOrganization.slug}

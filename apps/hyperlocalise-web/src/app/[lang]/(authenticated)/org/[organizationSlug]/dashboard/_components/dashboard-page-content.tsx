@@ -19,6 +19,7 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
+import { UpdateAnnouncer } from "@/components/app-shell/update-announcer/update-announcer";
 import { WorkspaceQaAttentionCard } from "@/components/qa/workspace-qa-attention-card";
 import { WORKSPACE_FEATURE_UNAVAILABLE_REASON } from "@/lib/flags/workos-flag-entities";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -57,11 +58,13 @@ const EMPTY_LIVE_PROJECTS: OverviewLiveProjectSource[] = [];
 
 export function DashboardPageContent({
   organizationSlug,
+  userId,
   automationsEnabled = false,
   queriesEnabled,
   viewer,
 }: {
   organizationSlug: string;
+  userId: string;
   automationsEnabled?: boolean;
   queriesEnabled: boolean;
   viewer: OverviewViewer;
@@ -195,40 +198,48 @@ export function DashboardPageContent({
     previewProjectIds: projects.map((project) => project.id),
   });
 
+  // A launch can wait while a workspace is being set up.
+  const showsLaunches = adaptive.mode.kind !== "loading" && adaptive.mode.kind !== "setup";
+
   return (
-    <DashboardPageView
-      adaptive={adaptive}
-      canManageJobs={viewer.canManageJobs}
-      queriesEnabled={queriesEnabled}
-      organizationSlug={organizationSlug}
-      overview={overview}
-      automationsEnabled={automationsEnabled}
-      sectionStatus={{
-        metrics: {
-          isLoading: metricsQuery.isLoading,
-          isError: metricsQuery.isError && metricsQuery.data === undefined,
-        },
-        activity: { isLoading: activityQuery.isLoading, isError: activityQuery.isError },
-        projects: {
-          isLoading:
-            (storedProjectsQuery.isLoading ||
-              (storedProjectsQuery.isError && liveProjectsQuery.isFetching)) &&
-            liveProjects.length === 0 &&
-            storedProjects.length === 0,
-          isError:
-            storedProjectsQuery.isError &&
-            liveProjects.length === 0 &&
-            !liveProjectsQuery.isFetching,
-        },
-        board: { isLoading: boardQuery.isLoading, isError: boardQuery.isError },
-        automations: {
-          isLoading: automationsEnabled && automationsQuery.isLoading,
-          isError: automationsEnabled && automationsQuery.isError,
-        },
-      }}
-      onNewRequest={() => chatDock.openNewTab()}
-      qaAttentionCard={<WorkspaceQaAttentionCard organizationSlug={organizationSlug} />}
-      slackConnectCard={<SlackConnectInviteBanner organizationSlug={organizationSlug} />}
-    />
+    <>
+      <DashboardPageView
+        adaptive={adaptive}
+        canManageJobs={viewer.canManageJobs}
+        queriesEnabled={queriesEnabled}
+        organizationSlug={organizationSlug}
+        overview={overview}
+        automationsEnabled={automationsEnabled}
+        sectionStatus={{
+          metrics: {
+            isLoading: metricsQuery.isLoading,
+            isError: metricsQuery.isError && metricsQuery.data === undefined,
+          },
+          activity: { isLoading: activityQuery.isLoading, isError: activityQuery.isError },
+          projects: {
+            isLoading:
+              (storedProjectsQuery.isLoading ||
+                (storedProjectsQuery.isError && liveProjectsQuery.isFetching)) &&
+              liveProjects.length === 0 &&
+              storedProjects.length === 0,
+            isError:
+              storedProjectsQuery.isError &&
+              liveProjects.length === 0 &&
+              !liveProjectsQuery.isFetching,
+          },
+          board: { isLoading: boardQuery.isLoading, isError: boardQuery.isError },
+          automations: {
+            isLoading: automationsEnabled && automationsQuery.isLoading,
+            isError: automationsEnabled && automationsQuery.isError,
+          },
+        }}
+        onNewRequest={() => chatDock.openNewTab()}
+        qaAttentionCard={<WorkspaceQaAttentionCard organizationSlug={organizationSlug} />}
+        slackConnectCard={<SlackConnectInviteBanner organizationSlug={organizationSlug} />}
+      />
+      {showsLaunches ? (
+        <UpdateAnnouncer organizationSlug={organizationSlug} userId={userId} />
+      ) : null}
+    </>
   );
 }

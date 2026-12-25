@@ -50,6 +50,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { SUPPORT_EMAIL } from "@/lib/support-contact";
 
+import { WorkspaceWhatsNew } from "./whats-new/workspace-whats-new";
 import { appShellFooterMessages } from "./app-shell-footer.messages";
 
 const ContentEditorStyleGuideSheet = dynamic(
@@ -287,6 +288,9 @@ export function AppShellFooter({
                 ) : null}
                 {showChatDock ? (
                   <ChatDockFooterControls organizationSlug={organizationSlug} />
+                ) : null}
+                {organizationSlug ? (
+                  <WorkspaceWhatsNew organizationSlug={organizationSlug} />
                 ) : null}
                 <Button
                   variant="quiet"
