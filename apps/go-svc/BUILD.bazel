@@ -799,6 +799,7 @@ go_integration_test(
         "project-file-settings_test.go",
         "project-file-uploads_test.go",
         "project-glossary-detach-race_test.go",
+        "project-grant-reads_test.go",
         "project-grants_test.go",
         "project-icon_test.go",
         "project-identifier_test.go",
