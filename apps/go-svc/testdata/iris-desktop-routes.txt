@@ -372,6 +372,11 @@ POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/
 GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/preview
 POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/ranges
 DELETE /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/ranges/{}
+POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/scans
+POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/scans/{}/start
+GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/suggestions
+DELETE /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/suggestions/{}
+POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/suggestions/accept
 GET /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/revisions/{}/video
 DELETE /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/{}
 PUT /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/captures/{}/captions
