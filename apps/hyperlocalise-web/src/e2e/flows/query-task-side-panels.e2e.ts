@@ -21,12 +21,12 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { issueDetailPanelMessages as panel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
 import { issueExternalLinkRowMessages as linkMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-external-link-row.messages";
 import { issueRelationshipKindMessages as kinds } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-kind.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
-import { issueSheetSharedMessages as shared } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
+import { issueLabelMessages as shared } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
 import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { db, schema } from "@/lib/database/client";

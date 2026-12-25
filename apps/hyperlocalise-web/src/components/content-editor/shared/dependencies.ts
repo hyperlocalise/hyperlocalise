@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
-import type { ContentEditorVisualContext } from "@/lib/translation/content-editor-visual-context";
+import type { ContentEditorVisualContext } from "@/packages/strings/describing-strings/visual-context";
 import type {
   HtmlPreviewBundle,
   HtmlPreviewBundleError,
@@ -30,11 +30,11 @@ import type {
   ContentEditorTranslationMemoryFragment,
   ContentEditorTranslationMemoryMatch,
   ContentEditorWorkspaceShell,
-} from "./types";
+} from "@/packages/strings/describing-strings/string-types";
 import type {
   ContentEditorFileSaveOptions,
   ContentEditorFileSaveResult,
-} from "@/components/content-editor/shared/content-editor-file-save";
+} from "@/packages/content-editor/working-together/file-save";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";

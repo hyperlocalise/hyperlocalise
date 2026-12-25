@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorTmMatchKind } from "@/components/content-editor/shared/types";
+import type { ContentEditorTmMatchKind } from "@/packages/strings/describing-strings/string-types";
 import { IN_CONTEXT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 
 export const TM_LOW_MATCH_CONFIRM_THRESHOLD = 70;

@@ -40,6 +40,8 @@ const FOUNDATION = [
   /^src\/lib\/i18n\/(locale-display-names\.messages|unicorn-words)$/,
   // The placeholder syntax of a file and how to find placeholders, which import no app code.
   /^src\/lib\/i18n\/(message-format|interpolation-placeholders|placeholder-patterns)$/,
+  // The states of reading an uploaded file.
+  /^src\/lib\/projects\/files\/source-file-ingest-state$/,
   /^src\/lib\/time-zone\/(calendar-day|format-timestamp)$/,
 ];
 

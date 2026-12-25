@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { contentEditorSegmentsFixture } from "./content-editor.fixture";
-import type { ContentEditorSegment } from "./types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 const [base] = contentEditorSegmentsFixture;
 

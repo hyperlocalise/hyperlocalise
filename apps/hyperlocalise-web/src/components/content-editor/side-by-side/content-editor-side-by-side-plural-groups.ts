@@ -11,9 +11,9 @@
  * Version 2.0 or later.
  */
 
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { CLDR_PLURAL_CATEGORIES } from "@/packages/strings/showing-messages/plural-forms";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 
 /**
  * A row of the side-by-side list: one segment, or the forms of a plural message stored as a

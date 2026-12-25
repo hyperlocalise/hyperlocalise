@@ -26,11 +26,11 @@ import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import {
   contentEditorEditorPanelMessages,
-  contentEditorIntelligencePanelMessages,
   contentEditorQueuePanelMessages,
   contentEditorSideBySidePanelMessages,
-  contentEditorTargetEditorMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
+import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { qaMessages } from "@/components/qa/qa.messages";
@@ -372,7 +372,7 @@ async function setQaCheckLevelInSettings(
 async function setCharacterLimit(page: Page, row: Locator, maxLength: number) {
   await openRow(row);
   const edit = page.getByRole("button", {
-    name: uiText(contentEditorIntelligencePanelMessages.maxLengthEdit),
+    name: uiText(lengthLimitMessages.maxLengthEdit),
   });
   // Clicking the tab of a panel that is already open tucks it into its rail, so open Key details
   // only when it is not open yet (a second limit in the same test).
@@ -390,7 +390,7 @@ async function setCharacterLimit(page: Page, row: Locator, maxLength: number) {
   }
   await edit.click({ timeout: EDITOR_TIMEOUT_MS });
   const input = page.getByRole("textbox", {
-    name: uiText(contentEditorIntelligencePanelMessages.maxLengthTitle),
+    name: uiText(lengthLimitMessages.maxLengthTitle),
   });
   await input.fill(String(maxLength));
   await input.press("Enter");
@@ -408,7 +408,7 @@ async function readMaxLength(translationKeyId: string) {
 /** The character meter's label for this count against a limit. */
 function characterMeter(page: Page, count: number, maxLength: number) {
   return page
-    .getByLabel(uiText(contentEditorTargetEditorMessages.characterCountAria, { count, maxLength }))
+    .getByLabel(uiText(characterMeterMessages.characterCountAria, { count, maxLength }))
     .first();
 }
 

@@ -14,7 +14,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
-import type { ContentEditorQueueSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorQueueSegment } from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorQueueStore } from "../store/content-editor-queue-store";
 import {
   selectContextLookupError,

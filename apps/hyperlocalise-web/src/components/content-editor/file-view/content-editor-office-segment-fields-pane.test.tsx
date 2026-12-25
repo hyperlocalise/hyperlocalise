@@ -18,7 +18,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorOfficeSegmentFieldsPane } from "./content-editor-office-segment-fields-pane";
 

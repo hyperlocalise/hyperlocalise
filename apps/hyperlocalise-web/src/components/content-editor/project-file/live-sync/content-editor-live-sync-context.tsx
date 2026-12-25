@@ -10,11 +10,30 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
+
+import { ContentEditorLiveEditingContext } from "@/packages/content-editor/working-together/live-editing";
 
 import type { ContentEditorLiveSync } from "./content-editor-live-sync";
 
-export const ContentEditorLiveSyncContext = createContext<ContentEditorLiveSync | null>(null);
+const ContentEditorLiveSyncContext = createContext<ContentEditorLiveSync | null>(null);
+
+/** Follows the open files live, for the editor and for what shows the other people in it. */
+export function ContentEditorLiveSyncProvider({
+  value,
+  children,
+}: {
+  value: ContentEditorLiveSync | null;
+  children: ReactNode;
+}) {
+  return (
+    <ContentEditorLiveSyncContext.Provider value={value}>
+      <ContentEditorLiveEditingContext.Provider value={value}>
+        {children}
+      </ContentEditorLiveEditingContext.Provider>
+    </ContentEditorLiveSyncContext.Provider>
+  );
+}
 
 /** The open editor's live reads, or null where it reads over REST alone. */
 export const useContentEditorLiveSync = () => useContext(ContentEditorLiveSyncContext);

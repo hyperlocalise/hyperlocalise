@@ -12,7 +12,7 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentStatus } from "@/packages/strings/describing-strings/string-types";
 
 export class ContentEditorSegmentDraft {
   segmentId: string;

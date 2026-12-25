@@ -33,7 +33,7 @@ import {
   type ContentEditorVisualContext,
   type ContentEditorVisualContextMarker,
   type ContentEditorVisualContextScreenshot,
-} from "@/lib/translation/content-editor-visual-context";
+} from "@/packages/strings/describing-strings/visual-context";
 
 import {} from "@/lib/projects/content-editor/project-file-content-editor-pagination";
 import { toProgressPercent } from "@/lib/projects/locale-progress/project-locale-progress";

@@ -15,7 +15,7 @@
 import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
-import { contentEditorFailuresMessages as failureMessages } from "@/components/content-editor/failures/content-editor-failures.messages";
+import { contentEditorFailuresMessages as failureMessages } from "@/packages/content-editor/showing-failures/failures.messages";
 import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
 import { ContentEditorEditorFormatChecksSection } from "@/components/content-editor/editor/content-editor-editor-format-checks-section";
 import {
@@ -25,7 +25,7 @@ import {
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";

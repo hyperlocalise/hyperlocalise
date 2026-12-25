@@ -18,7 +18,7 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentComment,
   ContentEditorSegmentCommentInput,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comments-section";
 import {

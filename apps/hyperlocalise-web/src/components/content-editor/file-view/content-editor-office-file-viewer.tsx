@@ -24,12 +24,12 @@ import {
   type ContentEditorOfficeKind,
   type ContentEditorOfficeSnapshot,
 } from "@/components/content-editor/file-view/content-editor-office-convert";
-import { ContentEditorStaleFileNotice } from "@/components/content-editor/conflicts/content-editor-stale-file-notice";
+import { ContentEditorStaleFileNotice } from "@/packages/content-editor/working-together/stale-file-notice";
 import {
   ContentEditorStaleFileError,
   type ContentEditorSaveFile,
   type ContentEditorStaleFile,
-} from "@/components/content-editor/shared/content-editor-file-save";
+} from "@/packages/content-editor/working-together/file-save";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { ContentEditorOfficeFilePreview } from "@/components/content-editor/file-view/content-editor-office-file-preview";
 import { isCatStoryOfficeAssetUrl } from "@/components/content-editor/file-view/content-editor-office-story-assets";
@@ -38,7 +38,7 @@ import {
   mountCatUniverHost,
   type ContentEditorUniverHostHandle,
 } from "@/components/content-editor/file-view/content-editor-univer-host";
-import { useReportPresenceEdited } from "@/components/content-editor/presence/content-editor-presence-edited";
+import { useReportPresenceEdited } from "@/packages/content-editor/working-together/presence-edited";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";

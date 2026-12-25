@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorGlossaryConcept } from "@/components/content-editor/shared/types";
+import type { ContentEditorGlossaryConcept } from "@/packages/strings/describing-strings/string-types";
 
 export const matchedGlossaryConceptFixture: ContentEditorGlossaryConcept = {
   id: "concept-reseller",
