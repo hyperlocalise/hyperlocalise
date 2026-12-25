@@ -15,7 +15,7 @@ import type { Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree.messages";
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { fileMoveDialogMessages } from "@/packages/files/changing-files/file-move-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";

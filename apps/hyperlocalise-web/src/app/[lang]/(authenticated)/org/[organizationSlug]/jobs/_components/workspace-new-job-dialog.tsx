@@ -17,33 +17,20 @@ import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { type MachineTranslationEstimateJob } from "@/components/model-picker/machine-translation-estimate";
 import { useJobModel } from "@/components/model-picker/use-job-model";
 import { type ModelChoice } from "@/lib/providers/shared/model-preferences";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, type IntlShape, useIntl } from "react-intl";
-import { ArrowsOutSimpleIcon, CalendarBlankIcon, PlusIcon } from "@phosphor-icons/react";
+import { type IntlShape, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
-import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
-import { Row } from "@/components/ui/layout/row";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import { DatePickerButton } from "@/components/ui/date-input";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { FieldError } from "@/components/ui/field";
-import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
-import { LocalesMenu } from "@/components/locale-menu/locales-menu";
-import { PeopleMenu, type PeopleMenuChoice } from "@/components/people-menu/people-menu";
-import { PropertyPill } from "@/components/ui/property-menu";
-import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
-import { Box } from "@/components/ui/layout/box";
+import type { PeopleMenuChoice } from "@/components/people-menu/people-menu";
 import {
   JOB_DESCRIPTION_MAX_LENGTH,
   PROVIDER_JOB_DESCRIPTION_MAX_LENGTH,
 } from "@/lib/projects/jobs/job-description-limits";
-import { OperationProgress } from "@/components/ui/operation-progress";
 import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
@@ -70,8 +57,7 @@ import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-r
 import { uploadJobReferenceFile } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files-upload";
 import { useAddReferenceFiles } from "../../projects/[projectId]/jobs/[jobId]/_components/use-add-reference-files";
 import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree.messages";
-import { createJobDialogMessages } from "./create-job-dialog.messages";
-import { JobFileTree, type JobFileMeta } from "@/packages/jobs/creating-jobs/job-file-tree";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import {
   buildApplyBody,
   defaultTemplateId,
@@ -81,19 +67,15 @@ import {
   stepOverrides,
   totalPlannedJobCount,
 } from "./create-job-human-steps";
+import { WorkspaceJobTemplateSteps } from "./workspace-job-template-steps";
+import type { JobFileMeta } from "@/packages/jobs/creating-jobs/job-file-tree";
+import type { JobReviewer } from "@/packages/jobs/creating-jobs/job-properties";
+import { JobTemplateProperty } from "@/packages/jobs/creating-jobs/job-template-property";
 import {
-  CreateJobHumanStepsSection,
-  CreateJobTemplateProperty,
-} from "./create-job-human-steps-section";
-import {
-  type JobKind,
-  type JobReviewer,
-  ReviewerProperty,
-  SplitProperty,
-  StringScopeProperty,
-  TaskTypeProperty,
-} from "@/packages/jobs/creating-jobs/job-properties";
-import { NewJobReferenceFiles } from "@/packages/jobs/attaching-files/new-job-reference-files";
+  NewJobDialog,
+  type NewJobForm,
+  type NewJobProgress,
+} from "@/packages/jobs/creating-jobs/new-job-dialog";
 import { referenceFilesProblem } from "@/packages/jobs/attaching-files/reference-files-problem";
 import {
   fileCountsFromProgress,
@@ -102,19 +84,16 @@ import {
   plannedSplitJobCount,
   scopedStringCount,
   type JobPlanFile,
-  type JobStringScope,
 } from "@/packages/jobs/creating-jobs/job-plan";
 import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
 
 /** Long enough to read the count and the reason. */
 const PARTIAL_CREATE_TOAST_MS = 10_000;
-/** Longer than this, about five lines, the context can fill the dialog. */
-const EXPAND_DESCRIPTION_LENGTH = 400;
 
-/** The TMS made some jobs before it failed. It doesn't say for which files. */
 /** The person stopped while the reference files were uploading, so no job was made. */
 class UploadStoppedError extends Error {}
 
+/** The TMS made some jobs before it failed. It doesn't say for which files. */
 class PartialCreateJobsError extends Error {
   readonly createdCount: number;
 
@@ -125,7 +104,7 @@ class PartialCreateJobsError extends Error {
   }
 }
 
-type CreateJobDialogProps = {
+type WorkspaceNewJobDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   organizationSlug: string;
@@ -144,12 +123,9 @@ type CreateJobDialogProps = {
   defaultJobTemplateId?: string | null;
   /** When the whole project is due. A new job starts with that date while it is still ahead. */
   projectDueAt?: string | null;
-  /** Called with the ids of the jobs created, when the response gave them. */
   /** Runs once there are new jobs. The page says so beside its button and points them out. */
   onCreated?: (jobIds: readonly string[]) => void;
 };
-
-type AssigneeOption = PeopleMenuChoice;
 
 /** A file that new native jobs are planned from. */
 type CreateJobPlanFile = JobPlanFile & {
@@ -209,10 +185,27 @@ function isPlanFile(file: FileOption): file is FileOption & CreateJobPlanFile {
 
 /** Marks a team among the review step's choices, which are otherwise WorkOS user ids. */
 const REVIEW_TEAM_PREFIX = "team:";
-/** The assignee picker's id for the agent. WorkOS user ids never take this form. */
-const AGENT_ASSIGNEE_ID = "agent";
 
-export function CreateJobDialog({
+function emptyForm(locales: string[], dueDate: string): NewJobForm {
+  return {
+    title: "",
+    description: "",
+    kind: "translation",
+    scope: "all",
+    locales,
+    fileIds: [],
+    assigneeIds: [],
+    agentAssigned: true,
+    splitByWords: false,
+    withReviewStep: false,
+    reviewerId: null,
+    dueDate,
+    referenceFiles: [],
+  };
+}
+
+/** `NewJobDialog` for a project, which loads its files and people and makes the jobs. */
+export function WorkspaceNewJobDialog({
   open,
   onOpenChange,
   organizationSlug,
@@ -223,45 +216,34 @@ export function CreateJobDialog({
   defaultJobTemplateId,
   projectDueAt = null,
   onCreated,
-}: CreateJobDialogProps) {
+}: WorkspaceNewJobDialogProps) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const parsedProviderProject = parseProviderProjectId(projectId);
   const isProviderProject = Boolean(parsedProviderProject);
 
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
   const descriptionMaxLength = isProviderProject
     ? PROVIDER_JOB_DESCRIPTION_MAX_LENGTH
     : JOB_DESCRIPTION_MAX_LENGTH;
-  const descriptionTooLong = description.trim().length > descriptionMaxLength;
-  // A long context gets the whole dialog to itself while it is being written.
-  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
-  const descriptionFieldRef = useRef<HTMLDivElement>(null);
-  const toggleDescriptionExpanded = () => {
-    setDescriptionExpanded((current) => !current);
-    // The button that was pressed goes away, so the text takes the focus.
-    requestAnimationFrame(() =>
-      descriptionFieldRef.current?.querySelector<HTMLElement>("[contenteditable]")?.focus(),
-    );
-  };
-  const [selectedLocales, setSelectedLocales] = useState<string[]>(targetLocales);
-  const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
-  const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
-  // A translation is the agent's only when the agent is its assignee; otherwise people do it.
   const [model, setModel] = useState<ModelChoice | null>(null);
-  const [agentAssigned, setAgentAssigned] = useState(true);
-  const [kind, setKind] = useState<JobKind>("translation");
-  const [dueDate, setDueDate] = useState("");
   const timeZone = displayTimeZone(intl);
   const projectDueDay = projectDueAt ? calendarDay(projectDueAt, timeZone) : "";
   const startDueDate = projectDueDay >= calendarDay(new Date(), timeZone) ? projectDueDay : "";
-  const dueAt = dueDate ? endOfCalendarDay(dueDate, timeZone) : undefined;
-  const [scope, setScope] = useState<JobStringScope>("all");
-  const [withReviewStep, setWithReviewStep] = useState(false);
-  const [withSplitByWords, setWithSplitByWords] = useState(false);
-  const [reviewerId, setReviewerId] = useState<string | null>(null);
+  const [form, setForm] = useState(() => emptyForm(targetLocales, startDueDate));
+  const {
+    title,
+    description,
+    kind,
+    scope,
+    locales: selectedLocales,
+    fileIds: selectedFileIds,
+    assigneeIds: selectedAssignees,
+    withReviewStep,
+    reviewerId,
+    referenceFiles,
+  } = form;
+  const dueAt = form.dueDate ? endOfCalendarDay(form.dueDate, timeZone) : undefined;
   // Human steps: a job template applied with the job, and who does its "choose when applying" steps.
   const [templateChoice, setTemplateChoice] = useState<{ id: string | null } | null>(null);
   const [atApplyDrafts, setAtApplyDrafts] = useState<ReturnType<typeof initialAtApplyDrafts>>({});
@@ -270,30 +252,17 @@ export function CreateJobDialog({
   >({});
   // One key per opening, so a retried submit can't apply the same template twice.
   const [submissionKey, setSubmissionKey] = useState(newDraftKey);
-  const [referenceFiles, setReferenceFiles] = useState<File[]>([]);
 
   useEffect(() => {
     if (!open) {
       return;
     }
-    setTitle("");
-    setDescription("");
-    setSelectedLocales(targetLocales);
-    setSelectedFileIds([]);
-    setSelectedAssignees([]);
-    setAgentAssigned(true);
+    setForm(emptyForm(targetLocales, startDueDate));
     setModel(null);
-    setKind("translation");
-    setDueDate(startDueDate);
-    setScope("all");
-    setWithReviewStep(false);
-    setWithSplitByWords(false);
-    setReviewerId(null);
     setTemplateChoice(null);
     setAtApplyDrafts({});
     setAtApplyErrors({});
     setSubmissionKey(newDraftKey());
-    setReferenceFiles([]);
   }, [open, startDueDate, targetLocales]);
 
   const nativeFilesQuery = useQuery({
@@ -447,7 +416,7 @@ export function CreateJobDialog({
       });
   }, [isProviderProject, nativeFilesQuery.data, providerFilesQuery.data]);
 
-  const assigneeOptions = useMemo((): AssigneeOption[] => {
+  const assigneeOptions = useMemo((): PeopleMenuChoice[] => {
     if (isProviderProject) {
       return (providerAssigneesQuery.data ?? []).map((member) => ({
         id: member.externalUserId,
@@ -473,7 +442,7 @@ export function CreateJobDialog({
   // A template takes whole files, so its steps can't follow a part of one.
   const canSplitByWords =
     !isProviderProject && humanSteps === "none" && selectedAssignees.length > 1;
-  const splitByWords = canSplitByWords && withSplitByWords;
+  const splitByWords = canSplitByWords && form.splitByWords;
 
   // A review of whole files can also go to a team: the first of them to claim it does it.
   const reviewerOptions = useMemo((): JobReviewer[] => {
@@ -531,9 +500,6 @@ export function CreateJobDialog({
   );
 
   const selectedFiles = fileOptions.filter((file) => selectedFileIds.includes(file.id));
-  const selectedOpenJobFileIds = selectedFiles
-    .filter((file) => file.inOpenJob)
-    .map((file) => file.id);
   const applyOnly = humanSteps === "apply_only";
   const titleRequired = !applyOnly;
   // A template's steps replace the single review step.
@@ -583,23 +549,7 @@ export function CreateJobDialog({
   const { status: aiAccess } = useAiFeaturesAccess(aiDisabledBy);
   const agentAvailable =
     !isProviderProject && kind === "translation" && aiAccess !== "switched_off";
-  const agentOnJob = agentAvailable && agentAssigned;
-  const assigneeChoices = useMemo(
-    (): AssigneeOption[] => [
-      ...(agentAvailable
-        ? [
-            {
-              id: AGENT_ASSIGNEE_ID,
-              name: intl.formatMessage(createJobDialogMessages.agentAssignee),
-              description: intl.formatMessage(createJobDialogMessages.agentAssigneeHint),
-              icon: <AgentAvatar size="xs" />,
-            },
-          ]
-        : []),
-      ...assigneeOptions,
-    ],
-    [agentAvailable, assigneeOptions, intl],
-  );
+  const agentOnJob = agentAvailable && form.agentAssigned;
 
   const fileInputOf = (file: CreateJobPlanFile) => ({
     sourceFileId: file.storedFileId,
@@ -1073,7 +1023,10 @@ export function CreateJobDialog({
           }
         }
         // The files still without a job stay picked, so Create job makes only theirs.
-        setSelectedFileIds((current) => current.filter((id) => !filesWithJob.has(id)));
+        setForm((current) => ({
+          ...current,
+          fileIds: current.fileIds.filter((id) => !filesWithJob.has(id)),
+        }));
         if (filesLeft === 0) onOpenChange(false);
         return;
       }
@@ -1119,16 +1072,6 @@ export function CreateJobDialog({
     !sendingReferenceFiles && (isProviderProject || applyOnly || splitByWords);
   const createProgress = createRun.progress;
 
-  const canSubmit =
-    !createJob.isPending &&
-    (!titleRequired || Boolean(title.trim())) &&
-    selectedLocales.length > 0 &&
-    selectedFileIds.length > 0 &&
-    targetLocales.length > 0 &&
-    !descriptionTooLong &&
-    !reviewerTranslates &&
-    !nothingToDo;
-
   const jobModel = useJobModel({
     organizationSlug,
     projectId,
@@ -1139,296 +1082,71 @@ export function CreateJobDialog({
     disabled: createJob.isPending,
   });
 
-  function footerNote() {
-    if (stoppedNote) return stoppedNote;
-    if (titleRequired && !title.trim()) {
-      return <FormattedMessage {...createJobDialogMessages.needTitleHint} />;
-    }
-    if (selectedFileIds.length === 0) {
-      return <FormattedMessage {...createJobDialogMessages.needFilesHint} />;
-    }
-    if (selectedLocales.length === 0) {
-      return <FormattedMessage {...createJobDialogMessages.needLocalesHint} />;
-    }
-    if (nothingToDo) return <FormattedMessage {...createJobDialogMessages.nothingToDo} />;
-    if (isProviderProject) return null;
-    const size = [
-      intl.formatMessage(createJobDialogMessages.summaryJobs, { count: jobCount }),
-      ...(plannedStrings > 0
-        ? [
-            intl.formatMessage(
-              allCountsKnown && scope === "all"
-                ? createJobDialogMessages.summaryStrings
-                : createJobDialogMessages.summaryStringsAtLeast,
-              { count: plannedStrings },
-            ),
-          ]
-        : []),
-    ].join(" · ");
-    return (
-      <>
-        <span>{size}</span>
-        {jobModel.cost ? <> · {jobModel.cost}</> : null}
-      </>
-    );
-  }
-
-  const properties = (
-    <>
-      {applyOnly ? null : (
-        <TaskTypeProperty value={kind} onValueChange={setKind} disabled={createJob.isPending} />
-      )}
-      {isProviderProject ? null : (
-        <StringScopeProperty
-          value={scope}
-          onValueChange={setScope}
-          disabled={createJob.isPending}
-        />
-      )}
-      <LocalesMenu
-        name={intl.formatMessage(createJobDialogMessages.targetLocalesLabel)}
-        placeholder={intl.formatMessage(createJobDialogMessages.localesPlaceholder)}
-        locales={targetLocales}
-        sourceLocale={sourceLocale}
-        value={selectedLocales}
-        onValueChange={setSelectedLocales}
-        emptyMessage={intl.formatMessage(createJobDialogMessages.noTargetLocalesConfigured)}
-        disabled={createJob.isPending}
-      />
-      {applyOnly ? null : (
-        <PeopleMenu
-          name={intl.formatMessage(createJobDialogMessages.assigneesLabel)}
-          placeholder={intl.formatMessage(createJobDialogMessages.assignPlaceholder)}
-          choices={assigneeChoices}
-          value={agentOnJob ? [AGENT_ASSIGNEE_ID] : selectedAssignees}
-          onValueChange={(ids) => {
-            // The agent or people do a translation, never both, so the last choice counts.
-            const agentChosen = !agentOnJob && ids.includes(AGENT_ASSIGNEE_ID);
-            setAgentAssigned(agentChosen);
-            setSelectedAssignees(agentChosen ? [] : ids.filter((id) => id !== AGENT_ASSIGNEE_ID));
-          }}
-          onSelectAll={
-            assigneeOptions.length > 1 && selectedAssignees.length < assigneeOptions.length
-              ? () => {
-                  setAgentAssigned(false);
-                  setSelectedAssignees(assigneeOptions.map(({ id }) => id));
-                }
-              : undefined
-          }
-          emptyMessage={intl.formatMessage(
-            isProviderProject
-              ? createJobDialogMessages.noCrowdinMembers
-              : createJobDialogMessages.noOrgMembers,
-          )}
-          error={assigneesLoadError}
-          loading={assigneesLoading}
-          disabled={createJob.isPending}
-        />
-      )}
-      {canSplitByWords ? (
-        <SplitProperty
-          value={splitByWords ? "words" : "files"}
-          onValueChange={(value) => setWithSplitByWords(value === "words")}
-          disabled={createJob.isPending}
-        />
-      ) : null}
-      {jobModel.property}
-      {!isProviderProject && kind === "translation" && humanSteps === "none" ? (
-        <ReviewerProperty
-          reviewers={reviewerOptions}
-          withReviewStep={withReviewStep}
-          reviewerId={reviewerId}
-          onChange={(next) => {
-            setWithReviewStep(next.withReviewStep);
-            setReviewerId(next.reviewerId);
-          }}
-          error={assigneesLoadError}
-          loading={assigneesLoading}
-          disabled={createJob.isPending}
-        />
-      ) : null}
-      {canUseHumanSteps ? (
-        <CreateJobTemplateProperty
-          templates={jobTemplates}
-          templatesLoading={jobTemplatesQuery.isLoading}
-          templatesError={jobTemplatesQuery.isError}
-          selectedTemplate={humanStepsTemplate}
-          onSelectTemplate={(id) => setTemplateChoice({ id })}
-          disabled={createJob.isPending}
-        />
-      ) : null}
-      {isProviderProject ? null : (
-        <DatePickerButton
-          label={intl.formatMessage(createJobDialogMessages.dueDateLabel)}
-          value={dueDate}
-          min={calendarDay(new Date(), timeZone)}
-          disabled={createJob.isPending}
-          onValueChange={setDueDate}
-          trigger={<PropertyPill icon={<CalendarBlankIcon />} empty={!dueDate} />}
-        >
-          {dueAt
-            ? intl.formatMessage(createJobDialogMessages.dueDateValue, {
-                date: intl.formatDate(dueAt, { month: "short", day: "numeric" }),
-              })
-            : intl.formatMessage(createJobDialogMessages.noDueDate)}
-        </DatePickerButton>
-      )}
-    </>
-  );
+  const newJobProgress = (): NewJobProgress | null => {
+    if (!createJob.isPending) return null;
+    if (isSingleRequest) return { making: "jobs" };
+    const total = createProgress?.total ?? 0;
+    if (!sendingReferenceFiles && total <= 1) return null;
+    return {
+      making: sendingReferenceFiles
+        ? "reference_files"
+        : scope === "all"
+          ? "jobs_by_file"
+          : "jobs_by_assignee",
+      counts: createProgress ?? undefined,
+      onStop: total > 1 ? createRun.stop : undefined,
+      isStopping: createRun.isStopping,
+    };
+  };
 
   return (
-    <FormDialog
+    <NewJobDialog
       open={open}
       onOpenChange={(next) => {
-        if (!next && createJob.isPending) return;
         failure.clear();
         setStoppedNote(null);
         onOpenChange(next);
       }}
-      title={<FormattedMessage {...createJobDialogMessages.title} />}
-      description={<FormattedMessage {...createJobDialogMessages.description} />}
-      expanded={
-        descriptionExpanded
-          ? {
-              title: <FormattedMessage {...createJobDialogMessages.expandedTitle} />,
-              backLabel: <FormattedMessage {...createJobDialogMessages.backToJob} />,
-              onBack: toggleDescriptionExpanded,
-            }
-          : undefined
-      }
-      submitLabel={<FormattedMessage {...createJobDialogMessages.submit} />}
-      submitIcon={<PlusIcon data-icon="inline-start" />}
-      submitDisabled={!canSubmit && !createJob.isPending}
-      pending={createJob.isPending}
-      onSubmit={() => createJob.mutate()}
-      failure={failure.notice}
-      errors={[
-        reviewerTranslates
-          ? intl.formatMessage(createJobDialogMessages.reviewerTranslates)
-          : undefined,
-        jobModel.error,
-      ]}
-      warning={
-        selectedOpenJobFileIds.length > 0 ? (
-          <Row spacing="1.5u" alignY="center" alignX="spaceBetween">
-            <span>
-              {intl.formatMessage(createJobDialogMessages.openJobsWarning, {
-                count: selectedOpenJobFileIds.length,
-              })}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="compact"
-              disabled={createJob.isPending}
-              onClick={() =>
-                setSelectedFileIds((current) =>
-                  current.filter((id) => !selectedOpenJobFileIds.includes(id)),
-                )
-              }
-            >
-              <FormattedMessage {...createJobDialogMessages.leaveOutOpenJobFiles} />
-            </Button>
-          </Row>
-        ) : undefined
-      }
-      properties={properties}
-      progress={
-        createJob.isPending &&
-        (isSingleRequest || sendingReferenceFiles || (createProgress?.total ?? 0) > 1) ? (
-          <OperationProgress
-            label={
-              <FormattedMessage
-                {...(sendingReferenceFiles
-                  ? jobReferenceFilesMessages.adding
-                  : isSingleRequest
-                    ? createJobDialogMessages.creatingJobs
-                    : scope === "all"
-                      ? createJobDialogMessages.creatingJobsByFile
-                      : createJobDialogMessages.creatingJobsByAssignee)}
-              />
-            }
-            {...(isSingleRequest
-              ? {}
-              : {
-                  ...createProgress,
-                  onStop: (createProgress?.total ?? 0) > 1 ? createRun.stop : undefined,
-                  isStopping: createRun.isStopping,
-                })}
-          />
-        ) : undefined
-      }
-      note={footerNote()}
-    >
-      <Box display={descriptionExpanded ? "none" : "block"}>
-        <FormDialogName
-          label={intl.formatMessage(createJobDialogMessages.titleLabel)}
-          placeholder={intl.formatMessage(createJobDialogMessages.titlePlaceholder)}
-          value={title}
-          onValueChange={setTitle}
-          maxLength={256}
-          disabled={createJob.isPending}
-        />
-      </Box>
-
-      <Box display="flex" flexDirection="column" spacing="0.5u" ref={descriptionFieldRef}>
-        <ScrollArea maxHeight={descriptionExpanded ? "none" : "medium"}>
-          <MarkdownEditor
-            value={description}
-            onChange={setDescription}
-            disabled={createJob.isPending}
-            placeholder={intl.formatMessage(createJobDialogMessages.descriptionPlaceholder)}
-            ariaLabel={intl.formatMessage(createJobDialogMessages.descriptionLabel)}
-            images={organizationImages({ organizationSlug, projectId })}
-            variant="minimal"
-          />
-        </ScrollArea>
-        {descriptionTooLong ? (
-          <FieldError>
-            {intl.formatMessage(createJobDialogMessages.descriptionTooLongHint, {
-              max: descriptionMaxLength,
-            })}
-          </FieldError>
-        ) : null}
-        {!descriptionExpanded && description.length > EXPAND_DESCRIPTION_LENGTH ? (
-          <Row spacing="0" alignX="end">
-            <Button
-              type="button"
-              variant="ghost"
-              size="compact"
-              disabled={createJob.isPending}
-              onClick={toggleDescriptionExpanded}
-            >
-              <ArrowsOutSimpleIcon data-icon="inline-start" />
-              <FormattedMessage {...createJobDialogMessages.expandDescription} />
-            </Button>
-          </Row>
-        ) : null}
-      </Box>
-
-      <Box display={descriptionExpanded ? "none" : "flex"} flexDirection="column" spacing="1.5u">
-        {!isProviderProject ? (
-          <NewJobReferenceFiles
-            files={referenceFiles}
-            onFilesChange={setReferenceFiles}
+      form={form}
+      onFormChange={(change) => {
+        if (change.fileIds) setStoppedNote(null);
+        setForm((current) => ({ ...current, ...change }));
+      }}
+      forConnectedTms={isProviderProject}
+      sourceLocale={sourceLocale}
+      targetLocales={targetLocales}
+      descriptionMaxLength={descriptionMaxLength}
+      images={organizationImages({ organizationSlug, projectId })}
+      files={{
+        options: fileOptions,
+        meta: fileMeta,
+        isLoading: filesQuery.isLoading,
+        loadError: filesQuery.error?.message,
+        onRetry: () => void filesQuery.refetch(),
+      }}
+      people={{
+        options: assigneeOptions,
+        reviewers: reviewerOptions,
+        isLoading: assigneesLoading,
+        loadError: assigneesLoadError,
+      }}
+      agentAvailable={agentAvailable}
+      canSplitByWords={canSplitByWords}
+      templateProperty={
+        canUseHumanSteps ? (
+          <JobTemplateProperty
+            templates={jobTemplates}
+            isLoading={jobTemplatesQuery.isLoading}
+            loadFailed={jobTemplatesQuery.isError}
+            selectedTemplate={humanStepsTemplate}
+            onSelectTemplate={(id) => setTemplateChoice({ id })}
             disabled={createJob.isPending}
           />
-        ) : null}
-        <JobFileTree
-          files={fileOptions}
-          selectedIds={selectedFileIds}
-          onSelectedIdsChange={(ids) => {
-            setStoppedNote(null);
-            setSelectedFileIds(ids);
-          }}
-          isLoading={filesQuery.isLoading}
-          loadError={filesQuery.error?.message}
-          onRetry={() => void filesQuery.refetch()}
-          disabled={createJob.isPending}
-          fileMeta={fileMeta}
-        />
-        {humanStepsTemplate ? (
-          <CreateJobHumanStepsSection
+        ) : null
+      }
+      templateSteps={
+        humanStepsTemplate ? (
+          <WorkspaceJobTemplateSteps
             organizationSlug={organizationSlug}
             projectId={projectId}
             selectedTemplate={humanStepsTemplate}
@@ -1447,9 +1165,23 @@ export function CreateJobDialog({
             dueAt={dueAt}
             disabled={createJob.isPending}
           />
-        ) : null}
-        {jobModel.note}
-      </Box>
-    </FormDialog>
+        ) : null
+      }
+      withTemplate={humanSteps !== "none"}
+      madeByTemplate={applyOnly}
+      model={jobModel}
+      plan={{
+        jobs: jobCount,
+        strings: plannedStrings,
+        allCountsKnown,
+        nothingToDo,
+        reviewerTranslates,
+      }}
+      pending={createJob.isPending}
+      progress={newJobProgress()}
+      stoppedNote={stoppedNote}
+      failure={failure.notice}
+      onSubmit={() => createJob.mutate()}
+    />
   );
 }

@@ -13,10 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent } from "storybook/test";
 
-import { organizationImagesMswHandlers } from "@/lib/files/organization-images-msw-handlers";
-
 import { longJobContext } from "./long-job-context.fixture";
-import { ProviderJobDescriptionFieldView } from "./provider-job-description-field";
+import { JobDescriptionField } from "./job-description-field";
 
 const description = [
   "Translate the product launch page for the spring campaign.",
@@ -35,14 +33,15 @@ const descriptionWithImage = [
 ].join("\n");
 
 const meta = {
-  title: "App/Jobs/Provider Job Description Field",
-  component: ProviderJobDescriptionFieldView,
+  title: "Packages/Jobs/Editing jobs/Job Description Field",
+  component: JobDescriptionField,
+  args: { maxLength: 2_048 },
   render: (args) => (
     <div className="max-w-2xl p-6">
-      <ProviderJobDescriptionFieldView {...args} />
+      <JobDescriptionField {...args} />
     </div>
   ),
-} satisfies Meta<typeof ProviderJobDescriptionFieldView>;
+} satisfies Meta<typeof JobDescriptionField>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -90,13 +89,8 @@ export const EditingWithImageUpload: Story = {
     description: descriptionWithImage,
     editable: true,
     initialIsEditing: true,
-    imageUpload: { organizationSlug: "acme" },
+    images: { upload: async () => ({ url: "https://placehold.co/640x360/png" }) },
     onSaveDescription: async (nextDescription) => nextDescription,
-  },
-  parameters: {
-    msw: {
-      handlers: organizationImagesMswHandlers,
-    },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Insert image" })).toBeInTheDocument();

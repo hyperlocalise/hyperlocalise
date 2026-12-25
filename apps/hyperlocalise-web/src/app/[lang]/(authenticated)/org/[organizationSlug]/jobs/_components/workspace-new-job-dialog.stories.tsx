@@ -15,9 +15,9 @@ import type { Editor } from "@tiptap/core";
 import { delay, http, HttpResponse } from "msw";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
-import { CreateJobDialog } from "./create-job-dialog";
+import { WorkspaceNewJobDialog } from "./workspace-new-job-dialog";
 import { createProjectFileRecord } from "../../projects/[projectId]/files/_components/project-files.fixture";
-import { longJobContext } from "./long-job-context.fixture";
+import { longJobContext } from "@/packages/jobs/editing-jobs/long-job-context.fixture";
 import {
   createJobDialogMswHandlers,
   createJobDialogNativeProjectId,
@@ -26,7 +26,7 @@ import {
 
 const meta = {
   title: "App/Jobs/Create Dialog",
-  component: CreateJobDialog,
+  component: WorkspaceNewJobDialog,
   parameters: {
     layout: "centered",
     msw: {
@@ -42,7 +42,7 @@ const meta = {
     onOpenChange: fn(),
     onCreated: fn(),
   },
-} satisfies Meta<typeof CreateJobDialog>;
+} satisfies Meta<typeof WorkspaceNewJobDialog>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
