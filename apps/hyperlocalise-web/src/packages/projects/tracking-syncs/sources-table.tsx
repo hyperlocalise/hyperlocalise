@@ -36,9 +36,7 @@ import { Button } from "@/components/ui/button";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import {
   Table,
   TableBody,
@@ -63,10 +61,10 @@ import {
   type FileOrigin,
   type NewContentHandling,
   type ProjectSources,
-  type SourceStatus,
   type SourceTrigger,
 } from "./content-source";
 import { OriginIcon } from "./origin-icon";
+import { SourceState } from "./source-state";
 import { sourcesTableMessages as messages } from "./sources-table.messages";
 
 const COLUMN_COUNT = 7;
@@ -99,16 +97,6 @@ const NEW_CONTENT = {
 } satisfies Record<NewContentHandling, Cue>;
 
 const NOTHING_NEW: Cue = { icon: MinusIcon, tone: "subtle", message: messages.nothingNew };
-
-const STATUSES: Record<SourceStatus, { kind: StatusKind; message: MessageDescriptor }> = {
-  never: { kind: "queued", message: messages.never },
-  running: { kind: "running", message: messages.running },
-  synced: { kind: "done", message: messages.synced },
-  needs_look: { kind: "problem", message: messages.needs_look },
-  failed: { kind: "failed", message: messages.failed },
-  skipped: { kind: "stopped", message: messages.skipped },
-  paused: { kind: "stopped", message: messages.paused },
-};
 
 const DOWNLOAD: Cue = { icon: DownloadSimpleIcon, tone: "subtle", message: messages.byDownload };
 const PLUGIN: Cue = { icon: IntegrationsIcon, tone: "info", message: messages.inPlugin };
@@ -311,10 +299,12 @@ function sourceDetail(source: ContentSource, via: string | null): string {
 function SourceRow({
   source,
   link,
+  integrationsLink,
   onSyncNow,
 }: {
   source: ContentSource;
   link: ReactElement;
+  integrationsLink?: ReactElement;
   onSyncNow?: () => Promise<void>;
 }) {
   const intl = useIntl();
@@ -331,7 +321,6 @@ function SourceRow({
         ? intl.formatMessage(messages.viaWorkflow)
         : null;
   const needsLook = source.status === "failed" || source.status === "needs_look";
-  const status = STATUSES[source.status];
 
   return (
     <>
@@ -379,19 +368,25 @@ function SourceRow({
           <CueCell cue={source.bringsIn ? NEW_CONTENT[source.newContent] : NOTHING_NEW} />
         </TableCell>
         <TableCell label={<FormattedMessage {...messages.status} />}>
-          <Rows spacing="0">
-            <StatusBadge status={status.kind} maxWidth="full">
-              <FormattedMessage {...status.message} />
-            </StatusBadge>
-            {source.lastRunAt ? (
-              <Text size="xsmall" tone="subtle">
-                <RelativeTime value={source.lastRunAt} />
-              </Text>
-            ) : null}
-          </Rows>
+          <SourceState source={source} />
         </TableCell>
         <TableCell align="end">
-          {needsLook ? (
+          {source.cause === "sign_in_expired" ? (
+            integrationsLink ? (
+              <Button
+                size="xs"
+                variant="outline"
+                aria-label={intl.formatMessage(messages.reconnectLabel, { name: source.name })}
+                render={integrationsLink}
+              >
+                <FormattedMessage {...messages.reconnect} />
+              </Button>
+            ) : (
+              <Text size="xsmall" tone="subtle">
+                <FormattedMessage {...messages.askAnAdmin} />
+              </Text>
+            )
+          ) : needsLook ? (
             <Button
               size="xs"
               variant="outline"
@@ -486,11 +481,14 @@ function AddedFilesRow({
 export function SourcesTable({
   project,
   sourceLink,
+  integrationsLink,
   onSyncNow,
 }: {
   project: ProjectSources | null;
   /** An empty link to where the source is set up. */
   sourceLink: (source: ContentSource) => ReactElement;
+  /** An empty link to where accounts are connected. Leave it out for people who may not. */
+  integrationsLink?: ReactElement;
   /** Starts a sync that was set up here. Leave it out for people who may not. */
   onSyncNow?: (source: ContentSource) => Promise<void>;
 }) {
@@ -545,6 +543,7 @@ export function SourcesTable({
               key={source.id}
               source={source}
               link={sourceLink(source)}
+              integrationsLink={integrationsLink}
               onSyncNow={
                 source.setUpIn === "sync" && onSyncNow ? () => onSyncNow(source) : undefined
               }

@@ -244,21 +244,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "vrbsvX/uWN",
     description: "Shown when the project has no sync runs",
   },
-  runRunning: {
-    defaultMessage: "Running",
-    id: "um3tvZk8RN",
-    description: "Status of a project sync run that has not finished",
-  },
-  runSucceeded: {
-    defaultMessage: "Succeeded",
-    id: "Ol/CLajqiN",
-    description: "Status of a project sync run that finished without errors",
-  },
-  runFailed: {
-    defaultMessage: "Failed",
-    id: "DCn9Wmv+Wt",
-    description: "Status of a project sync run that failed",
-  },
   runManual: {
     defaultMessage: "Started by hand",
     id: "G1iUqTOOGV",

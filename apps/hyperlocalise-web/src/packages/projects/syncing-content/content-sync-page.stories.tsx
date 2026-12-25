@@ -150,6 +150,7 @@ export const NotionUnavailable: Story = {
 export const TooManyItems: Story = {
   args: {
     contentSync: {
+      lastSyncedAt: null,
       runs: [],
       sync: {
         ...notionSync.sync,

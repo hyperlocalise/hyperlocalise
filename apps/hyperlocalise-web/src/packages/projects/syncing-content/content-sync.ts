@@ -17,6 +17,8 @@ import {
   type ServiceSyncProvider,
 } from "@/lib/agents/content-sync/content-sync-types";
 
+import type { SyncCause } from "@/packages/projects/tracking-syncs/content-source";
+
 export type SyncSchedule = "manual" | "hourly" | "daily";
 
 /** The services a project syncs with. */
@@ -109,11 +111,18 @@ export type SyncRun = {
   pullRequestUrl: string | null;
   errorCode: string | null;
   errorMessage: string | null;
+  /** What the error stands for in a word or two, where that is known. */
+  cause: SyncCause | null;
   startedAt: string;
 };
 
 /** A sync of a project and its latest runs, newest first. */
-export type ContentSync = { sync: SavedSync | null; runs: SyncRun[] };
+export type ContentSync = {
+  sync: SavedSync | null;
+  runs: SyncRun[];
+  /** When content last came in, which may be before the oldest of `runs`. */
+  lastSyncedAt: string | null;
+};
 
 /** What the connected services offer to sync with. */
 export type SyncConnections = {

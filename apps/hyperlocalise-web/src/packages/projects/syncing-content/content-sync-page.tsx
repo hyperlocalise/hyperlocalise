@@ -35,7 +35,7 @@ import { useAction } from "@/hooks/use-action";
 
 import type { ContentSync, SyncContentLoad, SyncDraft } from "./content-sync";
 import { projectContentSyncPanelMessages as messages } from "./content-sync-panel.messages";
-import { ContentSyncRuns, RunStatus } from "./following-runs/content-sync-runs";
+import { ContentSyncRuns, LatestSyncState } from "./following-runs/content-sync-runs";
 import { syncForm, type SyncConnectionsLoad } from "./sync-form";
 import { SyncOptions, type RenderIntegrationsLink } from "./choosing-options/sync-options";
 
@@ -143,7 +143,15 @@ export function ContentSyncPage({
         titleVisibility="visible"
         title={saved?.syncConfig?.resourceKey ?? intl.formatMessage(messages.title)}
         back={{ label: <FormattedMessage {...messages.backToSync} />, link: backLink }}
-        badge={runs[0] ? <RunStatus run={runs[0]} /> : null}
+        badge={
+          saved ? (
+            <LatestSyncState
+              sync={saved}
+              runs={runs}
+              lastSyncedAt={contentSync?.lastSyncedAt ?? null}
+            />
+          ) : null
+        }
         description={
           !canManage && contentSync ? (
             <FormattedMessage {...(saved ? messages.readOnly : messages.notSetUp)} />
