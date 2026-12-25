@@ -15,55 +15,10 @@
 import { defineMessages } from "react-intl";
 
 export const visualWorkflowEditorMessages = defineMessages({
-  executionChildRuns: {
-    defaultMessage: "Child workflow executions",
-    id: "TIDKg7QM0N",
-    description: "Heading for child workflow runs launched by the selected parent run",
-  },
   untitledName: {
     defaultMessage: "Untitled workflow",
     id: "dfVzkj5hWL",
     description: "Default name for a new visual workflow mock",
-  },
-  executionsLoading: {
-    defaultMessage: "Loading runs…",
-    id: "2UzN/e58h6",
-    description: "Loading state for the visual workflow executions tab",
-  },
-  executionsLoadFailed: {
-    defaultMessage: "Couldn't load runs.",
-    id: "ayNIs48XHf",
-    description: "Shown in the visual workflow executions tab when its list of runs failed to load",
-  },
-  executionLoadFailed: {
-    defaultMessage: "Couldn't load this run.",
-    id: "Thm309V2wG",
-    description: "Shown in the visual workflow executions tab when the selected run failed to load",
-  },
-  executionsEmpty: {
-    defaultMessage: "No runs yet. Test the workflow or activate a production trigger.",
-    id: "xCzhnb7LDc",
-    description: "Empty state for the visual workflow executions list",
-  },
-  executionsSelectRun: {
-    defaultMessage: "Select a run to inspect node-level status.",
-    id: "3CTikplBoF",
-    description: "Prompt when no run is selected in the executions tab",
-  },
-  executionsNoNodeRuns: {
-    defaultMessage: "No node runs recorded for this execution yet.",
-    id: "XDw6P/hnSY",
-    description: "Empty node run table in executions detail",
-  },
-  executionNodeColumn: {
-    defaultMessage: "Node",
-    id: "U2UH4sKilD",
-    description: "Column header for node id in execution detail",
-  },
-  executionStatusColumn: {
-    defaultMessage: "Status",
-    id: "86k8CEUaJ5",
-    description: "Column header for node status in execution detail",
   },
   findStringContextHint: {
     defaultMessage:
@@ -565,70 +520,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     description:
       "Tab of a workflow step's settings that holds the values the step uses in a test run",
   },
-  testDataTriggerDescription: {
-    defaultMessage:
-      "The event this trigger passes on when you test the workflow. Real runs use the real event.",
-    id: "kC1soSUZq7",
-    description: "Explains the Test tab of a workflow trigger",
-  },
-  testDataActionDescription: {
-    defaultMessage:
-      "What this step returns in a test run while it uses its test data, in place of doing its work. Nothing is made up: a value left empty stops the test.",
-    id: "kHvyGVv5TJ",
-    description: "Explains the Test tab of a workflow step that calls out to another service",
-  },
-  testDataFillExamples: {
-    defaultMessage: "Fill with examples",
-    id: "kN6qwzFh/5",
-    description:
-      "Button on a workflow step's Test tab that writes example values into its empty fields",
-  },
-  testDataUseLastRun: {
-    defaultMessage: "Use last run",
-    id: "JVogogkuBP",
-    description:
-      "Button on a workflow step's Test tab that copies the step's output from the last run",
-  },
-  testDataClear: {
-    defaultMessage: "Clear",
-    id: "1U9PZ5VcN2",
-    description: "Button on a workflow step's Test tab that removes all its test values",
-  },
-  testDataOptional: {
-    defaultMessage: "optional",
-    id: "Bb2iyK74xB",
-    description: "Marks a test value a workflow step can do without",
-  },
-  testDataNeeded: {
-    defaultMessage: "Needed for a test run.",
-    id: "zRCtWtCl4W",
-    description: "Under an empty required test value of a workflow step",
-  },
-  testDataReadByStep: {
-    defaultMessage: "Another step reads this, so a test run needs it.",
-    id: "NbAZVkN3TH",
-    description: "Under an empty optional test value that another workflow step uses",
-  },
-  testDataNotSet: {
-    defaultMessage: "Not set",
-    id: "wQGnFQYS2q",
-    description: "Placeholder of a true or false test value that has no value yet",
-  },
-  testDataChooseProject: {
-    defaultMessage: "Choose a project",
-    id: "zDoKlB01Q1",
-    description: "Placeholder of the project picker on a workflow trigger's Test tab",
-  },
-  testDataJson: {
-    defaultMessage: "All test data (JSON)",
-    id: "T17lvAfQL0",
-    description: "Label of the box that shows all of a workflow step's test values as JSON",
-  },
-  testDataInvalidJson: {
-    defaultMessage: "Enter valid JSON.",
-    id: "JQuMZXhBtU",
-    description: "Under a test value of a workflow step whose JSON cannot be read",
-  },
   testRunMissingData: {
     defaultMessage:
       "{count, plural, one {A test value is missing} other {# test values are missing}}",
@@ -656,27 +547,6 @@ export const visualWorkflowEditorMessages = defineMessages({
       "Each trigger and each step that calls out has a Test tab in its settings for the values a test run uses.",
     id: "0pyGkDDDgZ",
     description: "In the test settings popover of the workflow editor, where test values are set",
-  },
-  runCopiedToTestData: {
-    defaultMessage: "{count, plural, one {Copied to # step} other {Copied to # steps}}",
-    id: "iyJpa45O0c",
-    description:
-      "Shown for two seconds beside a button, after a past run's values were copied into the steps' test data",
-  },
-  runNotCopiedToTestData: {
-    defaultMessage: "Couldn't use this run as test data",
-    id: "kFF9dVmql4",
-    description: "Under a past workflow run, when none of its values could be copied",
-  },
-  runNotCopiedToTestDataReason: {
-    defaultMessage: "No step in this workflow has a result from this run. Choose another run.",
-    id: "x9YlpHXJIV",
-    description: "Why none of a past run's values were copied into the steps' test data",
-  },
-  useRunAsTestData: {
-    defaultMessage: "Use as test data",
-    id: "CQU1/0C8er",
-    description: "Button on a past workflow run that copies its values into the steps' test data",
   },
   triggerType: {
     defaultMessage: "Trigger",
@@ -1800,75 +1670,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "X0ufvWkg5R",
     description: "Intercom provider label on the content sync action",
   },
-  testRunModeLabel: {
-    defaultMessage: "In a test run",
-    id: "u0c5HG4JX/",
-    description:
-      "Label of the choice on a workflow step's Test tab between its test data and running it for real",
-  },
-  testRunModeMocked: {
-    defaultMessage: "Use test data",
-    id: "CkFkjy7fQ+",
-    description: "Choice on a workflow step's Test tab: a test run uses the step's test data",
-  },
-  testRunModeReal: {
-    defaultMessage: "Run for real",
-    id: "xsPz0jjx3+",
-    description:
-      "Choice on a workflow step's Test tab: a test run calls out for real for this step",
-  },
-  testRunModeRealDescription: {
-    defaultMessage:
-      "Test runs call out for real for this step: requests are sent, content is generated and messages are delivered. Its test data is kept for when it uses test data again.",
-    id: "iUhV4+Yq09",
-    description: "On a workflow step's Test tab, when a test run runs the step for real",
-  },
-  testOutcomeLabel: {
-    defaultMessage: "Outcome",
-    id: "ElvzqUrelV",
-    description:
-      "Label of the choice on a workflow step's Test tab of whether the step succeeds or fails in a test run",
-  },
-  testOutcomeSucceeds: {
-    defaultMessage: "Succeeds",
-    id: "JuzH9vR7ay",
-    description: "Outcome on a workflow step's Test tab: the step returns its test data",
-  },
-  testOutcomeFails: {
-    defaultMessage: "Fails",
-    id: "qo0d24Hw+8",
-    description:
-      "Outcome on a workflow step's Test tab: the step fails with an error in a test run",
-  },
-  testFailureCode: {
-    defaultMessage: "Error code",
-    id: "Q7NvaWMPza",
-    description: "Box on a workflow step's Test tab for the code of the error the step fails with",
-  },
-  testFailureMessage: {
-    defaultMessage: "Error message",
-    id: "MK78Fh8i76",
-    description:
-      "Box on a workflow step's Test tab for the message of the error the step fails with",
-  },
-  testFailureStops: {
-    defaultMessage: "On error is set to Stop, so the test run stops at this step.",
-    id: "M9MtJAsUOq",
-    description:
-      "On a workflow step's Test tab, what a failure does when the step's On error setting is Stop",
-  },
-  testFailureContinues: {
-    defaultMessage: "On error is set to Continue, so the test run goes on past this step.",
-    id: "HtVUcSTMS/",
-    description:
-      "On a workflow step's Test tab, what a failure does when the step's On error setting is Continue",
-  },
-  testFailureBranches: {
-    defaultMessage: "On error is set to Branch, so the test run takes this step's error path.",
-    id: "OiJHVksWWK",
-    description:
-      "On a workflow step's Test tab, what a failure does when the step's On error setting is Branch",
-  },
   testSettingsRealCount: {
     defaultMessage:
       "{count, plural, =0 {Every step uses its test data.} one {# step runs for real.} other {# steps run for real.}}",
@@ -1893,16 +1694,6 @@ export const visualWorkflowEditorMessages = defineMessages({
       "When every step runs for real, a test run is a live run: Wait steps really wait. It never publishes.",
     id: "m3elLgug6H",
     description: "In the test settings popover, what a test run does when every step runs for real",
-  },
-  executionRealStepCount: {
-    defaultMessage: "{count, plural, one {# step ran for real} other {# steps ran for real}}",
-    id: "HVa66T0BGY",
-    description: "In a workflow's run history, how many steps of a test run called out for real",
-  },
-  executionRanForReal: {
-    defaultMessage: "Ran for real",
-    id: "r/zdhHnzwh",
-    description: "Mark beside a step in a test run's step list: the step called out for real",
   },
   runQaScopeHint: {
     defaultMessage:
@@ -2220,11 +2011,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     defaultMessage: "None",
     id: "uddyG7sUNw",
     description: "Shown when a workflow has no input or output fields",
-  },
-  runModeLive: {
-    defaultMessage: "live",
-    id: "2El07LhKHm",
-    description: "Run mode of a workflow run that did real work, not a test",
   },
   contractFieldOptional: {
     defaultMessage: "{type} · optional",

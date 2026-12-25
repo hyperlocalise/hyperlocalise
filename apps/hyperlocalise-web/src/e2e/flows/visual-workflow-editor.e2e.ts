@@ -25,12 +25,13 @@ import { askingTheAssistantMessages as assistantMessages } from "@/packages/auto
 import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { automationsPageViewMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-page-view.messages";
 import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { testingStepsMessages } from "@/packages/workflows/testing-steps/testing-steps.messages";
 import { addingStepsMessages } from "@/packages/workflows/adding-steps/adding-steps.messages";
 import { arrangingStepsMessages } from "@/packages/workflows/arranging-steps/arranging-steps.messages";
 import { checkingWorkflowsMessages } from "@/packages/workflows/checking-workflows/checking-workflows.messages";
 import { editingWorkflowsMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
 import { settingUpStepsMessages } from "@/packages/workflows/setting-up-steps/setting-up-steps.messages";
-import { workflowPastSyncPickerMessages as pastMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/workflow-past-sync-picker.messages";
+import { pastSyncPickerMessages as pastMessages } from "@/packages/workflows/testing-steps/past-sync-picker.messages";
 import { visualWorkflowsPageMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflows-page.messages";
 import { unsavedChangesLeaveGuardMessages as leaveMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -323,7 +324,9 @@ describe("building a visual workflow", () => {
         await selectStep(page, stepId);
         const panel = stepPanel(page);
         await panel.getByRole("tab", { name: uiText(messages.testTab), exact: true }).click();
-        await panel.getByRole("button", { name: uiText(messages.testDataFillExamples) }).click();
+        await panel
+          .getByRole("button", { name: uiText(testingStepsMessages.testDataFillExamples) })
+          .click();
       }
       await test.click();
       const run = await waitForWorkflowRuns(id, 1);
@@ -428,7 +431,9 @@ describe("building a visual workflow", () => {
 
       await selectStep(page, "translate");
       await panel.getByRole("tab", { name: uiText(messages.testTab), exact: true }).click();
-      await panel.getByRole("button", { name: uiText(messages.testDataFillExamples) }).click();
+      await panel
+        .getByRole("button", { name: uiText(testingStepsMessages.testDataFillExamples) })
+        .click();
       await page
         .getByRole("button", { name: uiText(arrangingStepsMessages.testWorkflow), exact: true })
         .click();

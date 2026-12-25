@@ -23,7 +23,8 @@ import type {
   VisualWorkflowRfNode,
 } from "@/lib/visual-workflows/schema/types";
 
-import type { LanguageGroup, WorkPreview, WorkWhatSources } from "./work-what-sources";
+import type { WorkWhatSources } from "./work-what-sources";
+import type { LanguageGroup, WorkPreview } from "@/packages/workflows/choosing-work/work-options";
 
 /** A step on the canvas with the catalog's settings and the given changes. */
 export function workStepNode(

@@ -132,7 +132,7 @@ const FOUNDATION = [
   // What a workflow consists of, which steps there are and how a graph is changed and checked, by
   // the same rules as the server.
   /^src\/lib\/visual-workflows\/(schema|catalog|editor|validation|fixtures)\//,
-  /^src\/lib\/visual-workflows\/(visual-workflow-types|runtime\/bindings)$/,
+  /^src\/lib\/visual-workflows\/(visual-workflow-(run-)?types|dispatch\/source-path-filter|runtime\/(bindings|mock-executor|node-options))$/,
   // The drawing surface of a canvas, which uses only the design system.
   /^src\/components\/ai-elements\/(canvas|controls|panel|toolbar)$/,
   // What a history of changes consists of.
