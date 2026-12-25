@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 
+import { contentLang } from "@/lib/i18n/content-language";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
@@ -113,7 +114,7 @@ export function ContentEditorKeyPluralSourceForms({
       {forms.map((form) => (
         <PluralFormLine key={form.id} side="source" formKey={form.pluralCategory ?? ""}>
           <PluralFormKey>{form.pluralCategory}</PluralFormKey>
-          <PluralFormText>
+          <PluralFormText lang={contentLang(form.sourceLocale)}>
             <MessageText text={form.sourceText} />
           </PluralFormText>
         </PluralFormLine>
@@ -197,6 +198,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
                     <textarea
                       {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
                       dir="auto"
+                      lang={contentLang(locale)}
                       rows={1}
                       value={form.targetText}
                       disabled={disabled || isContentEditorSegmentReadOnly(form)}
@@ -219,7 +221,11 @@ export const ContentEditorKeyPluralTargetForms = observer(
                     />
                   </ContentEditorPresenceField>
                 ) : (
-                  <PluralFormText dir="auto" subtle={form.targetText.trim().length === 0}>
+                  <PluralFormText
+                    dir="auto"
+                    lang={contentLang(locale)}
+                    subtle={form.targetText.trim().length === 0}
+                  >
                     {form.targetText.trim().length > 0 ? (
                       <MessageText text={form.targetText} source={form.sourceText} />
                     ) : (
@@ -376,7 +382,13 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
         </label>
         {form.outsideTask && !form.isLocked ? <ContentEditorOutsideTaskBadge size="sm" /> : null}
       </Row>
-      <Text size="small" wrapStyle="pretty" tone="subtle" breakBehavior="anywhere">
+      <Text
+        size="small"
+        wrapStyle="pretty"
+        tone="subtle"
+        breakBehavior="anywhere"
+        lang={contentLang(form.sourceLocale)}
+      >
         <MessageText text={form.sourceText} />
       </Text>
       <ContentEditorPresenceField segmentIds={[form.id]} targetLocale={form.targetLocale}>
@@ -384,6 +396,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
           id={fieldId}
           ref={fieldRef}
           dir="auto"
+          lang={contentLang(form.targetLocale)}
           rows={1}
           value={form.targetText}
           disabled={disabled}

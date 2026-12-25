@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang, needsLargerText } from "@/lib/i18n/content-language";
 import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
 import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-strings/use-split-and-join-shortcuts";
 import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
@@ -1034,7 +1035,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const lockedText = (
     <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
       {segment.targetText.trim() ? (
-        <Text size="editor" dir="auto" wrapStyle="pretty">
+        <Text size="editor" dir="auto" lang={contentLang(segment.targetLocale)} wrapStyle="pretty">
           <ContentEditorMessagePreview
             message={segment.targetText}
             placeholderPatterns={segment.placeholderPatterns}
@@ -1105,6 +1106,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         isCompact && CELL_TEXT_CLASS_NAME,
       )}
       data-density={density}
+      data-larger-text={
+        needsLargerText(segment.sourceLocale) || needsLargerText(segment.targetLocale)
+          ? ""
+          : undefined
+      }
       data-segment-row=""
       data-focused={isFocused ? "true" : undefined}
       onMouseEnter={() => setIsPointerHovered(true)}
@@ -1222,6 +1228,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     minWidth="0"
                     flexSize="grow"
                     dir={pluralSourceForms ? undefined : "auto"}
+                    lang={contentLang(segment.sourceLocale)}
                     wrapStyle="pretty"
                     data-slot={SEGMENT_TEXT_SLOT}
                   >
@@ -1257,6 +1264,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 <Text
                   size="editor"
                   dir={pluralSourceForms ? undefined : "auto"}
+                  lang={contentLang(segment.sourceLocale)}
                   wrapStyle="pretty"
                   data-slot={SEGMENT_TEXT_SLOT}
                 >
@@ -1353,6 +1361,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   ) : null}
                   {bestTmMatch && onUseTmMatch ? (
                     <ContentEditorSideBySideTmSuggestion
+                      locale={segment.targetLocale}
                       key={`${segment.id}:${bestTmMatch.id}`}
                       match={bestTmMatch}
                       onUse={() => onUseTmMatch(bestTmMatch)}
@@ -1360,6 +1369,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   ) : null}
                   {isCompact ? null : showAiSuggestion && intelligence && onUseAiSuggestion ? (
                     <ContentEditorSideBySideAiSuggestion
+                      locale={segment.targetLocale}
                       upgradeButton={upgradeButton}
                       key={segment.id}
                       intelligence={intelligence}
@@ -1477,6 +1487,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         footerActions={pluralFooterActions}
                         renderRaw={() => (
                           <ContentEditorTargetEditor
+                            locale={segment.targetLocale}
                             sourceText={segment.sourceText}
                             value={segment.targetText}
                             maxLength={segment.maxLength}
@@ -1513,6 +1524,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             framed
                             renderRaw={() => (
                               <ContentEditorTargetEditor
+                                locale={segment.targetLocale}
                                 sourceText={segment.sourceText}
                                 value={segment.targetText}
                                 maxLength={segment.maxLength}
@@ -1551,6 +1563,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       {changes}
                       {bestTmMatch && onUseTmMatch ? (
                         <ContentEditorSideBySideTmSuggestion
+                          locale={segment.targetLocale}
                           key={`${segment.id}:${bestTmMatch.id}`}
                           match={bestTmMatch}
                           pluralTarget={pluralSuggestionTarget}
@@ -1559,6 +1572,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       ) : null}
                       {showAiSuggestion && intelligence && onUseAiSuggestion ? (
                         <ContentEditorSideBySideAiSuggestion
+                          locale={segment.targetLocale}
                           upgradeButton={upgradeButton}
                           key={segment.id}
                           pluralTarget={pluralSuggestionTarget}
@@ -1645,7 +1659,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   />
                 ) : segment.targetText.trim() ? (
                   <div className={cellBoxClassName}>
-                    <Text size="editor" dir="auto" wrapStyle="pretty" data-slot={SEGMENT_TEXT_SLOT}>
+                    <Text
+                      size="editor"
+                      dir="auto"
+                      lang={contentLang(segment.targetLocale)}
+                      wrapStyle="pretty"
+                      data-slot={SEGMENT_TEXT_SLOT}
+                    >
                       <ContentEditorMessagePreview
                         message={segment.targetText}
                         placeholderPatterns={segment.placeholderPatterns}

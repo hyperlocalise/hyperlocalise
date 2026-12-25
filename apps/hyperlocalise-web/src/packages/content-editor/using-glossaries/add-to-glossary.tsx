@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
@@ -457,7 +458,7 @@ function ConceptTermFields({
         </Row>
         <Input
           id={id}
-          lang={locale}
+          lang={contentLang(locale)}
           dir={localeDirection(locale)}
           value={term}
           onChange={(event) => onTermChange(event.target.value)}

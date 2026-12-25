@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -207,7 +208,7 @@ function ComparedText({ text, locale }: { text: string | null; locale: string })
   ) : (
     <Text
       tagName="span"
-      lang={locale}
+      lang={contentLang(locale)}
       dir="auto"
       breakBehavior="word"
       preserveWhitespace

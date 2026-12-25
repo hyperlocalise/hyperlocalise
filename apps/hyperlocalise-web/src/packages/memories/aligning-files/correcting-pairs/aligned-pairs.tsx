@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { ArrowsMergeIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { memo, useState } from "react";
@@ -78,6 +79,7 @@ const PairRow = memo(function PairRow({
         <Box display="grid" spacing="0.5u">
           <Textarea
             dir="auto"
+            lang={contentLang(store.sourceLocale)}
             size="compact"
             minHeight="line"
             maxHeight="medium"
@@ -105,6 +107,7 @@ const PairRow = memo(function PairRow({
       <TableCell>
         <Textarea
           dir="auto"
+          lang={contentLang(store.targetLocale)}
           size="compact"
           minHeight="line"
           maxHeight="medium"

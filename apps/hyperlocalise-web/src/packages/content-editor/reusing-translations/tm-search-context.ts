@@ -52,6 +52,9 @@ export type ContentEditorTmSearchResults = {
 };
 
 export type ContentEditorTmSearch = {
+  /** The languages of the open file and its translation. */
+  sourceLocale?: string;
+  targetLocale?: string;
   search: (input: {
     query: string;
     scope: ContentEditorTmSearchScope;

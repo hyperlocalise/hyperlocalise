@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { TranslateIcon } from "@phosphor-icons/react";
@@ -242,11 +243,17 @@ export function RewritePopover({
               </Box>
             ) : result ? (
               <Rows spacing="1.5u">
-                <Text size="small" lineHeight="loose" preserveWhitespace dir="auto">
+                <Text
+                  size="small"
+                  lineHeight="loose"
+                  preserveWhitespace
+                  dir="auto"
+                  lang={contentLang(config.targetLocale)}
+                >
                   {result.suggestion}
                 </Text>
                 {result.reasoning ? (
-                  <Text lineHeight="loose" size="xsmall" tone="subtle" dir="auto">
+                  <Text lineHeight="loose" size="xsmall" tone="subtle" dir="auto" lang="">
                     {result.reasoning}
                   </Text>
                 ) : null}

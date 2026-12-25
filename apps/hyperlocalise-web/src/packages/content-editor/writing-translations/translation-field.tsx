@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { useEffect, useId, useMemo, useRef } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -402,8 +403,11 @@ export function ContentEditorTargetEditor({
   messageFormat,
   placeholderPatterns,
   completion,
+  locale,
   onChange,
 }: {
+  /** The language of the translation. */
+  locale: string;
   sourceText: string;
   sourcePath?: string;
   value: string;
@@ -581,6 +585,7 @@ export function ContentEditorTargetEditor({
         role: "textbox",
         // Follows the translation: right to left for Arabic or Hebrew, as the plural boxes do.
         dir: "auto",
+        lang: contentLang(locale),
         "aria-label":
           ariaLabel ?? intl.formatMessage(contentEditorTargetEditorMessages.targetTranslationAria),
         "data-placeholder": intl.formatMessage(contentEditorTargetEditorMessages.targetPlaceholder),
