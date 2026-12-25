@@ -178,7 +178,8 @@ export type ReportsUrlState = {
   targetLocale: string | null;
   /** One person's work, for Contributors: their user id (Members → View contributions). */
   person: string | null;
-  step: ReportStep;
+  /** Null for the tab's own: see `defaultReportStep`. */
+  step: ReportStep | null;
   unit: ReportUnit;
   mode: (typeof WORD_COUNT_MODES)[number];
   groupBy: WordCountGrouping;
@@ -205,7 +206,7 @@ export const DEFAULT_REPORTS_STATE: ReportsUrlState = {
   jobIds: [],
   targetLocale: null,
   person: null,
-  step: "translation",
+  step: null,
   unit: "words",
   mode: "arrived",
   groupBy: "project",
@@ -218,6 +219,14 @@ export const DEFAULT_REPORTS_STATE: ReportsUrlState = {
   aiMeasure: "tokens",
   aiFilters: {},
 };
+
+/**
+ * The step a tab shows when none is chosen: Contributors shows people's work at every step (null).
+ * Activity and Word counts show translation, which their own switch says.
+ */
+export function defaultReportStep(tab: ReportsTab): ReportStep | null {
+  return tab === "contributors" ? null : "translation";
+}
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -248,7 +257,7 @@ export function parseReportsSearchParams(params: URLSearchParams): ReportsUrlSta
       .slice(0, MAX_ESTIMATE_TASKS),
     targetLocale: text(params.get("language"), 35),
     person: parsePerson(params.get("person")),
-    step: allowed(params.get("step"), REPORT_STEPS, DEFAULT_REPORTS_STATE.step),
+    step: allowed<ReportStep | "">(params.get("step"), REPORT_STEPS, "") || null,
     unit: allowed(params.get("unit"), REPORT_UNITS, DEFAULT_REPORTS_STATE.unit),
     mode: allowed(params.get("mode"), WORD_COUNT_MODES, DEFAULT_REPORTS_STATE.mode),
     groupBy: allowed(params.get("group"), WORD_COUNT_GROUPINGS, DEFAULT_REPORTS_STATE.groupBy),
@@ -300,7 +309,7 @@ export function buildReportsSearchParams(state: ReportsUrlState): URLSearchParam
   if (state.jobIds.length) params.set("tasks", state.jobIds.join(","));
   put("language", state.targetLocale);
   put("person", state.person);
-  put("step", state.step, DEFAULT_REPORTS_STATE.step);
+  put("step", state.step);
   put("unit", state.unit, DEFAULT_REPORTS_STATE.unit);
   put("mode", state.mode, DEFAULT_REPORTS_STATE.mode);
   put("group", state.groupBy, DEFAULT_REPORTS_STATE.groupBy);
