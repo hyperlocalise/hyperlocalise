@@ -26,9 +26,9 @@ export const contentEditorIngestButtonMessages = defineMessages({
     description: "Toast after an automation ingest run is queued",
   },
   ingestFailed: {
-    id: "pRXF743Bhd",
+    id: "2oxQIZbdGc",
     defaultMessage: "Couldn't start the import",
-    description: "Toast when queuing an automation ingest run fails",
+    description: "Title of the notice when an automation ingest run could not be queued",
   },
   chooseAutomationTitle: {
     id: "PozUnU6K5l",
@@ -36,13 +36,13 @@ export const contentEditorIngestButtonMessages = defineMessages({
     description: "Title of the dialog for choosing which automation to ingest",
   },
   chooseAutomationDescription: {
-    id: "qA+TFNS+X9",
-    defaultMessage: "Choose which automation should import its configured set now.",
+    defaultMessage: "Choose the automation that brings in its content now.",
+    id: "fxtmO/Q2V2",
     description: "Description of the ingest automation picker",
   },
-  cancel: {
-    id: "mGMSi/xA03",
-    defaultMessage: "Cancel",
-    description: "Cancel the ingest automation picker",
+  automationRunning: {
+    defaultMessage: "Running",
+    id: "JLjJw9ZIns",
+    description: "Beside an automation that can't be started because it is running now",
   },
 });
