@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const createTranslationJobDialogMessages = defineMessages({
+export const translateFileDialogMessages = defineMessages({
   title: {
     defaultMessage: "Translate with agent",
     id: "u8IfkaHCSY",
