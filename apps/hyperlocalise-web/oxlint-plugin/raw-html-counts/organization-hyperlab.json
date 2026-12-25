@@ -1,9 +1,0 @@
-{
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-audience-detail.tsx": 2,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-create-experiment-page.tsx": 2,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-flag-assignments.tsx": 2,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-flag-detail.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-keys.tsx": 2,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-library.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-usage-ui.tsx": 2
-}

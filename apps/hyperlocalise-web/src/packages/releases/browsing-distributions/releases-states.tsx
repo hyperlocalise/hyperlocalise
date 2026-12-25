@@ -13,7 +13,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CaretLeftIcon, CaretRightIcon, Icon, LockSimpleIcon } from "@phosphor-icons/react";
+import { Icon, LockSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -26,14 +26,11 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError, type LoadErrorProps } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
-import type { Page } from "./release-pages";
 import { releasesStatesMessages as messages } from "./releases-states.messages";
 
 export function ReleasesLoadingRows({ rows = 4 }: { rows?: number }) {
@@ -136,57 +133,5 @@ export function ReleasesAccessDenied() {
       title={<FormattedMessage {...messages.accessDeniedTitle} />}
       description={<FormattedMessage {...messages.accessDeniedDescription} />}
     />
-  );
-}
-
-export function ReleasesPagination<T>({
-  page,
-  onPageChange,
-}: {
-  page: Page<T>;
-  onPageChange: (page: number) => void;
-}) {
-  const intl = useIntl();
-  if (page.pageCount <= 1) {
-    return null;
-  }
-  return (
-    <Row
-      tagName="nav"
-      aria-label={intl.formatMessage(messages.paginationLabel)}
-      spacing="1.5u"
-      alignX="spaceBetween"
-      alignY="center"
-      width="auto"
-    >
-      <TypographyP size="small" tone="subtle" aria-live="polite">
-        <FormattedMessage
-          {...messages.paginationSummary}
-          values={{ start: page.start, end: page.end, total: page.total }}
-        />
-      </TypographyP>
-      <Row spacing="1u" width="auto">
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="outline"
-          aria-label={intl.formatMessage(messages.previousPage)}
-          disabled={page.page <= 1}
-          onClick={() => onPageChange(page.page - 1)}
-        >
-          <CaretLeftIcon className="rtl:rotate-180" />
-        </Button>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="outline"
-          aria-label={intl.formatMessage(messages.nextPage)}
-          disabled={page.page >= page.pageCount}
-          onClick={() => onPageChange(page.page + 1)}
-        >
-          <CaretRightIcon className="rtl:rotate-180" />
-        </Button>
-      </Row>
-    </Row>
   );
 }

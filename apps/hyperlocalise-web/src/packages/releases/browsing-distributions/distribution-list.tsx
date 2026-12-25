@@ -55,8 +55,9 @@ import {
 import { DISTRIBUTION_FORMAT_MESSAGES } from "./distribution-formats";
 import { DISTRIBUTION_STATUS_MESSAGES, DistributionStatusBadge } from "./distribution-status-badge";
 import { distributionsMessages } from "./distributions.messages";
-import { paginate } from "./release-pages";
-import { ReleasesNoMatches, ReleasesPagination } from "./releases-states";
+import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
+import { paginate } from "@/packages/workspace/paging-lists/paginate";
+import { ReleasesNoMatches } from "./releases-states";
 
 type DistributionFilterField = "status" | "format";
 
@@ -354,7 +355,7 @@ export function DistributionList({
               })}
             </TableBody>
           </Table>
-          <ReleasesPagination page={current} onPageChange={setPage} />
+          <ListPagination page={current} onPageChange={setPage} />
         </>
       )}
     </Rows>

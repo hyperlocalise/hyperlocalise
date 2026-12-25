@@ -51,7 +51,7 @@ import {
 } from "../helpers/releases-fixture";
 import { uiText } from "../helpers/ui-text";
 import { distributionsMessages as tabMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
-import { releasesStatesMessages } from "@/packages/releases/browsing-distributions/releases-states.messages";
+import { listPaginationMessages } from "@/packages/workspace/paging-lists/list-pagination.messages";
 import { releaseHistoryMessages as messages } from "@/packages/releases/comparing-releases/release-history.messages";
 import { releasesActivityMessages } from "@/packages/releases/tracking-activity/releases-activity.messages";
 
@@ -384,13 +384,13 @@ describe("Releases: history", () => {
       const newestFirst = Array.from({ length: total }, (_, index) => total - index);
       await expectHistory(page, newestFirst.slice(0, HISTORY_PAGE_SIZE), total);
       const pages = page.getByRole("navigation", {
-        name: uiText(releasesStatesMessages.paginationLabel),
+        name: uiText(listPaginationMessages.paginationLabel),
       });
-      await pages.getByRole("button", { name: uiText(releasesStatesMessages.nextPage) }).click();
+      await pages.getByRole("button", { name: uiText(listPaginationMessages.nextPage) }).click();
       await expectHistory(page, newestFirst.slice(HISTORY_PAGE_SIZE));
       expect((await readHistory(page)).at(-1)![2]).toContain(fullName(leaverName));
       await pages
-        .getByRole("button", { name: uiText(releasesStatesMessages.previousPage) })
+        .getByRole("button", { name: uiText(listPaginationMessages.previousPage) })
         .click();
       await expectHistory(page, newestFirst.slice(0, HISTORY_PAGE_SIZE), total);
 

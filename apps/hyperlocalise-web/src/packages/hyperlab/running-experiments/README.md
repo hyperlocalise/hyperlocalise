@@ -8,6 +8,7 @@ What an experiment is, what state it is in, and what stops it from running.
 - `status-badge.tsx`: `HyperlabStatusBadge`
 - `experiment-issues.tsx`: `ExperimentIssues`, the problems as a list, and `issueText`, one as a sentence
 - `pack-select.tsx`: `HyperlabPackSelect`, which strings a version delivers
+- `experiment-words.messages.ts`: words that several Hyperlab packages use
 - `experiment-store.ts`: `HyperlabExperimentStore` (MobX), the unsaved changes on the experiment page
 
 The app loads and saves experiments and gives the links.

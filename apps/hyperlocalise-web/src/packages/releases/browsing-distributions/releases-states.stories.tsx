@@ -15,7 +15,6 @@ import { fn } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
 
-import { paginate } from "./release-pages";
 import {
   ReleasesAccessDenied,
   ReleasesEmpty,
@@ -23,7 +22,6 @@ import {
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
-  ReleasesPagination,
 } from "./releases-states";
 
 const meta = {
@@ -54,15 +52,3 @@ export const NotLoaded: Story = { render: () => <ReleasesLoadError onRetry={fn()
 export const NoMatches: Story = { render: () => <ReleasesNoMatches onClear={fn()} /> };
 
 export const AccessDenied: Story = { render: () => <ReleasesAccessDenied /> };
-
-export const Pages: Story = {
-  render: () => (
-    <ReleasesPagination
-      page={paginate(
-        Array.from({ length: 124 }, (_, index) => index),
-        2,
-      )}
-      onPageChange={fn()}
-    />
-  ),
-};

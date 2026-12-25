@@ -33,12 +33,11 @@ import {
   hyperlabNoUsage,
   hyperlabThemeConfig,
   hyperlabThemeFlag,
-} from "./hyperlab.fixture";
-import type { HyperlabUsage } from "./hyperlab-api";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
+import type { HyperlabUsage } from "@/packages/hyperlab/tracking-usage/usage";
 import { HyperlabAudienceDetail } from "./hyperlab-audience-detail";
 import { HyperlabFlagDetail } from "./hyperlab-flag-detail";
 import { HyperlabAudienceLibrary, HyperlabFlagLibrary } from "./hyperlab-library";
-import { HyperlabWorkspaceProvider } from "../store/hyperlab-workspace-context";
 
 const mocks = vi.hoisted(() => ({
   client: {} as Record<string, unknown>,
@@ -174,11 +173,7 @@ describe("shared libraries", () => {
   });
 
   it("shows what each flag does", async () => {
-    renderPage(
-      <HyperlabWorkspaceProvider>
-        <HyperlabFlagLibrary organizationSlug="acme" canWrite />
-      </HyperlabWorkspaceProvider>,
-    );
+    renderPage(<HyperlabFlagLibrary organizationSlug="acme" canWrite />);
     expect(await screen.findByText("Japan checkout headline")).toBeInTheDocument();
     expect(screen.getByText('{"palette": "grove"}')).toBeInTheDocument();
     expect(screen.getByText("Manage Hyperlab API keys")).toBeInTheDocument();
