@@ -13,7 +13,7 @@
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
-import { readableEnumLabel } from "@/components/glossary/glossary-term-property-pickers";
+import { readableEnumLabel } from "@/packages/glossaries/describing-terms/glossary-term-property-pickers";
 import type { GlossaryHistoryEventRecord } from "@/lib/glossary/glossary-api.schema";
 import type { GlossaryHistoryCategory } from "@/lib/go-svc/go-svc-client.types";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";

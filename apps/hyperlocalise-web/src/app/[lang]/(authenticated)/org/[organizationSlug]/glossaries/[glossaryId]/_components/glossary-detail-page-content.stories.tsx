@@ -30,7 +30,7 @@ import { createGlossaryDetailMswHandlers } from "./glossary-detail-page-content-
 import { GlossaryConceptDetail } from "./glossary-concept-detail";
 import { GlossaryConceptHistoryPage } from "./glossary-concept-history-page";
 import { NativeGlossaryDetail } from "./native-glossary-detail";
-import type { GlossaryDetailTab } from "../store/glossary-detail-page-store";
+import type { GlossaryTab } from "@/packages/glossaries/editing-glossaries/glossary-tabs";
 
 const fixedNow = "2026-08-19T12:00:00.000Z";
 const glossaryId = "glossary-1";
@@ -252,7 +252,7 @@ const teamGlossaryFixture: GlossaryRecord = {
 function createListStoryParameters(
   glossary: GlossaryRecord,
   options: Partial<Parameters<typeof createGlossaryDetailMswHandlers>[0]> = {},
-  tab?: GlossaryDetailTab,
+  tab?: GlossaryTab,
 ) {
   return {
     msw: {
@@ -887,7 +887,7 @@ export const ManageProjects: Story = {
     const save = within(dialog).getByRole("button", { name: "Save projects" });
     await expect(save).toBeDisabled();
     const order = within(dialog).getByRole("button", {
-      name: "Show glossary order for Marketing site",
+      name: /^Show glossary order for Marketing site/,
     });
     await expect(order).toHaveTextContent("Priority 2 of 2");
     await userEvent.click(order);

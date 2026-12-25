@@ -10,13 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { exportGlossaryDialogMessages } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog.messages";
+import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { randomUUID } from "node:crypto";
 
 import type { BrowserContext, Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { glossaryConceptStatusTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-concept-status-table.messages";
-import { glossaryProjectsDialogMessages as projectsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-projects-dialog.messages";
+import { glossaryConceptListMessages } from "@/packages/glossaries/browsing-concepts/glossary-concept-list.messages";
+import { glossaryProjectsDialogMessages as projectsMessages } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog.messages";
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossaryHistoryPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-history-page.messages";
 import { glossaryInterchangeHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-interchange-history.messages";
@@ -244,7 +246,7 @@ describe("glossary and translation memory access", () => {
 // ---------------------------------------------------------------------------------------------
 
 const glossaryMessages = glossaryDetailPageContentMessages;
-const tableMessages = glossaryConceptStatusTableMessages;
+const tableMessages = glossaryConceptListMessages;
 const runMessages = glossaryInterchangeHistoryMessages;
 const historyMessages = glossaryHistoryPageMessages;
 /** go-svc caches glossary reads for a short while, so a change can take a moment to show. */
@@ -466,17 +468,20 @@ describe("glossary write permissions and protected downloads", () => {
       const runsBefore = await countGlossaryRuns(world.glossary.id);
       await chooseMenuItem(
         manager.page,
-        manager.page.getByRole("button", { name: uiText(glossaryMessages.moreActions) }),
-        uiText(glossaryMessages.exportGlossary),
+        manager.page.getByRole("button", { name: uiText(glossaryHeaderMessages.moreActions) }),
+        uiText(glossaryHeaderMessages.exportGlossary),
       );
       const dialog = manager.page.getByRole("dialog", {
-        name: uiText(glossaryMessages.exportGlossaryTitle),
+        name: uiText(exportGlossaryDialogMessages.exportGlossaryTitle),
       });
       await dialog.waitFor({ state: "visible" });
       // The format buttons show the format's code, which is not a translated message.
       await dialog.getByRole("button", { name: "CSV", exact: true }).click();
       await dialog
-        .getByRole("button", { name: uiText(glossaryMessages.exportStart), exact: true })
+        .getByRole("button", {
+          name: uiText(exportGlossaryDialogMessages.exportStart),
+          exact: true,
+        })
         .click();
       await waitForPathId(manager.page, /\/glossaries\/[^/]+\/imports\/[^/]+$/);
       expect(await countGlossaryRuns(world.glossary.id)).toBe(runsBefore + 1);
@@ -504,12 +509,12 @@ describe("glossary write permissions and protected downloads", () => {
       await openPage(reader.page, glossaryPath(world.slug, world.glossary.id), "page-glossary");
       await reader.page
         .getByTestId("page-glossary")
-        .getByText(uiText(tableMessages.viewOnlyTitle), { exact: true })
+        .getByText(uiText(glossaryHeaderMessages.viewOnlyTitle), { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       // The description shares a line with the bold title, so match it as part of that line.
       await reader.page
         .getByTestId("page-glossary")
-        .getByText(uiText(tableMessages.viewOnlyDescription))
+        .getByText(uiText(glossaryHeaderMessages.viewOnlyDescription))
         .waitFor({ state: "visible" });
     },
     TEST_TIMEOUT_MS,
@@ -531,15 +536,18 @@ describe("glossary write permissions and protected downloads", () => {
         .getByRole("link", { name: world.project.projectName, exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       await glossaryPage
-        .getByText(uiText(tableMessages.viewOnlyTitle), { exact: true })
+        .getByText(uiText(glossaryHeaderMessages.viewOnlyTitle), { exact: true })
         .waitFor({ state: "visible" });
       await waitForSettledPage(page);
       const absent = [
         // Rename
-        page.getByRole("textbox", { name: uiText(glossaryMessages.editName) }),
+        page.getByRole("textbox", { name: uiText(glossaryHeaderMessages.editName) }),
         // Import, export and delete live in this menu.
-        page.getByRole("button", { name: uiText(glossaryMessages.moreActions) }),
-        page.getByRole("button", { name: uiText(glossaryMessages.addTermAction), exact: true }),
+        page.getByRole("button", { name: uiText(glossaryHeaderMessages.moreActions) }),
+        page.getByRole("button", {
+          name: uiText(glossaryHeaderMessages.addTermAction),
+          exact: true,
+        }),
         // Assignment
         page.getByRole("button", { name: uiText(projectsMessages.manage) }),
         // Bulk selection
