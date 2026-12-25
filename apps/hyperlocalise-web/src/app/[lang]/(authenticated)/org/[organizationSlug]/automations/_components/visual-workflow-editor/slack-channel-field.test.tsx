@@ -19,7 +19,7 @@ import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { SlackChannelField } from "./slack-channel-field";
-import type { BoundPort } from "./workflow-bound-field";
+import type { BoundPort } from "@/packages/workflows/using-earlier-steps/bound-field";
 
 const apiMocks = vi.hoisted(() => ({ listChannels: vi.fn() }));
 

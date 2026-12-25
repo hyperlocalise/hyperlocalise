@@ -14,7 +14,8 @@ import { asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { arrangingStepsMessages } from "@/packages/workflows/arranging-steps/arranging-steps.messages";
+import { editingWorkflowsMessages as messages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
 import { db, schema } from "@/lib/database/client";
 import { createDefaultConfig } from "@/lib/visual-workflows/catalog/node-catalog";
 import type {
@@ -292,7 +293,7 @@ export async function openWorkflowEditor(page: Page, organizationSlug: string, w
     "page-visual-workflow-editor",
   );
   await page
-    .getByRole("button", { name: uiText(messages.testWorkflow), exact: true })
+    .getByRole("button", { name: uiText(arrangingStepsMessages.testWorkflow), exact: true })
     .waitFor({ state: "visible", timeout: 30_000 });
   await waitForSettledPage(page);
 }

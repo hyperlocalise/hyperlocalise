@@ -32,7 +32,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { LanguageList } from "@/components/ui/language";
 import { ApiResponseError } from "@/lib/api-error";
 
-import { workWhatMessages as messages } from "./work-what.messages";
+import { workScopeMessages as messages } from "@/packages/workflows/choosing-work/work-scope.messages";
 import {
   languageGroupsQueryKey,
   useLanguageGroups,

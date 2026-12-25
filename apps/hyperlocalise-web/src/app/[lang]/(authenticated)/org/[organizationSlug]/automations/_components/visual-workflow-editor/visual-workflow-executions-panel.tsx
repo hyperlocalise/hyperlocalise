@@ -32,6 +32,7 @@ import { WorkflowRunDetails } from "./workflow-run-details";
 import { AutomationRunStatusBadge } from "@/packages/automations/following-runs/run-status-badge";
 import type { VisualWorkflowsApi } from "../visual-workflows-api";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
+import { editingWorkflowsMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
 
 export function VisualWorkflowExecutionsPanel({
   organizationSlug,
@@ -100,7 +101,7 @@ export function VisualWorkflowExecutionsPanel({
       <div className="flex shrink-0 flex-col border-border max-sm:max-h-2/5 max-sm:border-b sm:w-[320px] sm:border-e">
         <Box border="bottom" paddingX="2u" paddingY="1.5u">
           <Title tagName="h2" typographyRole="group-title">
-            <FormattedMessage {...messages.executionsTab} />
+            <FormattedMessage {...editingWorkflowsMessages.executionsTab} />
           </Title>
         </Box>
         <ScrollArea overscroll="contain" height="fill">
