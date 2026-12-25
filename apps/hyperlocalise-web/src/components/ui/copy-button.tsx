@@ -108,24 +108,29 @@ function CopyButton({
 type CopyFieldProps = {
   label: string;
   value: string;
+  /** Shows a filled button with these words, when copying is what the dialog is for. */
+  copyLabel?: React.ReactNode;
   onCopied?: () => void;
 };
 
 /** A labelled value that people copy and don't edit, such as a URL, a hash or a new API key. */
-function CopyField({ label, value, onCopied }: CopyFieldProps) {
+function CopyField({ label, value, copyLabel, onCopied }: CopyFieldProps) {
   const intl = useIntl();
   return (
     <div data-slot="copy-field" className="grid gap-1">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <div className="flex min-w-0 items-center justify-between gap-1 rounded-lg border border-border py-1 ps-3 pe-1">
+      <div className="flex min-w-0 items-center justify-between gap-1 rounded-lg border border-border py-1 ps-3 pe-1 has-data-[variant=default]:gap-3">
         <span className="min-w-0 font-mono text-xs break-all select-all" dir="ltr">
           {value}
         </span>
         <CopyButton
           value={value}
-          label={intl.formatMessage(messages.copyValue, { label })}
+          label={copyLabel ? undefined : intl.formatMessage(messages.copyValue, { label })}
           onCopied={onCopied}
-        />
+          variant={copyLabel ? "default" : undefined}
+        >
+          {copyLabel}
+        </CopyButton>
       </div>
     </div>
   );
