@@ -33,7 +33,7 @@ import {
   getCatGlossaryGuidanceStatus,
   requestCatGlossaryGuidance,
   subscribeCatGlossaryGuidance,
-} from "@/components/content-editor/intelligence/content-editor-glossary-guidance-event";
+} from "@/packages/content-editor/using-glossaries/glossary-guidance-event";
 import {
   getCatIssueGuidanceServerSnapshot,
   getCatIssueGuidanceStatus,

@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { applyGlossaryTermToTarget } from "@/components/content-editor/intelligence/content-editor-glossary-utils";
+import { applyGlossaryTermToTarget } from "@/packages/content-editor/using-glossaries/glossary-concepts";
 
 describe("applyGlossaryTermToTarget", () => {
   it("replaces source term in target text when present", () => {

@@ -16,7 +16,9 @@ import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-st
 import type { ComponentProps } from "react";
 import { observer } from "mobx-react-lite";
 
-import { ContentEditorGlossaryGuidance } from "@/components/content-editor/intelligence/content-editor-glossary-guidance";
+import { ContentEditorWorkspaceAddToGlossary } from "@/components/content-editor/intelligence/content-editor-workspace-add-to-glossary";
+import { renderGlossaryLink } from "@/components/content-editor/intelligence/render-glossary-link";
+import { ContentEditorGlossaryGuidance } from "@/packages/content-editor/using-glossaries/glossary-guidance";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
@@ -83,8 +85,14 @@ export const ContentEditorWorkspaceGlossaryGuidance = observer(
         variant={variant}
         intelligence={selectSegmentIntelligence(store, segment.id)}
         isLoading={selectIsConcordanceLoading(store, segment.id)}
-        organizationSlug={organizationSlug}
-        projectId={projectId}
+        renderAddToGlossary={(form) => (
+          <ContentEditorWorkspaceAddToGlossary
+            {...form}
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+          />
+        )}
+        renderGlossaryLink={renderGlossaryLink}
         teamGlossaries={fileContext.teamGlossaries}
         contributorTeams={fileContext.contributorTeams}
         projectTeamId={fileContext.projectTeamId}

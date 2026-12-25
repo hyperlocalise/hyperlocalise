@@ -1,0 +1,11 @@
+{
+  "src/packages/queries/answering-queries/commenting/issue-comment-composer.tsx": 3,
+  "src/packages/queries/answering-queries/issue-comment-thread.tsx": 3,
+  "src/packages/queries/answering-queries/issue-detail-skeleton.tsx": 2,
+  "src/packages/queries/answering-queries/issue-detail-view.tsx": 2,
+  "src/packages/queries/answering-queries/issue-markdown-field.tsx": 1,
+  "src/packages/queries/customizing-columns/issue-column-icon-picker.tsx": 2,
+  "src/packages/queries/tracking-queries/issue-assignee-picker.tsx": 2,
+  "src/packages/queries/tracking-queries/issue-grouped-list.tsx": 8,
+  "src/packages/queries/tracking-queries/issue-priority-icon.tsx": 1
+}
