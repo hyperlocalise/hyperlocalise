@@ -43,6 +43,7 @@ type RouteTitleKey =
   | "files"
   | "flags"
   | "glossaries"
+  | "evals"
   | "hyperlab"
   | "inbox"
   | "integrations"
@@ -119,6 +120,7 @@ function isRouteTitleKey(value: string): value is RouteTitleKey {
     value === "files" ||
     value === "flags" ||
     value === "glossaries" ||
+    value === "evals" ||
     value === "hyperlab" ||
     value === "inbox" ||
     value === "integrations" ||
@@ -294,6 +296,12 @@ function formatRouteTitle(intl: IntlShape, key: RouteTitleKey): string {
         defaultMessage: "Inbox",
         id: "2f2Oa8dJQI",
         description: "App shell breadcrumb title for the inbox page",
+      });
+    case "evals":
+      return intl.formatMessage({
+        defaultMessage: "Evals",
+        id: "mXAGqsSS7z",
+        description: "App shell breadcrumb title for the page that compares AI models and prompts",
       });
     case "hyperlab":
       return intl.formatMessage({
@@ -795,6 +803,16 @@ export function getAppShellBreadcrumbs(
 
   if (section === "projects") {
     return [{ label: formatRouteTitle(intl, "projects") }];
+  }
+
+  if (section === "evals") {
+    // The page of an eval has its own title, and the breadcrumb leads back to the list.
+    return [
+      {
+        label: formatRouteTitle(intl, "evals"),
+        href: subsection ? buildOrgPath(organizationSlug, "evals") : undefined,
+      },
+    ];
   }
 
   if (section === "hyperlab") {

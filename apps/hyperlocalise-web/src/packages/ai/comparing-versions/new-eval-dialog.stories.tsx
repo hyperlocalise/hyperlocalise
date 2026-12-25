@@ -1,0 +1,123 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, fn, screen, waitFor } from "storybook/test";
+
+import { baselineVersion, evalModels, testSet } from "./comparing-versions.fixture";
+import { NewEvalDialog } from "./new-eval-dialog";
+
+const meta = {
+  title: "Packages/AI/Comparing versions/NewEvalDialog",
+  component: NewEvalDialog,
+  tags: ["autodocs"],
+  parameters: { layout: "fullscreen" },
+  args: {
+    open: true,
+    onClose: fn(),
+    projects: [
+      { id: testSet.projectId, name: "Website", targetLocales: ["de-DE", "fr-FR"] },
+      { id: "project_app", name: "Mobile app", targetLocales: ["ja-JP"] },
+    ],
+    projectsFailed: false,
+    testSets: [],
+    versions: [],
+    models: evalModels,
+    startModels: { baseline: "openai/gpt-6-luna", candidate: "openai/gpt-6-astra" },
+    languageName: (locale) =>
+      ({ "de-DE": "German", "fr-FR": "French", "ja-JP": "Japanese" })[locale] ?? locale,
+    onStart: fn(async () => {}),
+  },
+} satisfies Meta<typeof NewEvalDialog>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const FirstEval: Story = {
+  play: async ({ userEvent, args }) => {
+    await userEvent.click(await screen.findByRole("button", { name: "Start eval" }));
+    await expect(args.onStart).not.toHaveBeenCalled();
+
+    // Its only language is chosen with it.
+    await userEvent.click(screen.getByRole("button", { name: /^Project/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Mobile app/ }));
+    await userEvent.type(
+      screen.getAllByRole("textbox", { name: "Instructions" })[1]!,
+      "Keep it short",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Start eval" }));
+    await waitFor(() =>
+      expect(args.onStart).toHaveBeenCalledWith({
+        testSet: {
+          id: null,
+          projectId: "project_app",
+          name: expect.stringMatching(/^Mobile app, Japanese, /),
+          targetLocale: "ja-JP",
+          size: 300,
+        },
+        baseline: {
+          id: null,
+          name: "GPT-6 Luna",
+          model: "openai/gpt-6-luna",
+          basePrompt: null,
+          instructions: "",
+          exampleCount: 0,
+        },
+        candidate: {
+          id: null,
+          name: "GPT-6 Astra, with instructions",
+          model: "openai/gpt-6-astra",
+          basePrompt: null,
+          instructions: "Keep it short",
+          exampleCount: 0,
+        },
+      }),
+    );
+  },
+};
+
+export const WithEarlierEvals: Story = {
+  args: { testSets: [testSet], versions: [baselineVersion] },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("button", { name: /^Project/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Website/ }));
+    await userEvent.click(await screen.findByRole("combobox", { name: "Test set" }));
+    await userEvent.click(await screen.findByRole("option", { name: /300 strings/ }));
+    await expect(screen.getByText("About 1,200 AI calls")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: /^Language/ })).not.toBeInTheDocument(),
+    );
+  },
+};
+
+export const SameVersion: Story = {
+  args: { startModels: { baseline: "openai/gpt-6-luna", candidate: "openai/gpt-6-luna" } },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("button", { name: "Start eval" }));
+    await expect(await screen.findByText(/Both versions are the same/)).toBeInTheDocument();
+  },
+};
+
+export const NotStarted: Story = {
+  args: {
+    onStart: fn(async () => {
+      throw new Error("People must have approved at least 30 different strings in this language");
+    }),
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("button", { name: /^Project/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /Mobile app/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Start eval" }));
+    await expect(await screen.findByText("Couldn't start the eval")).toBeInTheDocument();
+    await expect(screen.getByText(/at least 30 different strings/)).toBeInTheDocument();
+  },
+};

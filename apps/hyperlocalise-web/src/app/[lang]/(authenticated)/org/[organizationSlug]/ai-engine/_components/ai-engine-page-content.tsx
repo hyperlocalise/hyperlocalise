@@ -14,6 +14,7 @@
  */
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useIntl } from "react-intl";
 
 import { engineNote } from "@/components/model-picker/engine-note";
@@ -26,6 +27,8 @@ import {
   WorkspaceProviderDialog,
   type KeyProvider,
 } from "@/components/model-picker/workspace-provider-dialog";
+import { SettingsItem } from "@/components/settings/settings-item";
+import { Button } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -52,6 +55,8 @@ import {
 } from "@/packages/ai/setting-default-models/included-models";
 import { ModelProviders } from "@/packages/ai/setting-default-models/model-providers";
 
+import { aiEnginePageMessages as messages } from "./ai-engine-page-content.messages";
+
 const INCLUDED_MODELS: IncludedModel[] = [
   { task: "tts", model: hyperlocaliseTtsModelId },
   { task: "transcribe", model: hyperlocaliseTranscribeModelId },
@@ -68,9 +73,12 @@ function toUpdate(capability: ModelCapability, choice: ModelChoice): ModelPrefer
 export function AiEnginePageContent({
   organizationSlug,
   canManageAiEngine,
+  canRunEvals = false,
 }: {
   organizationSlug: string;
   canManageAiEngine: boolean;
+  /** Admins and localization managers, once the workspace has evals. */
+  canRunEvals?: boolean;
 }) {
   const { formatMessage: t } = useIntl();
   const client = useQueryClient();
@@ -164,6 +172,13 @@ export function AiEnginePageContent({
             })}
             onOpen={settings.canManage ? setProvider : undefined}
           />
+          {canRunEvals ? (
+            <SettingsItem label={t(messages.evals)} description={t(messages.evalsHint)}>
+              <Button variant="outline" render={<Link href={`/org/${organizationSlug}/evals`} />}>
+                {t(messages.openEvals)}
+              </Button>
+            </SettingsItem>
+          ) : null}
           <IncludedModels models={INCLUDED_MODELS} />
           {provider && (
             <WorkspaceProviderDialog
