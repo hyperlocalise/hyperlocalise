@@ -258,7 +258,7 @@ const expectDocumentText = (page: Page, extension: DocumentExtension, text: stri
   );
 
 const saysParagraphsNotSaved = (page: Page) =>
-  visible(page, uiPattern(workspaceMessages.documentDraftsNotSaved));
+  visible(page, uiText(workspaceMessages.documentDraftsNotSaved, { count: 2 }));
 
 /** Translates the three paragraphs before the document opens. */
 const seedParagraphs =

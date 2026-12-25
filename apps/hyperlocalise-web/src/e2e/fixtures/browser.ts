@@ -160,9 +160,9 @@ export function useE2eBrowser() {
     });
     active.diagnostics = session;
 
-    onTestFailed(async () => {
+    onTestFailed(async ({ task }) => {
       active.currentTestFailed = true;
-      await session.captureFailure();
+      await session.captureFailure(task.result?.errors);
     });
   });
 

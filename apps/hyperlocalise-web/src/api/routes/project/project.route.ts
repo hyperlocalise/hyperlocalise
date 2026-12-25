@@ -1408,7 +1408,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       }
 
       if (target.kind === "native") {
-        if (!(await getOwnedProject(auth, target.projectId))) {
+        if (!(await getOwnedProject(auth, target.projectId, { includeGrants: true }))) {
           return projectNotFoundResponse(c);
         }
         const tags = await listProjectKeyTags(

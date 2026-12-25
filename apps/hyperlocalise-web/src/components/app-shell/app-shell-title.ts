@@ -11,9 +11,11 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import type { IntlShape } from "react-intl";
+import type { IntlShape, MessageDescriptor } from "react-intl";
 
 import { isDomainResearchSurface } from "@/lib/domains/research-prototype";
+
+import { settingsNavMessages } from "@/packages/workspace/browsing-settings/settings-nav.messages";
 
 import { buildDomainPath, parseContentEditorRoute } from "./navigation-config";
 
@@ -97,6 +99,14 @@ const HYPERLAB_SECTION_KEYS = {
   flags: true,
   keys: true,
 } as const;
+
+/** Settings pages that are named as in the settings menu. */
+const SETTINGS_PAGE_TITLES = new Map<string, MessageDescriptor>([
+  ["job-templates", settingsNavMessages.jobTemplates],
+  ["project-templates", settingsNavMessages.projectTemplates],
+  ["sign-in", settingsNavMessages.signIn],
+  ["webhooks", settingsNavMessages.webhooks],
+]);
 
 type ProjectSectionKey = keyof typeof PROJECT_SECTION_KEYS;
 type HyperlabSectionKey = keyof typeof HYPERLAB_SECTION_KEYS;
@@ -665,7 +675,11 @@ export function getAppShellBreadcrumbs(
       ];
     }
 
-    return [settingsCrumb, { label: routeTitle(intl, subsection) }];
+    const pageTitle = SETTINGS_PAGE_TITLES.get(subsection);
+    return [
+      settingsCrumb,
+      { label: pageTitle ? intl.formatMessage(pageTitle) : routeTitle(intl, subsection) },
+    ];
   }
 
   if (section === "domains") {

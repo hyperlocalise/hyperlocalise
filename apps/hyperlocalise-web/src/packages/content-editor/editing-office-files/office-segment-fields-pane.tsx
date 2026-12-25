@@ -96,6 +96,45 @@ function fieldLabel(intl: IntlShape, key: string) {
 }
 
 /**
+ * One paragraph or cell. A translation keeps the spaces its source starts and ends with, so a space
+ * typed at the end is not part of it yet. The field shows the text as typed until focus leaves, or
+ * nobody could type the space before the next word.
+ */
+function SegmentField({
+  segment,
+  label,
+  failed,
+  readOnly,
+  onChange,
+}: {
+  segment: ContentEditorSegment;
+  label: string;
+  failed: boolean;
+  readOnly: boolean;
+  onChange: (targetText: string) => void;
+}) {
+  const [typed, setTyped] = useState<string | null>(null);
+  // A change made elsewhere, such as in the string editor, wins over what was typed here.
+  const showTyped =
+    typed !== null && officeTargetFromFieldText(typed, segment.sourceText) === segment.targetText;
+  return (
+    <Textarea
+      aria-label={label}
+      aria-invalid={failed}
+      placeholder={officeFieldText(segment.sourceText)}
+      value={showTyped ? typed : officeFieldText(segment.targetText)}
+      readOnly={readOnly}
+      minHeight="line"
+      onChange={(event) => {
+        setTyped(event.target.value);
+        onChange(officeTargetFromFieldText(event.target.value, segment.sourceText));
+      }}
+      onBlur={() => setTyped(null)}
+    />
+  );
+}
+
+/**
  * Lists every paragraph or cell of an Office file as a field. Each field is one segment, so
  * every edit maps to exactly one place in the generated file.
  */
@@ -223,21 +262,14 @@ export function ContentEditorOfficeSegmentFieldsPane({
                         segmentIds={[segment.id]}
                         targetLocale={segment.targetLocale}
                       >
-                        <Textarea
-                          aria-label={label}
-                          aria-invalid={
+                        <SegmentField
+                          segment={segment}
+                          label={label}
+                          failed={
                             failedSegmentIds.has(segment.id) && dirtySegmentIds.has(segment.id)
                           }
-                          placeholder={sourceText}
-                          value={officeFieldText(segment.targetText)}
                           readOnly={readOnly}
-                          minHeight="line"
-                          onChange={(event) =>
-                            onChange(
-                              segment.id,
-                              officeTargetFromFieldText(event.target.value, segment.sourceText),
-                            )
-                          }
+                          onChange={(text) => onChange(segment.id, text)}
                         />
                       </ContentEditorPresenceField>
                     </Rows>

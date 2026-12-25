@@ -838,7 +838,12 @@ describe("editing a spreadsheet export", () => {
 
       await startImport(await openImport(page, edited));
 
-      await page.locator("[data-sonner-toast]").first().waitFor({ state: "visible" });
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importUnchanged, { unchanged: 5 }),
+      )
+        .first()
+        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual(before);
       expect(await readSourceTexts(project.projectId)).toEqual(sources);
     },

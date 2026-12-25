@@ -338,7 +338,9 @@ const singleFieldCases: SingleFieldCase[] = [
   { name: "updated from", filter: { updatedFrom: "2026-11-10" } },
   { name: "updated to", filter: { updatedTo: "2026-11-10" } },
   { name: "updated from and to", filter: { updatedFrom: "2026-11-02", updatedTo: "2026-11-19" } },
-  ...(["include_all", "include_any"] as const).flatMap((mode) => [
+  // "Any" comes first: a new label filter is "any" until it is changed, and the editor doesn't read
+  // the same list again.
+  ...(["include_any", "include_all"] as const).flatMap((mode) => [
     {
       name: `labels ${mode} with one`,
       filter: { includeLabelMode: mode, includeLabelIds: ["checkout"] },
@@ -348,7 +350,7 @@ const singleFieldCases: SingleFieldCase[] = [
       filter: { includeLabelMode: mode, includeLabelIds: ["checkout", "cart"] },
     },
   ]),
-  ...(["exclude_all", "exclude_any"] as const).flatMap((mode) => [
+  ...(["exclude_any", "exclude_all"] as const).flatMap((mode) => [
     {
       name: `labels ${mode} with one`,
       filter: { excludeLabelMode: mode, excludeLabelIds: ["cart"] },

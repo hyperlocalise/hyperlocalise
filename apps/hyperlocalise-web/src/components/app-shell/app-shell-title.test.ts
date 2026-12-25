@@ -475,6 +475,18 @@ describe("getAppShellBreadcrumbs", () => {
     ]);
   });
 
+  it.each([
+    ["job-templates", "Job templates"],
+    ["project-templates", "Project templates"],
+    ["sign-in", "Sign-in & user sync"],
+    ["webhooks", "Webhooks"],
+  ])("names the settings page %s as the menu does", (subsection, label) => {
+    expect(getAppShellBreadcrumbs(`/org/acme/settings/${subsection}`, intl)).toEqual([
+      { label: "Settings", href: "/org/acme/settings" },
+      { label },
+    ]);
+  });
+
   it("returns the settings section verbatim for unknown subsections", () => {
     expect(getAppShellBreadcrumbs("/org/acme/settings/unknown", intl)).toEqual([
       { label: "Settings", href: "/org/acme/settings" },

@@ -795,12 +795,8 @@ export async function mergeIdenticalStrings(page: Page, count: number) {
 
 /** Opens another file of the project from the editor's Files panel, showing the panel first. */
 export async function openFileFromFilesPanel(page: Page, sourcePath: string) {
-  const filename = sourcePath.split("/").at(-1)!;
-  const fileItem = page.getByText(filename, { exact: true }).first();
-  if (!(await fileItem.isVisible())) {
-    await setDisplaySwitch(page, contentEditorViewMenuMessages.filesPanel, true);
-  }
-  await fileItem.click({ timeout: EDITOR_TIMEOUT_MS });
+  await showFilesPanel(page, sourcePath);
+  await filesPanelRow(page, sourcePath).click({ timeout: EDITOR_TIMEOUT_MS });
 }
 
 /** A file's row in the editor's files panel. */

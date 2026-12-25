@@ -87,6 +87,7 @@ import {
   fillSetting,
   openNewAutomation,
   publishIssues,
+  runStepRows,
   saveWorkflow,
   selectStep,
   showWholeWorkflow,
@@ -163,7 +164,7 @@ describe("building a visual workflow", () => {
         uiText(addingStepsMessages.nodeCreateTranslationJob),
       );
       expect(await statusSwitch(page, "draft").isEnabled()).toBe(false);
-      await chooseSetting(page, settingUpStepsMessages.localizationProjectId, PROJECT_NAME);
+      await chooseSetting(page, settingUpStepsMessages.localizationProjectId, project.projectName);
       await fillSetting(
         page,
         settingUpStepsMessages.createTranslationJobSourceText,
@@ -630,8 +631,7 @@ describe("building a visual workflow", () => {
         .filter({ hasText: "webhook" })
         .filter({ hasText: "failed" })
         .click();
-      const row = (step: string, status: string) =>
-        page.getByRole("table").getByRole("row", { name: `${step} ${status}`, exact: true });
+      const row = (step: string, status: string) => runStepRows(page, step, status);
       await row("export", "succeeded").waitFor({ state: "visible", ...SERVER_WORK });
       expect(await row("deliver", "failed").count()).toBe(3);
       await page.getByRole("button", { name: "Retry remaining actions", exact: true }).click();

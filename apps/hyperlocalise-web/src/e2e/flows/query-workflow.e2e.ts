@@ -645,9 +645,8 @@ describe("query workflow", () => {
 
       const assignBar = await selectQueries(page, chosen);
       const assigned = await saveQuery(page, async () => {
-        // The button also names who has them now, which is nobody.
         await assignBar
-          .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })
+          .getByRole("button", { name: uiText(issueBulkActionBarMessages.assign), exact: true })
           .click();
         await assigneeOption(page, translator).click();
       });
