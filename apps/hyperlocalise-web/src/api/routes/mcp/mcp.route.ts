@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { requestLog } from "@/api/request-log";
 import { mcpActivityActor } from "@/api/routes/mcp/mcp-activity-actor";
 import { createHash, randomUUID } from "node:crypto";
 
@@ -3240,6 +3241,7 @@ export function createMcpRoutes(
   // These routes are served outside the API app, so they set up the request logger themselves.
   return new Hono<{ Variables: McpAuthVariables }>()
     .use("*", evlog())
+    .use("*", requestLog())
     .get("/.well-known/oauth-authorization-server", (c) =>
       c.json(getMcpAuthorizationServerMetadata(endpointOrigin(c), apiBasePath), 200),
     )

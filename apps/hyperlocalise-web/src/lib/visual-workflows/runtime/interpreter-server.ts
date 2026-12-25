@@ -39,6 +39,7 @@ export async function runVisualWorkflowInterpreter(input: {
   triggerInput?: Record<string, unknown>;
   executeNode?: VisualWorkflowInterpreterExecuteNode;
   onNodeUpdate?: (update: VisualWorkflowInterpreterNodeUpdate) => Promise<void> | void;
+  onNodeException?: (error: unknown, node: { nodeId: string; iteration?: number }) => void;
   signal?: AbortSignal;
   shouldCancel?: () => Promise<boolean>;
   mockMode?: boolean;

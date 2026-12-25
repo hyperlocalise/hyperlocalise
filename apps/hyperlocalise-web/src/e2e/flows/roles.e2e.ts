@@ -37,7 +37,12 @@ import { localIds } from "../helpers/library-fixture";
 import { type GoSvcMethod, openMembersPage, orgRequest, readMembership } from "../helpers/members";
 import { uiText } from "../helpers/ui-text";
 
-const ADMIN_ONLY_SETTINGS = ["/settings/billing", "/settings/webhooks", "/settings/activity-logs"];
+const ADMIN_ONLY_SETTINGS = [
+  "/settings/billing",
+  "/settings/sign-in",
+  "/settings/webhooks",
+  "/settings/activity-logs",
+];
 
 const ROLES = [
   "admin",

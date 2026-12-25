@@ -55,6 +55,8 @@ import {
   usageFeatureIds,
 } from "@/lib/billing/usage-control";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { overrideApprovesExactMatches } from "@/lib/projects/pretranslation-policy";
 import { pretranslationApprovalForbiddenResponse } from "@/api/routes/project/project.shared";
@@ -119,6 +121,8 @@ import {
   idempotencyKeyReusedResponse,
   publicJobQueueUnavailableError,
 } from "./public-jobs.shared";
+
+const logger = createLogger("public-jobs");
 
 const validateCreateJobBody = validator("json", (value, c) => {
   const parsed = createPublicJobBodySchema.safeParse(value);
@@ -351,7 +355,11 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
         type: input.type,
       });
       return true;
-    } catch {
+    } catch (error) {
+      logger.error(
+        { jobId: input.jobId, projectId: input.projectId, ...safeErrorLogFields(error) },
+        "public API job could not be queued",
+      );
       await updateJobs(db, {
         set: {
           status: "failed",

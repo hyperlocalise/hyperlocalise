@@ -21,6 +21,7 @@ import { isXliffFilename } from "@/lib/projects/files/bilingual-file-inspection"
 import { NOT_UTF8_REASON } from "@/lib/projects/files/text-file-encoding";
 import { isYamlFilename, yamlLocaleRootAliases } from "@/lib/projects/files/yaml-locale-root";
 import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state";
+import { errorLogFieldsWithoutMessage } from "@/lib/safe-error-log-fields";
 import type { TranslationFileImportEventData } from "@/lib/workflow/types";
 import {
   createSourceIngestSandboxStep,
@@ -74,6 +75,13 @@ export async function translationFileImportWorkflow(event: TranslationFileImport
     await recordState(event, { status: "importing" });
     return await extractAndImport(event);
   } catch (error) {
+    console.error("[translation-file-import] import failed", {
+      storedFileId: event.storedFileId,
+      targetLocale: event.targetLocale,
+      projectId: event.projectId,
+      organizationId: event.organizationId,
+      ...errorLogFieldsWithoutMessage(error),
+    });
     const notUtf8 = error instanceof Error && error.message.includes(NOT_UTF8_REASON);
     await recordState(event, {
       status: "failed",

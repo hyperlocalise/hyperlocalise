@@ -418,7 +418,14 @@ describe("command menu: only what the person may open", () => {
   > = {
     localization_manager: {
       create: ["projects", "issues", "glossaries", "translation-memories", "dictionaries"],
-      settings: [...OPEN_SETTINGS, "billing", "activity-logs", "integrations", "webhooks"],
+      settings: [
+        ...OPEN_SETTINGS,
+        "sign-in",
+        "billing",
+        "activity-logs",
+        "integrations",
+        "webhooks",
+      ],
     },
     developer: {
       create: ["projects", "issues"],

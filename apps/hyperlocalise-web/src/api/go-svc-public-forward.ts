@@ -16,6 +16,7 @@ import { routePath } from "hono/route";
 import { env } from "@/lib/env";
 import { DEFAULT_GO_SVC_BASE_URL } from "@/lib/go-svc/go-svc-request";
 import { createLogger } from "@/lib/log";
+import { currentRequestId, REQUEST_ID_HEADER } from "@/lib/request-log-context";
 
 const logger = createLogger("go-svc-public-forward");
 
@@ -94,6 +95,11 @@ export async function forwardPublicRequestToGoSvc(c: Context, goSvcPath: string)
     if (value !== null) {
       headers.set(name, value);
     }
+  }
+
+  const requestId = currentRequestId();
+  if (requestId) {
+    headers.set(REQUEST_ID_HEADER, requestId);
   }
 
   const hasBody = incoming.method !== "GET" && incoming.method !== "HEAD";

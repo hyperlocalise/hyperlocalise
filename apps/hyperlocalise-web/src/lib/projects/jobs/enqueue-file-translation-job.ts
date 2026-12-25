@@ -58,9 +58,13 @@ import {
   type SupportedTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 import type { GenerationTrigger } from "@/lib/translation/generation-provenance";
+import { createLogger } from "@/lib/log";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 
 import { nativeFileJobSourceDisplayFields } from "./native-job-source-file-display";
+
+const logger = createLogger("enqueue-file-translation-job");
 
 export type CreateFileTranslationJobInput = {
   organizationId: string;
@@ -259,8 +263,12 @@ async function markFileTranslationJobEnqueueFailed(input: {
       projectId: failedJob.projectId,
       status: "failed",
     });
-  } catch {
+  } catch (error) {
     // Best-effort cleanup; preserve the original enqueue failure response.
+    logger.error(
+      { jobId: input.jobId, projectId: input.projectId, ...safeErrorLogFields(error) },
+      "unqueued file translation job could not be marked as failed",
+    );
   }
 }
 
@@ -280,6 +288,10 @@ async function enqueueFileTranslationJobEvent(input: {
 
     return { ok: true, jobId: input.jobId };
   } catch (error) {
+    logger.error(
+      { jobId: input.jobId, projectId: input.projectId, ...safeErrorLogFields(error) },
+      "file translation job could not be queued",
+    );
     await markFileTranslationJobEnqueueFailed({
       organizationId: input.organizationId,
       jobId: input.jobId,

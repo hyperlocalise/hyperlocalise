@@ -1181,6 +1181,23 @@ Removing or demoting an admin, or an admin leaving, needs another admin who has
 accepted their invitation; the check holds its lock until WorkOS has removed the
 membership.
 
+## Company sign-in
+
+SSO, domains and user sync (SCIM) of an Enterprise workspace. WorkOS holds the setup. These routes read it and open its Admin Portal.
+
+| Method | Path | Authorization | Response |
+|--------|------|---------------|----------|
+| GET | `/sign-in` | `workspace:manage` (admin) | `200 {"signIn": {"available": true, "domains": [], "singleSignOn": [], "userSync": []}}` |
+| POST | `/sign-in/portal-link` | `workspace:manage` | `201 {"url": "..."}` |
+
+Each item has `id`, `name` and `status`: `active`, `pending` or `problem`. `available` is false when the plan is not Enterprise and nothing is connected yet.
+
+POST accepts `step`: `domains`, `single_sign_on` or `user_sync`. The link works for five minutes and returns to the settings page.
+
+- `400 invalid_sign_in_payload`: Unknown step.
+- `403 enterprise_plan_required`: The plan does not include it.
+- `503 sign_in_unavailable`: WorkOS is not configured.
+
 ## Workspace settings
 
 Organization-scoped workspace endpoints:

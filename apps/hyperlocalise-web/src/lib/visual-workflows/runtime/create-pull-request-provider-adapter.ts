@@ -11,7 +11,9 @@
  * Version 2.0 or later.
  */
 import { getInstallationOctokit } from "@/lib/agents/github/app";
+import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 
 import type {
   CreatePullRequestProviderAdapter,
@@ -24,6 +26,8 @@ import {
   resolveGitHubPullRequestTarget,
   type GitHubPullRequestTarget,
 } from "./create-pull-request-github-target";
+
+const logger = createLogger("visual-workflow-pull-request");
 
 function failure(error: unknown): PullRequestProviderResult<never> {
   const status =
@@ -54,7 +58,11 @@ async function workspaceTarget(input: {
     const target = await resolveGitHubPullRequestTarget(input);
     if (isErr(target)) return { ok: false, error: target.error };
     return { ok: true, value: target.value };
-  } catch {
+  } catch (error) {
+    logger.error(
+      { organizationId: input.organizationId, ...safeErrorLogFields(error) },
+      "GitHub installation lookup failed",
+    );
     return { ok: false, error: { kind: "unavailable", code: "github_installation_lookup_failed" } };
   }
 }

@@ -315,3 +315,34 @@ func TestLoadChunkUsesTheModelOfItsLanguage(t *testing.T) {
 		}
 	}
 }
+
+func TestChunkFindsExamplesOnlyWhenItsProjectAsksForThem(t *testing.T) {
+	pool := integrationPool(t)
+	job := seedJob(t, pool)
+	store := &postgresStore{pool: pool}
+	ctx := context.Background()
+	projectID := "proj_" + job.jobID
+	mustExec(t, pool, `insert into projects (id, organization_id, name, source_locale) values ($1, $2::uuid, 'Shop', 'en-US')`, projectID, job.orgID)
+	mustExec(t, pool, `update jobs set project_id = $2 where id = $1`, job.jobID, projectID)
+	mustExec(t, pool, `with m as (insert into memories (organization_id, name) values ($1::uuid, 'Memory') returning id),
+		a as (insert into project_memories (organization_id, project_id, memory_id, priority, writable) select $1::uuid, $2, id, 0, true from m)
+		insert into memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text)
+		select id, 'en-US', 'fr-FR', 'Hello you', 'hello you', 'Bonjour toi' from m`, job.orgID, projectID)
+
+	for plan, want := range map[string]bool{
+		`{}`: false,
+		`{"pretranslation":{"memoryExamples":false}}`:                               false,
+		`{"pretranslation":{"memoryExamples":true}}`:                                true,
+		`{"pretranslation":{"memoryExamples":true},"ignoreTranslationMemory":true}`: false,
+	} {
+		mustExec(t, pool, `update file_translation_runs set plan = $2::jsonb where job_id = $1`, job.jobID, plan)
+		work, found, err := store.LoadChunk(ctx, job.chunkA)
+		if err != nil || !found || work.MemoryExamples != want {
+			t.Fatalf("plan %s: %v %v %v", plan, work.MemoryExamples, found, err)
+		}
+		examples, err := store.Examples(ctx, work, []pendingString{{Key: "a", SourceText: "Hello"}})
+		if err != nil || len(examples) != 1 || len(examples[0]) != 1 || examples[0][0].Target != "Bonjour toi" {
+			t.Fatalf("examples: %+v %v", examples, err)
+		}
+	}
+}

@@ -65,6 +65,7 @@ const steps = vi.hoisted(() => ({
     lockExactMatches: false,
     aiFill: true,
     strictTerminology: false,
+    memoryExamples: false,
   })),
   planFileLocaleMemoryStep: vi.fn(async () => ({ chunks: 1 })),
   prepareFileLocaleMemoryStep: vi.fn(),
@@ -555,6 +556,7 @@ describe("a file job on Lara", () => {
       lockExactMatches: false,
       aiFill: true,
       strictTerminology: true,
+      memoryExamples: false,
     });
     vi.mocked(listGlossaryTermsForProject).mockResolvedValueOnce([
       { sourceTerm: "Bye", targetTerm: "Salut", targetLocale: "fr-FR", forbidden: false },
@@ -734,6 +736,7 @@ describe("what a file job tells Reports and its page", () => {
       lockExactMatches: false,
       aiFill: true,
       strictTerminology: true,
+      memoryExamples: false,
     });
     vi.mocked(listGlossaryTermsForProject).mockResolvedValueOnce([
       { sourceTerm: "Bye", targetTerm: "Salut", targetLocale: "fr-FR", forbidden: false },
@@ -755,6 +758,7 @@ describe("what a file job tells Reports and its page", () => {
       lockExactMatches: false,
       aiFill: false,
       strictTerminology: false,
+      memoryExamples: false,
     });
 
     await fileTranslationJobWorkflow(event);
