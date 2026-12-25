@@ -73,6 +73,8 @@ const FOUNDATION = [
   /^src\/lib\/projects\/files\/source-file-ingest-state$/,
   // What an edit of an image, its text and a video consists of, shared with the server.
   /^src\/lib\/projects\/files\/(image-edit|image-text-layers|video-refinements)$/,
+  // The extra parts of an assistant's message, such as a question with options, as the server sends them.
+  /^src\/lib\/agent-contracts\/inbox-chat-message$/,
   // How close a memory match is, by the same rules as the server.
   /^src\/lib\/translation\/memory-match-score$/,
   /^src\/lib\/time-zone\/(calendar-day|due-urgency|format-timestamp)$/,

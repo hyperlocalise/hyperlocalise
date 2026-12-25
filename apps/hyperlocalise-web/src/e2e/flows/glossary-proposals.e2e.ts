@@ -22,7 +22,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { glossaryProposalsMessages as messages } from "@/packages/glossaries/reviewing-proposals/glossary-proposals.messages";
 import { glossarySettingsPanelMessages as settingsMessages } from "@/packages/glossaries/editing-glossaries/glossary-settings-panel.messages";
-import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
 import { contentEditorGlossaryChecksMessages as checks } from "../../packages/content-editor/using-glossaries/glossary-checks.messages";
 import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
 import { db, schema } from "@/lib/database/client";

@@ -12,7 +12,7 @@
  */
 import type { WorkspaceQaReportRow } from "@/packages/qa/following-scans/qa-report";
 
-import type { InboxIssueNotification } from "../../inbox/_components/inbox-notifications-api";
+import type { InboxIssueNotification } from "@/packages/inbox/browsing-inbox/inbox-notification";
 import type { JobRow } from "../../jobs/_components/job-row";
 
 const MINUTE = 60_000;

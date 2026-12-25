@@ -28,22 +28,23 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 
-import { buildInboxIndexItems, notificationPreviewText } from "../../inbox/_components/inbox-list";
+import { buildInboxIndexItems } from "@/packages/inbox/browsing-inbox/inbox-list-grouping";
+import { notificationPreviewText } from "@/packages/inbox/browsing-inbox/inbox-notification-preview";
 import {
   groupInboxIndexItems,
   notificationAsOfNow,
   sectionInboxRows,
   stripTitleLocaleSuffix,
-} from "../../inbox/_components/inbox-list-grouping";
+} from "@/packages/inbox/browsing-inbox/inbox-list-grouping";
 import {
   getNotificationListItemVisual,
   INBOX_ICON_TILE_TONES,
-} from "../../inbox/_components/inbox-list-item-visuals";
+} from "@/packages/inbox/browsing-inbox/inbox-list-item-visuals";
 import {
   createInboxNotificationsApi,
   notificationsQueryKey,
 } from "../../inbox/_components/inbox-notifications-api";
-import { inboxNotificationsMessages } from "../../inbox/_components/inbox-notifications.messages";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
 import { navigationPreviewsMessages as messages } from "./navigation-previews.messages";
 import { PREVIEW_ROW_LIMIT, PREVIEW_STALE_TIME_MS } from "./preview-limits";
 
