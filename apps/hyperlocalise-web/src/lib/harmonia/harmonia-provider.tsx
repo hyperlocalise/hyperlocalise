@@ -62,6 +62,12 @@ export type HarmoniaReads = {
   subscribeToStatus: (projectId: string, listener: (view: ScopeView) => void) => () => void;
   /** Follows a project's queries, with their column values, and the replies to them. */
   subscribeToQueries: (projectId: string, listener: (view: ScopeView) => void) => () => void;
+  /** Follows the approved terms and accepted words that apply to a project in one locale. */
+  subscribeToLanguage: (
+    projectId: string,
+    locale: string,
+    listener: (view: ScopeView) => void,
+  ) => () => void;
   /** Whether {@link editQueries} can take an edit now. When it cannot, save over REST. */
   canEditQueries: (projectId: string) => boolean;
   /** Queues an edit to a project's queries, as {@link edit} does. */
@@ -201,6 +207,16 @@ function HarmoniaConnection({
         connected().subscribe(projectScope(projectId, ScopeKind.PROJECT_STATUS), listener),
       subscribeToQueries: (projectId, listener) =>
         connected().subscribe(projectScope(projectId, ScopeKind.PROJECT_QUERIES), listener),
+      subscribeToLanguage: (projectId, locale, listener) =>
+        connected().subscribe(
+          create(ScopeSchema, {
+            organizationId,
+            projectId,
+            locale,
+            kind: ScopeKind.LANGUAGE_RESOURCES,
+          }),
+          listener,
+        ),
       canEditQueries: (projectId) =>
         client?.canEdit(projectScope(projectId, ScopeKind.PROJECT_QUERIES)) ?? false,
       editQueries: (projectId, intent) =>

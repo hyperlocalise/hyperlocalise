@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -171,6 +172,8 @@ func (event glossaryHistoryInput) encode() (encodedGlossaryHistory, error) {
 	return encodedGlossaryHistory{string(changedFieldsJSON), string(changesJSON), string(attributesJSON)}, nil
 }
 
+// appendGlossaryHistory records an event, and logs a changed concept for the open editors that show
+// its terms. Call it in the transaction that writes the change.
 func appendGlossaryHistory(ctx context.Context, db dictionaryDB, event glossaryHistoryInput) error {
 	if event.eventType == "updated" && len(event.changes) == 0 {
 		return nil
@@ -191,12 +194,18 @@ values ($1,$2,nullif($3,'')::uuid,nullif($4,'')::uuid,$5,'user',nullif($6,'')::u
 		event.organizationID, event.glossaryID, event.conceptID, event.termID, event.eventType, event.actorUserID, max(event.version, 1), event.reason,
 		encoded.changedFields, encoded.changes, encoded.attributes,
 	)
-	return err
+	if err != nil || event.conceptID == "" || event.cascade {
+		return err
+	}
+	log := languagelog.Log{OrganizationID: event.organizationID, UserID: event.actorUserID}
+	return log.Concepts(ctx, db, event.glossaryID, event.conceptID)
 }
 
-// appendAddedGlossaryConceptsHistory records many new concepts and their terms with one statement.
+// appendAddedGlossaryConceptsHistory records many new concepts and their terms with one statement,
+// and logs the concepts for the open editors that show their terms.
 func appendAddedGlossaryConceptsHistory(ctx context.Context, db dictionaryDB, actor glossaryActor, glossaryID string, concepts []glossaryConceptRecord) error {
 	var conceptIDs, termIDs, eventTypes, changedFields, changes, attributes []string
+	added := make([]string, 0, len(concepts))
 	add := func(event glossaryHistoryInput) error {
 		encoded, err := event.encode()
 		if err != nil {
@@ -211,6 +220,7 @@ func appendAddedGlossaryConceptsHistory(ctx context.Context, db dictionaryDB, ac
 		return nil
 	}
 	for _, concept := range concepts {
+		added = append(added, concept.ID)
 		if err := add(glossaryHistoryInput{
 			conceptID: concept.ID, resourceKind: "concept", eventType: "created",
 			changes: diffGlossaryHistoryFields(nil, glossaryConceptHistorySnapshot(concept), glossaryConceptHistoryFields),
@@ -227,11 +237,13 @@ func appendAddedGlossaryConceptsHistory(ctx context.Context, db dictionaryDB, ac
 			}
 		}
 	}
-	_, err := db.Exec(ctx, `insert into glossary_history_events (organization_id, glossary_id, concept_id, term_id, event_type, actor_kind, actor_user_id, version, changed_fields, changes, attributes)
+	if _, err := db.Exec(ctx, `insert into glossary_history_events (organization_id, glossary_id, concept_id, term_id, event_type, actor_kind, actor_user_id, version, changed_fields, changes, attributes)
 select $1::uuid, $2::uuid, e.concept_id::uuid, nullif(e.term_id,'')::uuid, e.event_type, 'user', $3::uuid, 1, e.changed_fields::jsonb, e.changes::jsonb, e.attributes::jsonb
 from unnest($4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[]) as e(concept_id, term_id, event_type, changed_fields, changes, attributes)`,
-		actor.organizationID, glossaryID, actor.userID, conceptIDs, termIDs, eventTypes, changedFields, changes, attributes)
-	return err
+		actor.organizationID, glossaryID, actor.userID, conceptIDs, termIDs, eventTypes, changedFields, changes, attributes); err != nil {
+		return err
+	}
+	return actor.languageLog().Concepts(ctx, db, glossaryID, added...)
 }
 
 // appendGlossaryTermHistory records a term that was added, as "created" or "proposed".

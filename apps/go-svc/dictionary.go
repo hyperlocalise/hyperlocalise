@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -37,6 +38,11 @@ type dictionaryAPI struct {
 }
 
 type dictionaryActor struct{ userID, organizationID, role string }
+
+// languageLog logs what the actor changes for open editors.
+func (a dictionaryActor) languageLog() languagelog.Log {
+	return languagelog.Log{OrganizationID: a.organizationID, UserID: a.userID}
+}
 
 func (a dictionaryActor) canWrite() bool {
 	return a.role == "admin" || a.role == "localization_manager"
@@ -225,7 +231,7 @@ type (
 		WordsVersion    int     `json:"wordsVersion"`
 		WordCount       int     `json:"wordCount"`
 		// SharedLocales are the locales whose words also apply to their
-		// regional variants. See dictionaryLocaleGroup.
+		// regional variants. See acceptedwords.LocaleGroup.
 		SharedLocales []string `json:"sharedLocales"`
 		CreatedAt     string   `json:"createdAt"`
 		UpdatedAt     string   `json:"updatedAt"`
@@ -267,9 +273,13 @@ func dictionaryCount(ctx context.Context, db dictionaryDB, id string) (int, erro
 	return count, err
 }
 
-func bumpDictionary(ctx context.Context, db dictionaryDB, id string) error {
-	_, err := db.Exec(ctx, `update spellcheck_word_libraries set words_version=words_version+1, updated_at=now() where id=$1`, id)
-	return err
+// bumpDictionary gives a dictionary's words a new version, which the cached lists are kept under,
+// and logs it for open editors. Call it in the transaction that writes the words.
+func bumpDictionary(ctx context.Context, db dictionaryDB, actor dictionaryActor, id string) error {
+	if _, err := db.Exec(ctx, `update spellcheck_word_libraries set words_version=words_version+1, updated_at=now() where id=$1`, id); err != nil {
+		return err
+	}
+	return actor.languageLog().Dictionary(ctx, db, id)
 }
 
 func readDictionaryBody(r *http.Request, target any) error {

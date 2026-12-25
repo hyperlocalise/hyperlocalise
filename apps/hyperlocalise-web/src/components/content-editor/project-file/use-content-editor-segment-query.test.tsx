@@ -624,6 +624,7 @@ describe("useContentEditorSegmentQuery when the list cannot be read again", () =
           subscribe: () => () => {},
           subscribeToStatus: () => () => {},
           subscribeToQueries: () => () => {},
+          subscribeToLanguage: () => () => {},
           canEditQueries: () => false,
           editQueries: async () => "",
           setFocus: () => {},

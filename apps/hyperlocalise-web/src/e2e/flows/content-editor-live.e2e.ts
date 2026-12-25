@@ -24,6 +24,7 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
 import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
 import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
@@ -415,8 +416,9 @@ describe("two people in one file, live", () => {
         await showNew.waitFor({ state: "detached", ...LIVE });
         await showFilesPanel(page, file.sourcePath);
         const fileRow = filesPanelRow(page, file.sourcePath);
-        // Until the count has the new string.
-        await vi.waitFor(async () => expect(await fileRow.innerText()).toMatch(/\d+%/), SAVED);
+        // Until the count has the new string, the only one without a translation.
+        const oneLeft = uiText(projectFilesTreeMessages.stringsLeft, { count: 1 });
+        await vi.waitFor(async () => expect(await fileRow.innerText()).toContain(oneLeft), SAVED);
         await page.waitForTimeout(12_000);
         const before = await fileRow.innerText();
         await putTranslation("cart.added", "Ajouter une note");

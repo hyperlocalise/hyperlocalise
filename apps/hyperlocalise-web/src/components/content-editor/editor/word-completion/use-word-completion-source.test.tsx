@@ -57,6 +57,29 @@ describe("useWordCompletionSource", () => {
     ]);
   });
 
+  it("reads loaded translations that nobody has edited", () => {
+    const { workspace, source } = setUp();
+    const [segment] = workspace.queue.segmentMeta.values();
+    workspace.queue.replace([
+      { ...segment!, id: "own" },
+      { ...segment!, id: "other" },
+      { ...segment!, id: "loading" },
+    ]);
+    workspace.segments.drafts.clear();
+    const detach = workspace.attachServerTargetSource({
+      get: (id) =>
+        id === "loading"
+          ? undefined
+          : { text: `Text of ${id}`, externalTranslationId: null, isApproved: false },
+      subscribe: () => () => undefined,
+    });
+
+    expect(source({ segmentId: "own", targetLocale: "de-DE" }).getOtherTranslations()).toEqual([
+      "Text of other",
+    ]);
+    detach();
+  });
+
   it("reads one language of one project where a view loads translations itself", () => {
     const { queryClient, source } = setUp();
     const cache = (projectId: string, targetLocale: string, externalStringId: string) =>

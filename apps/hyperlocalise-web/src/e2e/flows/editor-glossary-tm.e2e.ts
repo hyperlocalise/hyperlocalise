@@ -26,7 +26,6 @@ import {
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { memoryMatchScore } from "@/lib/reporting/memory-match-index";
 
 import { getE2ePage, loginAsAdmin, loginWithRole, useE2eBrowser } from "../fixtures/browser";
@@ -79,7 +78,7 @@ import {
   readConcept,
 } from "../helpers/glossary-concept-fixture";
 import { readMemoryEntries } from "../helpers/library-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageNameText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -591,10 +590,11 @@ describe("glossary and translation memory help in the editor", () => {
         const dialog = page.getByRole("dialog", {
           name: uiText(editTmSegmentMessages.editTmSegment),
         });
-        const french = dialog.getByLabel(
-          formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, "fr-FR"),
-          { exact: true },
-        );
+        // By role: the label's text starts with a flag, which is not part of the field's name.
+        const french = dialog.getByRole("textbox", {
+          name: languageNameText("fr-FR"),
+          exact: true,
+        });
         await french.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await french.fill(EDITED);
         await dialog

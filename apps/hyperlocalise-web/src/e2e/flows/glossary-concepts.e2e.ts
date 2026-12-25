@@ -57,7 +57,7 @@ import {
   seedGlossary,
   type GlossaryContent,
 } from "../helpers/library-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageNameText, uiPattern, uiText } from "../helpers/ui-text";
 
 const messages = glossaryDetailPageContentMessages;
 const TEST_TIMEOUT_MS = 240_000;
@@ -269,7 +269,7 @@ describe("glossary concepts and terms", () => {
       const table = page.getByTestId("page-glossary");
       for (const locale of [FRENCH, GERMAN]) {
         await table
-          .getByRole("columnheader", { name: locale, exact: true })
+          .getByRole("columnheader", { name: languageNameText(locale), exact: true })
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }
       const row = table.getByRole("row").filter({ hasText: "panier" });

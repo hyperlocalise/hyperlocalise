@@ -78,6 +78,8 @@ export function useProjectSpellcheckDictionary(input: {
   canWriteDictionaries?: boolean;
   /** False where the project's dictionaries are closed to the person; nothing is asked for. */
   enabled?: boolean;
+  /** The words from live sync. REST is asked only without them. */
+  synced?: { acceptedWords: string[]; caseSensitiveWords: string[] } | null;
 }): SpellcheckDictionaryContextValue {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -85,10 +87,12 @@ export function useProjectSpellcheckDictionary(input: {
   const dictionaryClient = useMemo(() => createDictionaryClient(goSvcClient), [goSvcClient]);
   const trimmedLocale = input.locale.trim();
 
+  const { synced } = input;
   const resolvedQuery = useQuery({
     queryKey: ["project-spellcheck-words", input.organizationSlug, input.projectId, trimmedLocale],
     enabled:
       input.enabled !== false &&
+      !synced &&
       Boolean(input.organizationSlug && input.projectId && trimmedLocale),
     queryFn: async () => {
       try {
@@ -202,8 +206,9 @@ export function useProjectSpellcheckDictionary(input: {
 
   return useMemo(
     () => ({
-      acceptedWords: resolvedQuery.data?.words ?? [],
-      caseSensitiveWords: resolvedQuery.data?.caseSensitiveWords ?? [],
+      acceptedWords: synced?.acceptedWords ?? resolvedQuery.data?.words ?? [],
+      caseSensitiveWords:
+        synced?.caseSensitiveWords ?? resolvedQuery.data?.caseSensitiveWords ?? [],
       dictionaries: activeDictionaries,
       defaultDictionaryId: defaultDictionary?.id ?? null,
       locale: trimmedLocale,
@@ -219,6 +224,7 @@ export function useProjectSpellcheckDictionary(input: {
       input.canWriteDictionaries,
       resolvedQuery.data?.caseSensitiveWords,
       resolvedQuery.data?.words,
+      synced,
       trimmedLocale,
     ],
   );
