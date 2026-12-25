@@ -13,22 +13,75 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 
-import { SAMPLE_VIDEO } from "@/packages/content-editor/showing-files/media-samples.fixture";
-import type { VideoRefinements } from "@/lib/projects/files/video-refinements";
+import {
+  EMPTY_VIDEO_REFINEMENTS,
+  type VideoRefinements,
+} from "@/lib/projects/files/video-refinements";
 
-import { ContentEditorVideoInspector } from "./video-inspector";
+import {
+  VideoRefinementsConflictError,
+  type VideoRefinementRequests,
+} from "./video-refinement-requests";
+import {
+  crowdedVideoRefinements,
+  SAMPLE_VIDEO_DE,
+  SAMPLE_VIDEO_EN,
+  sampleVideoRefinements,
+  worstVideoRefinements,
+} from "./video-samples.fixture";
 import { ContentEditorVideoWorkspace } from "./video-workspace";
+
+const REVISION = "00000000-0000-4000-8000-000000000001";
+
+function keeps(refinements: VideoRefinements, change: Partial<VideoRefinementRequests> = {}) {
+  const requests: VideoRefinementRequests = {
+    load: async () => ({ revision: REVISION, refinements }),
+    save: async (saved) => ({ ...saved, revision: crypto.randomUUID() }),
+    ...change,
+  };
+  return () => requests;
+}
+
+/** The choices of the `refinementRequestsFor` control, to look at the same screen with other texts. */
+const TEXTS = {
+  "Demo data": keeps(sampleVideoRefinements),
+  "Worst case": keeps(worstVideoRefinements),
+  "One text": keeps({
+    ...sampleVideoRefinements,
+    elements: sampleVideoRefinements.elements.slice(0, 1),
+  }),
+  "No text": keeps(EMPTY_VIDEO_REFINEMENTS),
+  "20 texts": keeps(crowdedVideoRefinements),
+};
+
+const findsText = async ({ timestamp }: { timestamp: number }) => ({
+  timestamp,
+  regions: [
+    {
+      id: "found",
+      text: "NORTHWIND",
+      bounds: { x: 0.055, y: 0.12, width: 0.2, height: 0.08 },
+      translations: {},
+    },
+  ],
+});
 
 const meta = {
   title: "Packages/Content editor/Editing videos/Video Workspace",
   component: ContentEditorVideoWorkspace,
   parameters: { layout: "fullscreen" },
+  argTypes: {
+    refinementRequestsFor: {
+      control: { type: "inline-radio" },
+      options: Object.keys(TEXTS),
+      mapping: TEXTS,
+    },
+  },
   args: {
-    sourceSrc: SAMPLE_VIDEO,
-    targetSrc: SAMPLE_VIDEO,
+    sourceSrc: SAMPLE_VIDEO_EN,
+    targetSrc: SAMPLE_VIDEO_DE,
     sourceLocale: "en",
     targetLocale: "de",
     sourcePaneVisible: false,
@@ -38,6 +91,8 @@ const meta = {
     actions: null,
     onDirtyChange: fn(),
     onRegenerate: fn(async () => {}),
+    findFrameTextFor: () => findsText,
+    refinementRequestsFor: TEXTS["Demo data"],
   },
 } satisfies Meta<typeof ContentEditorVideoWorkspace>;
 
@@ -46,43 +101,142 @@ type Story = StoryObj<typeof meta>;
 
 export const Translated: Story = {};
 
+/** A text goes to its moment, where its frame has the same number, and back again with Escape. */
+export const FramesAndMarks: Story = {
+  play: async ({ canvas }) => {
+    const mark = await canvas.findByRole("button", {
+      name: "Texts 3–4, at 00:06.0: Needs update",
+    });
+    await userEvent.click(mark);
+    const third = canvas.getByRole("textbox", { name: "Exact replacement 3 (de)" });
+    await expect(third).toHaveFocus();
+    await expect(canvas.getByRole("slider", { name: "Video playhead" })).toHaveValue("6");
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getByRole("textbox", { name: "Exact replacement 4 (de)" })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    const frame = canvas.getByRole("button", { name: "Select text layer 4: Needs update" });
+    await expect(frame).toHaveFocus();
+    await expect(frame).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(canvas.getByRole("button", { name: "Go to text 5, at 00:10.0" }));
+    await expect(
+      canvas.queryByRole("button", { name: "Select text layer 4: Needs update" }),
+    ).toBeNull();
+    await expect(canvas.getByRole("button", { name: /^Select text layer 5/ })).toBeVisible();
+  },
+};
+
+/** A change is saved, and needs an update until a new version is made with it. */
+export const SaveAndGenerate: Story = {
+  play: async ({ canvas }) => {
+    const second = await canvas.findByRole("textbox", { name: "Exact replacement 2 (de)" });
+    const save = canvas.getByRole("button", { name: "Save" });
+    await expect(save).toBeDisabled();
+    await expect(canvas.getByText("1 needs update")).toBeVisible();
+    await userEvent.clear(second);
+    await userEvent.type(second, "Geschenke fürs Leben");
+    await expect(canvas.getByText("2 need update")).toBeVisible();
+    await userEvent.click(save);
+    await waitFor(() => expect(save).toBeDisabled());
+    await expect(canvas.getByText(/^Saved, but not in the video yet/)).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Generate new version" }));
+    await waitFor(() => expect(canvas.queryByText(/need update/)).toBeNull());
+    await expect(canvas.getByText("Ready to review")).toBeVisible();
+  },
+};
+
+/** A removed text leaves an Undo in its place. */
+export const RemoveAndUndo: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Remove text 2" }));
+    await expect(canvas.queryByDisplayValue("Gifts that go the distance")).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
+    await expect(canvas.getByRole("textbox", { name: "Source text 2" })).toHaveValue(
+      "Gifts that go the distance",
+    );
+  },
+};
+
+/** Holding S puts the original in the place of the translated video. */
+export const HoldToCompare: Story = {
+  tags: ["!autodocs"],
+  play: async ({ canvas }) => {
+    await canvas.findByRole("textbox", { name: "Exact replacement 2 (de)" });
+    const original = () => canvas.queryByRole("region", { name: "Original" });
+    const user = userEvent.setup();
+    await expect(original()).toBeNull();
+    await user.keyboard("{s>}");
+    await expect(original()).toBeVisible();
+    await user.keyboard("{/s}");
+    await expect(original()).toBeNull();
+  },
+};
+
+/**
+ * Long, tiny, overlapping, unreadable and right to left texts. The `refinementRequestsFor` control
+ * switches between the demo data, this, one text, no text and 20 texts.
+ */
+export const WorstCase: Story = { args: { refinementRequestsFor: TEXTS["Worst case"] } };
+
+/** The most texts a video can have, close together. The list scrolls and the video stays in view. */
+export const TwentyTexts: Story = { args: { refinementRequestsFor: TEXTS["20 texts"] } };
+
 export const SideBySide: Story = { args: { sourcePaneVisible: true } };
 
-export const NotTranslated: Story = { args: { targetSrc: null } };
+export const NotTranslated: Story = {
+  args: { targetSrc: null, refinementRequestsFor: TEXTS["No text"] },
+};
+
+/** The text found in a frame is saved at once, because finding it uses AI credit. */
+export const FindsText: Story = {
+  args: { refinementRequestsFor: TEXTS["No text"] },
+  play: async ({ canvas }) => {
+    const find = await canvas.findByRole("button", { name: "Extract text at playhead" });
+    await waitFor(() => expect(find).toBeEnabled(), { timeout: 5000 });
+    await userEvent.click(find);
+    const slow = { timeout: 5000 };
+    await expect(await canvas.findByDisplayValue("NORTHWIND", {}, slow)).toBeVisible();
+    await expect(canvas.getByText("Ready to review")).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled());
+    await waitFor(() => expect(find).toBeEnabled(), slow);
+    await userEvent.click(find);
+    await expect(await canvas.findByText(/is in the list already/, {}, slow)).toBeVisible();
+  },
+};
+
+/** Someone else saved first. */
+export const Conflict: Story = {
+  args: {
+    refinementRequestsFor: keeps(sampleVideoRefinements, {
+      save: () => Promise.reject(new VideoRefinementsConflictError()),
+    }),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.type(
+      await canvas.findByRole("textbox", { name: "Exact replacement 2 (de)" }),
+      "!",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("someone else changed");
+    await userEvent.click(canvas.getByRole("button", { name: "Load their version" }));
+    await expect(
+      await canvas.findByRole("textbox", { name: "Exact replacement 2 (de)" }),
+    ).toHaveValue("Geschenke mit Ausdauer");
+  },
+};
+
+export const LoadFailed: Story = {
+  args: {
+    refinementRequestsFor: keeps(sampleVideoRefinements, {
+      load: () => Promise.reject(new Error("load")),
+    }),
+  },
+};
 
 export const ReadOnly: Story = { args: { canEdit: false } };
 
-function TextOnScreen() {
-  const [draft, setDraft] = useState<VideoRefinements>({
-    preserveSpeech: false,
-    voice: "Warm and unhurried",
-    background: "",
-    elements: [
-      { id: "title", timestamp: 1.5, text: "Start now", replacement: "", keepOriginal: false },
-      { id: "brand", timestamp: 4, text: "Acme", replacement: "", keepOriginal: true },
-    ],
-  });
-  const [selected, setSelected] = useState<string | null>("title");
-  const [tab, setTab] = useState("text");
-  return (
-    <ContentEditorVideoInspector
-      draft={draft}
-      onChange={setDraft}
-      selectedId={selected}
-      onSelect={setSelected}
-      onExtract={fn()}
-      canExtract
-      frameReady
-      extracting={false}
-      canEdit
-      isBusy={false}
-      targetLocale="de"
-      timestamp={1.5}
-      tab={tab}
-      onTabChange={setTab}
-    />
-  );
-}
-
-/** The panel beside the video, with the text found on screen. */
-export const Inspector: Story = { render: () => <TextOnScreen /> };
+export const Sound: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Sound" }));
+    await expect(canvas.getByLabelText("Voice & pacing")).toHaveValue("Warm and unhurried");
+  },
+};

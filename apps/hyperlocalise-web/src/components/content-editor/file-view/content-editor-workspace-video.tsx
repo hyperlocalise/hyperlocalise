@@ -18,6 +18,11 @@ import type { ComponentProps } from "react";
 import { z } from "zod";
 import { readApiResponseError } from "@/lib/api-error";
 import { imageTextRegionsSchema } from "@/lib/projects/files/image-text-layers";
+import { savedVideoRefinementsSchema } from "@/lib/projects/files/video-refinements";
+import {
+  VideoRefinementsConflictError,
+  type VideoRefinementRequests,
+} from "@/packages/content-editor/editing-videos/video-refinement-requests";
 import {
   ContentEditorVideoWorkspace,
   type FindFrameText,
@@ -49,11 +54,34 @@ function findFrameTextFor(src: string | null): FindFrameText | null {
   };
 }
 
-/** The video workspace, with the text in a frame found on the server. */
+function refinementRequestsFor(src: string | null, locale: string): VideoRefinementRequests | null {
+  const path = projectAssetPath(src, window.location.origin);
+  if (!path) return null;
+  const endpoint = `${path}/refinements?${new URLSearchParams({ locale })}`;
+  return {
+    async load(signal) {
+      const response = await fetch(endpoint, { signal });
+      if (!response.ok) throw await readApiResponseError(response, "load_failed");
+      return savedVideoRefinementsSchema.parse(await response.json());
+    },
+    async save(saved) {
+      const response = await fetch(endpoint, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(saved),
+      });
+      if (response.status === 409) throw new VideoRefinementsConflictError();
+      if (!response.ok) throw await readApiResponseError(response, "save_failed");
+      return savedVideoRefinementsSchema.parse(await response.json());
+    },
+  };
+}
+
+/** The video workspace. The server finds the text in a frame and keeps what people want. */
 export function ContentEditorWorkspaceVideo(
   props: Omit<
     ComponentProps<typeof ContentEditorVideoWorkspace>,
-    "findFrameTextFor" | "describeRefusal"
+    "findFrameTextFor" | "refinementRequestsFor" | "describeRefusal"
   >,
 ) {
   const describeRefusal = useAiRefusal();
@@ -61,6 +89,7 @@ export function ContentEditorWorkspaceVideo(
     <ContentEditorVideoWorkspace
       {...props}
       findFrameTextFor={findFrameTextFor}
+      refinementRequestsFor={refinementRequestsFor}
       describeRefusal={describeRefusal}
     />
   );

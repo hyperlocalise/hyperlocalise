@@ -18,7 +18,12 @@ import { Rows } from "@/components/ui/layout/rows";
 import { expect, fn, userEvent } from "storybook/test";
 
 import { sampleImageText, worstImageText } from "./image-samples.fixture";
-import { ImageTextKeys, ImageTextList, ImageTextSummary } from "./image-text-list";
+import {
+  ImageTextKeys,
+  ImageTextList,
+  ImageTextStateBadge,
+  ImageTextSummary,
+} from "./image-text-list";
 import { imageTextState, type ImageTextState } from "./image-text-state";
 
 const meta = {
@@ -74,6 +79,17 @@ export const SummaryAndKeys: Story = {
     <Rows spacing="2u">
       <ImageTextSummary states={["mismatch", "outdated", "outdated", "matches", null]} />
       <ImageTextKeys />
+    </Rows>
+  ),
+};
+
+/** The states by themselves, as the list of texts of a video uses them too. */
+export const Badges: Story = {
+  render: () => (
+    <Rows spacing="1u">
+      {(["outdated", "mismatch", "matches", "unchecked", "adapted"] as const).map((state) => (
+        <ImageTextStateBadge key={state} state={state} />
+      ))}
     </Rows>
   ),
 };

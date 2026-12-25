@@ -44,7 +44,8 @@ export const IMAGE_TEXT_STATUS = {
   unchecked: "queued",
 } as const satisfies Record<Exclude<ImageTextState, "adapted">, StatusKind>;
 
-function StateBadge({ state }: { state: ImageTextState }) {
+/** Where one text stands: what a person has to look at has a color. */
+export function ImageTextStateBadge({ state }: { state: ImageTextState }) {
   if (state === "adapted") {
     return (
       <Row spacing="0.5u" alignY="center" width="auto">
@@ -153,7 +154,7 @@ export function ImageTextList({
                     <Text tagName="span" size="small" weight="semibold" numeric="tabular">
                       {intl.formatNumber(number)}
                     </Text>
-                    {state ? <StateBadge state={state} /> : null}
+                    {state ? <ImageTextStateBadge state={state} /> : null}
                   </Row>
                 </Box>
                 <Textarea
