@@ -21,7 +21,7 @@ import {
   requestCatIssueGuidance,
   setCatIssueGuidanceStatus,
   subscribeCatIssueGuidance,
-} from "./content-editor-issue-guidance-event";
+} from "./queries-panel-status";
 
 describe("content-editor-issue-guidance-event", () => {
   afterEach(() => {

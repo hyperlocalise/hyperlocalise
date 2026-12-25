@@ -21,7 +21,7 @@ import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbo
 import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
-import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
+import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
