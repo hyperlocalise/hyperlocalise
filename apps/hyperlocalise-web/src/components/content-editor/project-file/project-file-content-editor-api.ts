@@ -16,7 +16,7 @@ import type {
   ProjectFileContentEditorQueueSort,
 } from "@/api/routes/project/project.schema";
 import { defaultProjectFileContentEditorPageLimit } from "@/api/routes/project/project.schema";
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import { readApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import {

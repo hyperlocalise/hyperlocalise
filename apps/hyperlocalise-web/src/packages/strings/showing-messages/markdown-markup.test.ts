@@ -16,7 +16,7 @@ import {
   collectStandardMarkdownDelimiters,
   formatMarkdownMarkupForDisplay,
   recoverMarkdownMarkupTokens,
-} from "./content-editor-markdown-markup";
+} from "./markdown-markup";
 
 const md0 = "\u001eHLMDPH_8E6DFE8F53EA_0\u001f";
 const md1 = "\u001eHLMDPH_0EB5FD589564_1\u001f";

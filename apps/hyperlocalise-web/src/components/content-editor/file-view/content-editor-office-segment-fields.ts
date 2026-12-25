@@ -14,7 +14,7 @@ import {
   extractInternalMarkupSpans,
   formatInternalMarkupForDisplay,
   stripLeakedInternalMarkupNames,
-} from "@/components/content-editor/message-format/content-editor-internal-markup";
+} from "@/packages/strings/showing-messages/internal-markup";
 
 export type OfficeSegmentGroupKind =
   | "slide"

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useIntl } from "react-intl";
@@ -23,7 +23,7 @@ import {
   parsePluralMessage,
   pluralFormStatus,
   pluralFormsFor,
-} from "@/components/content-editor/message-format/content-editor-plural-forms";
+} from "@/packages/strings/showing-messages/plural-forms";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";

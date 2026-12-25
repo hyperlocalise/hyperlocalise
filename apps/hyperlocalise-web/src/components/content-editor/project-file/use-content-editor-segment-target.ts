@@ -26,7 +26,7 @@ import {
 import { useIntl } from "react-intl";
 
 import type { ProjectFileContentEditorTranslation } from "@/api/routes/project/project.schema";
-import type { ContentEditorFormatMessageIntl } from "@/components/content-editor/message-format/content-editor-message-format-i18n";
+import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-messages/message-format-i18n";
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { canUseGoSvcCat } from "@/components/content-editor/shared/content-editor-native-project";
 import type { ContentEditorServerTargetSource } from "@/components/content-editor/workspace/store/content-editor-segment-target-sync";

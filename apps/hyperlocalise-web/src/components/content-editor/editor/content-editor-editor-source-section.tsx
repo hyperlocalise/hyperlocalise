@@ -20,7 +20,7 @@ import { Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { Language } from "@/components/ui/language";
 
-import { ContentEditorMessagePreview } from "@/components/content-editor/message-format/content-editor-message-preview";
+import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
 
 export function ContentEditorEditorSourceSection({
   sourceText,

@@ -37,7 +37,7 @@ import {
   type ActivityLogItem,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
 import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
 import { TRANSLATION_ORIGIN_WRITERS } from "@/components/content-editor/shared/translation-origin-writer";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";

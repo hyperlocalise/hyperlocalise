@@ -25,8 +25,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Language } from "@/components/ui/language";
 
-import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
-import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { analyzeCatMessageFormat } from "@/packages/strings/showing-messages/message-format";
+import { parsePluralMessage } from "@/packages/strings/showing-messages/plural-forms";
 import {
   contentEditorEditorPanelMessages,
   contentEditorLockedStringMessages,

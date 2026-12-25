@@ -17,8 +17,8 @@ import {
   parseProjectFileCatSegmentTargetQueryKey,
   SEGMENT_TARGET_QUERY_KEY_PREFIX,
 } from "@/components/content-editor/project-file/content-editor-segment-target-key";
-import { hasInternalMarkup } from "@/components/content-editor/message-format/content-editor-internal-markup";
-import type { ContentEditorMessageToken } from "@/components/content-editor/message-format/content-editor-message-format";
+import { hasInternalMarkup } from "@/packages/strings/showing-messages/internal-markup";
+import type { ContentEditorMessageToken } from "@/packages/strings/showing-messages/message-format";
 import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { resolveSegmentIntelligenceForDisplay } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";

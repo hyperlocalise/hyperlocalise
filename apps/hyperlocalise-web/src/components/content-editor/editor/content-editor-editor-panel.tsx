@@ -20,7 +20,7 @@ import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shar
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
 import { observer } from "mobx-react-lite";
-import { useTranslationsToCompare } from "@/components/content-editor/message-format/use-translations-to-compare";
+import { useTranslationsToCompare } from "@/components/content-editor/segment/use-translations-to-compare";
 import { useIntl } from "react-intl";
 
 import { useIsMac } from "@/hooks/use-is-mac";

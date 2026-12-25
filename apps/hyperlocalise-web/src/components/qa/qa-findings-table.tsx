@@ -116,7 +116,7 @@ import { QaFindingsTableStore, selectQaFindings } from "./qa-findings-table-stor
 import {
   MessageText,
   type MessageTextProps,
-} from "@/components/content-editor/message-format/message-text";
+} from "@/packages/strings/showing-messages/message-text";
 import { qaDisplayText, qaExcerpt } from "./qa-display-text";
 
 export type QaFindingRow = Omit<ProjectQaFinding, "sourcePath" | "category" | "relatedTokens"> & {

@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { analyzeCatMessageFormat, compareCatMessageFormats } from "./content-editor-message-format";
+import { analyzeCatMessageFormat, compareCatMessageFormats } from "./message-format";
 
 function compare(sourceMessage: string, targetMessage: string) {
   return compareCatMessageFormats(

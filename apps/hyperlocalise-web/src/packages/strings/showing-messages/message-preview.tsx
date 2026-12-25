@@ -14,7 +14,6 @@
  */
 import { useMemo } from "react";
 
-import { glossaryTermRanges } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
@@ -23,9 +22,10 @@ import {
   isStructuralMarkdownMarkupToken,
   markdownDisplayModel,
   shouldUseMarkdownCatDisplay,
-} from "./content-editor-markdown-display";
-import { formatMarkdownMarkupForDisplay } from "./content-editor-markdown-markup";
-import { officeRunDisplayLines } from "./content-editor-office-runs";
+} from "./markdown-display";
+import { formatMarkdownMarkupForDisplay } from "./markdown-markup";
+import { officeRunDisplayLines } from "./office-runs";
+import { glossaryTermRanges } from "./term-ranges";
 import { MessageText, type MessageTextProps } from "./message-text";
 
 export function highlightRangesForTokens(text: string, tokens: string[], wholeTerm = false) {
@@ -59,7 +59,7 @@ export type ContentEditorPreviewHighlightStatus = "warn" | "fail" | "glossary";
 
 export function qaHighlightClassName(status: "warn" | "fail" = "warn") {
   return cn(
-    "box-decoration-clone rounded-sm",
+    "box-decoration-clone rounded-sm text-inherit",
     status === "fail" ? "bg-destructive-muted" : "bg-warning-muted",
   );
 }

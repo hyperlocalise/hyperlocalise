@@ -20,7 +20,7 @@ import {
   stripInternalMarkupSentinels,
   stripLeakedInternalMarkupFromStoredMessage,
   stripLeakedInternalMarkupNames,
-} from "./content-editor-internal-markup";
+} from "./internal-markup";
 
 const md0 = "\u001eHLMDPH_8E6DFE8F53EA_0\u001f";
 const md1 = "\u001eHLMDPH_0EB5FD589564_1\u001f";

@@ -18,7 +18,7 @@ import {
   officeRunDisplayLines,
   officeRunLayout,
   splitOfficeTarget,
-} from "./content-editor-office-runs";
+} from "./office-runs";
 
 const open = "\u001eHLOXPH_6F30_0\u001f";
 const close = "\u001eHLOXPH_6330_1\u001f";
