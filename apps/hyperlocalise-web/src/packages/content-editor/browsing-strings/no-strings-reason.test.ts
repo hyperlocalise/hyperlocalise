@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveContentEditorQueueEmptyCopy } from "./content-editor-queue-empty-copy";
+import { resolveContentEditorQueueEmptyCopy } from "./no-strings-reason";
 
 describe("resolveContentEditorQueueEmptyCopy", () => {
   it("keeps search and filter copy ahead of ingest state", () => {

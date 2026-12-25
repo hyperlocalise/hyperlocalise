@@ -15,26 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const contentEditorWorkspaceMessages = defineMessages({
-  emptyQueue: {
-    defaultMessage: "No segments in queue.",
-    id: "WrdM0sMy06",
-    description: "Empty state when the CAT translation queue has no segments",
-  },
-  extractingSegments: {
-    defaultMessage: "Extracting segments…",
-    id: "LSOvRPa3l7",
-    description: "Empty CAT queue while source-file ingest is still extracting keys",
-  },
-  ingestFailed: {
-    defaultMessage: "Segment extraction failed.",
-    id: "UmTWkWzuia",
-    description: "Empty CAT queue when source-file ingest failed without a stored error",
-  },
-  ingestFailedWithReason: {
-    defaultMessage: "Segment extraction failed: {error}",
-    id: "mmKO3H+Z1c",
-    description: "Empty CAT queue when source-file ingest failed with a stored error",
-  },
   tabEdit: {
     defaultMessage: "Edit",
     id: "HrB9mIwARt",
@@ -53,17 +33,6 @@ export const contentEditorWorkspaceMessages = defineMessages({
 });
 
 export const contentEditorQueuePanelMessages = defineMessages({
-  queueTitle: {
-    defaultMessage: "Queue",
-    id: "EUZbcVhX5v",
-    description: "Heading for the CAT segment queue panel",
-  },
-  loadingSegmentsAria: {
-    defaultMessage: "Loading segments",
-    id: "XUGFGcmuvI",
-    description: "Accessible label while the CAT segment queue skeleton is shown",
-  },
-
   queueActionsAria: {
     defaultMessage: "Queue actions",
     id: "fDknk0nTC0",
@@ -94,36 +63,11 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "D/arw4JcTP",
     description: "Label above download format options in the CAT queue",
   },
-  emptySearchResults: {
-    defaultMessage: "No segments match your search.",
-    id: "ypyJIGOXrt",
-    description: "Empty state when CAT queue search returns no segments",
-  },
-  paginationSummary: {
-    defaultMessage: "{count, plural, one {# loaded} other {# loaded}}{more}",
-    id: "s+9kMIBKb0",
-    description: "Infinite-scroll summary for loaded CAT queue segments",
-  },
-  loadMore: {
-    defaultMessage: "Load more",
-    id: "4mrug10+v6",
-    description: "Button label to load more CAT queue segments",
-  },
   loadingMoreStrings: {
     defaultMessage: "Loading more strings",
     id: "2xWGGVcxgd",
     description:
       "Accessible status for the placeholder row at the end of the editor list while more strings can load",
-  },
-  unsavedChangesAria: {
-    defaultMessage: "Unsaved changes",
-    id: "CHs2ugz7iN",
-    description: "Accessible label for queue row indicator when a segment has unsaved edits",
-  },
-  emptyFilterResults: {
-    defaultMessage: "No segments match this filter.",
-    id: "oY/dfpDvR7",
-    description: "Empty state when CAT queue status filter returns no segments",
   },
   bulkApprove: {
     defaultMessage: "Approve selected",

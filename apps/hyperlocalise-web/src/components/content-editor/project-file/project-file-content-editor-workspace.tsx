@@ -176,7 +176,7 @@ import { ContentEditorGroupingView } from "../groups/content-editor-grouping-vie
 import type { ContentEditorGroupingController } from "../groups/content-editor-grouping-context";
 import type { ContentEditorGroupVariantSaveInput } from "../groups/store/content-editor-group-variants-controller";
 import { useContentEditorGroupingMode } from "../groups/use-content-editor-grouping-mode";
-import { isGroupTranslationDivergent } from "../groups/use-content-editor-group-variants";
+import { isGroupTranslationDivergent } from "@/packages/strings/describing-strings/repeat-count";
 import { strictestMaxLength } from "../groups/content-editor-group-copies";
 import { groupMessages } from "../groups/content-editor-groups.messages";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";

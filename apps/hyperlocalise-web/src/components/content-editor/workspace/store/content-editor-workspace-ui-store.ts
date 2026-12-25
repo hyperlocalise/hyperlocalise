@@ -38,8 +38,8 @@ import {
   writeContentEditorTmMatchColumn,
   writeContentEditorTrackChanges,
   type ContentEditorChangesBaseline,
-  type ContentEditorDensity,
 } from "@/components/content-editor/workspace/content-editor-density";
+import { type ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 import {
   readCatFilesPanelCollapsed,
   readCatHiddenFilesHidden,

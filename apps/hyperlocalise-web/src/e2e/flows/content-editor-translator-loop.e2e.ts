@@ -34,8 +34,8 @@ import {
   contentEditorQueuePanelMessages,
   contentEditorSideBySidePanelMessages,
   contentEditorWorkspaceContainerMessages,
-  contentEditorWorkspaceMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { noStringsReasonMessages } from "../../packages/content-editor/browsing-strings/no-strings-reason.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
@@ -452,7 +452,7 @@ describe("a translator's everyday loop in the content editor", () => {
 
         await openContentEditorFirstVisit(page, project, empty.sourcePath);
         await page
-          .getByText(uiText(contentEditorWorkspaceMessages.emptyQueue), { exact: true })
+          .getByText(uiText(noStringsReasonMessages.emptyQueue), { exact: true })
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         expect(await page.locator("[data-segment-row]").count()).toBe(0);

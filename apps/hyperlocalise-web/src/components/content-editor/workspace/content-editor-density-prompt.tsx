@@ -22,7 +22,7 @@ import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
-import type { ContentEditorDensity } from "./content-editor-density";
+import type { ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";
 import { contentEditorRowSizeMessages as messages } from "./content-editor-row-size.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";

@@ -19,7 +19,7 @@ import {
   isNearEndOfVirtualList,
   planNearEndPageRequest,
   useNearEndPagination,
-} from "./content-editor-near-end-pagination";
+} from "./near-end-pagination";
 
 describe("isNearEndOfVirtualList", () => {
   it("treats the last prefetch window as the end", () => {

@@ -11,16 +11,14 @@
  * Version 2.0 or later.
  */
 import {
+  isContentEditorDensity,
+  type ContentEditorDensity,
+} from "@/packages/content-editor/browsing-strings/row-density";
+import {
   readBrowserLocalStorageItem,
   writeBrowserLocalStorageItem,
 } from "@/lib/primitives/browser-local-storage/browser-local-storage";
 import { DEFAULT_USER_EDITOR_DENSITY } from "@/lib/database/schema/user-preferences";
-
-/**
- * Row size of the editor grid and tool lists. The workspace root carries it as
- * `data-density`, which sets the `--editor-*` tokens in `globals.css`.
- */
-export type ContentEditorDensity = "comfortable" | "compact";
 
 /**
  * This browser's copy of the account's row size, so the editor opens at the right
@@ -49,53 +47,6 @@ export const CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY =
 
 /** Until the account loads, on a browser with no copy of its row size. The same as for new accounts. */
 export const DEFAULT_CONTENT_EDITOR_DENSITY: ContentEditorDensity = DEFAULT_USER_EDITOR_DENSITY;
-
-/** Height of a one-line side-by-side row, for the virtualizer's first estimate. */
-export const SIDE_BY_SIDE_ROW_HEIGHT: Record<ContentEditorDensity, number> = {
-  comfortable: 72,
-  compact: 28,
-};
-
-/** Height of a queue list item with a one-line source, for the virtualizer's first estimate. */
-export const QUEUE_ROW_HEIGHT: Record<ContentEditorDensity, number> = {
-  comfortable: 88,
-  compact: 54,
-};
-
-/**
- * The line under each cell that every row keeps: the key under the source and the character
- * count under the translation. Comfortable's row height already counts its key footer.
- */
-const SIDE_BY_SIDE_META_LINE_HEIGHT: Record<ContentEditorDensity, number> = {
-  comfortable: 24,
-  compact: 16,
-};
-
-/** One extra line of text, the typical wrap for a string longer than one line. */
-const SIDE_BY_SIDE_WRAPPED_LINE_ALLOWANCE: Record<ContentEditorDensity, number> = {
-  comfortable: 20,
-  compact: 18,
-};
-
-/**
- * First height estimate for a side-by-side row. With One line per segment on, every
- * row that isn't open is exactly one line, so the one-line height is exact; with it
- * off, long strings wrap and the virtualizer corrects the estimate as rows are measured.
- */
-export function sideBySideRowEstimate(density: ContentEditorDensity, oneLine: boolean) {
-  const oneLineHeight = SIDE_BY_SIDE_ROW_HEIGHT[density];
-  return oneLine
-    ? oneLineHeight
-    : oneLineHeight +
-        SIDE_BY_SIDE_META_LINE_HEIGHT[density] +
-        SIDE_BY_SIDE_WRAPPED_LINE_ALLOWANCE[density];
-}
-
-export function isContentEditorDensity(
-  value: string | null | undefined,
-): value is ContentEditorDensity {
-  return value === "comfortable" || value === "compact";
-}
 
 export function readContentEditorDensity(): ContentEditorDensity {
   const stored = readBrowserLocalStorageItem(CONTENT_EDITOR_DENSITY_STORAGE_KEY);

@@ -28,7 +28,7 @@ import type { ViewToolbarExtension, ViewToolbarStore } from "@/components/ui/vie
 
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 
-import { isContentEditorDensity } from "./content-editor-density";
+import { isContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "./content-editor-layout-labels";
 import { contentEditorLayoutMessages as messages } from "./content-editor-layout.messages";
 import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";

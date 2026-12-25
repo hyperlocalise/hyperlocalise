@@ -19,7 +19,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringListMessages } from "./string-list.messages";
 
 const DEFAULT_SKELETON_ROWS = 8;
 
@@ -42,7 +42,7 @@ export function ContentEditorQueueSkeletonList({
       <List
         spacing="1u"
         aria-busy="true"
-        aria-label={intl.formatMessage(contentEditorQueuePanelMessages.loadingSegmentsAria)}
+        aria-label={intl.formatMessage(stringListMessages.loadingSegmentsAria)}
       >
         {Array.from({ length: rowCount }, (_, index) => (
           <li

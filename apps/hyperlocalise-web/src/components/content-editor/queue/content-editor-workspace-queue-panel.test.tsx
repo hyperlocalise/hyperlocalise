@@ -19,7 +19,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { contentEditorSegmentsFixture } from "@/components/content-editor/shared/content-editor.fixture";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
-import { ContentEditorQueuePanel } from "./content-editor-queue-panel";
+import { ContentEditorWorkspaceQueuePanel } from "@/components/content-editor/queue/content-editor-workspace-queue-panel";
 
 const MEMBER_ID = "0b6b3a52-5f0e-4a43-9c1d-3f7f1d2a9b10";
 
@@ -38,7 +38,7 @@ describe("ContentEditorQueuePanel pagination", () => {
     const segments = contentEditorSegmentsFixture.slice(0, 3);
 
     renderWithContentEditorProviders(
-      <ContentEditorQueuePanel
+      <ContentEditorWorkspaceQueuePanel
         segments={segments}
         selectedSegmentId={segments[0]!.id}
         onSelectSegment={vi.fn()}
@@ -65,7 +65,7 @@ describe("ContentEditorQueuePanel chrome", () => {
     const segments = contentEditorSegmentsFixture.slice(0, 3);
 
     renderWithContentEditorProviders(
-      <ContentEditorQueuePanel
+      <ContentEditorWorkspaceQueuePanel
         segments={segments}
         selectedSegmentId={segments[0]!.id}
         onSelectSegment={vi.fn()}
@@ -84,7 +84,7 @@ describe("ContentEditorQueuePanel empty filtered list", () => {
     const onResetFilters = vi.fn();
 
     renderWithContentEditorProviders(
-      <ContentEditorQueuePanel
+      <ContentEditorWorkspaceQueuePanel
         segments={[]}
         selectedSegmentId=""
         onSelectSegment={vi.fn()}
@@ -108,7 +108,7 @@ describe("ContentEditorQueuePanel empty filtered list", () => {
 
   it("offers no Reset when no filter is on, as for an empty file", () => {
     renderWithContentEditorProviders(
-      <ContentEditorQueuePanel
+      <ContentEditorWorkspaceQueuePanel
         segments={[]}
         selectedSegmentId=""
         onSelectSegment={vi.fn()}
@@ -123,7 +123,7 @@ describe("ContentEditorQueuePanel empty filtered list", () => {
 
   it("says the filter hides every string when only the Filters dialog is set", () => {
     renderWithContentEditorProviders(
-      <ContentEditorQueuePanel
+      <ContentEditorWorkspaceQueuePanel
         segments={[]}
         selectedSegmentId=""
         onSelectSegment={vi.fn()}
@@ -141,7 +141,7 @@ describe("ContentEditorQueuePanel empty filtered list", () => {
 describe("ContentEditorQueuePanel empty list filtered by author", () => {
   function renderTranslatedBy(qualifier: string) {
     renderWithContentEditorProviders(
-      <ContentEditorQueuePanel
+      <ContentEditorWorkspaceQueuePanel
         segments={[]}
         selectedSegmentId=""
         onSelectSegment={vi.fn()}

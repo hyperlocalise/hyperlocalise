@@ -24,3 +24,11 @@ export function contentEditorRepeatCount(segment: {
   }
   return (segment.repetitionCount ?? 0) > 1 ? segment.repetitionCount! : 0;
 }
+
+/** What a row knows about the identical strings it stands for. */
+export type GroupedSegment = { occurrenceCount?: number; divergentLocales?: string[] };
+
+/** True when the copies behind a grouped row do not share one translation in `locale`. */
+export function isGroupTranslationDivergent(segment: GroupedSegment, locale: string) {
+  return (segment.occurrenceCount ?? 0) > 1 && Boolean(segment.divergentLocales?.includes(locale));
+}

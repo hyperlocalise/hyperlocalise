@@ -16,16 +16,13 @@ import { StatusDot } from "@/components/ui/status-dot";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
 import { ContentEditorPresenceRowAvatars } from "@/packages/content-editor/working-together/presence-avatars";
-import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
+import { useNearEndPagination } from "./near-end-pagination";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, type ComponentType, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
-import {
-  QUEUE_ROW_HEIGHT,
-  type ContentEditorDensity,
-} from "@/components/content-editor/workspace/content-editor-density";
+import { QUEUE_ROW_HEIGHT, type ContentEditorDensity } from "./row-density";
 
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
@@ -35,13 +32,24 @@ import {
   type ContentEditorSegmentCheckHandler,
 } from "@/packages/content-editor/changing-strings/string-checkbox";
 import { ContentEditorSegmentKeyMeta } from "@/packages/strings/describing-strings/string-key";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringListMessages } from "./string-list.messages";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
-import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { ContentEditorOccurrenceBadge } from "@/packages/strings/describing-strings/occurrence-badge";
 import { contentEditorRepeatCount } from "@/packages/strings/describing-strings/repeat-count";
 import { Box } from "@/components/ui/layout/box";
-import { isGroupTranslationDivergent } from "../groups/use-content-editor-group-variants";
+import { isGroupTranslationDivergent } from "@/packages/strings/describing-strings/repeat-count";
+
+/** Keeps an error in one row from taking the list with it, and reports it. */
+export type StringRowBoundary = ComponentType<{
+  section: string;
+  className?: string;
+  resetKeys?: unknown[];
+  children: ReactNode;
+}>;
+
+function NoBoundary({ children }: { children: ReactNode }) {
+  return children;
+}
 
 export function ContentEditorQueueVirtualList({
   segments,
@@ -55,6 +63,7 @@ export function ContentEditorQueueVirtualList({
   isLoadingMore = false,
   onNearEnd,
   density = "comfortable",
+  RowBoundary = NoBoundary,
   className,
 }: {
   segments: ContentEditorSegment[];
@@ -68,6 +77,7 @@ export function ContentEditorQueueVirtualList({
   isLoadingMore?: boolean;
   onNearEnd?: () => boolean | void;
   density?: ContentEditorDensity;
+  RowBoundary?: StringRowBoundary;
   className?: string;
 }) {
   const intl = useIntl();
@@ -138,7 +148,7 @@ export function ContentEditorQueueVirtualList({
               className="absolute top-0 start-0 w-full"
               style={{ transform: `translateY(${virtualRow.start}px)` }}
             >
-              <ContentEditorSectionErrorBoundary
+              <RowBoundary
                 section="queue.row"
                 className="my-1"
                 resetKeys={[segment.id, segment.targetText]}
@@ -240,15 +250,13 @@ export function ContentEditorQueueVirtualList({
                       {isDirty ? (
                         <StatusDot
                           tone="category-3"
-                          label={intl.formatMessage(
-                            contentEditorQueuePanelMessages.unsavedChangesAria,
-                          )}
+                          label={intl.formatMessage(stringListMessages.unsavedChangesAria)}
                         />
                       ) : null}
                     </Box>
                   </button>
                 </div>
-              </ContentEditorSectionErrorBoundary>
+              </RowBoundary>
             </li>
           );
         })}

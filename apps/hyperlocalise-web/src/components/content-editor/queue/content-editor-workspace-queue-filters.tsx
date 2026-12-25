@@ -42,7 +42,8 @@ function TranslatedByOptions({
   return children([...members, ...jobs], isLoading);
 }
 
-function useRenderTranslatedByOptions({ organizationSlug, projectId }: ProjectScope) {
+/** Loads the members and jobs of "Translated by" once they are needed. */
+export function useRenderTranslatedByOptions({ organizationSlug, projectId }: ProjectScope) {
   return useCallback<RenderTranslatedByOptions>(
     (children) => (
       <TranslatedByOptions organizationSlug={organizationSlug} projectId={projectId}>

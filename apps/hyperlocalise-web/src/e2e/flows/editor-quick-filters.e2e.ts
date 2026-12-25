@@ -35,6 +35,8 @@ import {
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
 import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { noMatchingStringsMessages } from "../../packages/content-editor/browsing-strings/no-strings-reason.messages";
+import { stringListMessages } from "../../packages/content-editor/browsing-strings/string-list.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { writtenByMessages } from "@/components/ui/written-by.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
@@ -189,7 +191,7 @@ function keysOf(queue: QueuePage) {
 /** The count under the list once the editor has read every row it shows. */
 async function expectLoadedCount(page: Page, count: number) {
   await page
-    .getByText(uiText(queueMessages.paginationSummary, { count, more: "" }), { exact: true })
+    .getByText(uiText(stringListMessages.paginationSummary, { count, more: "" }), { exact: true })
     .waitFor({ timeout: UI_TIMEOUT });
 }
 
@@ -857,8 +859,10 @@ describe("quick filters, search, sort and links in the editor", () => {
       const none = waitForQueue(page, { search: "zzqx-nothing" });
       await search.fill("zzqx-nothing");
       await expectShown(page, await none, []);
-      await page.getByText(uiText(queueMessages.emptySearchResults), { exact: true }).waitFor();
-      expect(await page.getByLabel(uiText(queueMessages.loadingSegmentsAria)).count()).toBe(0);
+      await page
+        .getByText(uiText(noMatchingStringsMessages.emptySearchResults), { exact: true })
+        .waitFor();
+      expect(await page.getByLabel(uiText(stringListMessages.loadingSegmentsAria)).count()).toBe(0);
     },
     TIMEOUT,
   );
@@ -1418,8 +1422,10 @@ describe("quick filters, search, sort and links in the editor", () => {
         await applyQuickFilter(page, pick, { queueFilter: "qa_issues", locale: GERMAN }),
         [],
       );
-      await page.getByText(uiText(queueMessages.emptyFilterResults), { exact: true }).waitFor();
-      expect(await page.getByLabel(uiText(queueMessages.loadingSegmentsAria)).count()).toBe(0);
+      await page
+        .getByText(uiText(noMatchingStringsMessages.emptyFilterResults), { exact: true })
+        .waitFor();
+      expect(await page.getByLabel(uiText(stringListMessages.loadingSegmentsAria)).count()).toBe(0);
 
       await clearQuickFilter(page, pick);
       await expectShownOnPage(page, expectedQuickKeys(seed, "all", GERMAN));

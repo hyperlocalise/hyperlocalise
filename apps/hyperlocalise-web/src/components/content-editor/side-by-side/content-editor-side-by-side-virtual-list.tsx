@@ -15,7 +15,7 @@
 import {
   EDITOR_LIST_PREFETCH_ROWS,
   useNearEndPagination,
-} from "../project-file/content-editor-near-end-pagination";
+} from "@/packages/content-editor/browsing-strings/near-end-pagination";
 import { useIntl } from "react-intl";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { observer } from "mobx-react-lite";
@@ -44,7 +44,7 @@ import { contentEditorQueuePanelMessages } from "@/components/content-editor/sha
 import {
   sideBySideRowEstimate,
   type ContentEditorDensity,
-} from "@/components/content-editor/workspace/content-editor-density";
+} from "@/packages/content-editor/browsing-strings/row-density";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 
 import type {

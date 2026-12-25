@@ -12,24 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ContentEditorWorkspaceQueueEmptyState } from "@/components/content-editor/queue/content-editor-workspace-queue-filters";
+import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 
-import { ContentEditorNewStringsNotice } from "./content-editor-new-strings-notice";
-import { resolveContentEditorQueueEmptyCopy } from "./content-editor-queue-empty-copy";
-import { isContentEditorQueueFiltered } from "@/packages/content-editor/filtering-strings/no-strings";
-import { ContentEditorQueueSkeletonList } from "./content-editor-queue-skeleton-list";
-import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
-import { ContentEditorQueueVirtualList } from "./content-editor-queue-virtual-list";
-import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
+import type { RenderTranslatedByOptions } from "@/packages/content-editor/filtering-strings/translated-by-options";
+import { resolveContentEditorQueueEmptyCopy } from "./no-strings-reason";
 import {
-  contentEditorQueuePanelMessages,
-  contentEditorWorkspaceMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+  ContentEditorQueueEmptyState,
+  isContentEditorQueueFiltered,
+} from "@/packages/content-editor/filtering-strings/no-strings";
+import { ContentEditorQueueSkeletonList } from "./string-list-skeleton";
+import type { ContentEditorDensity } from "./row-density";
+import { ContentEditorQueueVirtualList, type StringRowBoundary } from "./string-list";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
+import { noStringsReasonMessages } from "./no-strings-reason.messages";
+import { stringListMessages } from "./string-list.messages";
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -55,8 +56,9 @@ export function ContentEditorQueuePanel({
   queueAdvanced,
   tagsShown = false,
   onResetFilters,
-  organizationSlug,
-  projectId,
+  renderTranslatedByOptions,
+  newStringsNotice,
+  RowBoundary,
   checkedSegmentIds,
   onToggleSegmentChecked,
   showSelection = false,
@@ -81,9 +83,11 @@ export function ContentEditorQueuePanel({
   tagsShown?: boolean;
   /** Turns off the filter, search and tags, from the empty state. */
   onResetFilters?: () => void;
-  /** Name the member or job of a "Translated by" filter in the empty state. */
-  organizationSlug?: string;
-  projectId?: string;
+  /** Names the member or job of a "Translated by" filter in the empty state. */
+  renderTranslatedByOptions?: RenderTranslatedByOptions;
+  /** Offers the strings that the list has gained. */
+  newStringsNotice?: ReactNode;
+  RowBoundary?: StringRowBoundary;
   checkedSegmentIds?: ReadonlySet<string>;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
   showSelection?: boolean;
@@ -119,29 +123,28 @@ export function ContentEditorQueuePanel({
     >
       <div className="shrink-0 border-b border-border px-(--editor-panel-px) py-(--editor-panel-py)">
         <Title tagName="h2" typographyRole="row-title" tone="content">
-          <FormattedMessage {...contentEditorQueuePanelMessages.queueTitle} />
+          <FormattedMessage {...stringListMessages.queueTitle} />
         </Title>
       </div>
-      <ContentEditorNewStringsNotice />
+      {newStringsNotice}
 
       {isQueueLoading ? (
         <ContentEditorQueueSkeletonList rowCount={pagination?.limit ?? 8} />
       ) : segments.length === 0 ? (
-        <ContentEditorWorkspaceQueueEmptyState
+        <ContentEditorQueueEmptyState
           className="pb-3"
           copy={emptyCopy}
           showSpinner={showExtractingSpinner}
           filters={activeFilters}
           onReset={onResetFilters}
-          organizationSlug={organizationSlug}
-          projectId={projectId}
+          renderTranslatedByOptions={renderTranslatedByOptions}
         />
       ) : (
         <>
           {showIngestBanner ? (
             <div className="flex items-center gap-2 border-b border-border px-(--editor-panel-px) py-(--editor-item-py-tight) text-sm text-muted-foreground">
               <Spinner size="sm" />
-              <FormattedMessage {...contentEditorWorkspaceMessages.extractingSegments} />
+              <FormattedMessage {...noStringsReasonMessages.extractingSegments} />
             </div>
           ) : null}
           <ContentEditorQueueVirtualList
@@ -156,6 +159,7 @@ export function ContentEditorQueuePanel({
             isLoadingMore={isFetchingPage}
             onNearEnd={onLoadMoreQueue}
             density={density}
+            RowBoundary={RowBoundary}
           />
         </>
       )}
@@ -164,7 +168,7 @@ export function ContentEditorQueuePanel({
         <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-(--editor-panel-px) py-(--editor-panel-py)">
           <Text size="xsmall" tone="subtle">
             <FormattedMessage
-              {...contentEditorQueuePanelMessages.paginationSummary}
+              {...stringListMessages.paginationSummary}
               values={{
                 count: loadedCount,
                 more: hasMoreQueue ? "+" : "",
@@ -179,7 +183,7 @@ export function ContentEditorQueuePanel({
               onClick={onLoadMoreQueue}
               pending={isFetchingPage}
             >
-              <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
+              <FormattedMessage {...stringListMessages.loadMore} />
             </Button>
           ) : isFetchingPage ? (
             <Spinner size="sm" />

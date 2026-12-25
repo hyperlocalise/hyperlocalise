@@ -128,7 +128,7 @@ import type {
   ContentEditorSegmentStatus,
   ContentEditorTranslationMemoryMatch,
 } from "@/packages/strings/describing-strings/string-types";
-import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
+import type { ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
 
 import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
 import { ContentEditorWorkspaceRowAiSuggestion } from "@/components/content-editor/editor/content-editor-workspace-ai-suggestions";

@@ -12,10 +12,8 @@
  */
 import type { MessageDescriptor } from "react-intl";
 
-import {
-  contentEditorQueuePanelMessages,
-  contentEditorWorkspaceMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { noStringsReasonMessages } from "./no-strings-reason.messages";
+import { noMatchingStringsMessages } from "./no-strings-reason.messages";
 import {
   isSourceFileIngestFailed,
   isSourceFileIngestInProgress,
@@ -29,23 +27,23 @@ export function resolveContentEditorQueueEmptyCopy(input: {
   ingestError?: string | null;
 }): { message: MessageDescriptor; values?: Record<string, string> } {
   if (input.hasSearch) {
-    return { message: contentEditorQueuePanelMessages.emptySearchResults };
+    return { message: noMatchingStringsMessages.emptySearchResults };
   }
   if (input.hasActiveFilter) {
-    return { message: contentEditorQueuePanelMessages.emptyFilterResults };
+    return { message: noMatchingStringsMessages.emptyFilterResults };
   }
   if (isSourceFileIngestInProgress(input.ingestState)) {
-    return { message: contentEditorWorkspaceMessages.extractingSegments };
+    return { message: noStringsReasonMessages.extractingSegments };
   }
   if (isSourceFileIngestFailed(input.ingestState)) {
     const error = input.ingestError?.trim();
     if (error) {
       return {
-        message: contentEditorWorkspaceMessages.ingestFailedWithReason,
+        message: noStringsReasonMessages.ingestFailedWithReason,
         values: { error },
       };
     }
-    return { message: contentEditorWorkspaceMessages.ingestFailed };
+    return { message: noStringsReasonMessages.ingestFailed };
   }
-  return { message: contentEditorWorkspaceMessages.emptyQueue };
+  return { message: noStringsReasonMessages.emptyQueue };
 }
