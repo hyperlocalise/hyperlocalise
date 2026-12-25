@@ -12,6 +12,8 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
+import { useState } from "react";
+import { expect, screen, userEvent, within } from "storybook/test";
 
 import { ReleaseReviewDialog } from "./release-review-dialog";
 import {
@@ -117,6 +119,52 @@ const WORST = review(
   12_840,
 );
 
+/** Every kind of change, with strings and languages that go away. */
+const CHANGES = {
+  ...DEMO,
+  totals: { ...DEMO.totals, added: 1, updated: 1, removed: 2, lostApproval: 1 },
+  locales: DEMO.locales.map((locale) =>
+    locale.locale === "de-DE"
+      ? { ...locale, publishedEntries: 0, removed: 1, empty: true, emptied: true }
+      : { ...locale, added: 1, updated: 1, removed: 1 },
+  ),
+  changes: [
+    {
+      locale: "fr-FR",
+      exportPath: "/checkout.json",
+      key: "cart.gift",
+      keyId: "key_10",
+      change: "added",
+      before: null,
+      after: "Offrir ce panier",
+      removalReason: null,
+      exclusionReason: null,
+    },
+    {
+      locale: "fr-FR",
+      exportPath: "/checkout.json",
+      key: "cart.checkout",
+      keyId: "key_3",
+      change: "updated",
+      before: "Payer",
+      after: "Passer la commande",
+      removalReason: null,
+      exclusionReason: null,
+    },
+    {
+      locale: "de-DE",
+      exportPath: "/checkout.json",
+      key: "cart.total",
+      keyId: "key_5",
+      change: "removed",
+      before: "Gesamtsumme",
+      after: null,
+      removalReason: "lost_approval",
+      exclusionReason: "source_outdated",
+    },
+  ],
+} as unknown as ReleaseReview;
+
 const handlers = (body: ReleaseReview) => [
   http.get("*/api/orgs/acme/projects/project_1/ota-distributions/dist_1/review", () =>
     HttpResponse.json({ review: body }),
@@ -126,6 +174,10 @@ const handlers = (body: ReleaseReview) => [
 const meta = {
   title: "App/Releases/Review",
   component: ReleaseReviewDialog,
+  render: function Render(args) {
+    const [filters, setFilters] = useState(args.filters);
+    return <ReleaseReviewDialog {...args} filters={filters} onFiltersChange={setFilters} />;
+  },
   parameters: { layout: "fullscreen", msw: { handlers: handlers(DEMO) } },
   args: {
     organizationSlug: "acme",
@@ -147,3 +199,62 @@ type Story = StoryObj<typeof meta>;
 export const HeldBack: Story = {};
 
 export const HeldBackWorstCase: Story = { parameters: { msw: { handlers: handlers(WORST) } } };
+
+/** The filters carry the counts. A language that would end up empty has to be confirmed. */
+export const Changes: Story = {
+  args: { filters: EMPTY_REVIEW_FILTERS },
+  parameters: { msw: { handlers: handlers(CHANGES) } },
+  play: async () => {
+    const dialog = within(await screen.findByRole("dialog"));
+    const publish = await dialog.findByRole("button", { name: "Publish 1,284 strings" });
+    await expect(publish).toBeDisabled();
+    await userEvent.click(await dialog.findByRole("checkbox", { name: "Release them empty" }));
+    await expect(publish).toBeEnabled();
+    await userEvent.click(dialog.getByRole("button", { name: "Removed 2" }));
+    await expect(dialog.getByText("Gesamtsumme")).toBeInTheDocument();
+    await expect(dialog.queryByText("Passer la commande")).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "All changes" }));
+  },
+};
+
+/** Enter in the search field must not publish. */
+export const Search: Story = {
+  args: { filters: EMPTY_REVIEW_FILTERS },
+  parameters: { msw: { handlers: handlers({ ...CHANGES, locales: DEMO.locales }) } },
+  play: async () => {
+    const dialog = within(await screen.findByRole("dialog"));
+    const search = await dialog.findByRole("searchbox", { name: "Search keys and text" });
+    await userEvent.type(search, "commande{Enter}");
+    await expect(dialog.getByText("Passer la commande")).toBeInTheDocument();
+    await expect(dialog.queryByText("Offrir ce panier")).not.toBeInTheDocument();
+    await expect(dialog.getByRole("button", { name: "Publish 1,284 strings" })).toBeEnabled();
+  },
+};
+
+export const NotPublished: Story = {
+  args: { filters: EMPTY_REVIEW_FILTERS },
+  parameters: {
+    msw: {
+      handlers: [
+        ...handlers({ ...CHANGES, locales: DEMO.locales }),
+        http.post("*/ota-distributions/dist_1/release", () =>
+          HttpResponse.json(
+            { error: "publish_failed", message: "The bucket acme-eu refused the upload." },
+            { status: 503 },
+          ),
+        ),
+        http.get("*/ota-distributions/dist_1/live-release", () =>
+          HttpResponse.json({
+            liveRelease: { sequence: 23, releasedAt: "2026-12-12T09:30:00.000Z" },
+          }),
+        ),
+      ],
+    },
+  },
+  play: async () => {
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.click(await dialog.findByRole("button", { name: "Publish 1,284 strings" }));
+    await expect(await dialog.findByText("Nothing was published")).toBeInTheDocument();
+    await expect(dialog.getByRole("button", { name: "Try publishing again" })).toBeEnabled();
+  },
+};

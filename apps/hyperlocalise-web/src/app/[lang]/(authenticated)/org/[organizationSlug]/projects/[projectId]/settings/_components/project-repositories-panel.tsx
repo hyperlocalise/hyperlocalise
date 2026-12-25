@@ -56,7 +56,7 @@ import {
   chatRepositorySelectionKey,
   type ChatRepository,
   type ChatRepositoryProvider,
-} from "../../../../_components/chat-repository";
+} from "@/packages/inbox/following-conversations/chat-repository";
 import { listConnectedRepositories } from "../../../../_components/connected-repositories";
 import { RepositoryProviderIcon } from "../../../../_components/repository-provider-icon";
 import { projectRepositoriesPanelMessages as messages } from "./project-repositories-panel.messages";

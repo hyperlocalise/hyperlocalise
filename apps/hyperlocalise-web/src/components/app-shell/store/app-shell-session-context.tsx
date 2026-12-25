@@ -14,7 +14,7 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
-import type { InboxCurrentUser } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
+import type { InboxCurrentUser } from "@/packages/inbox/following-conversations/conversation";
 
 export type AppShellSession = {
   /** The workspace has the agent in queries, and this person may run it. */

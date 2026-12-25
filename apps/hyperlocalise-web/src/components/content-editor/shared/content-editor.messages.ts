@@ -532,21 +532,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "H3PhSgBYwu",
     description: "Empty state when no developer context is attached in the source file",
   },
-  agentContextTitle: {
-    defaultMessage: "Context found by AI",
-    id: "ubUnIApAec",
-    description: "Section heading for repository context discovered by an agent",
-  },
-  agentContextAria: {
-    defaultMessage: "Agent context",
-    id: "4lhHg5n2pX",
-    description: "Accessible label for agent-discovered context markdown content",
-  },
-  translationIntentAria: {
-    defaultMessage: "Translation intent",
-    id: "cQwXYuUd6c",
-    description: "Accessible label for translation intent markdown content",
-  },
   noRepositoryContext: {
     defaultMessage: "No repository context was found for this string.",
     id: "30EiG+BWcI",
@@ -716,42 +701,10 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "/entAaFkYZ",
     description: "Secondary action to save the current translation without approving it",
   },
-  findContextTitle: {
-    defaultMessage: "Look up where this string appears in the connected repository",
-    id: "BnZ3uPwDP7",
-    description: "Tooltip for the find repository context button when available",
-  },
-  findContextUnavailableTitle: {
-    defaultMessage: "Repository context lookup is not available",
-    id: "jSRe68HWab",
-    description: "Tooltip for the find repository context button when unavailable",
-  },
-  findContextNoRepositoryTitle: {
-    defaultMessage:
-      "This project has no code repository. Connect one in the project settings to look up where strings appear.",
-    id: "8tHdSQcZWB",
-    description:
-      "Tooltip for the disabled find repository context button when the project has no connected repository",
-  },
-  findingContext: {
-    defaultMessage: "Finding context…",
-    id: "rjJJmHDMJh",
-    description: "Loading label while repository context is being looked up",
-  },
-  findContext: {
-    defaultMessage: "Find context",
-    id: "/MBsvL6JVH",
-    description: "Button to look up repository context for the current string",
-  },
   addToIssueSheet: {
     defaultMessage: "Manage queries",
     id: "8RLL1pvpVI",
     description: "Button to open Queries for the current CAT segment",
-  },
-  refreshContextTitle: {
-    defaultMessage: "Re-run repository context lookup for this string",
-    id: "746kT0UVrs",
-    description: "Tooltip for refreshing repository context for the current string",
   },
   previous: {
     defaultMessage: "Previous",
@@ -938,121 +891,6 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "Copy link to this segment",
     id: "CqDUHu+YvU",
     description: "Accessible label for the CAT segment share link button",
-  },
-});
-
-export const contentEditorLottieContextPanelMessages = defineMessages({
-  title: {
-    defaultMessage: "Animation preview",
-    id: "RxnCQxP9ZO",
-    description: "Section heading for Lottie animation preview in the CAT intelligence panel",
-  },
-  description: {
-    defaultMessage:
-      "Live preview of the source file with your current translations applied to text layers.",
-    id: "R3s4z9CFzm",
-    description: "Supporting copy for Lottie animation preview in the CAT intelligence panel",
-  },
-  sourcePreview: {
-    defaultMessage: "Source ({locale})",
-    id: "TEuqfRTlCy",
-    description: "Label for the source-locale Lottie preview",
-  },
-  targetPreview: {
-    defaultMessage: "Draft ({locale})",
-    id: "YcN/e0CkeC",
-    description: "Label for the target-locale Lottie preview with draft translations",
-  },
-  previewUnavailable: {
-    defaultMessage: "Couldn't load the preview.",
-    id: "LrdvDkin4+",
-    description: "Empty state when the Lottie animation preview fails to load",
-  },
-});
-
-export const contentEditorVisualContextPanelMessages = defineMessages({
-  editTags: {
-    defaultMessage: "Edit tags",
-    id: "r42OQTPe4I",
-    description:
-      "Link on a screenshot in the Content Editor that opens it in edit mode on the project Screenshots page, shown to people who may upload screenshots",
-  },
-  addScreenshot: {
-    defaultMessage: "Add screenshot",
-    id: "q4ulAi2t5t",
-    description:
-      "One-line button in the Content Editor Details tab, shown when a string has no screenshot, that opens a file picker or takes a dropped image",
-  },
-  emptyShort: {
-    defaultMessage: "No screenshot",
-    id: "5CYdTODMW5",
-    description:
-      "One-line note in the Content Editor Details tab when a string has no screenshot and the viewer cannot add one",
-  },
-  title: {
-    defaultMessage: "Visual Context",
-    id: "yg5wvpMvk6",
-    description: "Section heading for screenshot context in the CAT intelligence panel",
-  },
-  description: {
-    defaultMessage: "Screenshots that show where this string appears.",
-    id: "oHvAH+qWap",
-    description: "Supporting copy for screenshot context in the CAT intelligence panel",
-  },
-  empty: {
-    defaultMessage: "No screenshots are attached to this string.",
-    id: "YSEvWFKZ+S",
-    description: "Empty state when a string has no screenshot context",
-  },
-  screenshotAltFallback: {
-    defaultMessage: "Screenshot context for this string",
-    id: "2/f6DOJ16h",
-    description: "Accessible fallback label for a screenshot preview image",
-  },
-  openInFigma: {
-    defaultMessage: "Open in Figma",
-    id: "KNtGEEzfY/",
-    description: "Link from a visual context screenshot to the Figma frame it was synced from",
-  },
-  upload: {
-    defaultMessage: "Upload screenshot",
-    id: "kWMaY8JWYA",
-    description: "Button label for uploading a visual context screenshot",
-  },
-  uploading: {
-    defaultMessage: "Uploading screenshot…",
-    id: "7pcrbzwv6o",
-    description: "Status shown while a visual context screenshot is uploading",
-  },
-  uploadFailed: {
-    defaultMessage: "Couldn't upload the screenshot.",
-    id: "xPGrnuHp0d",
-    description: "Error when a visual context screenshot upload fails",
-  },
-  invalidFile: {
-    defaultMessage: "Screenshots must be PNG, JPEG, or WebP.",
-    id: "HmiZVn+TeY",
-    description: "Error when an unsupported visual context screenshot type is selected",
-  },
-  fileTooLarge: {
-    defaultMessage: "Screenshots must be 10 MB or smaller.",
-    id: "QRPmcpjd59",
-    description: "Error when a visual context screenshot exceeds the upload size limit",
-  },
-  dropIdle: {
-    defaultMessage: "Drag a screenshot here",
-    id: "3OmQiHHUCs",
-    description: "Idle label for the visual context screenshot dropzone",
-  },
-  dropOver: {
-    defaultMessage: "Drop to upload",
-    id: "9ho74TKeF3",
-    description: "Hover label when a screenshot is held over the visual context dropzone",
-  },
-  dropHint: {
-    defaultMessage: "PNG, JPEG, or WebP · up to 10 MB",
-    id: "JgOQxBC9to",
-    description: "Accepted types and size limit under the visual context dropzone",
   },
 });
 

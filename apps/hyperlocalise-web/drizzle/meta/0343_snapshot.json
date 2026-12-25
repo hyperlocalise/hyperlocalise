@@ -1,5 +1,5 @@
 {
-  "id": "e1c43493-d8c5-41d1-83b5-39deaf3982a2",
+  "id": "df03b422-d9ff-45d8-9632-eb376c6bc80d",
   "prevId": "dfb7cf6f-4fa3-4509-beb3-935933152c17",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",

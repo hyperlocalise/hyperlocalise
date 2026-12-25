@@ -32,7 +32,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Text, TypographyP } from "@/components/ui/typography";
 
-import { HYPERLOCALISE_DOCS_ORIGIN } from "../../_components/overview/overview-developer-resource-urls";
+import { HYPERLOCALISE_DOCS_ORIGIN } from "@/packages/workspace/connecting-agents/developer-resource-urls";
 import {
   HyperlabRequestError,
   hyperlabQueryKeys,

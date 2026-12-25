@@ -28,7 +28,7 @@ import {
 import {
   ContentEditorKeyDetailsEditingContext,
   type ContentEditorKeyDetailsEditing,
-} from "@/components/content-editor/intelligence/content-editor-key-details";
+} from "@/packages/content-editor/describing-keys/key-details";
 
 import {
   ContentEditorTmSearchContext,

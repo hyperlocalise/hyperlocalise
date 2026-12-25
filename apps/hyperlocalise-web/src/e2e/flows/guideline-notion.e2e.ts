@@ -29,7 +29,7 @@ import { notionPageDialogMessages as pickerMessages } from "@/packages/guideline
 import { guidelineSourcePanelMessages as panelMessages } from "@/packages/guidelines/linking-notion-pages/guideline-source-panel.messages";
 import { guidelineTextDialogMessages as editMessages } from "@/packages/guidelines/editing-guidelines/guideline-text-dialog.messages";
 import { guidelineUploadSectionMessages as uploadMessages } from "@/packages/guidelines/adding-guidelines/guideline-upload-section.messages";
-import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import { inboxBellMessages } from "@/packages/inbox/following-updates/inbox-bell.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { guidelineSourceMessages as sourceMessages } from "@/packages/guidelines/linking-notion-pages/guideline-source.messages";
 import type { GuidelineCheckResult } from "@/lib/go-svc/go-svc-guidelines-api";

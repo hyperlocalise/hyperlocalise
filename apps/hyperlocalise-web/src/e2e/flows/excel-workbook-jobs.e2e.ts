@@ -23,7 +23,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
-import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
+import { translateFileDialogMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
 import { columnLetters } from "@/packages/files/changing-files/import-filters-draft";
 import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
@@ -455,10 +455,10 @@ describe("jobs on a multilingual workbook", () => {
       await openFilesPage(page, project, path);
       await chooseFileAction(page, path, projectFileTreeContextMenuMessages.translateWithAgent);
       const translateDialog = page.getByRole("dialog", {
-        name: uiText(createTranslationJobDialogMessages.title),
+        name: uiText(translateFileDialogMessages.title),
       });
       await translateDialog
-        .getByRole("button", { name: uiText(createTranslationJobDialogMessages.submit) })
+        .getByRole("button", { name: uiText(translateFileDialogMessages.submit) })
         .click();
       await expectJobRefused(page, project, translateDialog, reason);
 

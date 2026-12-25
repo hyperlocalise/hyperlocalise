@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ChatDockSendOptions } from "@/components/app-shell/chat-dock/store/chat-dock-store";
 import type { createApiClient } from "@/lib/api-client";
 import { readApiResponseError } from "@/lib/api-error";
 import type {
@@ -21,21 +20,22 @@ import type {
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 
-import type { ChatRepository } from "../../_components/chat-repository";
+import type { ChatRepository } from "@/packages/inbox/following-conversations/chat-repository";
 import {
   listConnectedRepositories,
   type BitbucketRepositoryReads,
 } from "../../_components/connected-repositories";
-import type { Conversation, ConversationMessage, LinkedJob } from "./inbox-types";
-
-export type InboxChatRepository = ChatRepository;
-
-export type ChatComposerSendOptions = ChatDockSendOptions;
+import type {
+  Conversation,
+  ConversationMessage,
+  LinkedJob,
+  SendMessageOptions,
+} from "@/packages/inbox/following-conversations/conversation";
 
 export type SendConversationMessageInput = {
   text: string;
   files: File[];
-} & ChatComposerSendOptions;
+} & SendMessageOptions;
 
 export type InboxApi = {
   listConversations(organizationSlug: string, limit?: number): Promise<Conversation[]>;
@@ -43,7 +43,7 @@ export type InboxApi = {
   getConversation(organizationSlug: string, conversationId: string): Promise<Conversation | null>;
   listMessages(organizationSlug: string, conversationId: string): Promise<ConversationMessage[]>;
   listLinkedJobs(organizationSlug: string, conversationId: string): Promise<LinkedJob[]>;
-  listChatRepositories(organizationSlug: string): Promise<InboxChatRepository[]>;
+  listChatRepositories(organizationSlug: string): Promise<ChatRepository[]>;
   createConversation(
     organizationSlug: string,
     input: SendConversationMessageInput,

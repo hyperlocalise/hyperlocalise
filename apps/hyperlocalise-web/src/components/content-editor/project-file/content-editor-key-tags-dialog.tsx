@@ -13,7 +13,7 @@
 import { useEffect, useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { parseTagInput } from "@/components/content-editor/intelligence/content-editor-key-details";
+import { parseTagInput } from "@/packages/content-editor/describing-keys/key-details";
 import type { ContentEditorBulkProgressListener } from "@/components/content-editor/shared/dependencies";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,7 +29,7 @@ import { Label } from "@/components/ui/label";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { isValidLabelId } from "@/lib/projects/content-editor/label-id";
 
 import { contentEditorKeyTagsDialogMessages as messages } from "./content-editor-key-tags-dialog.messages";
 import { FloppyDiskIcon } from "@phosphor-icons/react";

@@ -21,8 +21,8 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { repositorySelectorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/repository-selector.messages";
-import { conversationMessageListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-message-list.messages";
+import { repositorySelectorMessages } from "@/packages/inbox/following-conversations/repository-selector.messages";
+import { conversationMessageListMessages } from "@/packages/inbox/following-conversations/conversation-message-list.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";

@@ -14,7 +14,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   countOverviewAutomationStatuses,
-  dailySeriesDays,
   fillDailySeries,
   formatOverviewLocaleRoute,
   mergeOverviewProjectSources,
@@ -23,10 +22,13 @@ import {
   rankOverviewActivity,
   resolveOverviewJobTitle,
   shouldIncludeOverviewAutomations,
+} from "./overview-snapshot-model";
+import {
+  dailySeriesDays,
   utcDayKey,
   type OverviewActivityItem,
   type OverviewProjectItem,
-} from "./overview-snapshot-model";
+} from "@/packages/workspace/viewing-overview/overview";
 
 function activity(
   overrides: Partial<OverviewActivityItem> &

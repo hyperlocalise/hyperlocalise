@@ -20,7 +20,7 @@ import { ContentEditorIntelligencePanel } from "@/components/content-editor/inte
 import { useContentEditorLiveSync } from "../../project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorPanelErrorBoundary } from "../content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "../content-editor-workspace-context";
-import type { ContentEditorDetailsSectionId } from "../store/content-editor-details-sections-store";
+import type { ContentEditorDetailsSectionId } from "@/packages/content-editor/describing-keys/details-sections-store";
 import { isContentEditorDetailsViewId } from "./content-editor-view-layouts";
 import {
   CONTENT_EDITOR_VIEWS,

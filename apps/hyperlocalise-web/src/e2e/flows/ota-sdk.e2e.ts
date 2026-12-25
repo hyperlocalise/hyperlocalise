@@ -130,8 +130,8 @@ describe("An app with the JavaScript SDK", () => {
         uiText(changeMessages.revokeTitle, { name: "Web app" }),
       );
       await revoke.getByRole("button", { name: uiText(changeMessages.revokeConfirm) }).click();
-      await revoke
-        .getByText(uiText(changeMessages.revokedTitle))
+      await page
+        .getByRole("alertdialog", { name: uiText(changeMessages.revokedTitle) })
         .waitFor({ timeout: RELEASE_TIMEOUT_MS });
       const [saved] = await db
         .select({ revokedAt: schema.otaDistributions.revokedAt })
@@ -216,11 +216,10 @@ describe("An app with the JavaScript SDK", () => {
         uiText(changeMessages.rotateTitle),
       );
       await rotate.getByRole("button", { name: uiText(tabMessages.rotate), exact: true }).click();
-      await rotate
-        .getByText(uiText(changeMessages.rotatedTitle))
-        .waitFor({ timeout: RELEASE_TIMEOUT_MS });
-      const newHash = (await rotate.getByText(/^[0-9a-f]{32}$/).textContent())!.trim();
-      const newManifestUrl = (await rotate.getByText(/\/manifest\.json$/).textContent())!.trim();
+      const rotated = page.getByRole("alertdialog", { name: uiText(changeMessages.rotatedTitle) });
+      await rotated.waitFor({ timeout: RELEASE_TIMEOUT_MS });
+      const newHash = (await rotated.getByText(/^[0-9a-f]{32}$/).textContent())!.trim();
+      const newManifestUrl = (await rotated.getByText(/\/manifest\.json$/).textContent())!.trim();
       expect(newHash).not.toBe(oldRelease.hash);
 
       await expect(oldApp.ota.refresh()).rejects.toMatchObject({ code: "not_found" });
