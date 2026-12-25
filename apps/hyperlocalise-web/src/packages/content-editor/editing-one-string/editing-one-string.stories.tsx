@@ -139,6 +139,9 @@ export const Locked: Story = {
   args: { segment: { ...segment, isLocked: true, status: "reviewed" }, canEdit: false },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: /^Approve/ })).toBeDisabled();
+    // Only the box is grey. The translation is as dark as the source above it.
+    const translation = getComputedStyle(canvas.getByRole("textbox")).color;
+    await expect(translation).toBe(getComputedStyle(canvas.getByText("Pay")).color);
   },
 };
 

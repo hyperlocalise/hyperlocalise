@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusBadge } from "@/components/ui/status-badge";
 import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import { useMemo, useState } from "react";
 import type { QaSegmentHistoryPage } from "./check-history-page";
@@ -22,7 +23,6 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
@@ -159,13 +159,13 @@ function RunEntry({
                 {checkLabel(finding.checkType)}
               </Text>
               {finding.status === "ignored" ? (
-                <Badge variant="outline">
+                <StatusBadge status="stopped">
                   <FormattedMessage {...messages.findingIgnored} />
-                </Badge>
+                </StatusBadge>
               ) : finding.status === "resolved" ? (
-                <Badge variant="outline">
+                <StatusBadge status="done">
                   <FormattedMessage {...messages.findingResolved} />
-                </Badge>
+                </StatusBadge>
               ) : null}
               <Box width="full">
                 <Text size="small" tone="content" lineClamp={2}>
