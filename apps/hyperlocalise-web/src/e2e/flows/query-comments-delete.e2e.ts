@@ -24,7 +24,7 @@ import { issueDetailPanelMessages as panel } from "@/packages/queries/answering-
 import { issueRelationshipKindMessages as kinds } from "@/packages/queries/answering-queries/linking/issue-relationship-kind.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
-import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
+import { activityLogsPageContentMessages } from "@/packages/workspace/following-activity/activity-logs.messages";
 import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
 import { stringTextActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 

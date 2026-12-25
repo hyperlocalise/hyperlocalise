@@ -28,8 +28,8 @@ import { DEFAULT_USER_NOTIFICATION_PREFERENCES } from "@/lib/notifications/user-
 import {
   NotificationPreferencesForm,
   type NotificationPreferencesFormValues,
-} from "./notification-preferences-form";
-import { notificationPreferencesFormMessages as messages } from "./notification-preferences-form.messages";
+} from "@/packages/workspace/setting-preferences/notification-preferences-form";
+import { notificationPreferencesFormMessages as messages } from "@/packages/workspace/setting-preferences/notification-preferences-form.messages";
 
 function normalizePreferences(value: unknown): NotificationPreferencesFormValues {
   if (value && typeof value === "object" && "emailEnabled" in value && "emailFormat" in value) {

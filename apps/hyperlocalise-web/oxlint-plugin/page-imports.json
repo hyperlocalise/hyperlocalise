@@ -6,8 +6,7 @@
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta"
   ],
   "src/components/app-shell/app-shell-command-menu-actions.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-config",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-items"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-config"
   ],
   "src/components/app-shell/app-shell-command-menu-content.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils",
@@ -44,19 +43,6 @@
   ],
   "src/components/app-shell/vendor-shell-client.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/leave-workspace-dialog"
-  ],
-  "src/components/content-editor/activity-log/content-editor-activity-log-api.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list"
-  ],
-  "src/components/content-editor/activity-log/content-editor-activity-log-dialog.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list"
-  ],
-  "src/components/content-editor/activity-log/content-editor-segment-activity-list.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages"
-  ],
-  "src/components/content-editor/activity-log/content-editor-segment-activity-model.ts": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list"
   ],
   "src/components/content-editor/files/content-editor-files-sidebar.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers",

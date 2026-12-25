@@ -18,7 +18,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ActivityLogItem } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
+import type { ActivityLogItem } from "@/packages/workspace/following-activity/activity-log-list";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
 

@@ -13,11 +13,20 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import type { OrganizationCapability } from "@/api/auth/policy";
 
-import { SettingsLayoutFrame } from "./settings-page-chrome";
-import { SettingsNav } from "./settings-nav";
+import { SettingsLayoutFrame } from "@/packages/workspace/browsing-settings/settings-layout";
+import { SettingsNav } from "@/packages/workspace/browsing-settings/settings-nav";
+
+import {
+  buildSettingsItemHref,
+  filterVisibleSettingsNavGroups,
+  resolveActiveSettingsNavItem,
+  settingsNavGroups,
+} from "./settings-nav-config";
 
 export function SettingsLayoutClient({
   capabilities,
@@ -28,9 +37,19 @@ export function SettingsLayoutClient({
   children: ReactNode;
   organizationSlug: string;
 }) {
+  const pathname = usePathname();
+
   return (
     <SettingsLayoutFrame
-      nav={<SettingsNav organizationSlug={organizationSlug} capabilities={capabilities} />}
+      nav={
+        <SettingsNav
+          groups={filterVisibleSettingsNavGroups(settingsNavGroups, capabilities)}
+          activeItem={resolveActiveSettingsNavItem(pathname, organizationSlug)}
+          renderItemLink={(href, props) => (
+            <Link {...props} ref={undefined} href={buildSettingsItemHref(organizationSlug, href)} />
+          )}
+        />
+      }
     >
       {children}
     </SettingsLayoutFrame>

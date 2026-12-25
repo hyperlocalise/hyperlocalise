@@ -30,9 +30,9 @@ import { HyperlabTableCell } from "@/packages/hyperlab/showing-pages/table";
 import { HyperlabTableRow } from "@/packages/hyperlab/showing-pages/table";
 import { keysSectionMessages } from "@/packages/hyperlab/managing-keys/keys-section.messages";
 import { keyWordsMessages } from "@/packages/hyperlab/managing-keys/key-words.messages";
-import { formatAccessTokenDate, type AccessTokenSummary } from "./access-token-lifecycle";
+import { formatKeyDate, type ApiKey } from "@/packages/workspace/managing-api-keys/api-keys";
 import { allApiKeysTableMessages as messages } from "./all-api-keys-table.messages";
-import { apiKeysPageContentMessages } from "./api-keys-page-content.messages";
+import { apiKeysPageContentMessages } from "@/packages/workspace/managing-api-keys/api-keys.messages";
 
 /** Personal access tokens and Hyperlab keys together, newest first. */
 export function AllApiKeysTable({
@@ -47,15 +47,15 @@ export function AllApiKeysTable({
   onRevokeHyperlabKey,
 }: {
   organizationSlug: string;
-  tokens: readonly AccessTokenSummary[];
+  tokens: readonly ApiKey[];
   /** What just worked, by token id. */
   done?: DoneMarkState;
   /** The `markAt` of `useRemovedRow`, by token id. */
   revokedMarkAt?: (tokenId: string) => ReactNode;
   hyperlabKeys: readonly HyperlabClientKey[];
   canRevokeHyperlabKeys: boolean;
-  onEditToken: (token: AccessTokenSummary) => void;
-  onRevokeToken: (token: AccessTokenSummary) => void;
+  onEditToken: (token: ApiKey) => void;
+  onRevokeToken: (token: ApiKey) => void;
   onRevokeHyperlabKey: (key: HyperlabClientKey) => void;
 }) {
   const intl = useIntl();
@@ -112,7 +112,7 @@ export function AllApiKeysTable({
               </HyperlabTableCell>
               <HyperlabTableCell>
                 <span className="whitespace-nowrap tabular-nums">
-                  {formatAccessTokenDate(
+                  {formatKeyDate(
                     intl,
                     row.item.lastUsedAt,
                     intl.formatMessage(keyWordsMessages.neverUsed),

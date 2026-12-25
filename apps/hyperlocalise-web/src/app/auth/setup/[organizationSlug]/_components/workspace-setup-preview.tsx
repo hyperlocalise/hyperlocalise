@@ -26,7 +26,7 @@ import { observer } from "mobx-react-lite";
 import { CaretRightIcon, GearIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
+import { getRoleLabel } from "@/packages/workspace/managing-members/members";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { Box } from "@/components/ui/layout/box";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";

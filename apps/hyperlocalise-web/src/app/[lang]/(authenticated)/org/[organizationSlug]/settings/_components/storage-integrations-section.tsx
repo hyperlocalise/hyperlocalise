@@ -26,10 +26,10 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { IntegrationRowFrame } from "../../integrations/_components/integration-row";
 import { integrationRowMessages } from "../../integrations/_components/integration-row.messages";
-import { cdnDestinationFormMessages as formMessages } from "./cdn-destination-form.messages";
-import { storageProvider } from "./cdn-destination-form-model";
+import { cdnDestinationFormMessages as formMessages } from "@/packages/workspace/connecting-storage/destination-form.messages";
+import { storageProvider } from "@/packages/workspace/connecting-storage/destination-form";
 import { cdnDestinationsQueryKey, storageSettingsPath } from "./cdn-destination-paths";
-import { cdnDestinationsPageContentMessages as messages } from "./cdn-destinations-page-content.messages";
+import { cdnDestinationsPageContentMessages as messages } from "@/packages/workspace/connecting-storage/destinations.messages";
 
 const PROVIDERS = [
   {

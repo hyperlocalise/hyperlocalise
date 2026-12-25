@@ -75,6 +75,7 @@ import {
 } from "../helpers/project-files";
 import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
 import { button, openScreenshotsPage, type UploadFile } from "../helpers/screenshot-fixture";
+import { chooseProperty } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 import { mp4WithText, textInMp4, VIDEO_SECONDS } from "../helpers/video-file";
 
@@ -410,10 +411,7 @@ describe("screen recordings", () => {
       await waitForStrings(secret, project.projectId, captions, 2);
 
       const dialog = await uploadRecording(page, project, "Cart tour");
-      await dialog
-        .getByRole("combobox", { name: uiText(dialogMessages.captionsTitle), exact: true })
-        .click();
-      await page.getByRole("option", { name: captions, exact: true }).click();
+      await chooseProperty(dialog, uiText(dialogMessages.captionsTitle), captions);
       await dialog
         .getByText(uiText(dialogMessages.captionsCues, { count: 2 }), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });

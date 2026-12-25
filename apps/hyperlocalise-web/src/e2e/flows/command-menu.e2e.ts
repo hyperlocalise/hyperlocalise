@@ -26,7 +26,7 @@ import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/
 import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
-import { settingsItemMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-items";
+import { settingsItemMessages } from "@/packages/workspace/browsing-settings/settings-nav-items";
 import { createMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/create-memory-dialog.messages";
 import { appShellCommandMenuMessages as messages } from "@/components/app-shell/app-shell-command-menu.messages";
 import { commandMenuMessages } from "@/components/ui/command-menu/command-menu.messages";

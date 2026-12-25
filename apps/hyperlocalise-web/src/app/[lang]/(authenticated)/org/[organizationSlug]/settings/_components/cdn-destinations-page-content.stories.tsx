@@ -15,7 +15,7 @@ import { delay, http, HttpResponse } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CdnDestinationsPageContent } from "./cdn-destinations-page-content";
-import { cdnDestinationsFixture } from "./cdn-destinations-page-content.fixture";
+import { cdnDestinationsFixture } from "@/packages/workspace/connecting-storage/destinations.fixture";
 
 const BASE = "*/v1/orgs/:organizationSlug/cdn-destinations";
 

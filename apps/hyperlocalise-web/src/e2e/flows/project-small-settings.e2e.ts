@@ -18,7 +18,7 @@ import { jobTemplateStepsMessages } from "@/packages/jobs/creating-jobs/job-temp
 import { projectNativeConnectCliPanelMessages } from "@/packages/projects/editing-project-settings/project-native-connect-cli-panel.messages";
 import { defaultJobTemplateSelectMessages } from "@/packages/projects/editing-projects/default-job-template-select.messages";
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
-import { jobTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-templates-page-content.messages";
+import { jobTemplatesPageContentMessages } from "@/packages/jobs/setting-up-job-templates/job-templates.messages";
 import { db, schema } from "@/lib/database/client";
 import { projectIconPickerMessages } from "@/packages/projects/choosing-project-icons/project-icon-picker.messages";
 
