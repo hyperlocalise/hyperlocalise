@@ -13,8 +13,8 @@
  * Version 2.0 or later.
  */
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
-import { ContentEditorSourceReviewBadge } from "@/components/content-editor/segment/content-editor-source-review";
+import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
 import { ContentEditorVideoWorkspace } from "./content-editor-video-workspace";
 import { imageViewerMessages } from "./content-editor-image-viewer.messages";
 import { ContentEditorImageWorkspace } from "./content-editor-image-workspace";
@@ -34,13 +34,13 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
-import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
-import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
+import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
+import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
+import { ContentEditorSourceChangedBadge } from "@/packages/strings/describing-strings/source-changed-badge";
 import {
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
-} from "@/components/content-editor/segment/content-editor-segment-status";
+} from "@/packages/strings/describing-strings/string-status";
 import {
   ContentEditorStaleFileError,
   type ContentEditorFileSaveOptions,
@@ -48,7 +48,7 @@ import {
   type ContentEditorStaleFile,
 } from "@/components/content-editor/shared/content-editor-file-save";
 import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 import type { ContentEditorImageEditInput } from "@/components/content-editor/shared/dependencies";
 import { Button } from "@/components/ui/button";

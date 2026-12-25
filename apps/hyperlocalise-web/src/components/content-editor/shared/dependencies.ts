@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
-import type { ContentEditorVisualContext } from "@/lib/translation/content-editor-visual-context";
+import type { ContentEditorVisualContext } from "@/packages/strings/describing-strings/visual-context";
 import type {
   HtmlPreviewBundle,
   HtmlPreviewBundleError,
@@ -30,7 +30,7 @@ import type {
   ContentEditorTranslationMemoryFragment,
   ContentEditorTranslationMemoryMatch,
   ContentEditorWorkspaceShell,
-} from "./types";
+} from "@/packages/strings/describing-strings/string-types";
 import type {
   ContentEditorFileSaveOptions,
   ContentEditorFileSaveResult,

@@ -13,7 +13,7 @@
 import type {
   ContentEditorSegment,
   ContentEditorSegmentComment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 export const contentEditorEditorCommentsSegmentId = "11111111-1111-4111-8111-111111111111";
 

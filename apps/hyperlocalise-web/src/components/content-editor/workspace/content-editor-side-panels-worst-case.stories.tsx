@@ -32,7 +32,7 @@ import type {
   ContentEditorGlossaryConcept,
   ContentEditorSegmentComment,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { ContentEditorSideBySideInlineQa } from "@/components/content-editor/side-by-side/content-editor-side-by-side-inline-qa";
 
 type PanelData = {

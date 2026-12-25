@@ -38,11 +38,11 @@ import {
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
   contentEditorEditorPanelMessages,
-  contentEditorIntelligencePanelMessages,
   contentEditorQueuePanelMessages,
   contentEditorSideBySidePanelMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
+import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
+import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -260,10 +260,10 @@ export async function setCharacterLimit(page: Page, row: Locator, maxLength: num
   await openRow(row);
   await openPanelByTitle(page, "key");
   await page
-    .getByRole("button", { name: uiText(contentEditorIntelligencePanelMessages.maxLengthEdit) })
+    .getByRole("button", { name: uiText(lengthLimitMessages.maxLengthEdit) })
     .click({ timeout: UI_TIMEOUT_MS });
   const input = page.getByRole("textbox", {
-    name: uiText(contentEditorIntelligencePanelMessages.maxLengthTitle),
+    name: uiText(lengthLimitMessages.maxLengthTitle),
   });
   await input.fill(String(maxLength));
   await input.press("Enter");

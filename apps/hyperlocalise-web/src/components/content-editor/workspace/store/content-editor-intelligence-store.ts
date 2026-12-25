@@ -15,7 +15,7 @@ import { compareStructural, makeAutoObservable, observableRef, observableShallow
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import type { GlossaryTermStatus } from "@/lib/glossary/glossary";
 
 export type ContentEditorGlossaryWizardGlossary = {

@@ -25,7 +25,7 @@ import type { ContentEditorFormatMessageIntl } from "@/packages/strings/showing-
 import type {
   ContentEditorFormatCheck,
   ContentEditorFormatCheckCategory,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { err, fromThrowableAsync, isErr, ok, type Result } from "@/lib/primitives/result/results";

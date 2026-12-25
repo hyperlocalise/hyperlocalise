@@ -52,7 +52,7 @@ import type {
   ContentEditorSegmentComment,
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentCommentType,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 function formatCommentTimestamp(intl: IntlShape, createdAt: string) {
   const parsed = Date.parse(createdAt);

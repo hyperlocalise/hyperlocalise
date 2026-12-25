@@ -22,7 +22,7 @@ import { getCatShortcutHotkey } from "@/components/content-editor/editor/content
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorSideBySidePanel } from "@/components/content-editor/side-by-side/content-editor-side-by-side-panel";
 import { useTmBestMatches } from "@/components/content-editor/side-by-side/use-tm-best-matches";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";

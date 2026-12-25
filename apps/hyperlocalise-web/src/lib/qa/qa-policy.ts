@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { TranslationQaCheck, TranslationQaCheckType, TranslationQaSeverity } from "./types";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 /** A check's level: off, or on as a warning or a blocking error. */
 export type QaCheckLevel = { enabled: boolean; severity: TranslationQaSeverity };

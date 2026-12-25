@@ -20,7 +20,7 @@ import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/int
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
 import { contentEditorIntelligencePanelMessages as messages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorTranslationMemoryFragment } from "@/components/content-editor/shared/types";
+import type { ContentEditorTranslationMemoryFragment } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";

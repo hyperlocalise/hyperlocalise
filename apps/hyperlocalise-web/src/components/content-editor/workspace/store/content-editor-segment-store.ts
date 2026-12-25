@@ -15,7 +15,7 @@ import { makeAutoObservable, observableShallow } from "mobx";
 import type {
   ContentEditorSegmentComment,
   ContentEditorSegmentStatus,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
 

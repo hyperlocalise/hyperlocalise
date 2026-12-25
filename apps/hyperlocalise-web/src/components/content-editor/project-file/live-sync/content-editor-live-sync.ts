@@ -40,7 +40,7 @@ import {
   presenceFileKey as liveFileKey,
 } from "../../presence/content-editor-presence-store";
 import type { ContentEditorQueueSync } from "../queue-sync/content-editor-queue-sync";
-import type { ContentEditorFormatCheck } from "../../shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorQueueRow } from "../queue-sync/content-editor-row-mutation";
 import {
   parseProjectFileCatSegmentCommentsQueryKey,

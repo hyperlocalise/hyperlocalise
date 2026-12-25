@@ -47,7 +47,7 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { useContentEditorLiveLocales } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
 import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
@@ -57,7 +57,7 @@ import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import {
   ContentEditorSegmentCheckbox,
   type ContentEditorSegmentCheckHandler,
-} from "@/components/content-editor/segment/content-editor-segment-checkbox";
+} from "@/packages/content-editor/changing-strings/string-checkbox";
 import { multilingualMessages as messages } from "./content-editor-multilingual.messages";
 import {
   cellStatus,

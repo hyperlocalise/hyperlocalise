@@ -19,7 +19,7 @@ import { useAttemptOnString } from "@/components/content-editor/failures/use-att
 import { useContentEditorMutationsMessages as mutationMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { ContentEditorEditorPanel } from "@/components/content-editor/editor/content-editor-editor-panel";
 import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import {
   approveKeyPluralForms,
   keyPluralFormsOf,

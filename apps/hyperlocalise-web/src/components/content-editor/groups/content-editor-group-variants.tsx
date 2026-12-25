@@ -59,7 +59,7 @@ import { contentEditorEditorPanelMessages } from "@/components/content-editor/sh
 import type {
   ContentEditorSegment,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorEditorShortcutKbd } from "../editor/content-editor-editor-shortcut-kbd";
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";

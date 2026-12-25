@@ -140,16 +140,6 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     id: "i9AXt26Xuu",
     description: "Copies the full path of the code file a string appears in",
   },
-  undo: {
-    defaultMessage: "Undo",
-    id: "yha2vdzc5o",
-    description: "Toast action that puts back a string detail that was just removed",
-  },
-  undoFailed: {
-    defaultMessage: "Couldn't put it back.",
-    id: "7yw+Qezs+N",
-    description: "Error when undoing the removal of a string detail failed",
-  },
   tagRemoved: {
     defaultMessage: "Tag removed.",
     id: "LxYgrzvB+f",
@@ -176,15 +166,5 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     id: "g7E8I5uWIb",
     description:
       "Button for a string without any context that people already asked about. Opens the list of its queries",
-  },
-  removeLimit: {
-    defaultMessage: "Remove limit",
-    id: "9X1i4ss+Uf",
-    description: "Button that removes the string's character limit",
-  },
-  limitRemoved: {
-    defaultMessage: "Limit removed.",
-    id: "ckV00vEXPT",
-    description: "Toast after removing a string's character limit",
   },
 });

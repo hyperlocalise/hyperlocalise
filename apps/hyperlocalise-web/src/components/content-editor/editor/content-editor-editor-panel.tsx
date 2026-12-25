@@ -16,7 +16,7 @@ import { ContentEditorStringFailure } from "@/components/content-editor/failures
 import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorGroupVariantsGate } from "../groups/content-editor-group-variants";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
 import { observer } from "mobx-react-lite";

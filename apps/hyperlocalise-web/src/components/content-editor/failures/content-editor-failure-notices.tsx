@@ -23,11 +23,14 @@ import { Box } from "@/components/ui/layout/box";
 import { useContentEditorRefusedSaves } from "../project-file/content-editor-refused-saves";
 import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
 import { contentEditorWorkspaceContainerMessages } from "../shared/content-editor.messages";
-import type { ContentEditorFormatCheck } from "../shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import { isSaveFailureCheck } from "../workspace/store/content-editor-workspace-store-utils";
 import { useOptionalCatWorkspace } from "../workspace/content-editor-workspace-context";
 import { contentEditorFailuresMessages as messages } from "./content-editor-failures.messages";
-import { ContentEditorFailuresContext, type ContentEditorFailure } from "./content-editor-failures";
+import {
+  ContentEditorFailuresContext,
+  type ContentEditorFailure,
+} from "@/packages/content-editor/showing-failures/failures";
 
 function Notice({
   failure,

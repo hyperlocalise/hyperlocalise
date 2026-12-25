@@ -28,7 +28,7 @@ import {
   ContentEditorStaleFileError,
   type ContentEditorSaveFile,
 } from "@/components/content-editor/shared/content-editor-file-save";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorFileViewPanel } from "./content-editor-file-view-panel";
 import { writeCatFileViewSourcePaneVisible } from "./content-editor-file-view-source-pane";

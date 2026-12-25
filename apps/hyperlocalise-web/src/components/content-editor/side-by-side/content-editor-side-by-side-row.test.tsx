@@ -15,7 +15,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
-import { ContentEditorSourceReviewContext } from "@/components/content-editor/segment/content-editor-source-review";
+import { ContentEditorSourceReviewContext } from "@/packages/strings/describing-strings/source-review";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";

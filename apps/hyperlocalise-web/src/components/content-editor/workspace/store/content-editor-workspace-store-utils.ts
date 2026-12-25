@@ -14,7 +14,7 @@ import type {
   ContentEditorFormatCheck,
   ContentEditorSegmentIntelligence,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 export const isSaveFailureCheck = (check: ContentEditorFormatCheck) =>
   check.id.startsWith("save-failed-");

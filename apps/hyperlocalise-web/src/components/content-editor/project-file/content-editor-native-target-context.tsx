@@ -17,7 +17,7 @@ import type { ContentEditorLiveSync } from "./live-sync/content-editor-live-sync
 import {
   ContentEditorFailuresContext,
   type ContentEditorFailures,
-} from "../failures/content-editor-failures";
+} from "@/packages/content-editor/showing-failures/failures";
 import { ContentEditorLiveSyncContext } from "./live-sync/content-editor-live-sync-context";
 import {
   ContentEditorRefusedSavesContext,

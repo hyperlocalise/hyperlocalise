@@ -18,7 +18,7 @@ import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
-import type { ContentEditorWorkspaceState } from "@/components/content-editor/shared/types";
+import type { ContentEditorWorkspaceState } from "@/packages/strings/describing-strings/string-types";
 
 import {
   ContentEditorWorkspaceOrchestrator,

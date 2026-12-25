@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { useIntl } from "react-intl";

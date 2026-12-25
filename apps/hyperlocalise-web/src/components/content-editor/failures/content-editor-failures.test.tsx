@@ -16,13 +16,16 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { renderWithContentEditorProviders } from "../shared/content-editor-test-utils";
-import type { ContentEditorFormatCheck } from "../shared/types";
+import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import {
   ContentEditorPageFailure,
   ContentEditorStringFailure,
-} from "./content-editor-failure-notices";
-import { ContentEditorFailures, ContentEditorFailuresContext } from "./content-editor-failures";
+} from "@/components/content-editor/failures/content-editor-failure-notices";
+import {
+  ContentEditorFailures,
+  ContentEditorFailuresContext,
+} from "@/packages/content-editor/showing-failures/failures";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 

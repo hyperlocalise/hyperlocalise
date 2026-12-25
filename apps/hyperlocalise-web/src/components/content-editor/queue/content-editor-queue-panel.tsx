@@ -32,8 +32,8 @@ import {
   contentEditorQueuePanelMessages,
   contentEditorWorkspaceMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { SourceFileIngestState } from "@/lib/projects/files/source-file-ingest-state";
 import { isSourceFileIngestInProgress } from "@/lib/projects/files/source-file-ingest-state";

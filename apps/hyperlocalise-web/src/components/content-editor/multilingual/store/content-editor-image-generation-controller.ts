@@ -15,7 +15,7 @@ import {
   ContentEditorStaleFileError,
   storedFileIdFromAssetSrc,
 } from "@/components/content-editor/shared/content-editor-file-save";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 
 import { imageEditRequest, type ImageEditDrawing } from "./content-editor-image-edit-drawing";

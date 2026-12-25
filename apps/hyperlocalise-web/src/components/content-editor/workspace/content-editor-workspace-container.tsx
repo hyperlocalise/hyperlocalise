@@ -46,7 +46,7 @@ import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-ed
 import type {
   ContentEditorSegment,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorQueryBridge } from "./bridge/content-editor-query-bridge";
 import { ContentEditorChatDockPageContextBridge } from "./content-editor-chat-dock-page-context-bridge";

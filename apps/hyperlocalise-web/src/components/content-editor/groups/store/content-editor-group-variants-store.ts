@@ -16,7 +16,7 @@ import type { CatGroupOccurrence, CatGroupVariant } from "@/lib/go-svc/go-svc-ca
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import {
   isGuidelineFormatCheck,
   mergeGuidelineFormatChecks,

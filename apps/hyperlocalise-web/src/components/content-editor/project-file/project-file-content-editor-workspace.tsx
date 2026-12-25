@@ -33,7 +33,7 @@ import {
   ContentEditorFailures,
   failureReason,
   type ContentEditorFailure,
-} from "@/components/content-editor/failures/content-editor-failures";
+} from "@/packages/content-editor/showing-failures/failures";
 import { toastKeyTranslationJobProblem } from "./key-translation-job-toast";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
 import { ContentEditorKeyTagsDialog } from "./content-editor-key-tags-dialog";
@@ -79,13 +79,13 @@ import { AiFeaturesUpgradeHrefProvider } from "@/lib/billing/ai-features-upgrade
 import {
   ContentEditorSourceReviewContext,
   type ContentEditorSourceReview,
-} from "@/components/content-editor/segment/content-editor-source-review";
-import { contentEditorSourceReviewMessages } from "@/components/content-editor/shared/content-editor.messages";
+} from "@/packages/strings/describing-strings/source-review";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
 import {
   ContentEditorSourceTextEditingContext,
   type ContentEditorSourceTextEditing,
-} from "@/components/content-editor/segment/content-editor-source-text-editor";
-import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
+} from "@/packages/content-editor/changing-strings/source-text-editor";
+import { contentEditorSourceTextEditorMessages } from "@/packages/content-editor/changing-strings/source-text-editor.messages";
 import { ContentEditorSegmentEditsProvider } from "@/components/content-editor/segment/content-editor-segment-edits";
 import {
   ContentEditorSavedVersionsContext,
@@ -147,7 +147,7 @@ import {
 } from "@/components/content-editor/queue/content-editor-find-replace";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
-import { buildCatSegmentShareUrl } from "@/components/content-editor/segment/content-editor-segment-share-link";
+import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
 import type {
   ContentEditorBulkApproveResult,
@@ -160,7 +160,7 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import {
   canUseGoSvcCat,
   isContentEditorGroupingAvailable,

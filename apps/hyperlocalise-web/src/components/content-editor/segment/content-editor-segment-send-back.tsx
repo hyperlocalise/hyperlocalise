@@ -27,7 +27,7 @@ import { toast } from "sonner";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ContentEditorSendBackInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

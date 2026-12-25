@@ -16,7 +16,7 @@ import { useIntl } from "react-intl";
 import {
   failureReason,
   useContentEditorFailures,
-} from "@/components/content-editor/failures/content-editor-failures";
+} from "@/packages/content-editor/showing-failures/failures";
 import { contentEditorConflictNoticeMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
 import {
   ContentEditorStaleFileError,
