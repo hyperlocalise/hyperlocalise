@@ -17,10 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { contentEditorSegmentsFixture } from "@/components/content-editor/shared/content-editor.fixture";
 import { ContentEditorQueueStore } from "@/components/content-editor/workspace/store/content-editor-queue-store";
-import {
-  ContentEditorMultilingualTable,
-  type ContentEditorMultilingualConfig,
-} from "./content-editor-multilingual-table";
+import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-config";
+import { ContentEditorWorkspaceMultilingualTable } from "./content-editor-workspace-multilingual-table";
 
 const { targetQuery, retry } = vi.hoisted(() => ({ targetQuery: vi.fn(), retry: vi.fn() }));
 vi.mock("@/components/content-editor/project-file/use-content-editor-segment-target", () => ({
@@ -78,11 +76,11 @@ const segments = Array.from({ length: 10_000 }, (_, index) => ({
   sourceText: `Source ${index}`,
 }));
 function renderTable(
-  overrides: Partial<React.ComponentProps<typeof ContentEditorMultilingualTable>> = {},
+  overrides: Partial<React.ComponentProps<typeof ContentEditorWorkspaceMultilingualTable>> = {},
 ) {
   const onOpenTranslation = vi.fn();
   const result = renderWithContentEditorProviders(
-    <ContentEditorMultilingualTable
+    <ContentEditorWorkspaceMultilingualTable
       config={config}
       segments={segments}
       selectedSegmentId="key-0"
@@ -109,7 +107,7 @@ afterEach(cleanup);
 describe("multilingual table", () => {
   it("shows no tick boxes outside Select mode", async () => {
     renderTable({ onToggleSegmentChecked: vi.fn() });
-    await screen.findByRole("button", { name: "Edit message.0 in French" });
+    await screen.findByRole("button", { name: /^Edit message\.0 in French/ });
     expect(screen.queryByRole("checkbox", { name: "Select message.0" })).not.toBeInTheDocument();
   });
 
@@ -136,7 +134,7 @@ describe("multilingual table", () => {
 
   it("cancels edits and does not save composing Enter or Shift+Enter", async () => {
     renderTable();
-    fireEvent.click(await screen.findByRole("button", { name: "Edit message.0 in French" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit message\.0 in French/ }));
     const editor = await screen.findByRole("textbox", { name: "Edit message.0 in French" });
     fireEvent.change(editor, { target: { value: "draft" } });
     fireEvent.keyDown(editor, { key: "Enter", isComposing: true });
@@ -144,14 +142,14 @@ describe("multilingual table", () => {
     expect(saveTranslation).not.toHaveBeenCalled();
     fireEvent.keyDown(editor, { key: "Escape" });
     expect(saveTranslation).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Edit message.0 in French" })).toHaveTextContent(
+    expect(screen.getByRole("button", { name: /^Edit message\.0 in French/ })).toHaveTextContent(
       "fr:key-0",
     );
   });
 
   it("moves between languages with Tab and saves on blur", async () => {
     renderTable();
-    fireEvent.click(await screen.findByRole("button", { name: "Edit message.0 in French" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit message\.0 in French/ }));
     const editor = await screen.findByRole("textbox", { name: "Edit message.0 in French" });
     fireEvent.change(editor, { target: { value: "Bonjour" } });
     fireEvent.keyDown(editor, { key: "Tab" });
@@ -163,7 +161,7 @@ describe("multilingual table", () => {
 
   it("leaves Tab and Escape to an open list of words, and Enter once a word is picked", async () => {
     renderTable();
-    fireEvent.click(await screen.findByRole("button", { name: "Edit message.0 in French" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit message\.0 in French/ }));
     const editor = await screen.findByRole("textbox", { name: "Edit message.0 in French" });
     editor.dataset.wordCompletion = "picked";
     for (const key of ["Tab", "Escape", "Enter"]) fireEvent.keyDown(editor, { key });
@@ -178,7 +176,7 @@ describe("multilingual table", () => {
     const { onOpenTranslation } = renderTable({
       segments: [{ ...segments[0], targetLocale: "fr", isLocked: true }],
     });
-    const locked = await screen.findByRole("button", { name: "Edit message.0 in French" });
+    const locked = await screen.findByRole("button", { name: /^Edit message\.0 in French/ });
     expect(locked).toBeEnabled();
     fireEvent.click(locked);
     expect(onOpenTranslation).toHaveBeenCalledWith(expect.objectContaining({ id: "key-0" }), "fr");
@@ -189,7 +187,7 @@ describe("multilingual table", () => {
 
   it("still edits the other languages of a string locked in one language", async () => {
     renderTable({ segments: [{ ...segments[0], targetLocale: "fr", isLocked: true }] });
-    fireEvent.click(await screen.findByRole("button", { name: "Edit message.0 in German" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit message\.0 in German/ }));
     const german = await screen.findByRole("textbox", { name: "Edit message.0 in German" });
     fireEvent.change(german, { target: { value: "Hallo" } });
     fireEvent.blur(german);
@@ -207,7 +205,7 @@ describe("multilingual table", () => {
       config: { ...config, canEdit: false },
       segments: segments.slice(0, 1),
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Edit message.0 in French" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit message\.0 in French/ }));
     expect(onOpenTranslation).toHaveBeenCalledWith(segments[0], "fr");
     expect(
       screen.queryByRole("textbox", { name: "Edit message.0 in French" }),
@@ -242,7 +240,7 @@ describe("multilingual table", () => {
         ]),
       },
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Edit message.0 in French" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit message\.0 in French/ }));
     expect(onOpenTranslation).not.toHaveBeenCalled();
     const editor = await screen.findByRole("textbox", { name: "Edit message.0 in French" });
     fireEvent.change(editor, { target: { value: "Bonjour" } });
@@ -264,7 +262,7 @@ describe("multilingual table", () => {
   it("tells the page which string and language a cell opened", async () => {
     const onSelectCell = vi.fn();
     renderTable({ onSelectCell });
-    fireEvent.click(await screen.findByRole("button", { name: "Edit message.1 in French" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit message\.1 in French/ }));
     await waitFor(() =>
       expect(onSelectCell).toHaveBeenCalledWith(
         segments[1],
@@ -313,7 +311,7 @@ describe("multilingual table", () => {
     await waitFor(() => expect(onLoadMore).toHaveBeenCalledOnce());
 
     rerender(
-      <ContentEditorMultilingualTable
+      <ContentEditorWorkspaceMultilingualTable
         config={config}
         segments={segments.slice(0, 8)}
         selectedSegmentId="key-0"
@@ -330,7 +328,7 @@ describe("multilingual table", () => {
     await waitFor(() => expect(targetQuery).toHaveBeenCalled());
     expect(targetQuery.mock.calls.every(([input]) => input.enabled === false)).toBe(true);
     expect(
-      screen.queryByRole("button", { name: "Edit message.0 in French" }),
+      screen.queryByRole("button", { name: /^Edit message\.0 in French/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -347,15 +345,14 @@ describe("multilingual table", () => {
       refetch: retry,
     }));
     renderTable({ segments: segments.slice(0, 1) });
-    expect(await screen.findByRole("button", { name: "Edit message.0 in French" })).toHaveAttribute(
-      "data-status",
-      "approved",
-    );
-    expect(screen.getByRole("button", { name: "Edit message.0 in German" })).toHaveAttribute(
+    expect(
+      await screen.findByRole("button", { name: /^Edit message\.0 in French/ }),
+    ).toHaveAttribute("data-status", "approved");
+    expect(screen.getByRole("button", { name: /^Edit message\.0 in German/ })).toHaveAttribute(
       "data-status",
       "needs_review",
     );
-    expect(screen.getByRole("button", { name: "Edit message.0 in Japanese" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /^Edit message\.0 in Japanese/ })).toHaveAttribute(
       "data-status",
       "missing",
     );
@@ -369,8 +366,8 @@ describe("multilingual table", () => {
       refetch: retry,
     }));
     renderTable({ segments: segments.slice(0, 1) });
-    const french = await screen.findByRole("button", { name: "Edit message.0 in French" });
-    const german = screen.getByRole("button", { name: "Edit message.0 in German" });
+    const french = await screen.findByRole("button", { name: /^Edit message\.0 in French/ });
+    const german = screen.getByRole("button", { name: /^Edit message\.0 in German/ });
     expect(german).not.toHaveClass("opacity-35");
 
     fireEvent.click(screen.getByRole("button", { name: "Missing" }));
@@ -382,7 +379,7 @@ describe("multilingual table", () => {
 
   it("switches to compact rows", async () => {
     renderTable({ segments: segments.slice(0, 1) });
-    await screen.findByRole("button", { name: "Edit message.0 in French" });
+    await screen.findByRole("button", { name: /^Edit message\.0 in French/ });
     const row = screen.getAllByRole("row")[1];
     expect(row).toHaveStyle({ height: "48px" });
 

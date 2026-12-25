@@ -18,14 +18,9 @@ import { contentEditorSegmentsFixture } from "@/components/content-editor/shared
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
-import {
-  keyPluralFormsForLocale,
-  withOtherLocalePluralForms,
-} from "./content-editor-multilingual-key-plural-cell";
-import {
-  ContentEditorMultilingualTable,
-  type ContentEditorMultilingualConfig,
-} from "./content-editor-multilingual-table";
+import { withOtherLocalePluralForms } from "@/packages/content-editor/translating-all-languages/plural-forms-of-locale";
+import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-config";
+import { ContentEditorWorkspaceMultilingualTable } from "./content-editor-workspace-multilingual-table";
 
 const { texts, failing } = vi.hoisted(() => ({
   texts: new Map<string, string>(),
@@ -114,32 +109,23 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("keyPluralFormsForLocale", () => {
-  it("keeps the source file's forms and the forms the language uses", () => {
-    const ids = (locale: string) =>
-      keyPluralFormsForLocale(forms, locale, "en").map((entry) => entry.pluralCategory);
-    expect(ids("pl-PL")).toEqual(["one", "few", "many", "other"]);
-    // German never selects few or many; Japanese still has the file's one form.
-    expect(ids("de-DE")).toEqual(["one", "other"]);
-    expect(ids("ja-JP")).toEqual(["one", "other"]);
-  });
-});
-
 describe("All languages with an Android plural", () => {
   it("shows the forms in one row and saves each form it changes", async () => {
     renderWithContentEditorProviders(
-      <ContentEditorMultilingualTable
+      <ContentEditorWorkspaceMultilingualTable
         config={config}
         segments={[...forms]}
         selectedSegmentId="files-one"
       />,
     );
     expect(screen.getAllByText("files")).not.toHaveLength(0);
-    const german = await screen.findByRole("button", { name: "Edit files in German (Germany)" });
+    const german = await screen.findByRole("button", { name: /^Edit files in German \(Germany\)/ });
     expect(german).toHaveTextContent("%d Datei");
     expect(german).not.toHaveTextContent("few");
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit files in Polish (Poland)" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Edit files in Polish \(Poland\)/ }),
+    );
     const few = await screen.findByRole("textbox", { name: "Translation for the few form" });
     expect(screen.getByRole("textbox", { name: "Translation for the one form" })).toHaveValue(
       "%d plik",
@@ -191,16 +177,18 @@ describe("All languages with an Android plural in a German queue", () => {
 
   it("shows and saves the Polish forms the queue left out", async () => {
     renderWithContentEditorProviders(
-      <ContentEditorMultilingualTable
+      <ContentEditorWorkspaceMultilingualTable
         config={{ ...config, sourceLocale: "en" }}
         segments={germanQueue}
         selectedSegmentId="files-one"
       />,
     );
-    const german = await screen.findByRole("button", { name: "Edit files in German (Germany)" });
+    const german = await screen.findByRole("button", { name: /^Edit files in German \(Germany\)/ });
     expect(german).not.toHaveTextContent("few");
 
-    fireEvent.click(await screen.findByRole("button", { name: "Edit files in Polish (Poland)" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Edit files in Polish \(Poland\)/ }),
+    );
     const many = await screen.findByRole("textbox", { name: "Translation for the many form" });
     fireEvent.change(many, { target: { value: "%d plików" } });
     fireEvent.keyDown(many, { key: "Enter" });
@@ -218,14 +206,16 @@ describe("All languages plural cell and the tool panels", () => {
   it("tells the panels which form is being edited", async () => {
     const onSelectCell = vi.fn();
     renderWithContentEditorProviders(
-      <ContentEditorMultilingualTable
+      <ContentEditorWorkspaceMultilingualTable
         config={config}
         segments={[...forms]}
         selectedSegmentId="files-one"
         onSelectCell={onSelectCell}
       />,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Edit files in Polish (Poland)" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Edit files in Polish \(Poland\)/ }),
+    );
     await screen.findByRole("textbox", { name: "Translation for the few form" });
     // It opens on the first empty form.
     await waitFor(() =>
@@ -252,7 +242,7 @@ describe("All languages plural cell and the tool panels", () => {
   it("offers Try again when a form's translation could not be read", async () => {
     failing.add("pl-PL:files-few");
     renderWithContentEditorProviders(
-      <ContentEditorMultilingualTable
+      <ContentEditorWorkspaceMultilingualTable
         config={config}
         segments={[...forms]}
         selectedSegmentId="files-one"
@@ -262,7 +252,7 @@ describe("All languages plural cell and the tool panels", () => {
     failing.clear();
     fireEvent.click(retry);
     expect(
-      await screen.findByRole("button", { name: "Edit files in Polish (Poland)" }),
+      await screen.findByRole("button", { name: /^Edit files in Polish \(Poland\)/ }),
     ).toHaveTextContent("%d plik");
   });
 });

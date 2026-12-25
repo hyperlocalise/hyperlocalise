@@ -22,7 +22,7 @@ import type { ContentEditorSendBackInput } from "@/packages/content-editor/chang
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { CatSendBackResponse } from "@/lib/go-svc/go-svc-cat-send-back.types";
 
-import { ContentEditorSegmentActionsMenu } from "./content-editor-segment-actions-menu";
+import { ContentEditorSegmentActionsMenu } from "@/packages/content-editor/changing-strings/string-actions-menu";
 import {
   ContentEditorSegmentSendBackProvider,
   isSendBackTarget,

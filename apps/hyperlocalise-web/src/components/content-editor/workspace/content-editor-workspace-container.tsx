@@ -18,7 +18,7 @@ import {
   ContentEditorRowMenuProvider,
   type ContentEditorRowMenuSelectionActions,
 } from "@/packages/content-editor/editing-side-by-side/row-context-menu";
-import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useLayoutEffect } from "react";

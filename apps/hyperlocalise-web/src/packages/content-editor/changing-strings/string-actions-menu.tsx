@@ -43,11 +43,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
-import { ContentEditorShowChangesMenuItem } from "@/packages/content-editor/comparing-versions/show-changes";
-import { useContentEditorChangesToggle } from "@/components/content-editor/changes/content-editor-translation-changes-actions";
+import {
+  ContentEditorShowChangesMenuItem,
+  type ContentEditorChangesToggle,
+} from "@/packages/content-editor/comparing-versions/show-changes";
 
 import { useContentEditorSegmentEditing } from "@/packages/content-editor/changing-strings/split-and-join";
-import { useContentEditorSegmentEditSelection } from "./use-segment-edit-selection";
 import { useContentEditorSegmentSendBack } from "@/packages/content-editor/changing-strings/send-back";
 import { contentEditorSegmentSendBackMessages } from "@/packages/content-editor/changing-strings/send-back.messages";
 import { contentEditorSegmentEditsMessages } from "@/packages/content-editor/changing-strings/split-and-join.messages";
@@ -60,6 +61,8 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
   leadingItems,
   segment,
   size = "icon-sm",
+  changesToggle = null,
+  onSelectString: selectSegment,
 }: {
   segmentShareUrl?: string | null;
   onAddToIssueSheet?: () => void;
@@ -71,18 +74,20 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
   segment?: ContentEditorSegment;
   /** `icon-2xs` for a condensed row. */
   size?: "icon-sm" | "icon-2xs";
+  /** Shows and hides what changed in the translation, for a string with earlier versions. */
+  changesToggle?: ContentEditorChangesToggle | null;
+  /** Opens the first of the new strings after a split or a join. */
+  onSelectString?: (segmentId: string) => void;
 }) {
   const intl = useIntl();
   const copyLink = useCopyStringLink();
   const segmentEditing = useContentEditorSegmentEditing();
-  const selectSegment = useContentEditorSegmentEditSelection();
   const canEditSegment = Boolean(segment && segmentEditing?.canEdit(segment));
   const sendBack = useContentEditorSegmentSendBack();
   // Read the live text and status first: the React Compiler caches on them, not on `segment`.
   const targetText = segment?.targetText ?? "";
   const status = segment?.status ?? "pending";
   const canSendBack = Boolean(segment && sendBack?.canSendBack({ ...segment, targetText, status }));
-  const changesToggle = useContentEditorChangesToggle(segment);
   const openActivity = useSegmentActivityOpener();
   const canOpenActivity = Boolean(openActivity && activity);
   const hasShareOrIssue = Boolean(segmentShareUrl || onAddToIssueSheet);

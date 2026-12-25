@@ -32,20 +32,19 @@ import {
 } from "react";
 
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
-import type { ContentEditorRowSelectGesture } from "@/components/content-editor/workspace/store/content-editor-queue-store";
-import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
+import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
+import { isContentEditorImageGenerating } from "@/packages/content-editor/translating-media/image-generation-state";
 import { cn } from "@/lib/primitives/cn";
 import {
   createDropdownMenuController,
   type DropdownMenuController,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { loadingMoreMessages } from "@/packages/content-editor/browsing-strings/loading-more.messages";
 import {
   sideBySideRowEstimate,
   type ContentEditorDensity,
 } from "@/packages/content-editor/browsing-strings/row-density";
-import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 
 import type {
   ContentEditorFormatCheck,
@@ -60,10 +59,7 @@ import {
   useContentEditorRowMenuSelection,
   type ContentEditorRowMenuStringActions,
 } from "@/packages/content-editor/editing-side-by-side/row-context-menu";
-import {
-  CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE,
-  ContentEditorSideBySideRow,
-} from "./content-editor-side-by-side-row";
+import { CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE, ContentEditorSideBySideRow } from "./string-row";
 import { partitionSideBySideVirtualItems } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import {
   approveKeyPluralForms,
@@ -207,6 +203,10 @@ function useAvailableRowActions(
   );
 }
 
+type RenderSideBySideRow = (props: ComponentProps<typeof ContentEditorSideBySideRow>) => ReactNode;
+
+const renderPlainRow: RenderSideBySideRow = (props) => <ContentEditorSideBySideRow {...props} />;
+
 type SideBySideVirtualRowProps = Omit<
   ComponentProps<typeof ContentEditorSideBySideRow>,
   | "onFocus"
@@ -230,6 +230,7 @@ type SideBySideVirtualRowProps = Omit<
   selectable: boolean;
   actions: SideBySideRowActions;
   available: SideBySideAvailableActions;
+  renderRow: RenderSideBySideRow;
 };
 
 /**
@@ -241,68 +242,47 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
   selectable,
   actions,
   available,
+  renderRow,
   ...rowProps
 }: SideBySideVirtualRowProps) {
   const id = rowProps.segment.id;
-  return (
-    <ContentEditorSectionErrorBoundary
-      section="sideBySide.row"
-      className="mx-4 my-2"
-      resetKeys={[id, rowProps.segment.targetText]}
-    >
-      <ContentEditorSideBySideRow
-        {...rowProps}
-        onFocus={() => actions.focus(id)}
-        onTargetChange={(value) => actions.targetChange(id, value)}
-        onPluralFormFocus={(formId) => actions.focus(formId)}
-        onPluralFormChange={(formId, value) => actions.targetChange(formId, value)}
-        onApprove={
-          available.approve
-            ? () =>
-                rowProps.pluralForms
-                  ? approveKeyPluralForms(rowProps.pluralForms, actions)
-                  : actions.approve(id)
-            : undefined
-        }
-        onSaveDraft={available.saveDraft ? () => actions.saveDraft(id) : undefined}
-        onAddToIssueSheet={
-          available.addToIssueSheet ? () => actions.addToIssueSheet(id) : undefined
-        }
-        onUseAiSuggestion={
-          available.applyAiSuggestion ? () => actions.applyAiSuggestion(id) : undefined
-        }
-        onUseTmMatch={available.useTmMatch ? (match) => actions.useTmMatch(id, match) : undefined}
-        onExplainGuideline={
-          available.explainGuideline ? (check) => actions.explainGuideline(id, check) : undefined
-        }
-        onGenerateAiRecommendation={
-          available.generateAiRecommendation
-            ? () => actions.generateAiRecommendation(id)
-            : undefined
-        }
-        onTreatAsImage={
-          available.treatAsImage
-            ? (treatAsImage) => actions.treatAsImage(id, treatAsImage)
-            : undefined
-        }
-        onTreatAsVideo={
-          available.treatAsVideo
-            ? (treatAsVideo) => actions.treatAsVideo(id, treatAsVideo)
-            : undefined
-        }
-        onRegenerateImage={
-          available.regenerateImage ? () => actions.regenerateImage(id) : undefined
-        }
-        onUploadImage={available.uploadImage ? (file) => actions.uploadImage(id, file) : undefined}
-        onToggleLocked={available.toggleLocked ? () => actions.toggleLocked(id) : undefined}
-        onCheckedChange={
-          selectable
-            ? (checked, extendRange) => actions.toggleChecked(id, checked, extendRange)
-            : undefined
-        }
-      />
-    </ContentEditorSectionErrorBoundary>
-  );
+  return renderRow({
+    ...rowProps,
+    onFocus: () => actions.focus(id),
+    onTargetChange: (value) => actions.targetChange(id, value),
+    onPluralFormFocus: (formId) => actions.focus(formId),
+    onPluralFormChange: (formId, value) => actions.targetChange(formId, value),
+    onApprove: available.approve
+      ? () =>
+          rowProps.pluralForms
+            ? approveKeyPluralForms(rowProps.pluralForms, actions)
+            : actions.approve(id)
+      : undefined,
+    onSaveDraft: available.saveDraft ? () => actions.saveDraft(id) : undefined,
+    onAddToIssueSheet: available.addToIssueSheet ? () => actions.addToIssueSheet(id) : undefined,
+    onUseAiSuggestion: available.applyAiSuggestion
+      ? () => actions.applyAiSuggestion(id)
+      : undefined,
+    onUseTmMatch: available.useTmMatch ? (match) => actions.useTmMatch(id, match) : undefined,
+    onExplainGuideline: available.explainGuideline
+      ? (check) => actions.explainGuideline(id, check)
+      : undefined,
+    onGenerateAiRecommendation: available.generateAiRecommendation
+      ? () => actions.generateAiRecommendation(id)
+      : undefined,
+    onTreatAsImage: available.treatAsImage
+      ? (treatAsImage) => actions.treatAsImage(id, treatAsImage)
+      : undefined,
+    onTreatAsVideo: available.treatAsVideo
+      ? (treatAsVideo) => actions.treatAsVideo(id, treatAsVideo)
+      : undefined,
+    onRegenerateImage: available.regenerateImage ? () => actions.regenerateImage(id) : undefined,
+    onUploadImage: available.uploadImage ? (file) => actions.uploadImage(id, file) : undefined,
+    onToggleLocked: available.toggleLocked ? () => actions.toggleLocked(id) : undefined,
+    onCheckedChange: selectable
+      ? (checked, extendRange) => actions.toggleChecked(id, checked, extendRange)
+      : undefined,
+  });
 });
 
 export function ContentEditorSideBySideVirtualList({
@@ -358,6 +338,7 @@ export function ContentEditorSideBySideVirtualList({
   showTmMatchColumn = false,
   tmMatchPercentBySegmentId,
   className,
+  renderRow = renderPlainRow,
 }: {
   segments: ContentEditorSegment[];
   focusedSegmentId: string;
@@ -416,6 +397,8 @@ export function ContentEditorSideBySideVirtualList({
   /** Best translation memory match % per segment ID. */
   tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
   className?: string;
+  /** The row, for an app that adds to it. Keep it the same function, or every row draws again. */
+  renderRow?: RenderSideBySideRow;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
   // Forms of an Android <plurals> (a key per form) share one row (HL-1374).
@@ -708,6 +691,7 @@ export function ContentEditorSideBySideVirtualList({
                   selectable={showSelection && Boolean(onToggleSegmentChecked)}
                   actions={rowActions}
                   available={availableActions}
+                  renderRow={renderRow}
                 />
               </RowMenuAreaOrFragment>
             </div>
@@ -757,7 +741,7 @@ function SideBySideMoreRowsPlaceholder({ height }: { height: number }) {
   return (
     <div
       role="status"
-      aria-label={intl.formatMessage(contentEditorQueuePanelMessages.loadingMoreStrings)}
+      aria-label={intl.formatMessage(loadingMoreMessages.loadingMoreStrings)}
       className="flex w-full gap-4 border-t border-border-faint px-4 py-3"
       style={{ height }}
     >

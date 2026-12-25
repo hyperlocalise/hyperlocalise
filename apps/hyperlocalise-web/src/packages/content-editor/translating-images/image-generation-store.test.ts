@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
+import { ContentEditorImageGenerationStore } from "@/packages/content-editor/translating-images/image-generation-store";
 
 describe("ContentEditorImageGenerationStore", () => {
   it("tracks a running attempt per image and locale until it finishes", () => {

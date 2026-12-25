@@ -19,10 +19,11 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import { contentEditorSegmentsFixture } from "@/components/content-editor/shared/content-editor.fixture";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorMultilingualImageGallery } from "./content-editor-multilingual-image-gallery";
-import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-table";
-import { ContentEditorImageGenerationController } from "./store/content-editor-image-generation-controller";
-import { ContentEditorImageGenerationStore } from "./store/content-editor-image-generation-store";
+import { ContentEditorImageGenerationController } from "@/packages/content-editor/translating-images/image-generation-controller";
+import { ContentEditorImageGenerationStore } from "@/packages/content-editor/translating-images/image-generation-store";
+import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
+import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-config";
+import { ContentEditorWorkspaceImageGallery } from "./content-editor-workspace-image-gallery";
 
 const { targetQuery, prepareImageEdit } = vi.hoisted(() => ({
   targetQuery: vi.fn(),
@@ -64,10 +65,13 @@ function show(
   onOpenTranslation = vi.fn<(segment: ContentEditorSegment, locale: string) => void>(),
   segments: ContentEditorSegment[] = [segment],
   generations = new ContentEditorImageGenerationStore(),
-  generationController = new ContentEditorImageGenerationController(generations),
+  generationController = new ContentEditorImageGenerationController(
+    generations,
+    isAiCreditExhaustedError,
+  ),
 ) {
   const view = renderWithContentEditorProviders(
-    <ContentEditorMultilingualImageGallery
+    <ContentEditorWorkspaceImageGallery
       config={config}
       segments={segments}
       generations={generations}
@@ -262,7 +266,7 @@ describe("multilingual image gallery", () => {
 
     expect(screen.queryByRole("button", { name: /Localise image for/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Markup" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Edit copy in the German image" }));
+    await user.click(screen.getByRole("button", { name: /^Edit copy in the German image/ }));
     expect(onOpenTranslation).toHaveBeenCalledWith(segment, "de");
   });
 

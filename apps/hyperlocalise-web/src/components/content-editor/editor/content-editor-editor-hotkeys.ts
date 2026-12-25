@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useContentEditorSegmentEditSelection } from "@/components/content-editor/segment/use-segment-edit-selection";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 
 import { CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE } from "@/packages/content-editor/changing-strings/string-checkbox";
@@ -18,9 +17,6 @@ import { CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE } from "@/packages/content-ed
 import { useContentEditorTmSearch } from "@/packages/content-editor/reusing-translations/tm-search-context";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { readSelectedText } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
-
-import { useContentEditorSegmentEditing } from "@/packages/content-editor/changing-strings/split-and-join";
-import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { isCommentInputFocused } from "@/packages/content-editor/using-shortcuts/comment-input-focus";
 import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
@@ -183,32 +179,5 @@ export function useContentEditorEditorHotkeys({
     },
     { ...OUTSIDE_TEXT_OPTIONS, enabled: canTriggerFindContext || canSearchSelection },
     [canTriggerFindContext, canSearchSelection, onAskQuestion, ui],
-  );
-}
-
-/** Split and join the open segment, outside its text so typing is untouched. */
-export function useContentEditorSegmentEditHotkeys(segment: ContentEditorSegment | null) {
-  const segmentEditing = useContentEditorSegmentEditing();
-  const selectSegment = useContentEditorSegmentEditSelection();
-  const enabled = Boolean(segment && segmentEditing?.canEdit(segment) && !segmentEditing.isPending);
-  useHotkeys(
-    getCatShortcutHotkey("splitSegment"),
-    () => {
-      if (segment) {
-        segmentEditing?.requestSplit(segment, selectSegment);
-      }
-    },
-    { ...OUTSIDE_TEXT_OPTIONS, enabled },
-    [segment, segmentEditing, selectSegment],
-  );
-  useHotkeys(
-    getCatShortcutHotkey("joinSegmentWithNext"),
-    () => {
-      if (segment) {
-        segmentEditing?.requestJoinNext(segment, selectSegment);
-      }
-    },
-    { ...OUTSIDE_TEXT_OPTIONS, enabled },
-    [segment, segmentEditing, selectSegment],
   );
 }

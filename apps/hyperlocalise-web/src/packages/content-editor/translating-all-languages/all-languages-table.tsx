@@ -12,29 +12,29 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Grid } from "@/components/ui/layout/grid";
-import { Column } from "@/components/ui/layout/column";
-import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { useNearEndPagination } from "@/packages/content-editor/browsing-strings/near-end-pagination";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { isComposing } from "@ui-sdk/core";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { useIntl } from "react-intl";
-import { ListIcon, QuestionIcon, RowsIcon } from "@phosphor-icons/react";
+import { ListIcon, RowsIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
-import { MultilingualCellRow } from "@/components/content-editor/multilingual/content-editor-multilingual-cell-row";
+import { LocaleColumnHeader } from "./reading-the-table/locale-column-header";
+import { MultilingualHelpPopover } from "./reading-the-table/table-help";
+import { withOtherLocalePluralForms } from "./plural-forms-of-locale";
+import type { ContentEditorMultilingualCellNeeds } from "./translation-cell";
+import type { ContentEditorMultilingualPluralCellNeeds } from "./plural-cell";
+import type {
+  ContentEditorAllLanguagesConfig,
+  ContentEditorMultilingualOpenCell,
+} from "./all-languages";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { useDirection } from "@/components/ui/direction";
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Row } from "@/components/ui/layout/row";
-import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -43,36 +43,16 @@ import {
   DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/primitives/cn";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import type {
-  ContentEditorFormatCheck,
-  ContentEditorSegment,
-} from "@/packages/strings/describing-strings/string-types";
-import { useContentEditorLiveLocales } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
-import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
-import { ContentEditorWorkspaceNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
-import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
+import { useContentEditorLiveLocales } from "@/packages/content-editor/working-together/live-editing";
 import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import {
   ContentEditorSegmentCheckbox,
   type ContentEditorSegmentCheckHandler,
 } from "@/packages/content-editor/changing-strings/string-checkbox";
-import { multilingualMessages as messages } from "./content-editor-multilingual.messages";
-import { savedStatusMessages } from "@/packages/strings/describing-strings/saved-status.messages";
-import {
-  cellStatus,
-  cellStatusLabel,
-  matchesHighlight,
-  pluralFieldTakesTab,
-  type CellHighlight,
-  type CellStatus,
-} from "./content-editor-multilingual-cell-status";
-import { ContentEditorMultilingualStatusIcon } from "./content-editor-multilingual-status-icon";
-import {
-  ContentEditorMultilingualKeyPluralCell,
-  withOtherLocalePluralForms,
-} from "./content-editor-multilingual-key-plural-cell";
+import { multilingualMessages as messages } from "./all-languages.messages";
+import { type CellHighlight } from "./showing-cells/cell-status";
 import { ContentEditorKeyPluralSourceForms } from "@/packages/content-editor/translating-plurals/key-plural-forms";
 import {
   groupSideBySidePluralForms,
@@ -80,21 +60,9 @@ import {
   type SideBySideListItem,
 } from "@/packages/content-editor/translating-plurals/plural-rows";
 
-import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
-import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";
-import { wordCompletionTakesKey } from "@/packages/content-editor/writing-translations/word-completion-keys";
-import { ContentEditorPluralFormsGate } from "@/packages/content-editor/translating-plurals/plural-forms-gate";
 import { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
-import { saveMultilingualDraft } from "@/packages/content-editor/keeping-drafts/save-draft";
-import type {
-  ContentEditorEditImage,
-  ContentEditorRegenerateImage,
-} from "./store/content-editor-image-generation-controller";
-import { ContentEditorGroupVariantsCell } from "@/components/content-editor/groups/content-editor-workspace-group-variants";
-import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 import { ContentEditorOccurrenceBadge } from "@/packages/strings/describing-strings/occurrence-badge";
 import { contentEditorRepeatCount } from "@/packages/strings/describing-strings/repeat-count";
-import { Meter } from "@/components/ui/meter";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Language } from "@/components/ui/language";
 
@@ -121,14 +89,6 @@ const CELL_HIGHLIGHTS = [
   { value: "needs_review", message: messages.highlightNeedsReview },
   { value: "variants", message: messages.highlightVariants },
 ] as const satisfies readonly { value: CellHighlight; message: unknown }[];
-
-const LEGEND_STATUSES = [
-  { status: "approved", message: savedStatusMessages.approved },
-  { status: "needs_review", message: savedStatusMessages.statusNeedsReview },
-  { status: "draft", message: savedStatusMessages.statusDraft },
-  { status: "rejected", message: savedStatusMessages.statusRejected },
-  { status: "unsaved", message: messages.statusUnsaved },
-] as const satisfies readonly { status: CellStatus; message: unknown }[];
 
 /** The strings an open row edits, with the plural forms only other languages use. */
 function activeRowSegmentIds(item: SideBySideListItem) {
@@ -164,471 +124,6 @@ function storeDensity(density: RowDensity) {
   }
 }
 
-export interface ContentEditorMultilingualConfig {
-  organizationSlug: string;
-  projectId: string;
-  sourcePath: string;
-  sourceLocale: string;
-  targetLocales: readonly string[];
-  externalResourceId?: string | null;
-  resourceType?: "file" | "key";
-  identities?: ReadonlyMap<
-    string,
-    {
-      sourcePath?: string | null;
-      externalResourceId?: string | null;
-      resourceType?: "file" | "key" | null;
-    }
-  >;
-  canEdit?: boolean;
-  /** Project-wide progress per target locale (0–100), shown in the column headers. */
-  localeProgress?: ReadonlyMap<string, { translated: number; approved: number }>;
-  onSaveTranslation?: (
-    segment: ContentEditorSegment,
-    locale: string,
-    text: string,
-    formatChecks?: readonly ContentEditorFormatCheck[],
-  ) => Promise<void>;
-  onOpenTranslation?: (segment: ContentEditorSegment, locale: string) => void;
-  /** Generates the localised image for one locale; used by the multilingual image gallery. */
-  onRegenerateImage?: ContentEditorRegenerateImage;
-  /** Runs a targeted AI edit on one locale's image; used by the multilingual image gallery. */
-  onEditImage?: ContentEditorEditImage;
-}
-
-function GroupedTranslationCell(props: Parameters<typeof TranslationCell>[0]) {
-  const divergent = useHasGroupTranslationVariants(props.segment, props.locale);
-  if (!divergent) return <TranslationCell {...props} />;
-  const dimmed = !props.active && props.highlight !== "all" && props.highlight !== "variants";
-  return (
-    <div
-      className={cn(
-        "row-span-full flex h-full w-full items-center px-2 transition-opacity",
-        dimmed && "opacity-35",
-      )}
-    >
-      <ContentEditorGroupVariantsCell
-        segment={props.segment}
-        locale={props.locale}
-        active={props.active}
-        onActivate={props.onActivate}
-        onClose={() => props.onFinish()}
-      />
-    </div>
-  );
-}
-
-const TranslationCell = observer(function TranslationCell({
-  config,
-  segment,
-  locale,
-  pending,
-  drafts,
-  active,
-  lines,
-  highlight,
-  onActivate,
-  onFinish,
-  onOpenTranslation,
-  onOpenCell,
-}: {
-  config: ContentEditorMultilingualConfig;
-  segment: ContentEditorSegment;
-  locale: string;
-  pending: boolean;
-  drafts: MultilingualDrafts;
-  active: boolean;
-  /** How many lines of text the row has room for. */
-  lines: 1 | 2;
-  highlight: CellHighlight;
-  onActivate: () => void;
-  onFinish: (direction?: "down" | "next" | "previous") => void;
-  onOpenTranslation?: (segment: ContentEditorSegment, locale: string) => void;
-  onOpenCell?: (cell: ContentEditorMultilingualOpenCell) => void;
-}) {
-  const intl = useIntl();
-  const identity = config.identities?.get(segment.id);
-  const sourcePath = identity?.sourcePath || segment.sourcePath || config.sourcePath;
-  const cellKey = JSON.stringify([config.projectId, sourcePath, segment.id, locale]);
-  const query = useContentEditorSegmentTarget({
-    organizationSlug: config.organizationSlug,
-    projectId: config.projectId,
-    sourcePath,
-    externalResourceId: identity?.externalResourceId ?? config.externalResourceId,
-    resourceType: identity?.resourceType ?? config.resourceType,
-    targetLocale: locale,
-    externalStringId: segment.id,
-    enabled: !pending,
-    priority: active,
-  });
-  const draft = drafts.cells.get(cellKey);
-  const completion = useWordCompletionSource({
-    organizationSlug: config.organizationSlug,
-    projectId: config.projectId,
-    segmentId: segment.id,
-    targetLocale: locale,
-    queueLocale: segment.targetLocale,
-  });
-  useEffect(() => {
-    if (!active && draft && !draft.dirty && !draft.error) drafts.release(cellKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a draft is one object that changes in place
-  }, [active, draft?.dirty, draft?.error, drafts]);
-  // `isLocked` and `outsideTask` are for the queue's language only; other columns go by the server.
-  const editable =
-    config.canEdit !== false &&
-    Boolean(config.onSaveTranslation) &&
-    !segment.sourceReviewPending &&
-    !((segment.isLocked || segment.outsideTask) && locale === segment.targetLocale);
-  const openTranslation = config.onOpenTranslation ?? onOpenTranslation;
-  const label = intl.formatMessage(messages.open, {
-    key: segment.key,
-    language: formatLocaleDisplayName(intl, locale),
-  });
-  useEffect(() => {
-    if (active && editable && !pending && query.data !== undefined) {
-      drafts.get(cellKey, query.data?.text ?? "");
-    }
-  }, [active, editable, pending, query.data, drafts, cellKey]);
-  const loadedText = query.data === undefined ? undefined : (query.data?.text ?? "");
-  useEffect(() => {
-    // Reports the open cell once its text is known, whether a click or Tab or Enter opened it.
-    if (active && editable && loadedText !== undefined) {
-      onOpenCell?.({ key: cellKey, text: loadedText });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reports once per opened cell, not when the callback changes
-  }, [active, editable, loadedText, cellKey]);
-  const save = () => {
-    if (draft && editable && config.onSaveTranslation) {
-      void saveMultilingualDraft(draft, (text) => config.onSaveTranslation!(segment, locale, text));
-    }
-  };
-  const cancelled = useRef(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!active && cancelled.current) {
-      buttonRef.current?.focus();
-      cancelled.current = false;
-    }
-  }, [active]);
-  if (pending || query.isPending)
-    return (
-      <MultilingualCellRow>
-        <Skeleton height={4} width="3/4" />
-      </MultilingualCellRow>
-    );
-  if (query.isError && query.data === undefined) {
-    return (
-      <MultilingualCellRow>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="sm"
-
-                onClick={() => void query.refetch()}
-              />
-            }
-          >
-            {intl.formatMessage(messages.retry)}
-          </TooltipTrigger>
-          <TooltipContent>{intl.formatMessage(messages.failed)}</TooltipContent>
-        </Tooltip>
-      </MultilingualCellRow>
-    );
-  }
-  const text = draft?.dirty || draft?.error ? draft.text : query.data?.text;
-  if (active && draft && editable) {
-    return (
-      <div
-        className="absolute inset-x-1 top-1 z-30 min-h-[calc(100%-0.5rem)] rounded-md bg-background shadow-floating ring-2 ring-ring"
-        onBlur={(event) => {
-          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-          if (!cancelled.current) save();
-          cancelled.current = false;
-        }}
-        onKeyDownCapture={(event) => {
-          if (isComposing(event) || wordCompletionTakesKey(event)) return;
-          if (event.key === "Escape") {
-            event.preventDefault();
-            event.stopPropagation();
-            cancelled.current = true;
-            draft.cancel();
-            onFinish();
-          } else if (event.key === "Tab" && pluralFieldTakesTab(event)) {
-            // Tab moves between a plural's form fields before it leaves the cell.
-            return;
-          } else if (event.key === "Tab" || (event.key === "Enter" && !event.shiftKey)) {
-            event.preventDefault();
-            event.stopPropagation();
-            save();
-            onFinish(event.key === "Enter" ? "down" : event.shiftKey ? "previous" : "next");
-          }
-        }}
-      >
-        <ContentEditorPresenceField segmentIds={[segment.id]} targetLocale={locale}>
-          <ContentEditorPluralFormsGate
-            layout="condensed"
-            sourceText={segment.sourceText}
-            messageFormat={segment.messageFormat}
-            value={draft.text}
-            locale={locale}
-            autoFocus
-            className="px-3 py-2"
-            onChange={(text) => draft.change(text)}
-            renderRaw={() => (
-              <ContentEditorTargetEditor
-                sourceText={segment.sourceText}
-                sourcePath={segment.sourcePath}
-                value={draft.text}
-                maxLength={segment.maxLength}
-                messageFormat={segment.messageFormat}
-                placeholderPatterns={segment.placeholderPatterns}
-                completion={completion}
-                onChange={(text) => draft.change(text)}
-                compact
-                inline
-                autoFocus
-                ariaLabel={label}
-              />
-            )}
-          />
-        </ContentEditorPresenceField>
-        {draft.error ? (
-          <Box
-            tagName="p"
-            role="alert"
-            paddingX="1.5u"
-            paddingY="0.5u"
-            textSize="xsmall"
-            textTone="critical"
-          >
-            {draft.error}
-          </Box>
-        ) : null}
-        {draft.saving ? (
-          <Box tagName="p" role="status" paddingX="1.5u" textSize="xsmall" textTone="subtle">
-            {intl.formatMessage(messages.saving)}
-          </Box>
-        ) : null}
-      </div>
-    );
-  }
-  const status = cellStatus({
-    text,
-    status: query.data?.status,
-    isApproved: query.data?.isApproved,
-    dirty: draft?.dirty,
-    error: draft?.error,
-  });
-  const dimmed = !matchesHighlight(highlight, status, false);
-  return (
-    <button
-      ref={buttonRef}
-      type="button"
-      disabled={!editable && !openTranslation}
-      data-status={status}
-      className={cn(
-        "relative row-span-full grid w-full grid-cols-[1rem_minmax(0,1fr)_auto] grid-rows-subgrid gap-x-2 ps-2 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-        !text && "text-muted-foreground",
-        dimmed && "opacity-35",
-      )}
-      aria-label={label}
-      aria-description={cellStatusLabel(intl, status)}
-      onClick={() => {
-        if (!editable) {
-          openTranslation?.(segment, locale);
-          return;
-        }
-        cancelled.current = false;
-        drafts.get(cellKey, query.data?.text ?? "");
-        onActivate();
-      }}
-    >
-      <ContentEditorMultilingualStatusIcon
-        status={status}
-        className="col-start-1 row-start-2 mt-0.5"
-      />
-      {text ? (
-        <Tooltip whenTruncated>
-          <TooltipTrigger
-            render={
-              <span
-                dir="auto"
-                className={cn(
-                  "col-start-2 row-start-2 min-w-0 self-start whitespace-pre-wrap break-words",
-                  lines === 2 ? "line-clamp-2" : "line-clamp-1",
-                )}
-              />
-            }
-          >
-            <MessageText
-              text={text}
-              source={segment.sourceText}
-              placeholderPatterns={segment.placeholderPatterns}
-            />
-          </TooltipTrigger>
-          <TooltipContent>{text}</TooltipContent>
-        </Tooltip>
-      ) : (
-        <span className="col-start-2 row-start-2 min-w-0">
-          <Box
-            tagName="span"
-            display="inline-flex"
-            alignY="center"
-            border="standard"
-            borderStyle="dashed"
-            borderRadius="standard"
-            paddingX="1u"
-            paddingY="0.25u"
-            textSize="xsmall"
-          >
-            {intl.formatMessage(messages.missing)}
-          </Box>
-        </span>
-      )}
-      {draft?.saving ? (
-        <span className="col-start-3 row-start-2" role="status">
-          {intl.formatMessage(messages.saving)}
-        </span>
-      ) : null}
-      {draft?.error ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={<span role="alert" className="col-start-3 row-start-2 text-destructive" />}
-          >
-            {intl.formatMessage(messages.retry)}
-          </TooltipTrigger>
-          <TooltipContent>{draft.error}</TooltipContent>
-        </Tooltip>
-      ) : null}
-    </button>
-  );
-});
-
-function LocaleColumnHeader({
-  locale,
-  isSource,
-  progress,
-}: {
-  locale: string;
-  isSource: boolean;
-  progress?: { translated: number; approved: number };
-}) {
-  const intl = useIntl();
-
-  const approved = progress ? Math.min(progress.approved, progress.translated) : 0;
-  const progressLabel = progress
-    ? intl.formatMessage(messages.localeProgress, {
-        translated: intl.formatNumber(progress.translated / 100, { style: "percent" }),
-        approved: intl.formatNumber(progress.approved / 100, { style: "percent" }),
-      })
-    : null;
-  return (
-    <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
-      <Text tagName="span" minWidth="0" size="xsmall" weight="medium" tone="content">
-        <Language locale={locale} show="code" />
-      </Text>
-      {isSource ? (
-        <Badge variant="secondary" size="xs" capitalization="uppercase">
-          {intl.formatMessage(messages.sourceTag)}
-        </Badge>
-      ) : null}
-      {progress && progressLabel ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={<Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="1u" />}
-          >
-            <Column tagName="span" width="3rem" alignY="center">
-              <Meter
-                size="small"
-                label={progressLabel}
-                segments={[
-                  { value: approved, tone: "positive" },
-                  { value: progress.translated - approved, tone: "primary" },
-                ]}
-              />
-            </Column>
-            <Text
-              tagName="span"
-              aria-hidden
-              size="xxsmall"
-              weight="regular"
-              tone="subtle"
-              numeric="tabular"
-            >
-              {intl.formatNumber(progress.translated / 100, {
-                style: "percent",
-                maximumFractionDigits: 0,
-              })}
-            </Text>
-          </TooltipTrigger>
-          <TooltipContent>{progressLabel}</TooltipContent>
-        </Tooltip>
-      ) : null}
-    </Box>
-  );
-}
-
-const SHORTCUTS = [
-  { message: messages.shortcutEdit, keys: null },
-  { message: messages.shortcutDown, keys: ["Enter"] },
-  { message: messages.shortcutAcross, keys: ["Tab"] },
-  { message: messages.shortcutNewLine, keys: ["Shift", "Enter"] },
-  { message: messages.shortcutCancel, keys: ["Esc"] },
-] as const;
-
-function MultilingualHelpPopover() {
-  const intl = useIntl();
-  const label = intl.formatMessage(messages.shortcuts);
-  return (
-    <Popover>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <PopoverTrigger render={<Button variant="ghost" size="icon-sm" aria-label={label} />} />
-          }
-        >
-          <QuestionIcon className="size-4" aria-hidden />
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-      <PopoverContent align="end" spacing="1.5u">
-        <Text size="xsmall" weight="medium" tone="subtle">
-          {intl.formatMessage(messages.shortcutsTitle)}
-        </Text>
-        <DescriptionList layout="spread" labelTone="content">
-          {SHORTCUTS.map((shortcut) => (
-            <DescriptionItem key={shortcut.message.id} label={intl.formatMessage(shortcut.message)}>
-              <KbdGroup>
-                {shortcut.keys ? (
-                  shortcut.keys.map((key) => <Kbd key={key}>{key}</Kbd>)
-                ) : (
-                  <Kbd>{intl.formatMessage(messages.shortcutEditKey)}</Kbd>
-                )}
-              </KbdGroup>
-            </DescriptionItem>
-          ))}
-        </DescriptionList>
-        <Text size="xsmall" weight="medium" tone="subtle">
-          {intl.formatMessage(messages.legendTitle)}
-        </Text>
-        <Grid tagName="ul" columns={2} spacingX="2u" spacingY="0.5u" textSize="small">
-          {LEGEND_STATUSES.map((item) => (
-            <Row tagName="li" key={item.status} spacing="1u" alignY="center" width="auto">
-              <ContentEditorMultilingualStatusIcon status={item.status} />
-              {intl.formatMessage(item.message)}
-            </Row>
-          ))}
-        </Grid>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-/** The cell a translator opened: its key in the drafts and its saved text. */
-export type ContentEditorMultilingualOpenCell = { key: string; text: string };
-
 export const ContentEditorMultilingualTable = observer(function ContentEditorMultilingualTable({
   config,
   segments,
@@ -643,8 +138,11 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   showSelection = false,
   onToggleSegmentChecked,
   onSelectCell,
+  notice,
+  renderCell,
+  renderPluralCell,
 }: {
-  config: ContentEditorMultilingualConfig;
+  config: ContentEditorAllLanguagesConfig;
   segments: ContentEditorSegment[];
   selectedSegmentId: string;
   isLoading?: boolean;
@@ -663,6 +161,12 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
     locale: string,
     cell: ContentEditorMultilingualOpenCell,
   ) => void;
+  /** Shown above the table, such as that new strings came in. */
+  notice?: ReactNode;
+  /** One string in one language, which the app loads. See `ContentEditorMultilingualCell`. */
+  renderCell: (cell: ContentEditorMultilingualCellNeeds) => ReactNode;
+  /** A plural in one language. See `ContentEditorMultilingualKeyPluralCell`. */
+  renderPluralCell: (cell: ContentEditorMultilingualPluralCellNeeds) => ReactNode;
 }) {
   const intl = useIntl();
   const keyIdPrefix = useId();
@@ -889,7 +393,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           </DropdownMenu>
         </Row>
       </Box>
-      <ContentEditorWorkspaceNewStringsNotice />
+      {notice}
       <div
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-auto [overflow-anchor:none]"
@@ -1072,56 +576,44 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                         <TooltipContent>{segment.sourceText}</TooltipContent>
                       </Tooltip>
                     ) : pluralForms ? (
-                      <ContentEditorMultilingualKeyPluralCell
-                        config={config}
-                        forms={pluralForms}
-                        locale={columns[column.index]}
-                        pending={isLoading}
-                        drafts={drafts}
-                        active={
+                      renderPluralCell({
+                        forms: pluralForms,
+                        locale: columns[column.index],
+                        pending: isLoading,
+                        drafts: drafts,
+                        active:
                           activeCell?.id === segment.id &&
-                          activeCell.locale === columns[column.index]
-                        }
-                        highlight={highlight}
-                        onActivate={() =>
-                          setActiveCell({ id: segment.id, locale: columns[column.index] })
-                        }
-                        onOpenCell={
-                          onSelectCell
-                            ? (form, cell) => onSelectCell(form, columns[column.index], cell)
-                            : undefined
-                        }
-                        onFinish={(direction) =>
-                          finishEditing(row.index, columns[column.index], direction)
-                        }
-                        onOpenTranslation={onOpenTranslation}
-                      />
+                          activeCell.locale === columns[column.index],
+                        highlight: highlight,
+                        onActivate: () =>
+                          setActiveCell({ id: segment.id, locale: columns[column.index] }),
+                        onOpenCell: onSelectCell
+                          ? (form, cell) => onSelectCell(form, columns[column.index], cell)
+                          : undefined,
+                        onFinish: (direction) =>
+                          finishEditing(row.index, columns[column.index], direction),
+                        onOpenTranslation: onOpenTranslation,
+                      })
                     ) : (
-                      <GroupedTranslationCell
-                        config={config}
-                        segment={segment}
-                        locale={columns[column.index]}
-                        pending={isLoading}
-                        drafts={drafts}
-                        active={
+                      renderCell({
+                        segment: segment,
+                        locale: columns[column.index],
+                        pending: isLoading,
+                        drafts: drafts,
+                        active:
                           activeCell?.id === segment.id &&
-                          activeCell.locale === columns[column.index]
-                        }
-                        lines={lines}
-                        highlight={highlight}
-                        onActivate={() =>
-                          setActiveCell({ id: segment.id, locale: columns[column.index] })
-                        }
-                        onOpenCell={
-                          onSelectCell
-                            ? (cell) => onSelectCell(segment, columns[column.index], cell)
-                            : undefined
-                        }
-                        onFinish={(direction) =>
-                          finishEditing(row.index, columns[column.index], direction)
-                        }
-                        onOpenTranslation={onOpenTranslation}
-                      />
+                          activeCell.locale === columns[column.index],
+                        lines: lines,
+                        highlight: highlight,
+                        onActivate: () =>
+                          setActiveCell({ id: segment.id, locale: columns[column.index] }),
+                        onOpenCell: onSelectCell
+                          ? (cell) => onSelectCell(segment, columns[column.index], cell)
+                          : undefined,
+                        onFinish: (direction) =>
+                          finishEditing(row.index, columns[column.index], direction),
+                        onOpenTranslation: onOpenTranslation,
+                      })
                     )}
                     {column.index === 0 ||
                     (activeCell?.id === segment.id &&

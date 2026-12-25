@@ -17,7 +17,7 @@ import { describe, it, expect, vi } from "vite-plus/test";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
 import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { contentEditorLockedStringMessages } from "../../packages/strings/describing-strings/locked-string.messages";
@@ -185,7 +185,7 @@ describe("localisation manager in the editor", () => {
           (r) => r.request().method() === "POST" && r.url().endsWith("/cat/translations"),
         );
         const save = () =>
-          chooseStringAction(other, editing, contentEditorEditorPanelMessages.draftAction);
+          chooseStringAction(other, editing, translationActionsMessages.draftAction);
         await save();
         const refusal = await response;
         expect(refusal.status()).toBe(409);

@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { isContentEditorImageGenerating } from "./content-editor-image-generation-state";
+import { isContentEditorImageGenerating } from "./image-generation-state";
 
 describe("isContentEditorImageGenerating", () => {
   it("is true only for the image and locale being generated", () => {

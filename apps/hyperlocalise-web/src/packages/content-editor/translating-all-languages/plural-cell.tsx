@@ -13,14 +13,13 @@
  * Version 2.0 or later.
  */
 import { Column } from "@/components/ui/layout/column";
-import { useQueries } from "@tanstack/react-query";
 import { isComposing } from "@ui-sdk/core";
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { MultilingualCellRow } from "@/components/content-editor/multilingual/content-editor-multilingual-cell-row";
+import { MultilingualCellRow } from "./showing-cells/cell-row";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -28,26 +27,26 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { useContentEditorSegmentTargetQueryOptionsFactory } from "@/components/content-editor/project-file/use-content-editor-segment-target";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorKeyPluralTargetForms } from "@/packages/content-editor/translating-plurals/key-plural-forms";
-import { multilingualMessages as messages } from "./content-editor-multilingual.messages";
+import { multilingualMessages as messages } from "./all-languages.messages";
 import {
   cellStatus,
   cellStatusLabel,
   matchesHighlight,
   pluralFieldTakesTab,
-  type CellHighlight,
   type CellStatus,
-} from "./content-editor-multilingual-cell-status";
-import { ContentEditorMultilingualStatusIcon } from "./content-editor-multilingual-status-icon";
-import type { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
+} from "./showing-cells/cell-status";
+import { ContentEditorMultilingualStatusIcon } from "./showing-cells/status-icon";
 import { saveMultilingualDraft } from "@/packages/content-editor/keeping-drafts/save-draft";
 import type {
-  ContentEditorMultilingualConfig,
+  ContentEditorAllLanguagesConfig,
+  ContentEditorMultilingualCellPlace,
   ContentEditorMultilingualOpenCell,
-} from "./content-editor-multilingual-table";
+  ContentEditorSavedTranslationState,
+} from "./all-languages";
 
 // The least complete status first: a group is only as done as its least done form.
 const STATUS_ORDER: readonly CellStatus[] = [
@@ -60,60 +59,11 @@ const STATUS_ORDER: readonly CellStatus[] = [
   "approved",
 ];
 
-function pluralCategoriesOf(locale: string) {
-  try {
-    return new Set<string>(new Intl.PluralRules(locale).resolvedOptions().pluralCategories);
-  } catch {
-    return new Set<string>(["other"]);
-  }
-}
-
-/**
- * The forms a language's cell shows. Forms from the source file apply to every language; forms
- * added for target languages (`few` for Polish, HL-1148) only to languages that use them. The
- * source language's categories stand for the file's own forms, as go-svc's
- * `pluralFormAppliesSQL` decides for the queue's language.
- */
-export function keyPluralFormsForLocale(
-  forms: readonly ContentEditorSegment[],
-  locale: string,
-  sourceLocale: string,
-) {
-  const used = pluralCategoriesOf(locale);
-  const source = pluralCategoriesOf(sourceLocale);
-  const shown = forms.filter((form) => {
-    const category = form.pluralCategory ?? "other";
-    return used.has(category) || source.has(category);
-  });
-  return shown.length > 0 ? shown : [...forms];
-}
-
-const CLDR_ORDER = ["zero", "one", "two", "few", "many", "other"];
-
-/**
- * A plural's forms with the ones only other target languages use, which the queue leaves
- * out: the `other` form names them. They copy the `other` form's source, as ingest does, and
- * are in CLDR order. Only for showing and editing a row; the row's own forms stay its strings.
- */
-export function withOtherLocalePluralForms(
-  forms: readonly ContentEditorSegment[],
-): ContentEditorSegment[] {
-  const other = forms.find((form) => form.otherLocalePluralForms?.length);
-  if (!other?.otherLocalePluralForms) return [...forms];
-  const have = new Set(forms.map((form) => form.id));
-  const added = other.otherLocalePluralForms
-    .filter((form) => !have.has(form.id))
-    .map((form): ContentEditorSegment => ({
-      ...other,
-      id: form.id,
-      key: form.key,
-      pluralCategory: form.pluralCategory,
-      targetText: "",
-      otherLocalePluralForms: undefined,
-      targetStatus: undefined,
-    }));
-  const rank = (form: ContentEditorSegment) => CLDR_ORDER.indexOf(form.pluralCategory ?? "other");
-  return [...forms, ...added].sort((a, b) => rank(a) - rank(b));
+export interface ContentEditorMultilingualPluralCellNeeds extends ContentEditorMultilingualCellPlace {
+  /** Every form of the plural, also the ones only other languages use. */
+  forms: readonly ContentEditorSegment[];
+  /** The form being edited, so Details follows it: each form is its own string. */
+  onOpenCell?: (form: ContentEditorSegment, cell: ContentEditorMultilingualOpenCell) => void;
 }
 
 /**
@@ -123,53 +73,28 @@ export function withOtherLocalePluralForms(
 export const ContentEditorMultilingualKeyPluralCell = observer(
   function ContentEditorMultilingualKeyPluralCell({
     config,
-    forms: allForms,
+    forms,
+    saved,
+    cellKeyOf,
     locale,
-    pending,
     drafts,
     active,
+    pending,
     highlight,
     onActivate,
     onFinish,
     onOpenTranslation,
     onOpenCell,
-  }: {
-    config: ContentEditorMultilingualConfig;
+  }: Omit<ContentEditorMultilingualPluralCellNeeds, "forms"> & {
+    config: ContentEditorAllLanguagesConfig;
+    /** The forms this language uses, see {@link keyPluralFormsForLocale}. */
     forms: readonly ContentEditorSegment[];
-    locale: string;
-    pending: boolean;
-    drafts: MultilingualDrafts;
-    active: boolean;
-    highlight: CellHighlight;
-    onActivate: () => void;
-    onFinish: (direction?: "down" | "next" | "previous") => void;
-    onOpenTranslation?: (segment: ContentEditorSegment, locale: string) => void;
-    /** The form being edited, so Details follows it: each form is its own string. */
-    onOpenCell?: (form: ContentEditorSegment, cell: ContentEditorMultilingualOpenCell) => void;
+    /** The saved translation of each form, in the order of `forms`. */
+    saved: readonly ContentEditorSavedTranslationState[];
+    /** Where the drafts keep a form's unsaved text. */
+    cellKeyOf: (form: ContentEditorSegment) => string;
   }) {
     const intl = useIntl();
-    const forms = keyPluralFormsForLocale(allForms, locale, config.sourceLocale);
-    const queryOptions = useContentEditorSegmentTargetQueryOptionsFactory();
-    const sourcePathOf = (form: ContentEditorSegment) =>
-      config.identities?.get(form.id)?.sourcePath || form.sourcePath || config.sourcePath;
-    const cellKeyOf = (form: ContentEditorSegment) =>
-      JSON.stringify([config.projectId, sourcePathOf(form), form.id, locale]);
-    const queries = useQueries({
-      queries: forms.map((form) => {
-        const identity = config.identities?.get(form.id);
-        return queryOptions({
-          organizationSlug: config.organizationSlug,
-          projectId: config.projectId,
-          sourcePath: sourcePathOf(form),
-          externalResourceId: identity?.externalResourceId ?? config.externalResourceId,
-          resourceType: identity?.resourceType ?? config.resourceType,
-          targetLocale: locale,
-          externalStringId: form.id,
-          enabled: !pending,
-          priority: active,
-        });
-      }),
-    });
     const [focusedFormId, setFocusedFormId] = useState<string | null>(null);
     const editable =
       config.canEdit !== false &&
@@ -184,8 +109,8 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
       key: forms[0]?.pluralBase ?? forms[0]?.key ?? "",
       language: formatLocaleDisplayName(intl, locale),
     });
-    const loaded = queries.every((query) => query.data !== undefined);
-    const loadedTexts = queries.map((query) => query.data?.text ?? "");
+    const loaded = saved.every((query) => query.data !== undefined);
+    const loadedTexts = saved.map((query) => query.data?.text ?? "");
     // The form that opens: the first empty one, else the first.
     const openingFormId = (
       forms[loadedTexts.findIndex((text) => text.trim().length === 0)] ?? forms[0]
@@ -216,7 +141,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
       }
     }, [active]);
 
-    if (pending || queries.some((query) => query.isPending)) {
+    if (pending || saved.some((query) => query.isPending)) {
       return (
         <MultilingualCellRow>
           <Skeleton height={4} width="3/4" />
@@ -224,7 +149,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
       );
     }
     // A form whose read failed would show as missing and keep the cell from opening.
-    const failed = queries.filter((query) => query.isError && query.data === undefined);
+    const failed = saved.filter((query) => query.isError && query.data === undefined);
     if (failed.length > 0) {
       return (
         <MultilingualCellRow>
@@ -251,7 +176,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     const cells = forms.map((form) => drafts.cells.get(cellKeyOf(form)));
     const textOf = (index: number) => {
       const draft = cells[index];
-      return draft?.dirty || draft?.error ? draft.text : queries[index]?.data?.text;
+      return draft?.dirty || draft?.error ? draft.text : saved[index]?.data?.text;
     };
     const save = () => {
       if (!editable || !config.onSaveTranslation) return;
@@ -327,8 +252,8 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     const statuses = forms.map((_, index) =>
       cellStatus({
         text: textOf(index),
-        status: queries[index]?.data?.status,
-        isApproved: queries[index]?.data?.isApproved,
+        status: saved[index]?.data?.status,
+        isApproved: saved[index]?.data?.isApproved,
         dirty: cells[index]?.dirty,
         error: cells[index]?.error,
       }),
@@ -346,7 +271,6 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
           "relative row-span-full w-full ps-8 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           dimmed && "opacity-35",
         )}
-        aria-label={label}
         aria-description={cellStatusLabel(intl, status)}
         onClick={() => {
           if (!editable) {
@@ -357,6 +281,8 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
           onActivate();
         }}
       >
+        {/* Not an aria-label, which would hide the translations from screen readers. */}
+        <VisuallyHidden>{label}</VisuallyHidden>{" "}
         <ContentEditorMultilingualStatusIcon status={status} className="absolute start-2 top-2.5" />
         <Box tagName="ul" display="flex" flexDirection="column" spacing="0.25u" paddingY="1u">
           {forms.map((form, index) => {
