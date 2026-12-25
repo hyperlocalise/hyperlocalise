@@ -28,10 +28,10 @@ const meta = {
     canManageWorkspace: true,
     links: {
       source: (source) => <a href={`#${source.setUpIn}-${source.targetId}`} />,
-      repositorySync: <a href="#new-sync" />,
       newAutomation: <a href="#new-automation" />,
       files: <a href="#files" />,
     },
+    onAddRepositorySync: fn(),
     onSyncNow: fn<(source: ContentSource) => Promise<void>>(async () => undefined),
   },
 } satisfies Meta<typeof SyncPage>;
@@ -58,14 +58,15 @@ export const Default: Story = {
 
 /** The ways to add content. A project can have several repository syncs. */
 export const AddContent: Story = {
-  play: async ({ canvas }) => {
+  play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Add content" }));
     const menu = await within(document.body).findByRole("menu");
     await waitFor(() => expect(menu).toBeVisible());
     await expect(within(menu).getAllByRole("menuitem")).toHaveLength(3);
-    await expect(
+    await userEvent.click(
       within(menu).getByRole("menuitem", { name: /GitHub, GitLab or Bitbucket repository/ }),
-    ).toHaveAttribute("href", "#new-sync");
+    );
+    await expect(args.onAddRepositorySync).toHaveBeenCalled();
   },
 };
 

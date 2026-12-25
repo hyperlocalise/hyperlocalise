@@ -45,8 +45,6 @@ import { syncPageMessages as messages } from "./sync-page.messages";
 /** Empty links, because the app knows its addresses. */
 export type SyncPageLinks = {
   source: (source: ContentSource) => ReactElement;
-  /** Where a new repository sync is set up. */
-  repositorySync: ReactElement;
   newAutomation: ReactElement;
   /** The project's files, where people upload. */
   files: ReactElement;
@@ -57,14 +55,17 @@ function AddItem({
   label,
   hint,
   link,
+  onSelect,
 }: {
   icon: ReactElement;
   label: MessageDescriptor;
   hint: MessageDescriptor;
-  link: ReactElement;
+  /** For an item that opens another page. */
+  link?: ReactElement;
+  onSelect?: () => void;
 }) {
   return (
-    <DropdownMenuItem align="start" render={link}>
+    <DropdownMenuItem align="start" render={link} onClick={onSelect}>
       {icon}
       <Rows spacing="0">
         <FormattedMessage {...label} />
@@ -79,9 +80,11 @@ function AddItem({
 function AddContentMenu({
   links,
   canManageWorkspace,
+  onAddRepositorySync,
 }: {
   links: SyncPageLinks;
   canManageWorkspace: boolean;
+  onAddRepositorySync: () => void;
 }) {
   return (
     <DropdownMenu>
@@ -96,7 +99,7 @@ function AddContentMenu({
             icon={<OriginIcon origin="github" />}
             label={messages.addRepository}
             hint={messages.addRepositoryHint}
-            link={links.repositorySync}
+            onSelect={onAddRepositorySync}
           />
           {canManageWorkspace ? (
             <AddItem
@@ -127,6 +130,7 @@ export function SyncPage({
   canManage,
   canManageWorkspace,
   links,
+  onAddRepositorySync,
   onSyncNow,
 }: {
   /** Null while it loads. */
@@ -139,12 +143,18 @@ export function SyncPage({
   /** Whether the person sees automations and the repositories set up in Integrations. */
   canManageWorkspace: boolean;
   links: SyncPageLinks;
+  /** Opens the dialog that sets up a new repository sync. */
+  onAddRepositorySync: () => void;
   onSyncNow: (source: ContentSource) => Promise<void>;
 }) {
   const intl = useIntl();
   const isEmpty = project?.sources.length === 0 && project.files.length === 0;
   const add = canManage ? (
-    <AddContentMenu links={links} canManageWorkspace={canManageWorkspace} />
+    <AddContentMenu
+      links={links}
+      canManageWorkspace={canManageWorkspace}
+      onAddRepositorySync={onAddRepositorySync}
+    />
   ) : null;
 
   return (

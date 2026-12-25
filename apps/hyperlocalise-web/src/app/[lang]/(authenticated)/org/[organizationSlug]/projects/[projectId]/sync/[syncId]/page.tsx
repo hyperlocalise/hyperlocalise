@@ -19,7 +19,7 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
-import { ProjectContentSyncPanel } from "../_components/project-content-sync-panel";
+import { ProjectContentSyncPage } from "../_components/project-content-sync-page";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "projectSync");
@@ -48,7 +48,7 @@ async function ProjectRepositorySyncPageLoader({
   const canManage = isProjectMutationAllowed(auth.membership.role);
 
   return (
-    <ProjectContentSyncPanel
+    <ProjectContentSyncPage
       organizationSlug={organizationSlug}
       projectId={projectId}
       syncId={syncId}

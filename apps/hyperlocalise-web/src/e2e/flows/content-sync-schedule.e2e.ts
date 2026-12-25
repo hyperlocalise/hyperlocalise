@@ -37,6 +37,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import {
   chooseOption,
+  chooseRepository,
   contentSyncUrl,
   newestSyncRun,
   openSyncSettings,
@@ -337,10 +338,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
       page.getByRole("combobox", { name: uiText(syncMessages.gitlabConnectionLabel), exact: true }),
       uiText(syncMessages.gitlabConnectionDefault, { name: "Storefront repositories" }),
     );
-    await chooseOption(
-      page.getByRole("combobox", { name: uiText(syncMessages.repositoryLabel), exact: true }),
-      gitlab.projectPath,
-    );
+    await chooseRepository(page, gitlab.projectPath);
     await saveSyncSettings(page);
     expect(await runDueSync(world)).toMatchObject({
       trigger: "scheduled",

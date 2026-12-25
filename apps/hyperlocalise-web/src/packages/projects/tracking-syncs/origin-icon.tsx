@@ -68,20 +68,28 @@ const TOOL_ICONS = {
 } as const;
 
 /** The logo of a service, or the icon of another way files get in. The name stands beside it. */
-export function OriginIcon({ origin }: { origin: FileOrigin }) {
+export function OriginIcon({
+  origin,
+  size = "medium",
+}: {
+  origin: FileOrigin;
+  /** `small` is for a value in an `OptionRow`, as large as its other icons. */
+  size?: "small" | "medium";
+}) {
+  const className = size === "small" ? "size-3.5 shrink-0" : "shrink-0";
   const brand = BRAND_ICONS[origin];
   if (brand) {
-    return <SimpleBrandIcon icon={brand} colored className="shrink-0" />;
+    return <SimpleBrandIcon icon={brand} colored className={className} />;
   }
   const logo = LOGO_FILES[origin];
   if (logo) {
-    return <IntegrationLogo src={`/images/${logo}`} className="shrink-0" />;
+    return <IntegrationLogo src={`/images/${logo}`} className={className} />;
   }
   const { icon: ToolIcon, tone } =
     TOOL_ICONS[origin as keyof typeof TOOL_ICONS] ?? TOOL_ICONS.other;
   return (
     <Text tagName="span" tone={tone} aria-hidden flexSize="fixed">
-      <ToolIcon size={20} />
+      <ToolIcon size={size === "small" ? 14 : 20} />
     </Text>
   );
 }

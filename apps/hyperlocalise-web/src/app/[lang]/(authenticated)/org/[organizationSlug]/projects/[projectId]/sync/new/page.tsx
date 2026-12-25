@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { isProjectMutationAllowed } from "@/api/auth/capability-guards";
+import { isWorkspaceOperatorRole } from "@/api/auth/policy";
 import { redirect } from "next/navigation";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -19,12 +20,13 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 
-import { ProjectContentSyncPanel } from "../_components/project-content-sync-panel";
+import { ProjectSyncPageContent } from "../_components/project-sync-page-content";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "projectSync");
 }
 
+/** The Sync page with the dialog for a new repository sync open. */
 export default function NewProjectRepositorySyncPage({
   params,
 }: {
@@ -51,11 +53,12 @@ async function NewProjectRepositorySyncPageLoader({
   }
 
   return (
-    <ProjectContentSyncPanel
+    <ProjectSyncPageContent
       organizationSlug={organizationSlug}
       projectId={projectId}
-      syncId={null}
       canManage={canManage}
+      canManageWorkspace={isWorkspaceOperatorRole(auth.membership.role)}
+      isAddingSync
     />
   );
 }

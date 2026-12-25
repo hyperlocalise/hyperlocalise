@@ -18,7 +18,8 @@ import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ProjectContentSyncPanel } from "./project-content-sync-panel";
+import { ProjectContentSyncPage } from "./project-content-sync-page";
+import { ProjectCreateSyncDialog } from "./project-create-sync-dialog";
 
 const api = vi.hoisted(() => ({
   get: vi.fn(),
@@ -201,12 +202,20 @@ function renderPanel(
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <IntlProvider locale="en" messages={{}}>
-        <ProjectContentSyncPanel
-          organizationSlug="acme"
-          projectId="project_1"
-          syncId={input.sync === null ? null : "sync_1"}
-          canManage={input.canManage ?? true}
-        />
+        {input.sync === null ? (
+          <ProjectCreateSyncDialog
+            organizationSlug="acme"
+            projectId="project_1"
+            onClose={vi.fn()}
+          />
+        ) : (
+          <ProjectContentSyncPage
+            organizationSlug="acme"
+            projectId="project_1"
+            syncId="sync_1"
+            canManage={input.canManage ?? true}
+          />
+        )}
       </IntlProvider>
     </QueryClientProvider>,
   );
@@ -216,7 +225,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ProjectContentSyncPanel", () => {
+describe("ProjectContentSyncPage", () => {
   it("shows the saved settings and recent runs with their result", async () => {
     renderPanel();
 
@@ -233,9 +242,7 @@ describe("ProjectContentSyncPanel", () => {
     expect(branch).toHaveAttribute("placeholder", "main");
     expect(branch).not.toHaveAttribute("readonly");
     expect(screen.getByDisplayValue("{{locale}}.json")).toBeInTheDocument();
-    expect(
-      screen.getByText(/A GitHub sync reads the repository through its API/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Approved translations go back in a pull request/)).toBeInTheDocument();
     expect(
       screen.getByText(
         "This repository is not enabled in Integrations. Enable it there or choose another one.",
@@ -276,8 +283,8 @@ describe("ProjectContentSyncPanel", () => {
     renderPanel();
     await screen.findByDisplayValue("locales");
 
-    await user.click(screen.getByRole("switch", { name: "Import existing translations" }));
-    await user.click(screen.getByRole("switch", { name: "Mark imported translations approved" }));
+    await user.click(screen.getByRole("combobox", { name: "Existing translations" }));
+    await user.click(await screen.findByRole("option", { name: "Import as approved" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
@@ -317,7 +324,7 @@ describe("ProjectContentSyncPanel", () => {
 
     expect(
       await screen.findByText(
-        "Connect GitHub, GitLab or Bitbucket in Integrations to sync this project.",
+        "No service is connected yet. Connect GitHub, GitLab or Bitbucket in Integrations, then add a sync here.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Integrations" })).toHaveAttribute(
@@ -335,13 +342,6 @@ describe("ProjectContentSyncPanel", () => {
 
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByText("Save your changes before syncing.")).toBeInTheDocument();
-  });
-
-  it("says no sync is set up to people who cannot set one up", async () => {
-    renderPanel({ canManage: false, sync: null });
-
-    expect(await screen.findByText("No sync is set up for this project.")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Repository folder")).not.toBeInTheDocument();
   });
 
   it("blocks Sync now and Remove while a run is going", async () => {
@@ -416,19 +416,19 @@ describe("ProjectContentSyncPanel", () => {
       ],
       gitlab: gitlabConnected,
     });
-    const projectFolder = await screen.findByLabelText("Project folder");
+    const projectFolder = await screen.findByRole("textbox", { name: "Project folder" });
 
-    await user.click(screen.getByRole("combobox", { name: "Repository" }));
+    await user.click(screen.getByRole("button", { name: /^Repository:/ }));
     await user.click(await screen.findByRole("option", { name: "acme/app" }));
     expect(projectFolder).toHaveValue("gitlab/acme/app");
 
-    await user.click(screen.getByRole("combobox", { name: "Repository" }));
+    await user.click(screen.getByRole("button", { name: /^Repository:/ }));
     await user.click(await screen.findByRole("option", { name: "acme/docs" }));
     expect(projectFolder).toHaveValue("gitlab/acme/docs");
 
     await user.clear(projectFolder);
     await user.type(projectFolder, "docs");
-    await user.click(screen.getByRole("combobox", { name: "Repository" }));
+    await user.click(screen.getByRole("button", { name: /^Repository:/ }));
     await user.click(await screen.findByRole("option", { name: "acme/app" }));
     expect(projectFolder).toHaveValue("docs");
   });
@@ -495,17 +495,24 @@ describe("ProjectContentSyncPanel", () => {
         bitbucket: { connected: true, available: true },
       });
 
-      await user.click(await screen.findByRole("combobox", { name: "Repository service" }));
+      await user.click(await screen.findByRole("combobox", { name: "Service" }));
       await user.click(await screen.findByRole("option", { name: "Bitbucket" }));
       expect(screen.queryByRole("combobox", { name: /connection/ })).not.toBeInTheDocument();
-      await user.click(await screen.findByRole("combobox", { name: "Repository" }));
+      await user.click(await screen.findByRole("button", { name: /^Repository:/ }));
       await user.click(await screen.findByRole("option", { name: "acme/site" }));
-      expect(screen.getByLabelText("Branch")).toHaveAttribute("placeholder", "main");
-      await user.type(screen.getByLabelText("Repository folder"), "locales");
-      await user.type(screen.getByLabelText("Language file paths"), "{{{{locale}}.json");
-      expect(screen.getByLabelText("Project folder")).toHaveValue("bitbucket/acme/site");
-      await user.click(screen.getByRole("switch", { name: "Sync on push" }));
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      expect(screen.getByRole("textbox", { name: "Branch" })).toHaveAttribute(
+        "placeholder",
+        "main",
+      );
+      await user.type(screen.getByRole("textbox", { name: "Repository folder" }), "locales");
+      await user.type(screen.getByRole("textbox", { name: "Language files" }), "{{{{locale}}.json");
+      expect(screen.getByRole("textbox", { name: "Project folder" })).toHaveValue(
+        "bitbucket/acme/site",
+      );
+      await user.click(
+        screen.getByRole("checkbox", { name: "Run each time someone pushes to the branch" }),
+      );
+      await user.click(screen.getByRole("button", { name: "Add sync" }));
 
       await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
       expect(api.post).toHaveBeenCalledWith({
@@ -534,7 +541,7 @@ describe("ProjectContentSyncPanel", () => {
         bitbucket: { connected: true, needsReconnect: true, available: false },
       });
 
-      await user.click(await screen.findByRole("combobox", { name: "Repository service" }));
+      await user.click(await screen.findByRole("combobox", { name: "Service" }));
       await user.click(await screen.findByRole("option", { name: "Bitbucket" }));
       expect(
         await screen.findByText(/Bitbucket needs to be connected again in Integrations/),
@@ -549,7 +556,7 @@ describe("ProjectContentSyncPanel", () => {
         gitlab: { connected: true, available: true, connectionId: null },
       });
 
-      await user.click(await screen.findByRole("combobox", { name: "Repository service" }));
+      await user.click(await screen.findByRole("combobox", { name: "Service" }));
       expect(await screen.findByRole("option", { name: "Bitbucket Not set up" })).toHaveAttribute(
         "aria-disabled",
         "true",
@@ -566,9 +573,11 @@ describe("ProjectContentSyncPanel", () => {
         connections: [{ provider: "gitlab", connectionId: "42", resourceKey: "acme/app" }],
         gitlab: gitlabConnected,
       });
-      const branch = await screen.findByLabelText("Branch");
+      const branch = await screen.findByRole("textbox", { name: "Branch" });
       expect(branch).toHaveValue("release");
-      expect(screen.getByLabelText("Language file paths")).toHaveValue("{{locale}}.json");
+      expect(screen.getByRole("textbox", { name: "Language files" })).toHaveValue(
+        "{{locale}}.json",
+      );
 
       await user.clear(branch);
       await user.click(screen.getByRole("button", { name: "Save" }));
@@ -622,7 +631,7 @@ describe("ProjectContentSyncPanel", () => {
         }),
       );
       expect(screen.getByRole("combobox", { name: "GitLab connection" })).toHaveTextContent("Code");
-      expect(screen.getByRole("combobox", { name: "Repository" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: /^Repository:/ })).toBeTruthy();
       answer(
         jsonResponse(200, {
           connections: [{ provider: "gitlab", connectionId: "9", resourceKey: "code/site" }],
@@ -632,7 +641,7 @@ describe("ProjectContentSyncPanel", () => {
         }),
       );
       expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-      await user.click(screen.getByRole("combobox", { name: "Repository" }));
+      await user.click(screen.getByRole("button", { name: /^Repository:/ }));
       await user.click(await screen.findByRole("option", { name: "code/site" }));
       await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -657,7 +666,7 @@ describe("ProjectContentSyncPanel", () => {
         gitlab: { ...gitlabConnected, connectionId: webConnection.id },
         gitlabConnections: [webConnection],
       });
-      await screen.findByLabelText("Branch");
+      await screen.findByRole("textbox", { name: "Branch" });
       expect(screen.queryByRole("combobox", { name: "GitLab connection" })).toBeNull();
       cleanup();
 
@@ -701,8 +710,9 @@ describe("ProjectContentSyncPanel", () => {
         ],
         gitlab: gitlabConnected,
       });
-      const picker = await screen.findByRole("combobox", { name: "Repository" });
-      expect(picker).toHaveTextContent("acme/app (pull only)");
+      const picker = await screen.findByRole("button", { name: /^Repository:/ });
+      expect(picker).toHaveTextContent("acme/app");
+      expect(screen.getByText("Pull only")).toBeInTheDocument();
       expect(screen.getByText(/role on this repository as below Developer/)).toBeTruthy();
       cleanup();
 
@@ -720,9 +730,10 @@ describe("ProjectContentSyncPanel", () => {
         ],
         gitlab: { ...gitlabConnected, tokenCanSend: false },
       });
-      expect(await screen.findByRole("combobox", { name: "Repository" })).toHaveTextContent(
-        "acme/app (no access to files)",
+      expect(await screen.findByRole("button", { name: /^Repository:/ })).toHaveTextContent(
+        "acme/app",
       );
+      expect(screen.getByText("No access to files")).toBeInTheDocument();
       expect(screen.getByText(/can't read this repository's files/)).toBeTruthy();
       // Both limits are said at once, so fixing one doesn't reveal the other later.
       expect(screen.getByText(/token is read-only/)).toBeTruthy();
@@ -736,7 +747,7 @@ describe("ProjectContentSyncPanel", () => {
         ],
         gitlab: { ...gitlabConnected, tokenCanSend: false },
       });
-      await screen.findByRole("combobox", { name: "Repository" });
+      await screen.findByRole("button", { name: /^Repository:/ });
       expect(screen.getByText(/token is read-only/)).toBeTruthy();
       expect(screen.queryByText(/pull only/)).toBeNull();
     });
@@ -761,7 +772,9 @@ describe("ProjectContentSyncPanel", () => {
         "href",
         "https://gitlab.example/acme/app/-/merge_requests/3",
       );
-      expect(screen.getByText(/A GitLab sync reads the repository/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Approved translations go back in a merge request/),
+      ).toBeInTheDocument();
     });
 
     it("sets up a GitLab sync once the language file paths name the language", async () => {
@@ -776,24 +789,27 @@ describe("ProjectContentSyncPanel", () => {
       });
 
       // A new sync starts with the first service that is set up, and lists only its repositories.
-      await user.click(await screen.findByRole("combobox", { name: "Repository service" }));
+      await user.click(await screen.findByRole("combobox", { name: "Service" }));
       await user.click(await screen.findByRole("option", { name: "GitLab" }));
-      await user.click(await screen.findByRole("combobox", { name: "Repository" }));
+      await user.click(await screen.findByRole("button", { name: /^Repository:/ }));
       expect(screen.queryByRole("option", { name: "acme/web" })).not.toBeInTheDocument();
       await user.click(await screen.findByRole("option", { name: "acme/app" }));
-      expect(screen.getByLabelText("Project folder")).toHaveValue("gitlab/acme/app");
-      await user.type(screen.getByLabelText("Repository folder"), "locales");
+      expect(screen.getByRole("textbox", { name: "Project folder" })).toHaveValue(
+        "gitlab/acme/app",
+      );
+      await user.type(screen.getByRole("textbox", { name: "Repository folder" }), "locales");
 
-      const paths = screen.getByLabelText("Language file paths");
+      const paths = screen.getByRole("textbox", { name: "Language files" });
       await user.type(paths, "messages.json");
       expect(paths).toHaveAttribute("aria-invalid", "true");
-      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Add sync" }));
+      expect(api.post).not.toHaveBeenCalled();
 
       await user.clear(paths);
       // userEvent reads { as a key descriptor, so it is typed doubled.
       await user.type(paths, "{{{{locale}}.json");
       expect(paths).toHaveValue("{{locale}}.json");
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Add sync" }));
 
       await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
       expect(api.post.mock.calls[0]![0].json.syncConfig).toEqual({
@@ -814,10 +830,8 @@ describe("ProjectContentSyncPanel", () => {
         gitlab: gitlabConnected,
       });
 
-      expect(await screen.findByRole("combobox", { name: "Repository service" })).toHaveTextContent(
-        "GitLab",
-      );
-      await user.click(await screen.findByRole("combobox", { name: "Repository service" }));
+      expect(await screen.findByRole("combobox", { name: "Service" })).toHaveTextContent("GitLab");
+      await user.click(await screen.findByRole("combobox", { name: "Service" }));
       expect(await screen.findByRole("option", { name: "GitHub Not set up" })).toHaveAttribute(
         "aria-disabled",
         "true",
@@ -830,19 +844,14 @@ describe("ProjectContentSyncPanel", () => {
         "aria-disabled",
         "true",
       );
-      expect(
-        screen.getByText(/Enable a GitHub repository in Integrations to sync from GitHub\./),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText(/Connect Bitbucket in Integrations to sync from Bitbucket\./),
-      ).toBeInTheDocument();
+      expect(screen.getByText("Set up GitHub and Bitbucket in Integrations")).toBeInTheDocument();
     });
 
     it("keeps a saved GitHub sync's service and can't switch it to an unconnected GitLab", async () => {
       const user = userEvent.setup();
       renderPanel();
 
-      await user.click(await screen.findByRole("combobox", { name: "Repository service" }));
+      await user.click(await screen.findByRole("combobox", { name: "Service" }));
       expect(await screen.findByRole("option", { name: "GitHub" })).not.toHaveAttribute(
         "aria-disabled",
         "true",
@@ -851,16 +860,14 @@ describe("ProjectContentSyncPanel", () => {
         "aria-disabled",
         "true",
       );
-      expect(
-        screen.getByText(/Connect GitLab in Integrations to sync from GitLab\./),
-      ).toBeInTheDocument();
+      expect(screen.getByText("Set up GitLab and Bitbucket in Integrations")).toBeInTheDocument();
     });
 
     it("keeps a saved GitLab sync's service after GitLab is disconnected", async () => {
       const user = userEvent.setup();
       renderPanel({ sync: gitlabSync, connections: [] });
 
-      await user.click(await screen.findByRole("combobox", { name: "Repository service" }));
+      await user.click(await screen.findByRole("combobox", { name: "Service" }));
       expect(await screen.findByRole("option", { name: "GitLab" })).not.toHaveAttribute(
         "aria-disabled",
         "true",

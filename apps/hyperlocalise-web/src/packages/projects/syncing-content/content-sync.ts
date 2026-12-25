@@ -17,6 +17,12 @@ export type SyncSchedule = "manual" | "hourly" | "daily";
 /** The services a project syncs with. */
 export type SyncProvider = "github" | "gitlab" | "bitbucket";
 
+export const SYNC_PROVIDERS = [
+  "github",
+  "gitlab",
+  "bitbucket",
+] as const satisfies readonly SyncProvider[];
+
 export function isSyncProvider(value: unknown): value is SyncProvider {
   return value === "github" || value === "gitlab" || value === "bitbucket";
 }

@@ -21,6 +21,7 @@ import { db, schema } from "@/lib/database/client";
 import { e2eUrl, organizationPath } from "../constants";
 import { openPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { chooseProperty } from "./property-menu";
 import { uiText } from "./ui-text";
 
 const UI_TIMEOUT = 30_000;
@@ -56,7 +57,7 @@ export type SyncRun = {
 /** A project that syncs with a code host, and the page of someone who may change it. */
 export type SyncWorld = { page: Page; project: NativeProjectFixture };
 
-/** Opens the page of a project's first sync, or the page that sets up a new one. */
+/** Opens the page of a project's first sync, or the Sync page with the dialog for a new one. */
 export async function openSyncSettings(page: Page, project: NativeProjectFixture) {
   const { sync } = await readContentSync(page, project);
   await openPage(
@@ -65,7 +66,7 @@ export async function openSyncSettings(page: Page, project: NativeProjectFixture
       project.organizationSlug,
       `/projects/${project.projectId}/sync/${sync?.id ?? "new"}`,
     ),
-    "page-project-repository-sync",
+    sync ? "page-project-repository-sync" : "page-project-sync",
   );
 }
 
@@ -80,22 +81,24 @@ export async function setUpSync(
     page.getByRole("combobox", { name: uiText(syncMessages.providerLabel), exact: true }),
     provider,
   );
-  await chooseOption(
-    page.getByRole("combobox", { name: uiText(syncMessages.repositoryLabel), exact: true }),
-    repository,
-  );
+  await chooseRepository(page, repository);
   await page
     .getByRole("textbox", { name: uiText(syncMessages.providerFolderLabel), exact: true })
     .fill(REPOSITORY_FOLDER);
   await page
     .getByRole("textbox", { name: uiText(syncMessages.pathTemplateLabel), exact: true })
     .fill(PATH_TEMPLATE);
-  await saveSyncSettings(page);
+  await saveSyncSettings(page, uiText(syncMessages.addSync));
 }
 
-/** Saves the open settings. Only a saved sync can be started. */
-export async function saveSyncSettings(page: Page) {
-  const save = page.getByRole("button", { name: uiText(syncMessages.save), exact: true });
+/** Picks a repository of the chosen service, in the settings of a sync or of a new one. */
+export async function chooseRepository(page: Page, repository: string) {
+  await chooseProperty(page.locator("body"), uiText(syncMessages.repositoryLabel), repository);
+}
+
+/** Saves the open settings, or adds the new sync. Only a saved sync can be started. */
+export async function saveSyncSettings(page: Page, button = uiText(syncMessages.save)) {
+  const save = page.getByRole("button", { name: button, exact: true });
   await Promise.all([
     page.waitForResponse(
       (response) =>
