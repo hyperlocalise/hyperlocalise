@@ -22,11 +22,8 @@ import {
   contentEditorQueueFilterValues,
   contentEditorQueueSortValues,
   type ContentEditorQueueSort,
-} from "./content-editor-queue-filter";
-import {
-  normalizeQueueFilters,
-  type ContentEditorQueueFilters,
-} from "./content-editor-queue-filter-fields";
+} from "./queue-filter";
+import { normalizeQueueFilters, type ContentEditorQueueFilters } from "./filter-fields";
 
 export type ContentEditorQueueViewState = ContentEditorQueueFilters & {
   search: string;

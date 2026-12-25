@@ -14,7 +14,7 @@
  */
 import { observer } from "mobx-react-lite";
 
-import { isQueueTagSearchEnabled } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { isQueueTagSearchEnabled } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { ContentEditorQueuePanel } from "@/components/content-editor/queue/content-editor-queue-panel";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";

@@ -25,7 +25,7 @@ import {
   toggleQueueFilterValue,
   type ContentEditorQueueFilterField,
   type ContentEditorQueueFilters,
-} from "./content-editor-queue-filter-fields";
+} from "./filter-fields";
 
 const none: ContentEditorQueueFilters = { filter: "all" };
 

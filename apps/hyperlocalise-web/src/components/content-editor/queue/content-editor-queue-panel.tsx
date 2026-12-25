@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorWorkspaceQueueEmptyState } from "@/components/content-editor/queue/content-editor-workspace-queue-filters";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -20,14 +21,11 @@ import { Spinner } from "@/components/ui/spinner";
 
 import { ContentEditorNewStringsNotice } from "./content-editor-new-strings-notice";
 import { resolveContentEditorQueueEmptyCopy } from "./content-editor-queue-empty-copy";
-import {
-  ContentEditorQueueEmptyState,
-  isContentEditorQueueFiltered,
-} from "./content-editor-queue-empty-state";
+import { isContentEditorQueueFiltered } from "@/packages/content-editor/filtering-strings/no-strings";
 import { ContentEditorQueueSkeletonList } from "./content-editor-queue-skeleton-list";
 import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 import { ContentEditorQueueVirtualList } from "./content-editor-queue-virtual-list";
-import type { ContentEditorQueueFilter } from "./content-editor-queue-filter";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
   contentEditorQueuePanelMessages,
   contentEditorWorkspaceMessages,
@@ -129,7 +127,7 @@ export function ContentEditorQueuePanel({
       {isQueueLoading ? (
         <ContentEditorQueueSkeletonList rowCount={pagination?.limit ?? 8} />
       ) : segments.length === 0 ? (
-        <ContentEditorQueueEmptyState
+        <ContentEditorWorkspaceQueueEmptyState
           className="pb-3"
           copy={emptyCopy}
           showSpinner={showExtractingSpinner}

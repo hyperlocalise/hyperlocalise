@@ -134,7 +134,7 @@ import {
   isServerQueueFilter,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
   advancedQueueFilterRequestParam,
   withIncludedTag,

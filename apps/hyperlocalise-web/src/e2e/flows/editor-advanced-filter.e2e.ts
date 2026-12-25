@@ -16,14 +16,15 @@ import { sql } from "drizzle-orm";
 import type { Page, Request, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
+import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
-import { contentEditorAdvancedFilterMessages as filterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
+import { contentEditorAdvancedFilterMessages as filterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
 import {
   contentEditorExportDialogMessages,
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { db } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -245,7 +246,7 @@ function advancedInUrl(page: Page) {
 
 function filterButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(contentEditorQueuePanelMessages.filterQueueAria),
+    name: uiText(filterNameMessages.filterQueueAria),
   });
 }
 

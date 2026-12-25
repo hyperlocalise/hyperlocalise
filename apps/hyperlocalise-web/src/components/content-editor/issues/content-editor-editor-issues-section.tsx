@@ -23,7 +23,7 @@ import type { IssueGroupedListItem } from "@/packages/queries/tracking-queries/i
 import { buildIssueDetailHref } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils";
 import { WorkspaceCreateIssueDialog } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog";
 import type { NewIssueStringLink } from "@/packages/queries/creating-queries/create-issue-dialog";
-import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { emptyStateSourceLabel } from "@/packages/strings/describing-strings/empty-state-source-label";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";

@@ -31,8 +31,9 @@ import { contentEditorSegmentActionsMessages } from "@/components/content-editor
 import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorLockedStringMessages } from "../../packages/strings/describing-strings/locked-string.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -482,7 +483,7 @@ async function approveRemaining(
   await filterQueue(
     page,
     contentEditorQueueFilterCategoryMessages.status,
-    uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+    uiText(filterNameMessages.filterNeedsReview),
   );
   if (options.tag) await filterByTag(page, options.tag);
   const tagged = new Set<string>(TAGGED_KEYS);
@@ -1084,7 +1085,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
       await filterQueue(
         fr.page,
         contentEditorQueueFilterCategoryMessages.status,
-        uiText(contentEditorQueuePanelMessages.filterSourceChanged),
+        uiText(filterNameMessages.filterSourceChanged),
       );
       await expectQueueRows(fr.page, [FIXED]);
     },
@@ -1097,7 +1098,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     await filterQueue(
       fr.page,
       contentEditorQueueFilterCategoryMessages.status,
-      uiText(contentEditorQueuePanelMessages.filterSourceChanged),
+      uiText(filterNameMessages.filterSourceChanged),
     );
     const greeting = editorRow(fr.page, FIXED);
     await typeTranslation(fr.page, greeting, `${TASK_STRINGS.greeting.fr} !`);
@@ -1183,7 +1184,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     await filterQueue(
       page,
       contentEditorQueueFilterCategoryMessages.status,
-      uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+      uiText(filterNameMessages.filterNeedsReview),
     );
     await filterByTag(page, TAG);
     await expectQueueRows(page, [

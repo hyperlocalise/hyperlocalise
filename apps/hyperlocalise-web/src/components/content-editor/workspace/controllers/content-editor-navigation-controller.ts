@@ -12,7 +12,7 @@
  */
 import { reaction, type IReactionDisposer } from "mobx";
 
-import { findSegmentIdByKeyOrIdInQueue } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { findSegmentIdByKeyOrIdInQueue } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorWorkspaceNavigation } from "@/components/content-editor/shared/dependencies";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 

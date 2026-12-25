@@ -32,7 +32,7 @@ import {
   statusFromQueueTargetStatus,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorPresenceStore } from "@/packages/content-editor/working-together/presence-store";
 import type { ContentEditorEditsStore } from "@/components/content-editor/project-file/live-sync/content-editor-edits-store";
 import type {

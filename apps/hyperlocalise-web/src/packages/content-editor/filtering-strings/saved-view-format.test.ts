@@ -13,7 +13,7 @@
  */
 import { expect, it } from "vite-plus/test";
 
-import { contentEditorQueueViewFormat as format } from "./content-editor-queue-view-format";
+import { contentEditorQueueViewFormat as format } from "./saved-view-format";
 
 const all = { filter: "all", search: "", sort: "file_order" } as const;
 

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ContentEditorWorkspaceQueueEmptyState } from "@/components/content-editor/queue/content-editor-workspace-queue-filters";
 import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,15 +28,12 @@ import { cn } from "@/lib/primitives/cn";
 
 import type { ContentEditorSegmentCheckHandler } from "@/packages/content-editor/changing-strings/string-checkbox";
 import { resolveContentEditorQueueEmptyCopy } from "@/components/content-editor/queue/content-editor-queue-empty-copy";
-import {
-  ContentEditorQueueEmptyState,
-  isContentEditorQueueFiltered,
-} from "@/components/content-editor/queue/content-editor-queue-empty-state";
+import { isContentEditorQueueFiltered } from "@/packages/content-editor/filtering-strings/no-strings";
 import { ContentEditorQueueSkeletonList } from "@/components/content-editor/queue/content-editor-queue-skeleton-list";
 import {
   isQueueTagSearchEnabled,
   type ContentEditorQueueFilter,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { ContentEditorQueuePagination } from "@/components/content-editor/queue/content-editor-queue-panel";
 import {
@@ -449,7 +447,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         {isTranslationViewLoading && segments.length === 0 ? (
           <ContentEditorQueueSkeletonList className="px-(--editor-cell-px) py-(--editor-row-py)" />
         ) : segments.length === 0 ? (
-          <ContentEditorQueueEmptyState
+          <ContentEditorWorkspaceQueueEmptyState
             className="py-8"
             copy={emptyCopy}
             showSpinner={showExtractingSpinner}

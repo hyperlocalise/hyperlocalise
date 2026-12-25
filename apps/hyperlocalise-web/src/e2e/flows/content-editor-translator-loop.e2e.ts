@@ -14,7 +14,7 @@ import { and, eq } from "drizzle-orm";
 import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
 import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
@@ -36,6 +36,7 @@ import {
   contentEditorWorkspaceContainerMessages,
   contentEditorWorkspaceMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
@@ -312,7 +313,7 @@ async function chooseQueueFilter(page: Page, _filter: "all" | "untranslated") {
   await filterQueue(
     page,
     contentEditorQueueFilterCategoryMessages.status,
-    uiText(contentEditorQueuePanelMessages.filterUntranslated),
+    uiText(filterNameMessages.filterUntranslated),
   );
 }
 

@@ -13,14 +13,11 @@
  * Version 2.0 or later.
  */
 import { isValidLabelId } from "@/lib/projects/content-editor/label-id";
-import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { isComposing } from "@ui-sdk/core";
-import { useQuery } from "@tanstack/react-query";
 import { TagIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
-import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -31,9 +28,10 @@ import {
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
-import { contentEditorTagSearchMessages as messages } from "./content-editor-tag-search.messages";
+import { contentEditorTagSearchMessages as messages } from "./tag-search.messages";
 
 const maxSuggestions = 8;
+const NO_TAGS: readonly string[] = [];
 const tagTokenPattern = /(^|\s)tag:([A-Za-z0-9_-]{1,64})(?=\s)/gi;
 const pendingTokenPattern = /(^|\s)(tag:\S*)$/i;
 
@@ -74,18 +72,19 @@ export function useContentEditorTagSearch({
   onSearchChange,
   queueAdvanced,
   onQueueAdvancedChange,
-  organizationSlug,
-  projectId,
+  knownTags = NO_TAGS,
+  tagsPending = false,
 }: {
   enabled: boolean;
   search: string;
   onSearchChange?: (value: string) => void;
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
   onQueueAdvancedChange?: (filter: ContentEditorAdvancedQueueFilter | undefined) => void;
-  organizationSlug?: string;
-  projectId?: string;
+  /** The project's tags, suggested while one is typed. */
+  knownTags?: readonly string[];
+  /** The tags are still loading. */
+  tagsPending?: boolean;
 }) {
-  const { taskScoped } = useContentEditorTaskScope();
   const intl = useIntl();
   const listboxId = useId();
   // The unfinished `tag:` word; kept out of the text search so it doesn't search for "tag:re".
@@ -95,31 +94,16 @@ export function useContentEditorTagSearch({
   const active = enabled && Boolean(onSearchChange && onQueueAdvancedChange);
   const chosenTags = useMemo(() => queueAdvanced?.includeLabelIds ?? [], [queueAdvanced]);
 
-  const labelsQuery = useQuery({
-    queryKey: ["content-editor-cat-labels", organizationSlug, projectId],
-    queryFn: () =>
-      fetchProjectFileContentEditorLabels({
-        organizationSlug: organizationSlug!,
-        projectId: projectId!,
-        intl,
-      }),
-    // Loaded with the editor, so suggestions are ready when `tag:` is typed.
-    // The project's tags are closed to someone here through a task.
-    enabled: active && !taskScoped && Boolean(organizationSlug && projectId),
-    staleTime: 60_000,
-  });
-
   const suggestions = useMemo(() => {
     if (pending === null) {
       return [];
     }
     const prefix = pending.toLowerCase();
-    return (labelsQuery.data ?? [])
-      .map((label) => label.id)
+    return knownTags
       .filter((tag) => !chosenTags.includes(tag) && tag.toLowerCase().startsWith(prefix))
       .sort((a, b) => Number(b.toLowerCase() === prefix) - Number(a.toLowerCase() === prefix))
       .slice(0, maxSuggestions);
-  }, [chosenTags, labelsQuery.data, pending]);
+  }, [chosenTags, knownTags, pending]);
 
   function addTags(tags: string[], filter = queueAdvanced) {
     let next = filter;
@@ -169,7 +153,7 @@ export function useContentEditorTagSearch({
     } else if (event.key === "Enter") {
       event.preventDefault();
       // Until the tags arrive, Enter would take the typed start of a tag as a whole one.
-      if (labelsQuery.isPending) {
+      if (tagsPending) {
         return;
       }
       const picked = !dismissed ? suggestions[highlight] : undefined;

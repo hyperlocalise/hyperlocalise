@@ -30,12 +30,12 @@ import {
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { parseTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
 
-import { contentEditorQueueEmptyStateMessages as messages } from "./content-editor-queue-empty-state.messages";
-import type { ContentEditorQueueFilter } from "./content-editor-queue-filter";
-import { queueFilterQualifierLabel } from "./content-editor-queue-filter-menu";
-import { queueFilterMessageByValue } from "./content-editor-queue-filter-messages";
-import { contentEditorTranslatedByMessages } from "./content-editor-translated-by.messages";
-import { useContentEditorTranslatedByOptions } from "./use-content-editor-translated-by-options";
+import { contentEditorQueueEmptyStateMessages as messages } from "./no-strings.messages";
+import type { ContentEditorQueueFilter } from "./queue-filter";
+import { queueFilterQualifierLabel } from "./filter-menu";
+import { queueFilterMessageByValue } from "./filter-names";
+import { contentEditorTranslatedByMessages } from "./translated-by.messages";
+import type { RenderTranslatedByOptions, TranslatedByOption } from "./translated-by-options";
 
 /** The filters that narrow the list: a quick filter, a search, tags and the Filters dialog. */
 export type ContentEditorQueueActiveFilters = {
@@ -149,26 +149,18 @@ function ActiveFilterList({ lines }: { lines: string[] }) {
   );
 }
 
-/** Loads the workspace's members and the project's jobs to name a "Translated by" filter. */
-function TranslatedByActiveFilterList({
-  filters,
-  organizationSlug,
-  projectId,
-}: {
-  filters: ContentEditorQueueActiveFilters;
-  organizationSlug?: string;
-  projectId?: string;
-}) {
-  const intl = useIntl();
-  const { members, jobs } = useContentEditorTranslatedByOptions({ organizationSlug, projectId });
+/** The name of the member or job that a "Translated by" filter is about. */
+function authorNameOf(
+  options: readonly TranslatedByOption[],
+  filters: ContentEditorQueueActiveFilters,
+) {
   const qualifier = filters.queueFilterQualifier ?? "";
   // Member ids are compared without case, as go-svc reads them.
-  const authorName = [...members, ...jobs].find(
+  return options.find(
     (option) =>
       option.qualifier === qualifier ||
       (qualifier.startsWith("user:") && option.qualifier.toLowerCase() === qualifier.toLowerCase()),
   )?.label;
-  return <ActiveFilterList lines={describeContentEditorQueueFilters(intl, filters, authorName)} />;
 }
 
 /**
@@ -180,17 +172,15 @@ export function ContentEditorQueueEmptyState({
   showSpinner = false,
   filters,
   onReset,
-  organizationSlug,
-  projectId,
+  renderTranslatedByOptions,
   className,
 }: {
   copy: { message: MessageDescriptor; values?: Record<string, string> };
   showSpinner?: boolean;
   filters?: ContentEditorQueueActiveFilters;
   onReset?: () => void;
-  /** Name the member or job of a "Translated by" filter. */
-  organizationSlug?: string;
-  projectId?: string;
+  /** Names the member or job of a "Translated by" filter. */
+  renderTranslatedByOptions?: RenderTranslatedByOptions;
   className?: string;
 }) {
   const intl = useIntl();
@@ -209,12 +199,16 @@ export function ContentEditorQueueEmptyState({
         <FormattedMessage {...copy.message} values={copy.values} />
       </Row>
       {filters && filtered ? (
-        namesTranslatedByAuthor(filters) ? (
-          <TranslatedByActiveFilterList
-            filters={filters}
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-          />
+        renderTranslatedByOptions && namesTranslatedByAuthor(filters) ? (
+          renderTranslatedByOptions((options) => (
+            <ActiveFilterList
+              lines={describeContentEditorQueueFilters(
+                intl,
+                filters,
+                authorNameOf(options, filters),
+              )}
+            />
+          ))
         ) : (
           <ActiveFilterList lines={describeContentEditorQueueFilters(intl, filters)} />
         )

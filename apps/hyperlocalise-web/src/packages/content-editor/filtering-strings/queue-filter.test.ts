@@ -22,7 +22,7 @@ import {
   resolveVisibleQueueSegments,
   segmentMatchesQueueFilter,
   segmentMatchesQueueFilterFromInput,
-} from "./content-editor-queue-filter";
+} from "./queue-filter";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 function createSegment(overrides: Partial<ContentEditorSegment> = {}): ContentEditorSegment {

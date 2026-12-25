@@ -25,7 +25,6 @@ import {
   UserCircleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
 import { makeAutoObservable, observableRef } from "mobx";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -33,10 +32,8 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
-import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
-import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { TRANSLATION_ORIGIN_WRITERS } from "@/components/content-editor/shared/translation-origin-writer";
+import { filterNameMessages } from "./filter-names.messages";
+import { TRANSLATION_ORIGIN_WRITERS } from "@/packages/strings/describing-strings/translation-origin-writer";
 import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
 import { CommentIcon, JobsIcon, QueriesIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
 import { Text } from "@/components/ui/typography";
@@ -73,12 +70,9 @@ import {
 import {
   contentEditorAdvancedFilterMessages as advancedMessages,
   contentEditorQueueFilterQualifierMessages,
-} from "./content-editor-advanced-filter.messages";
-import {
-  contentEditorQueueFilterValues,
-  type ContentEditorQueueFilter,
-} from "./content-editor-queue-filter";
-import { contentEditorQueueFilterCategoryMessages as messages } from "./content-editor-queue-filter-categories.messages";
+} from "./advanced-filter.messages";
+import { contentEditorQueueFilterValues, type ContentEditorQueueFilter } from "./queue-filter";
+import { contentEditorQueueFilterCategoryMessages as messages } from "./filter-categories.messages";
 import {
   ANY_VALUE,
   clearQueueFilterField,
@@ -90,13 +84,10 @@ import {
   toggleQueueFilterValue,
   type ContentEditorQueueFilterField,
   type ContentEditorQueueFilters,
-} from "./content-editor-queue-filter-fields";
-import { queueFilterMessageByValue } from "./content-editor-queue-filter-messages";
-import { contentEditorTranslatedByMessages } from "./content-editor-translated-by.messages";
-import {
-  useContentEditorTranslatedByOptions,
-  type TranslatedByOption,
-} from "./use-content-editor-translated-by-options";
+} from "./filter-fields";
+import { queueFilterMessageByValue } from "./filter-names";
+import { contentEditorTranslatedByMessages } from "./translated-by.messages";
+import type { RenderTranslatedByOptions, TranslatedByOption } from "./translated-by-options";
 
 type Field = ViewToolbarFilterCategory & { id: ContentEditorQueueFilterField };
 
@@ -191,23 +182,19 @@ class TranslatedByOptionsState {
   }
 }
 
-/** Mounted only once wanted: the options query needs the signed-in client. */
-function TranslatedByOptionsLoader({
+/** Hands what the app loaded to the filter menu. */
+function ReceiveTranslatedByOptions({
   state,
-  organizationSlug,
-  projectId,
+  options,
+  isLoading,
 }: {
   state: TranslatedByOptionsState;
-  organizationSlug?: string;
-  projectId?: string;
+  options: readonly TranslatedByOption[];
+  isLoading: boolean;
 }) {
-  const { members, jobs, isLoading } = useContentEditorTranslatedByOptions({
-    organizationSlug,
-    projectId,
-  });
   useEffect(() => {
-    state.receive([...members, ...jobs], isLoading);
-  }, [state, members, jobs, isLoading]);
+    state.receive(options, isLoading);
+  }, [state, options, isLoading]);
   return null;
 }
 
@@ -365,7 +352,7 @@ function buildFields({
   });
   add(available.has("translated_by"), {
     id: "translated_by",
-    label: text(contentEditorQueuePanelMessages.filterTranslatedBy),
+    label: text(filterNameMessages.filterTranslatedBy),
     icon: <UserCircleIcon className="size-4" aria-hidden />,
     choice: "one",
     operator: "none",
@@ -423,7 +410,7 @@ function buildFields({
   }
   add(available.has("origin"), {
     id: "origin",
-    label: text(contentEditorQueuePanelMessages.filterOrigin),
+    label: text(filterNameMessages.filterOrigin),
     icon: <TranslateIcon className="size-4" aria-hidden />,
     choice: "one",
     operator: "none",
@@ -432,7 +419,7 @@ function buildFields({
   });
   add(available.has("machine_translated"), {
     id: "machine_translated",
-    label: text(contentEditorQueuePanelMessages.filterMachineTranslated),
+    label: text(filterNameMessages.filterMachineTranslated),
     icon: <UnicornIcon className="size-4" aria-hidden />,
     choice: "one",
     operator: "none",
@@ -475,10 +462,10 @@ function buildFields({
     secondary: true,
     options: [
       ...(supportsAdvanced || available.has("not_hidden")
-        ? [{ value: "visible", label: text(contentEditorQueuePanelMessages.filterNotHidden) }]
+        ? [{ value: "visible", label: text(filterNameMessages.filterNotHidden) }]
         : []),
       ...(supportsAdvanced || available.has("hidden")
-        ? [{ value: "hidden", label: text(contentEditorQueuePanelMessages.filterHidden) }]
+        ? [{ value: "hidden", label: text(filterNameMessages.filterHidden) }]
         : []),
     ],
   });
@@ -524,46 +511,28 @@ export const ContentEditorQueueFilterRegistration = observer(
     filters,
     availableQueueFilters = contentEditorQueueFilterValues,
     providerKind,
-    organizationSlug,
-    projectId,
+    labels,
+    labelsLoading = false,
+    onOpenLabels,
+    renderTranslatedByOptions,
     onChange,
   }: {
     toolbar: ViewToolbarStore;
     filters: ContentEditorQueueFilters;
     availableQueueFilters?: ContentEditorQueueFilter[];
     providerKind?: string | null;
-    /** Needed to list labels, and members and jobs for "Translated by". */
-    organizationSlug?: string;
-    projectId?: string;
+    /** The project's labels, once the app has loaded them. */
+    labels?: readonly ContentEditorCatLabel[];
+    labelsLoading?: boolean;
+    /** The labels are needed now. */
+    onOpenLabels: () => void;
+    renderTranslatedByOptions?: RenderTranslatedByOptions;
     onChange: (filters: ContentEditorQueueFilters) => void;
   }) {
     const intl = useIntl();
-    // The project's labels are closed to someone here through a task.
-    const { taskScoped } = useContentEditorTaskScope();
     // useState, not useMemo: the React Compiler treats a value memoised once as constant and caches
     // what render reads from it, so this MobX store's changes would never show.
     const [translatedBy] = useState(() => new TranslatedByOptionsState());
-    const [labelsWanted, setLabelsWanted] = useState(false);
-    const usesLabels = Boolean(
-      filters.advanced?.includeLabelIds?.length || filters.advanced?.excludeLabelIds?.length,
-    );
-    const labelsQuery = useQuery({
-      queryKey: ["content-editor-cat-labels", organizationSlug, projectId],
-      queryFn: () =>
-        fetchProjectFileContentEditorLabels({
-          organizationSlug: organizationSlug!,
-          projectId: projectId!,
-          intl,
-        }),
-      enabled:
-        (labelsWanted || usesLabels) &&
-        advancedQueueFilterSupportsLabels(providerKind) &&
-        !taskScoped &&
-        Boolean(organizationSlug && projectId),
-      staleTime: 60_000,
-    });
-    const labels = labelsQuery.data;
-    const labelsLoading = labelsQuery.isLoading;
 
     const namesAuthor = selectedQueueFilterValues(filters).translated_by.some(
       (value) => value !== ANY_VALUE,
@@ -587,7 +556,7 @@ export const ContentEditorQueueFilterRegistration = observer(
             providerKind,
             labels: labels ?? [],
             labelsLoading,
-            onOpenLabels: () => setLabelsWanted(true),
+            onOpenLabels,
             translatedBy,
             onChange,
           }),
@@ -605,18 +574,16 @@ export const ContentEditorQueueFilterRegistration = observer(
       labels,
       labelsLoading,
       onChange,
+      onOpenLabels,
       providerKind,
       translatedBy,
     ]);
     useViewToolbarExtension(toolbar, extension);
 
-    return translatedBy.wanted ? (
-      <TranslatedByOptionsLoader
-        state={translatedBy}
-        organizationSlug={organizationSlug}
-        projectId={projectId}
-      />
-    ) : null;
+    if (!translatedBy.wanted) return null;
+    return renderTranslatedByOptions?.((options, isLoading) => (
+      <ReceiveTranslatedByOptions state={translatedBy} options={options} isLoading={isLoading} />
+    ));
   },
 );
 
@@ -627,7 +594,7 @@ export function ContentEditorQueueFilterMenu({ toolbar }: { toolbar: ViewToolbar
     <ViewToolbarExtensionFilterMenu
       store={toolbar}
       shortcutKey={null}
-      ariaLabel={intl.formatMessage(contentEditorQueuePanelMessages.filterQueueAria)}
+      ariaLabel={intl.formatMessage(filterNameMessages.filterQueueAria)}
     />
   );
 }

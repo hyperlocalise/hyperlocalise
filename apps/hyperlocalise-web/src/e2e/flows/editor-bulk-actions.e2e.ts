@@ -14,10 +14,11 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
+import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
 import { projectFileCatWorkspaceMessages as messages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { stringCheckboxMessages } from "../../packages/content-editor/changing-strings/string-checkbox.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -164,7 +165,7 @@ async function showHidden(page: Page, hidden: boolean) {
   await filterQueue(
     page,
     contentEditorAdvancedFilterMessages.visibility,
-    uiText(hidden ? queueMessages.filterHidden : queueMessages.filterNotHidden),
+    uiText(hidden ? filterNameMessages.filterHidden : filterNameMessages.filterNotHidden),
   );
 }
 
@@ -530,7 +531,7 @@ describe("bulk actions in the editor", () => {
       await vi.waitFor(
         async () =>
           expect(
-            await last.getByText(uiText(queueMessages.filterHidden), { exact: true }).count(),
+            await last.getByText(uiText(filterNameMessages.filterHidden), { exact: true }).count(),
           ).toBe(0),
         SAVED,
       );

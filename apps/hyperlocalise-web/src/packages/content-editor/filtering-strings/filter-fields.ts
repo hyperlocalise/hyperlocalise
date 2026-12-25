@@ -20,7 +20,7 @@ import {
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
-import type { ContentEditorQueueFilter } from "./content-editor-queue-filter";
+import type { ContentEditorQueueFilter } from "./queue-filter";
 
 /**
  * Everything that narrows the list. The API takes one quick filter and any number of advanced

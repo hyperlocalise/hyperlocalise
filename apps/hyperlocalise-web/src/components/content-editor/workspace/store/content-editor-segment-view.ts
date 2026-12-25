@@ -12,7 +12,7 @@
  */
 import { stripLeakedInternalMarkupFromStoredMessage } from "@/packages/strings/showing-messages/internal-markup";
 import { strictestMaxLength } from "@/components/content-editor/groups/content-editor-group-copies";
-import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type {
   ContentEditorFileContext,
   ContentEditorQueueSegment,

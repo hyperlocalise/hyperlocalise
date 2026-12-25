@@ -32,10 +32,10 @@ import {
   contentEditorQueueFilterValues,
   type ContentEditorQueueFilter,
   type ContentEditorQueueSort,
-} from "./content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import { ContentEditorQueueToolbar } from "./content-editor-queue-toolbar";
 import { CAT_QUEUE_TOOLBAR_HOST_ID } from "./content-editor-queue-toolbar-host";
-import type { ContentEditorQueueViewState } from "./content-editor-queue-view-format";
+import type { ContentEditorQueueViewState } from "@/packages/content-editor/filtering-strings/saved-view-format";
 import { ContentEditorViewMenu } from "./content-editor-view-menu";
 import { ContentEditorSavedViews } from "./content-editor-saved-views";
 import { useContentEditorGrouping } from "@/components/content-editor/groups/content-editor-grouping-context";
