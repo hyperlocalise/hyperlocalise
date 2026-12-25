@@ -513,7 +513,7 @@ const TranslationMemoryDetailPageContentView = observer(
           }
           onClose={() => pageStore.closeDialog("delete")}
           onDeleted={() => {
-            // This page is gone with the memory, so there is no place left to say it.
+            // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
             toast.success(intl.formatMessage(messages.memoryDeleted));
             router.push(`/org/${organizationSlug}/translation-memories`);
           }}

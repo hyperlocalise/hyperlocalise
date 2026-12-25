@@ -332,6 +332,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         queryClient.invalidateQueries({ queryKey: ["glossaries", organizationSlug] }),
         queryClient.invalidateQueries({ queryKey: ["native-glossaries", organizationSlug] }),
       ]);
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
       toast.success(intl.formatMessage(messages.glossaryDeleted));
       store.setDeleteGlossaryDialogOpen(false);
       router.push(`/org/${organizationSlug}/glossaries`);
