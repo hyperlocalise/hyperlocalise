@@ -51,4 +51,5 @@ It is one function rather than one per step, as file translation has. The steps 
 - A file's own placeholder patterns and import settings are not used, only the project's.
 - File jobs in the Lambda pipeline send up to three examples when the project's **Show AI your past translations** setting is on (`projecttm.SimilarTranslations`, the same search). It is off by default. An eval of a version with three examples shows whether to turn it on for a project.
 - Only models of the AI Gateway can be compared. Tuned models on Bedrock need the provider added to the worker.
+- An eval compares either two models with the same prompt, or two prompts (with their instructions and examples) on the same model. The dialog never lets both differ, so that a result has one cause. The API takes any two versions.
 - The pages are in `src/packages/ai/comparing-versions` of the web app, at `/org/{slug}/evals`, and people reach them from AI Engine. Blind review has a page of its own that never shows the versions or the result.
