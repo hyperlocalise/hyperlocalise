@@ -22,11 +22,9 @@ import { contentEditorCommentThreadsMessages } from "@/packages/content-editor/c
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
-import {
-  contentEditorBulkBarMessages,
-  contentEditorOverflowMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
@@ -111,7 +109,7 @@ function translationBox(row: Locator) {
 }
 
 async function approveSelected(page: Page) {
-  await button(page, uiText(contentEditorQueuePanelMessages.bulkApprove)).click();
+  await button(page, uiText(bulkActionMessages.bulkApprove)).click();
 }
 
 /** Waits for a toast or other message with exactly this text. */
@@ -740,9 +738,7 @@ describe("reviewer in the editor", () => {
       const { base, headers } = await openContentEditorWithAuth(page, project, file.sourcePath);
       await editorRow(page, "Your cart").waitFor();
       expect(await button(page, uiText(translationActionsMessages.approve)).count()).toBe(0);
-      expect(await button(page, uiText(contentEditorQueuePanelMessages.bulkApprove)).count()).toBe(
-        0,
-      );
+      expect(await button(page, uiText(bulkActionMessages.bulkApprove)).count()).toBe(0);
 
       const string = { sourcePath: file.sourcePath, targetLocale: FRENCH };
       const save = await page.request.post(base + "/files/detail/cat/translations", {

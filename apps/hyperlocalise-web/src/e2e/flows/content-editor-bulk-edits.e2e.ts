@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
 import { contentEditorFindReplaceMessages } from "@/packages/content-editor/replacing-text/find-replace-dialog.messages";
-import { contentEditorOverflowMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 

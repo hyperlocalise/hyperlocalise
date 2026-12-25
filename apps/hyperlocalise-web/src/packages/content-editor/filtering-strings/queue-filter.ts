@@ -20,6 +20,13 @@ import type {
   ContentEditorSegment,
 } from "@/packages/strings/describing-strings/string-types";
 
+/**
+ * The longest search the editor sends, in UTF-16 units as an input's `maxLength` counts them.
+ * go-svc and the Hono schema accept 256 characters; a character is one or two units, so a search
+ * within this many units is always within their limit.
+ */
+export const CONTENT_EDITOR_SEARCH_MAX_LENGTH = 256;
+
 export type ContentEditorQueueFilter = ProjectFileContentEditorQueueFilter | "skipped" | "unsaved";
 export type ContentEditorQueueSort = ProjectFileContentEditorQueueSort;
 

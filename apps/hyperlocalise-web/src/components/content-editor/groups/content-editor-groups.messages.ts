@@ -20,21 +20,6 @@ export const groupMessages = defineMessages({
     defaultMessage: "String view",
     description: "Editor string grouping view label",
   },
-  individual: {
-    id: "MWGQAGG98v",
-    defaultMessage: "Individual strings",
-    description: "Individual string view option",
-  },
-  grouped: {
-    id: "xi2pIQrpdh",
-    defaultMessage: "Merge identical strings",
-    description: "String view option that merges identical source strings into one row",
-  },
-  projectDefault: {
-    id: "SJA7gyKsZV",
-    defaultMessage: "Use project default",
-    description: "Reset personal grouping preference",
-  },
   divergentSaveBlocked: {
     id: "A+0t4PwPV3",
     defaultMessage:

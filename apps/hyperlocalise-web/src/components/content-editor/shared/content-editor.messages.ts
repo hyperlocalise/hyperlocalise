@@ -38,16 +38,6 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "fDknk0nTC0",
     description: "Accessible label for the queue overflow actions button",
   },
-  searchPlaceholder: {
-    defaultMessage: "Search key, source, or translation…",
-    id: "extNy23p4p",
-    description: "Placeholder for CAT queue search input",
-  },
-  searchAria: {
-    defaultMessage: "Search segments by key, source text, or translation",
-    id: "Kjim0yzISM",
-    description: "Accessible label for CAT queue search input",
-  },
   downloadFiltered: {
     defaultMessage: "Download",
     id: "kUl1Jpz/6B",
@@ -63,95 +53,10 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "D/arw4JcTP",
     description: "Label above download format options in the CAT queue",
   },
-  bulkApprove: {
-    defaultMessage: "Approve selected",
-    id: "sPeeyibl9Y",
-    description: "Bulk action to approve all selected CAT segments",
-  },
-  bulkSkip: {
-    defaultMessage: "Skip selected",
-    id: "zCn3UqvqWI",
-    description: "Bulk action to skip all selected CAT segments",
-  },
-  bulkHide: {
-    defaultMessage: "Hide selected",
-    id: "wz/8hP0meZ",
-    description: "Bulk action to hide selected native CAT source strings from translation jobs",
-  },
-  bulkUnhide: {
-    defaultMessage: "Unhide selected",
-    id: "/CNawd2WG2",
-    description:
-      "Bulk action to make selected native CAT source strings visible to translation jobs",
-  },
-  bulkLock: {
-    defaultMessage: "Lock selected",
-    id: "HazwWhJHjo",
-    description: "Bulk action to lock selected CAT segments against accidental edits",
-  },
-  bulkUnlock: {
-    defaultMessage: "Unlock selected",
-    id: "RdS22zCv6k",
-    description: "Bulk action to unlock selected CAT segments so they can be edited",
-  },
-  bulkApproveInLanguage: {
-    defaultMessage: "Approve in {language}",
-    id: "NM+znbA1FV",
-    description:
-      "Bulk action in the multilingual table: approve the selected strings' translations in one language, named by the toolbar's language picker",
-  },
-  bulkLockInLanguage: {
-    defaultMessage: "Lock in {language}",
-    id: "K+XUbo+2o8",
-    description:
-      "Bulk action in the multilingual table: lock the selected strings' translations in one language against edits",
-  },
-  bulkUnlockInLanguage: {
-    defaultMessage: "Unlock in {language}",
-    id: "MpFVCAtnHS",
-    description:
-      "Bulk action in the multilingual table: unlock the selected strings' translations in one language",
-  },
-  keyJobScope: {
-    defaultMessage: "Showing the strings of one task",
-    id: "ieniHtb4tT",
-    description: "Notice above the queue when it is limited to a key job's strings",
-  },
-  newTaskHint: {
-    defaultMessage: "Tick the strings for the new task, then choose More → Add to a task…",
-    id: "cGEOyVkohh",
-    description:
-      "Notice above the queue when the editor was opened from the jobs page to make a task from strings",
-  },
-  newTaskHintDismiss: {
-    defaultMessage: "Dismiss",
-    id: "3Yr0O98xb/",
-    description: "Hides the notice that explains how to make a task from strings",
-  },
-  keyJobShowAll: {
-    defaultMessage: "Show all strings",
-    id: "3utulgy/hh",
-    description: "Leaves the key job view and shows every string of the project",
-  },
-  bulkEditTags: {
-    defaultMessage: "Edit tags…",
-    id: "RSwnlVqhIH",
-    description: "Bulk action that adds or removes tags on the selected strings",
-  },
-  bulkCreateTask: {
-    defaultMessage: "Add to a task…",
-    id: "8DTgncaRKl",
-    description: "Bulk action that puts the selected strings into a new or open task for people",
-  },
   bulkSelectAll: {
     defaultMessage: "Select all visible",
     id: "1v2hbAXp/Y",
     description: "Bulk action to select every segment in the current queue view",
-  },
-  bulkClearSelection: {
-    defaultMessage: "Clear selection",
-    id: "whr/nciIbp",
-    description: "Bulk action to clear the current segment selection",
   },
   bulkSelectionSummary: {
     defaultMessage: "{count} selected",

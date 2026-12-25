@@ -17,7 +17,7 @@ import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { multilingualMessages } from "@/packages/content-editor/translating-all-languages/all-languages.messages";
-import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { contentEditorLayoutMessages } from "@/components/content-editor/workspace/content-editor-layout.messages";

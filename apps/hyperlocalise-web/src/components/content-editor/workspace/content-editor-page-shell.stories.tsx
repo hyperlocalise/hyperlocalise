@@ -43,10 +43,8 @@ import {
   contentEditorPageShellXlsxPath,
   createContentEditorPageShellWorkspaceBySourcePath,
 } from "./content-editor-page-shell.fixture";
-import {
-  ContentEditorGroupingProvider,
-  type ContentEditorGroupingViewMode,
-} from "@/components/content-editor/groups/content-editor-grouping-context";
+import { ContentEditorGroupingProvider } from "@/components/content-editor/groups/content-editor-grouping-context";
+import type { ContentEditorGroupingViewMode } from "@/packages/content-editor/using-toolbar/view-menu";
 import { ContentEditorIntercomPushButton } from "@/components/content-editor/page/content-editor-intercom-push-button";
 import { createContentEditorIntercomPushMswHandlers } from "@/components/content-editor/page/content-editor-intercom-push-msw-handlers";
 
