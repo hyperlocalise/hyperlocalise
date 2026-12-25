@@ -15,8 +15,6 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
@@ -26,7 +24,6 @@ import { createAutomationsApi } from "./automations-api";
 import type { AutomationListFilters } from "./automations-page-view-model";
 import { AUTOMATIONS_ACTION_LINK_BUTTON_PROPS, AutomationsPageView } from "./automations-page-view";
 import { AutomationsSavedViews } from "./automations-saved-views";
-import { githubAutoReviewCardMessages } from "./github-auto-review-card.messages";
 import { useAutomationAssistantStart } from "./use-automation-assistant-start";
 import { createVisualWorkflowsApi } from "./visual-workflows-api";
 
@@ -82,7 +79,6 @@ export function AutomationsPageContent({
   automationsApi?: typeof automationsApi;
   visualWorkflowsApi?: Pick<typeof visualWorkflowsApi, "listVisualWorkflows">;
 }) {
-  const intl = useIntl();
   const queryClient = useQueryClient();
   const assistant = useAutomationAssistantStart({
     organizationSlug,
@@ -134,7 +130,6 @@ export function AutomationsPageContent({
     ) => injectedAutomationsApi.updateGithubAutoReviewSettings(organizationSlug, input),
     onSuccess: (autoReview) => {
       queryClient.setQueryData(githubAutoReviewQueryKey(organizationSlug), autoReview);
-      toast.success(intl.formatMessage(githubAutoReviewCardMessages.saveSuccess));
     },
   });
 

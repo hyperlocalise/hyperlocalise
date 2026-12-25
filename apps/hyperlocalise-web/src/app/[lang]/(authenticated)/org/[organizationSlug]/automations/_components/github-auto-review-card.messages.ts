@@ -97,11 +97,6 @@ export const githubAutoReviewCardMessages = defineMessages({
     id: "QU4Ror5CEN",
     description: "Button that saves GitHub Auto-review settings",
   },
-  saveSuccess: {
-    defaultMessage: "Auto-review settings saved.",
-    id: "TOG2/DBCrL",
-    description: "Toast after Auto-review settings save successfully",
-  },
   saveError: {
     defaultMessage: "Couldn't save the Auto-review settings.",
     id: "JMubSXU7b9",

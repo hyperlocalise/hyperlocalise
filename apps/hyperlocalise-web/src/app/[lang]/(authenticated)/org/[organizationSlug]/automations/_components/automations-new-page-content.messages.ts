@@ -20,11 +20,6 @@ export const automationsNewPageContentMessages = defineMessages({
     id: "CbcgXIGmgB",
     description: "Error when creating a workspace automation fails without an API message",
   },
-  createSuccess: {
-    defaultMessage: "Automation created",
-    id: "7zni895OkR",
-    description: "Toast when a new workspace automation is created successfully",
-  },
   createError: {
     defaultMessage: "Couldn't create the automation",
     id: "Sb8ewLSGl7",

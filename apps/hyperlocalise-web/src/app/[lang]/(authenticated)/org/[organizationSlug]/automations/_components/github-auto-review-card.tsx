@@ -18,6 +18,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { GithubLogoIcon } from "@phosphor-icons/react";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -62,6 +64,7 @@ function GithubAutoReviewSettingsForm({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const saved = useDoneMark();
   const [enabled, setEnabled] = useState(false);
   const [additionalPrompt, setAdditionalPrompt] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -106,6 +109,7 @@ function GithubAutoReviewSettingsForm({
         additionalPrompt,
         githubInstallationRepositoryIds: selectedIds,
       });
+      saved.show(intl.formatMessage(doneMarkMessages.saved));
     } catch (error) {
       failure.show(intl.formatMessage(messages.saveError), error);
     }
@@ -211,6 +215,7 @@ function GithubAutoReviewSettingsForm({
         <Button
           type="button"
           disabled={isSaving || !hasChanges}
+          done={saved.labelAt()}
           onClick={() => {
             void handleSave();
           }}

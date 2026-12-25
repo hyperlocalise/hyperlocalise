@@ -16,7 +16,8 @@ import { useMemo, useState } from "react";
 import { CaretDownIcon, UserIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { isWorkspaceOperatorRole } from "@/api/auth/policy";
@@ -71,6 +72,7 @@ export function AutomationOwnerField({
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [open, setOpen] = useState(false);
+  const saved = useDoneMark();
 
   const membersQuery = useQuery({
     queryKey: ["workspace-members", organizationSlug],
@@ -117,7 +119,7 @@ export function AutomationOwnerField({
       await queryClient.invalidateQueries({
         queryKey: ["workspace-automations", organizationSlug],
       });
-      toast.success(intl.formatMessage(messages.saveSuccess));
+      saved.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(messages.saveFailed), error);
@@ -125,91 +127,98 @@ export function AutomationOwnerField({
   });
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="link"
-            disabled={disabled || saveOwner.isPending}
-            tone="muted"
-            weight="regular"
-          />
-        }
-      >
-        <UserIcon className="size-4" />
-        <VisuallyHidden>
-          <FormattedMessage {...messages.ownerLabel} />:{" "}
-        </VisuallyHidden>
-        {membersQuery.isLoading ? <Skeleton shape="round" height={3.5} width={20} /> : triggerLabel}
-        <CaretDownIcon className="size-3.5" />
-      </PopoverTrigger>
-      <PopoverContent align="start" padding="0" sideOffset={4}>
-        <Command>
-          <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
-          <CommandList>
-            <CommandGroup heading={intl.formatMessage(messages.ownersMenu)}>
-              <CommandItems
-                items={assignableMembers}
-                search={(member) => ({
-                  label: memberPrimaryLabel(member),
-                  keywords: [member.email],
-                })}
-              >
-                {(member) => {
-                  const label = memberPrimaryLabel(member);
-                  return (
-                    <CommandItem
-                      key={member.userId}
-                      value={member.userId}
-                      checked={authorUserId === member.userId}
-                      onSelect={() => {
-                        setOpen(false);
-                        if (member.userId === authorUserId || saveOwner.isPending) {
-                          return;
-                        }
-                        saveOwner.mutate(member.userId);
-                      }}
-                    >
-                      <Text
-                        tagName="span"
-                        minWidth="0"
-                        flexSize="grow"
-                        lineClamp={1}
-                        size="inherit"
+    <>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <Button
+              type="button"
+              variant="link"
+              disabled={disabled || saveOwner.isPending}
+              tone="muted"
+              weight="regular"
+            />
+          }
+        >
+          <UserIcon className="size-4" />
+          <VisuallyHidden>
+            <FormattedMessage {...messages.ownerLabel} />:{" "}
+          </VisuallyHidden>
+          {membersQuery.isLoading ? (
+            <Skeleton shape="round" height={3.5} width={20} />
+          ) : (
+            triggerLabel
+          )}
+          <CaretDownIcon className="size-3.5" />
+        </PopoverTrigger>
+        <PopoverContent align="start" padding="0" sideOffset={4}>
+          <Command>
+            <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
+            <CommandList>
+              <CommandGroup heading={intl.formatMessage(messages.ownersMenu)}>
+                <CommandItems
+                  items={assignableMembers}
+                  search={(member) => ({
+                    label: memberPrimaryLabel(member),
+                    keywords: [member.email],
+                  })}
+                >
+                  {(member) => {
+                    const label = memberPrimaryLabel(member);
+                    return (
+                      <CommandItem
+                        key={member.userId}
+                        value={member.userId}
+                        checked={authorUserId === member.userId}
+                        onSelect={() => {
+                          setOpen(false);
+                          if (member.userId === authorUserId || saveOwner.isPending) {
+                            return;
+                          }
+                          saveOwner.mutate(member.userId);
+                        }}
                       >
-                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                          {label}
-                        </Text>
-                        {label !== member.email ? (
-                          <Text
-                            tagName="span"
-                            display="block"
-                            lineClamp={1}
-                            size="xsmall"
-                            tone="subtle"
-                          >
-                            {member.email}
+                        <Text
+                          tagName="span"
+                          minWidth="0"
+                          flexSize="grow"
+                          lineClamp={1}
+                          size="inherit"
+                        >
+                          <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                            {label}
                           </Text>
-                        ) : null}
-                      </Text>
-                    </CommandItem>
-                  );
-                }}
-              </CommandItems>
-            </CommandGroup>
-          </CommandList>
-          <CommandEmpty>
-            {membersQuery.isLoading ? (
-              <FormattedMessage {...messages.loading} />
-            ) : membersQuery.isError ? (
-              <FormattedMessage {...messages.loadFailed} />
-            ) : (
-              <FormattedMessage {...messages.empty} />
-            )}
-          </CommandEmpty>
-        </Command>
-      </PopoverContent>
-    </Popover>
+                          {label !== member.email ? (
+                            <Text
+                              tagName="span"
+                              display="block"
+                              lineClamp={1}
+                              size="xsmall"
+                              tone="subtle"
+                            >
+                              {member.email}
+                            </Text>
+                          ) : null}
+                        </Text>
+                      </CommandItem>
+                    );
+                  }}
+                </CommandItems>
+              </CommandGroup>
+            </CommandList>
+            <CommandEmpty>
+              {membersQuery.isLoading ? (
+                <FormattedMessage {...messages.loading} />
+              ) : membersQuery.isError ? (
+                <FormattedMessage {...messages.loadFailed} />
+              ) : (
+                <FormattedMessage {...messages.empty} />
+              )}
+            </CommandEmpty>
+          </Command>
+        </PopoverContent>
+      </Popover>
+      {saved.markAt()}
+    </>
   );
 }

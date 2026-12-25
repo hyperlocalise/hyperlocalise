@@ -24,6 +24,7 @@ const RUN_STATUS_KINDS = {
   failed: "failed",
   cancelled: "stopped",
   skipped: "stopped",
+  needs_attention: "waiting",
 } as const satisfies Record<string, StatusKind>;
 
 const RUN_STATUS_MESSAGES = {
@@ -33,6 +34,7 @@ const RUN_STATUS_MESSAGES = {
   failed: messages.runStatusFailed,
   cancelled: messages.runStatusCancelled,
   skipped: messages.runStatusSkipped,
+  needs_attention: messages.runStatusNeedsAttention,
 } as const;
 
 function isRunStatus(status: string): status is keyof typeof RUN_STATUS_KINDS {

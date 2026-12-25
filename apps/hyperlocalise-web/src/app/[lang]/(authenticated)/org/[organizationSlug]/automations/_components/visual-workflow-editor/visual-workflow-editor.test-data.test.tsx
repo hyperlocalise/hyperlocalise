@@ -39,11 +39,11 @@ vi.mock("./visual-workflow-canvas", () => ({
   VisualWorkflowCanvas: ({
     onSelectionChange,
     onTestWorkflow,
-    testFailure,
+    testNotice,
   }: {
     onSelectionChange: (params: { nodes: Array<{ id: string }>; edges: unknown[] }) => void;
     onTestWorkflow: () => void;
-    testFailure?: ReactNode;
+    testNotice?: ReactNode;
   }) => (
     <div>
       <button
@@ -67,7 +67,7 @@ vi.mock("./visual-workflow-canvas", () => ({
       <button type="button" onClick={onTestWorkflow}>
         Test workflow
       </button>
-      {testFailure}
+      {testNotice}
     </div>
   ),
 }));
