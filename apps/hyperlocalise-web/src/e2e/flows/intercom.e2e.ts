@@ -154,7 +154,7 @@ describe("Intercom", () => {
       const owner = await loginAsAdmin(page);
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, INTERCOM_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, INTERCOM_PIPES_SLUG);
 
       await connect.click({ timeout: UI_TIMEOUT_MS });
       // The emulator's own page, so there is no app message for this label.
@@ -167,7 +167,7 @@ describe("Intercom", () => {
 
       await waitForSettledPage(page);
       await manage.click();
-      await row
+      await settings
         .getByText(INTERCOM_HELP_CENTER.name, { exact: true })
         .waitFor({ timeout: UI_TIMEOUT_MS });
       expect(await requestHelpCenters({ identity: owner })).toMatchObject({
@@ -180,7 +180,7 @@ describe("Intercom", () => {
       await waitForSettledPage(page);
       await manage.click();
       // The server writes this sentence, so there is no app message for it.
-      await row
+      await settings
         .getByText("Disconnect Intercom, then connect it again.")
         .waitFor({ timeout: UI_TIMEOUT_MS });
       expect((await requestHelpCenters({ identity: owner })).status).toBe(401);
@@ -619,9 +619,9 @@ describe("Intercom", () => {
       await switchTo(page, { ...translator, identity: owner });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, INTERCOM_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, INTERCOM_PIPES_SLUG);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await connect.waitFor({ timeout: UI_TIMEOUT_MS });

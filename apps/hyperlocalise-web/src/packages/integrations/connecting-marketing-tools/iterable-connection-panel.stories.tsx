@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, screen } from "storybook/test";
 
 import {
   connectedFixture,
@@ -47,30 +47,30 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
     await waitFor(() =>
       expect(
-        canvas.getByText("Paste a Iterable App API key and choose the region for that workspace."),
+        screen.getByText("Paste a Iterable App API key and choose the region for that workspace."),
       ).toBeVisible(),
     );
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
-    await userEvent.type(canvas.getByLabelText("API key"), " new-key ");
-    await userEvent.click(canvas.getByRole("radio", { name: /^US/ }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("API key"), " new-key ");
+    await userEvent.click(screen.getByRole("radio", { name: /^US/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await expect(args.onSave).toHaveBeenCalledWith({ apiKey: "new-key", region: "us" });
-    await expect(canvas.getByLabelText("API key")).toHaveValue("");
+    await expect(screen.getByLabelText("API key")).toHaveValue("");
   },
 };
 
 export const Connected: Story = {
   args: { connection: connectedFixture, savedRegion: "eu" },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("Token ending in wxyz")).toBeVisible());
-    await expect(canvas.getByRole("radio", { name: /^EU/ })).toBeChecked();
-    await userEvent.click(canvas.getByRole("radio", { name: /^US/ }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("Token ending in wxyz")).toBeVisible());
+    await expect(screen.getByRole("radio", { name: /^EU/ })).toBeChecked();
+    await userEvent.click(screen.getByRole("radio", { name: /^US/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await expect(args.onSave).toHaveBeenCalledWith({ region: "us" });
   },
 };
@@ -81,31 +81,31 @@ export const KeyRejected: Story = {
       throw new Error("Iterable rejected this API key.");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.type(await canvas.findByLabelText("API key"), "bad-key");
-    await userEvent.click(canvas.getByRole("radio", { name: /^US/ }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await userEvent.type(await screen.findByLabelText("API key"), "bad-key");
+    await userEvent.click(screen.getByRole("radio", { name: /^US/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent(
       "Iterable rejected this API key.",
     );
-    await expect(canvas.getByLabelText("API key")).toHaveValue("bad-key");
+    await expect(screen.getByLabelText("API key")).toHaveValue("bad-key");
   },
 };
 
 export const ReadOnly: Story = {
   args: { connection: connectedFixture, savedRegion: "eu", canManage: false },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "View only" }));
-    await expect(await canvas.findByText("View only.")).toBeInTheDocument();
-    await expect(canvas.queryByLabelText("API key")).toBeNull();
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "View only" }));
+    await expect(await screen.findByText("View only.")).toBeInTheDocument();
+    await expect(screen.queryByLabelText("API key")).toBeNull();
   },
 };
 
 export const ReadOnlyNotConnected: Story = {
   args: { canManage: false },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Admins can connect")).toBeVisible();
+  play: async () => {
+    await expect(screen.getByText("Admins can connect")).toBeVisible();
   },
 };
 

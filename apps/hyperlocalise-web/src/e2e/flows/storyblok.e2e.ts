@@ -57,7 +57,7 @@ import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
-import { openIntegrations } from "../helpers/pipes-fixture";
+import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
 import {
   connectionPayload,
   connectSpace,
@@ -122,15 +122,13 @@ async function provisionStoryblok(
   return { owner, project, space, connectionId, automationId, run };
 }
 
-/** Opens Storyblok's row on the Integrations page. `label` is the button that opens it. */
-async function openStoryblokRow(page: Page, owner: EmulatorIdentity, label: string) {
+/** Opens Storyblok's settings on the Integrations page. `label` is the button that opens it. */
+async function openStoryblokSettings(page: Page, owner: EmulatorIdentity, label: string) {
   await openIntegrations(page, owner);
   await waitForSettledPage(page);
-  const row = page
-    .getByTestId("integration-row")
-    .filter({ has: page.getByText("Storyblok", { exact: true }) });
+  const { row, settings } = serviceRow(page, "Storyblok");
   await row.getByRole("button", { name: label }).click();
-  return row;
+  return settings;
 }
 
 describe("Storyblok", () => {
@@ -146,11 +144,11 @@ describe("Storyblok", () => {
       const space = await createSpace([harbour(), pier]);
       const wrongToken = `pat-${randomUUID()}`;
 
-      const row = await openStoryblokRow(page, owner, uiText(rowMessages.connect));
-      const token = row.getByLabel(uiText(panelMessages.accessTokenLabel));
-      const load = row.getByRole("button", { name: uiText(panelMessages.loadSpaces) });
-      const save = row.getByRole("button", { name: uiText(panelMessages.saveConnection) });
-      const region = row.getByRole("combobox").first();
+      const settings = await openStoryblokSettings(page, owner, uiText(rowMessages.connect));
+      const token = settings.getByLabel(uiText(panelMessages.accessTokenLabel));
+      const load = settings.getByRole("button", { name: uiText(panelMessages.loadSpaces) });
+      const save = settings.getByRole("button", { name: uiText(panelMessages.saveConnection) });
+      const region = settings.getByRole("combobox").first();
       const refusal = failureNotice(page, "Invalid or expired Storyblok personal access token.");
 
       // The space is in the United States, and the form starts with Europe.
@@ -168,7 +166,7 @@ describe("Storyblok", () => {
       await region.click();
       await page.getByRole("option", { name: uiText(panelMessages.regionUs) }).click();
       await load.click();
-      await row.getByRole("checkbox", { name: "news" }).click({ timeout: UI_TIMEOUT_MS });
+      await settings.getByRole("checkbox", { name: "news" }).click({ timeout: UI_TIMEOUT_MS });
       await save.click();
       await vi.waitFor(async () => {
         expect(await readConnections(project.organizationId)).toMatchObject([
@@ -550,8 +548,8 @@ describe("Storyblok", () => {
       expect(await formButton(page, uiText(pushMessages.pushButton)).count()).toBe(0);
 
       await switchTo(page, { ...translator, identity: owner });
-      const row = await openStoryblokRow(page, owner, uiText(rowMessages.manage));
-      await row.getByRole("button", { name: uiText(panelMessages.disconnect) }).click();
+      const settings = await openStoryblokSettings(page, owner, uiText(rowMessages.manage));
+      await settings.getByRole("button", { name: uiText(panelMessages.disconnect) }).click();
       await page
         .getByRole("alertdialog")
         .getByRole("button", { name: uiText(disconnectMessages.confirm, { service: "Storyblok" }) })

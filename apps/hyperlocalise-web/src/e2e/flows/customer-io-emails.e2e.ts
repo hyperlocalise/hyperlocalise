@@ -597,12 +597,12 @@ describe("Customer.io messages", () => {
 
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, CUSTOMER_IO_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, CUSTOMER_IO_PIPES_SLUG);
       const region = (value: "us" | "eu") =>
-        row.getByText(customerIoRegionOptionLabel(value), { exact: true });
-      const save = row.getByRole("button", { name: uiText(panelMessages.save), exact: true });
+        settings.getByText(customerIoRegionOptionLabel(value), { exact: true });
+      const save = settings.getByRole("button", { name: uiText(panelMessages.save), exact: true });
       await connect.click();
-      await row.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(key);
+      await settings.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(key);
       await region("us").click();
       await save.click();
       await page
@@ -641,7 +641,7 @@ describe("Customer.io messages", () => {
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await connect.waitFor({ timeout: UI_TIMEOUT_MS });

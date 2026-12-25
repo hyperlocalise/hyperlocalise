@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, screen } from "storybook/test";
 
 import { Text } from "@/components/ui/typography";
 import {
@@ -49,18 +49,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
     await expect(args.onConnect).toHaveBeenCalled();
   },
 };
 
 export const Connected: Story = {
   args: { connection: connectedFixture },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("2 folders connected")).toBeVisible());
-    await userEvent.click(canvas.getByRole("button", { name: "Disconnect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("2 folders connected")).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await expect(args.onDisconnect).toHaveBeenCalled();
   },
 };

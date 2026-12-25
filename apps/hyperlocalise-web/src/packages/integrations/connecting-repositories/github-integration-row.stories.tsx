@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, screen } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -95,21 +95,21 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Connected: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("acme/website")).toBeVisible());
-    await userEvent.click(canvas.getByRole("checkbox", { name: /acme\/mobile/ }));
-    await userEvent.click(canvas.getByRole("button", { name: "Enable 2" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("acme/website")).toBeVisible());
+    await userEvent.click(screen.getByRole("checkbox", { name: /acme\/mobile/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Enable 2" }));
     await expect(args.onEnableRepositories).toHaveBeenCalledWith(["101", "102"]);
   },
 };
 
 export const Search: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.type(await canvas.findByRole("searchbox"), "mobile");
-    await waitFor(() => expect(canvas.queryByText("acme/website")).not.toBeInTheDocument());
-    await waitFor(() => expect(canvas.getByText("acme/mobile")).toBeVisible());
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.type(await screen.findByRole("searchbox"), "mobile");
+    await waitFor(() => expect(screen.queryByText("acme/website")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("acme/mobile")).toBeVisible());
   },
 };
 
@@ -119,17 +119,17 @@ export const RefreshFailed: Story = {
       throw new Error("GitHub did not answer.");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: /Refresh/ }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent("GitHub did not answer.");
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Refresh/ }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent("GitHub did not answer.");
   },
 };
 
 export const NotConnected: Story = {
   args: { installation: null, repositories: [] },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
     await expect(args.onConnect).toHaveBeenCalled();
   },
 };
@@ -141,8 +141,8 @@ export const ConnectFailed: Story = {
     repositories: [],
     connectResult: { connected: false, errorCode: "invalid_state" },
   },
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't connect GitHub");
+  play: async () => {
+    await expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't connect GitHub");
   },
 };
 

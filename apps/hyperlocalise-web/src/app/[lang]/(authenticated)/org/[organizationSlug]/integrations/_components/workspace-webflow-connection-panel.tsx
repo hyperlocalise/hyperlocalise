@@ -47,7 +47,7 @@ export function WorkspaceWebflowConnectionPanel({
     },
   });
   const connection = connectionsQuery.data?.[0] ?? null;
-  const service = useConnectedService(WEBFLOW_PIPES_SLUG, connection?.validationStatus === "valid");
+  const service = useConnectedService(WEBFLOW_PIPES_SLUG);
 
   return (
     <WebflowConnectionPanel

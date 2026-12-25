@@ -58,7 +58,7 @@ export function WorkspaceSanityConnectionPanel({
   );
   const isConnected = Boolean(statusQuery.data?.connected);
   const needsReauthorization = Boolean(statusQuery.data?.needsReauthorization);
-  const service = useConnectedService(SANITY_PIPES_SLUG, isConnected);
+  const service = useConnectedService(SANITY_PIPES_SLUG);
   const projectsQuery = useQuery({
     queryKey: ["sanity-projects", organizationSlug],
     enabled: expanded && isConnected && !needsReauthorization && !loading,

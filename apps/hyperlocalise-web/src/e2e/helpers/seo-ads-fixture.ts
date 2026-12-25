@@ -17,12 +17,11 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { semrushConnectionPanelMessages } from "@/packages/integrations/connecting-seo-and-ads/semrush-connection-panel.messages";
 import { zernioConnectionPanelMessages } from "@/packages/integrations/connecting-seo-and-ads/zernio-connection-panel.messages";
 
 import type { EmulatorIdentity } from "./emulator-identity";
-import { openIntegrations } from "./pipes-fixture";
+import { openIntegrations, serviceRow } from "./pipes-fixture";
 import { uiText } from "./ui-text";
 
 /** The control servers of docker/seo-tools-mock-e2e and docker/zernio-mock-e2e. */
@@ -104,11 +103,9 @@ const PANELS = {
   zernio: zernioConnectionPanelMessages,
 };
 
-/** The service's row on the Integrations page. */
+/** The service on the Integrations page, see `serviceRow`. */
 export function apiKeyRow(page: Page, service: keyof typeof PANELS) {
-  return page
-    .getByTestId("integration-row")
-    .filter({ has: page.getByText(uiText(PANELS[service].rowName), { exact: true }) });
+  return serviceRow(page, uiText(PANELS[service].rowName));
 }
 
 /** Opens the Integrations page and saves an API key of the service, whether or not it works. */
@@ -121,14 +118,12 @@ async function saveApiKey(
 ) {
   const messages = PANELS[service];
   await openIntegrations(page, identity);
-  const row = apiKeyRow(page, service);
-  await row
-    .getByRole("button", { name: uiText(integrationRowMessages.connect) })
-    .click({ timeout: UI_TIMEOUT_MS });
-  await row.getByLabel(uiText(messages.displayNameLabel), { exact: true }).fill(displayName);
-  await row.getByLabel(uiText(messages.apiKeyLabel), { exact: true }).fill(key);
-  await row.getByRole("button", { name: uiText(messages.save), exact: true }).click();
-  return row;
+  const { connect, settings } = apiKeyRow(page, service);
+  await connect.click({ timeout: UI_TIMEOUT_MS });
+  await settings.getByLabel(uiText(messages.displayNameLabel), { exact: true }).fill(displayName);
+  await settings.getByLabel(uiText(messages.apiKeyLabel), { exact: true }).fill(key);
+  await settings.getByRole("button", { name: uiText(messages.save), exact: true }).click();
+  return settings;
 }
 
 /** Saves an API key that nobody made, and waits until the app says that it can't. */
@@ -137,19 +132,19 @@ export async function expectKeyRefused(
   identity: EmulatorIdentity,
   service: keyof typeof PANELS,
 ) {
-  const row = await saveApiKey(page, identity, service, `wrong${randomUUID()}`, "Wrong key");
+  const settings = await saveApiKey(page, identity, service, `wrong${randomUUID()}`, "Wrong key");
   // The notice's title has no full stop.
-  await row
+  await settings
     .getByText(uiText(PANELS[service].saveFailed).replace(/\.$/, ""))
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 /** Connects the service with an API key that works. */
 export async function connectWithApiKey(...input: Parameters<typeof saveApiKey>) {
-  const row = await saveApiKey(...input);
+  const settings = await saveApiKey(...input);
   const [, , service, key] = input;
-  await row
+  await settings
     .getByText(uiText(PANELS[service].tokenConfigured, { suffix: `••••${key.slice(-4)}` }))
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  return row;
+  return settings;
 }

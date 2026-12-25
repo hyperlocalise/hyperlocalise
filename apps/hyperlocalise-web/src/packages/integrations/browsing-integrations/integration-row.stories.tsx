@@ -11,19 +11,12 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
-import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
 import { ExpandableStory, serviceFixture } from "./connections.fixture";
-import {
-  CollapsibleIntegrationRow,
-  IntegrationCategoryCard,
-  IntegrationCategoryLabel,
-  IntegrationRow,
-  IntegrationRowFrame,
-} from "./integration-row";
+import { CollapsibleIntegrationRow, IntegrationRow, IntegrationRowFrame } from "./integration-row";
 
 const { name, detail: description, logo: icon } = serviceFixture("Loops", "Emails and campaigns");
 
@@ -53,7 +46,7 @@ export const Manage: Story = {
   ),
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("Token ending in wxyz")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("Token ending in wxyz")).toBeVisible());
   },
 };
 
@@ -112,26 +105,14 @@ export const Collapsible: Story = {
   ),
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await waitFor(() => expect(canvas.getByText("Paste a key")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("Paste a key")).toBeVisible());
   },
-};
-
-export const Category: Story = {
-  render: (args) => (
-    <Rows spacing="1u">
-      <IntegrationCategoryLabel>Email</IntegrationCategoryLabel>
-      <IntegrationCategoryCard>
-        <IntegrationRow {...args} />
-      </IntegrationCategoryCard>
-    </Rows>
-  ),
 };
 
 export const Frame: Story = {
   render: () => (
     <IntegrationRowFrame
       open={false}
-      highlighted={false}
       icon={icon}
       name={name}
       description={description}

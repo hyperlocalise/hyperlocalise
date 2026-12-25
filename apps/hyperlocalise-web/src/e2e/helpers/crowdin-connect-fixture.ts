@@ -93,16 +93,16 @@ export async function connectCrowdin(
 
 /** Turns on personal access tokens for the workspace, on the Integrations page, which must be open. */
 export async function enableCrowdinTokens(page: Page) {
-  const { row, connect } = tmsRow(page, CROWDIN);
+  const { settings, connect } = tmsRow(page, CROWDIN);
   await connect.click(UI_WAIT);
-  const field = (label: string) => row.getByLabel(label, { exact: true });
+  const field = (label: string) => settings.getByLabel(label, { exact: true });
   await field(uiText(panelMessages.authenticationMethodLabel)).click();
   await page
     .getByRole("option", { name: uiText(panelMessages.personalAccessTokenOption), exact: true })
     .click();
   await field(uiText(panelMessages.displayNameLabel)).fill(CROWDIN);
   await field(uiText(panelMessages.apiBaseUrlLabel)).fill(CROWDIN_MOCK_BASE_URL);
-  await row
+  await settings
     .getByRole("button", {
       name: uiText(panelMessages.enableProviderTokens, { providerName: CROWDIN }),
       exact: true,

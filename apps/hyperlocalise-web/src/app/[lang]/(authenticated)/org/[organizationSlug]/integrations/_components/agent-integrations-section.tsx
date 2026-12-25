@@ -16,9 +16,9 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { useIntl } from "react-intl";
 
+import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
-import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import {
   resolveWorkspaceIntegrationsBySlugs,
   workspaceComingSoonCollaborationSlugs,
@@ -68,10 +68,9 @@ function ComingSoonIntegrationRow({ integration }: { integration: WorkspaceInteg
         integration.logoSrc ? (
           <IntegrationLogo src={integration.logoSrc} />
         ) : integration.icon ? (
-          <SimpleBrandIcon icon={integration.icon} colored={false} />
+          <SimpleBrandIcon icon={integration.icon} colored />
         ) : null
       }
-      iconMuted
       action="coming-soon"
     />
   );
@@ -316,8 +315,7 @@ export function ExperimentationIntegrationsSection({
       <IntegrationRow
         name={intl.formatMessage(integrationsPageContentMessages.hyperlabName)}
         description={intl.formatMessage(integrationsPageContentMessages.hyperlabDetail)}
-        icon={<IntegrationLogo src={brandLogomarkSrc} />}
-        iconMuted
+        icon={<BrandLogomark alt="" width={20} height={20} />}
         action="open"
         openLink={<Link href={`/org/${organizationSlug}/hyperlab`} />}
       />

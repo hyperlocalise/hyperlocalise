@@ -39,7 +39,7 @@ describe("Pipes connection", () => {
     const identity = await loginAsAdmin(page);
     await openIntegrations(page, identity);
 
-    const { row, connect, manage } = hubspotRow(page);
+    const { settings, connect, manage } = hubspotRow(page);
     expect(await readHubspotToken(identity)).toMatchObject({
       active: false,
       error: "not_installed",
@@ -52,7 +52,7 @@ describe("Pipes connection", () => {
     // Still connected on a new visit, where the row starts closed.
     await openIntegrations(page, identity);
     await manage.click({ timeout: UI_TIMEOUT });
-    await row
+    await settings
       .getByRole("button", { name: uiText(hubspotConnectionPanelMessages.disconnect) })
       .click();
     await connect.waitFor({ state: "visible", timeout: UI_TIMEOUT });

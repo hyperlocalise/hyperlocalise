@@ -49,7 +49,7 @@ export function WorkspaceSemrushConnectionPanel({
 
   return (
     <SemrushConnectionPanel
-      logo={<SimpleBrandIcon icon={siSemrush} colored={connections.length > 0} />}
+      logo={<SimpleBrandIcon icon={siSemrush} colored />}
       connections={connections}
       isLoading={connectionsQuery.isLoading}
       isError={connectionsQuery.isError}

@@ -51,19 +51,31 @@ export function hubspotRow(page: Page) {
   return integrationRow(page, HUBSPOT_PIPES_SLUG);
 }
 
-/** A provider's row on the Integrations page, with the button that connects it and the one that opens it. */
+/** A provider on the Integrations page, see `serviceRow`. */
 export function integrationRow(page: Page, provider: PipesProviderSlug) {
   const descriptors = getIntegrationCopyDescriptors(provider);
   if (!descriptors) {
     throw new Error(`${provider} is not in the integration catalog`);
   }
+  return serviceRow(page, uiText(descriptors.name));
+}
+
+/**
+ * A service on the Integrations page by its name: its row, with the button that connects it and the
+ * one that opens its settings, and the settings, which open beside the list.
+ */
+export function serviceRow(page: Page, name: string) {
   const row = page
     .getByTestId("integration-row")
-    .filter({ has: page.getByText(uiText(descriptors.name), { exact: true }) });
+    .filter({ has: page.getByText(name, { exact: true }) });
+  // Open settings hide the list behind them from screen readers, but its rows still show.
+  const button = (message: Parameters<typeof uiText>[0]) =>
+    row.getByRole("button", { name: uiText(message), exact: true, includeHidden: true });
   return {
     row,
-    connect: row.getByRole("button", { name: uiText(integrationRowMessages.connect) }),
-    manage: row.getByRole("button", { name: uiText(integrationRowMessages.manage) }),
+    connect: button(integrationRowMessages.connect),
+    manage: button(integrationRowMessages.manage),
+    settings: page.getByRole("dialog", { name, exact: true }),
   };
 }
 

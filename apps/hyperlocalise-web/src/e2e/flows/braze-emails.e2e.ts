@@ -199,14 +199,14 @@ describe("Braze emails", () => {
       await setBrazeMode(key, "normal", { denied: ["/content_blocks/list"] });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect } = integrationRow(page, BRAZE_PIPES_SLUG);
+      const { settings, connect } = integrationRow(page, BRAZE_PIPES_SLUG);
       await connect.click();
-      await row.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(key);
-      await row.getByRole("button", { name: uiText(panelMessages.clusterLabel) }).click();
+      await settings.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(key);
+      await settings.getByRole("button", { name: uiText(panelMessages.clusterLabel) }).click();
       await page
         .getByRole("option", { name: resolveBrazeRestBaseUrl(BRAZE_CLUSTER) })
         .click({ timeout: UI_TIMEOUT_MS });
-      const save = row.getByRole("button", { name: uiText(panelMessages.save), exact: true });
+      const save = settings.getByRole("button", { name: uiText(panelMessages.save), exact: true });
       await save.click();
       await page.getByText(/missing Braze permissions: content_blocks\.list/).waitFor({
         timeout: UI_TIMEOUT_MS,
@@ -747,9 +747,9 @@ describe("Braze emails", () => {
       await switchTo(page, { ...translator, identity: owner });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, BRAZE_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, BRAZE_PIPES_SLUG);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await connect.waitFor({ timeout: UI_TIMEOUT_MS });

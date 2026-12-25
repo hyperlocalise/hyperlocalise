@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, screen } from "storybook/test";
 
 import {
   connectedFixture,
@@ -46,17 +46,17 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
     await expect(args.onConnect).toHaveBeenCalled();
   },
 };
 
 export const Connected: Story = {
   args: { connection: connectedFixture },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await expect(args.onDisconnect).toHaveBeenCalled();
   },
 };
@@ -67,9 +67,9 @@ export const WindowBlocked: Story = {
       throw new SignInWindowBlocked();
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent(
       "Allow pop-ups to connect HubSpot",
     );
   },
@@ -77,8 +77,8 @@ export const WindowBlocked: Story = {
 
 export const ReadOnly: Story = {
   args: { connection: connectedFixture, canManage: false },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("View only")).toBeVisible();
+  play: async () => {
+    await expect(screen.getByText("View only")).toBeVisible();
   },
 };
 

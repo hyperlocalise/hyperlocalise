@@ -56,7 +56,7 @@ import {
   provisionNativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import { addTeammate, switchTo } from "../helpers/job-template-fixture";
-import { openIntegrations } from "../helpers/pipes-fixture";
+import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
 import { uiText } from "../helpers/ui-text";
 import {
   ACCOUNT,
@@ -144,15 +144,13 @@ async function openArticle(page: Page, project: NativeProjectFixture, sourcePath
   await showView(page, "grid");
 }
 
-/** Opens Zendesk's row on the Integrations page. `label` is the button that opens it. */
-async function openZendeskRow(page: Page, owner: EmulatorIdentity, label: string) {
+/** Opens Zendesk's settings on the Integrations page. `label` is the button that opens it. */
+async function openZendeskSettings(page: Page, owner: EmulatorIdentity, label: string) {
   await openIntegrations(page, owner);
   await waitForSettledPage(page);
-  const row = page
-    .getByTestId("integration-row")
-    .filter({ has: page.getByText("Zendesk", { exact: true }) });
+  const { row, settings } = serviceRow(page, "Zendesk");
   await row.getByRole("button", { name: label, exact: true }).click();
-  return row;
+  return settings;
 }
 
 describe("Zendesk", () => {
@@ -167,10 +165,10 @@ describe("Zendesk", () => {
       const project = await provisionNativeProjectFixture(owner, "Zendesk E2E");
       const helpCenter = await createHelpCenter([returns()], { subdomain: ZENDESK_BRAND });
 
-      const row = await openZendeskRow(page, owner, uiText(rowMessages.connect));
+      const settings = await openZendeskSettings(page, owner, uiText(rowMessages.connect));
       const field = (label: { defaultMessage: string }) =>
-        row.getByLabel(uiText(label), { exact: true });
-      const save = row.getByRole("button", { name: uiText(panelMessages.save) });
+        settings.getByLabel(uiText(label), { exact: true });
+      const save = settings.getByRole("button", { name: uiText(panelMessages.save) });
       const refusal = (message: { defaultMessage: string }) => failureNotice(page, uiText(message));
 
       await field(panelMessages.subdomainLabel).fill(ZENDESK_VACANT);
@@ -679,8 +677,8 @@ describe("Zendesk", () => {
       expect(await formButton(page, uiText(pushMessages.pushButton)).count()).toBe(0);
 
       await switchTo(page, { ...translator, identity: owner });
-      const row = await openZendeskRow(page, owner, uiText(rowMessages.manage));
-      await row
+      const settings = await openZendeskSettings(page, owner, uiText(rowMessages.manage));
+      await settings
         .getByRole("button", {
           name: uiText(panelMessages.disconnectLabel, { name: "Harbour Help" }),
         })

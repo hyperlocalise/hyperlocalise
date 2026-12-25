@@ -14,9 +14,8 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { FloppyDiskIcon, LinkBreakIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
@@ -24,15 +23,17 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { Row } from "@/components/ui/layout/row";
+import { Section } from "@/components/ui/section";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text, Title } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { EditOnly, useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import type { AccountSyncs } from "@/packages/integrations/browsing-integrations/connection-state";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
+import { PanelActions } from "@/packages/integrations/browsing-integrations/panel-actions";
 import type { ConnectedService } from "@/packages/integrations/browsing-integrations/service-connection";
 
 import { contentfulConnectionPanelMessages as messages } from "./contentful-connection-panel.messages";
@@ -191,19 +192,12 @@ export function ContentfulConnectionPanel({
           </Text>
         ) : null}
         {connection ? (
-          <Row spacing="1u" wrap="wrap" constrainChildren={false} textSize="xsmall">
-            <Badge variant="outline">
-              {intl.formatMessage(messages.tokenBadge, {
-                suffix: connection.maskedTokenSuffix,
-              })}
-            </Badge>
-            <Badge variant="outline">
-              {intl.formatMessage(messages.spaceEnvironmentBadge, {
-                spaceId: connection.spaceId,
-                environmentId: connection.environmentId,
-              })}
-            </Badge>
-          </Row>
+          <Text size="small" tone="subtle">
+            <FormattedMessage
+              {...messages.tokenBadge}
+              values={{ suffix: connection.maskedTokenSuffix }}
+            />
+          </Text>
         ) : null}
 
         <Rows spacing="2u">
@@ -262,14 +256,16 @@ export function ContentfulConnectionPanel({
               <Field density="compact">
                 <FieldLabel>{intl.formatMessage(messages.cmaTokenLabel)}</FieldLabel>
                 <ContentfulTokenGuidance />
-                <Button
-                  type="button"
-                  variant="outline"
-                  align="start"
-                  onClick={() => setIsReplacingToken(true)}
-                >
-                  {intl.formatMessage(messages.replaceToken)}
-                </Button>
+                <Row spacing="0" constrainChildren={false}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsReplacingToken(true)}
+                  >
+                    {intl.formatMessage(messages.replaceToken)}
+                  </Button>
+                </Row>
               </Field>
             )}
           </EditOnly>
@@ -293,86 +289,77 @@ export function ContentfulConnectionPanel({
         </Rows>
 
         {connection?.webhook ? (
-          <Text tagName="div" size="small">
-            <Title tagName="h4" typographyRole="group-title">
-              <FormattedMessage {...messages.webhookHeading} />
-            </Title>
-            <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
-              <FormattedMessage {...messages.webhookDescription} />
-            </Box>
-            <Box paddingTop="1.5u">
-              <Box
-                display="grid"
-                spacing="1u"
-                borderRadius="medium"
-                background="faint"
-                padding="1.5u"
-                textSize="xsmall"
-              >
-                <Text tagName="span" size="inherit">
-                  {intl.formatMessage(messages.registrationStatus, {
-                    status: intl.formatMessage(
-                      connection.webhook.providerWebhookId
-                        ? messages.registrationRegistered
-                        : connection.webhook.lastError
-                          ? messages.registrationNotRegistered
-                          : messages.registrationPending,
-                    ),
-                  })}
-                </Text>
-                <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
-                  {intl.formatMessage(messages.webhookUrl, {
-                    url: connection.webhook.url ?? intl.formatMessage(messages.webhookUrlUnset),
-                  })}
-                </Text>
-                {connection.webhook.providerWebhookId ? (
-                  <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
-                    {intl.formatMessage(messages.contentfulWebhookId, {
-                      webhookId: connection.webhook.providerWebhookId,
-                    })}
-                  </Text>
-                ) : null}
-                {webhookSecret ? (
-                  <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
-                    {intl.formatMessage(messages.webhookSecret, {
-                      secret: webhookSecret,
-                    })}
-                  </Text>
-                ) : null}
-                {webhookSecret ? (
-                  <Text tagName="span" size="inherit" tone="content">
-                    <FormattedMessage {...messages.webhookSecretHint} />
-                  </Text>
-                ) : null}
+          <Section
+            level="group"
+            title={<FormattedMessage {...messages.webhookHeading} />}
+            description={<FormattedMessage {...messages.webhookDescription} />}
+          >
+            <DescriptionList>
+              <DescriptionItem label={<FormattedMessage {...messages.registrationLabel} />}>
+                <FormattedMessage
+                  {...(connection.webhook.providerWebhookId
+                    ? messages.registrationRegistered
+                    : connection.webhook.lastError
+                      ? messages.registrationNotRegistered
+                      : messages.registrationPending)}
+                />
                 {connection.webhook.lastError ? (
-                  <Text tagName="span" tone="critical" size="inherit">
+                  <Text size="inherit" tone="critical">
                     {connection.webhook.lastError}
                   </Text>
                 ) : null}
-                <Text tagName="span" size="inherit">
-                  {connection.webhook.lastDeliveredAt
-                    ? intl.formatMessage(messages.lastDeliveryAt, {
-                        timestamp: connection.webhook.lastDeliveredAt,
-                      })
-                    : intl.formatMessage(messages.lastDeliveryNone)}
-                </Text>
-              </Box>
-            </Box>
-          </Text>
+              </DescriptionItem>
+              <DescriptionItem
+                label={<FormattedMessage {...messages.webhookUrlLabel} />}
+                mono={connection.webhook.url !== null}
+              >
+                {connection.webhook.url ?? <FormattedMessage {...messages.webhookUrlUnset} />}
+              </DescriptionItem>
+              {connection.webhook.providerWebhookId ? (
+                <DescriptionItem label={<FormattedMessage {...messages.webhookIdLabel} />} mono>
+                  {connection.webhook.providerWebhookId}
+                </DescriptionItem>
+              ) : null}
+              {webhookSecret ? (
+                <DescriptionItem label={<FormattedMessage {...messages.webhookSecretLabel} />}>
+                  <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
+                    {webhookSecret}
+                  </Text>
+                  <Text size="inherit" tone="subtle">
+                    <FormattedMessage {...messages.webhookSecretHint} />
+                  </Text>
+                </DescriptionItem>
+              ) : null}
+              <DescriptionItem label={<FormattedMessage {...messages.lastDeliveryLabel} />}>
+                {connection.webhook.lastDeliveredAt ? (
+                  <FormattedDate
+                    value={connection.webhook.lastDeliveredAt}
+                    dateStyle="medium"
+                    timeStyle="short"
+                  />
+                ) : (
+                  <FormattedMessage {...messages.noDeliveries} />
+                )}
+              </DescriptionItem>
+            </DescriptionList>
+          </Section>
         ) : null}
 
         <EditOnly>
-          <Row spacing="1u" alignX="end" constrainChildren={false}>
-            {connection ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={save.isPending}
-                onClick={() => setIsAskingToDisconnect(true)}
-              >
-                <FormattedMessage {...messages.disconnect} />
-              </Button>
-            ) : null}
+          <PanelActions
+            disconnect={
+              connection ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={save.isPending}
+                  onClick={() => setIsAskingToDisconnect(true)}
+                >
+                  <FormattedMessage {...messages.disconnect} />
+                </Button>
+              ) : null
+            }
+          >
             <Button
               type="button"
               pending={save.isPending}
@@ -384,7 +371,7 @@ export function ContentfulConnectionPanel({
               <FloppyDiskIcon data-icon="inline-start" />
               {intl.formatMessage(connection ? messages.updateConnection : messages.saveConnection)}
             </Button>
-          </Row>
+          </PanelActions>
         </EditOnly>
       </Rows>
       <DeleteDialog

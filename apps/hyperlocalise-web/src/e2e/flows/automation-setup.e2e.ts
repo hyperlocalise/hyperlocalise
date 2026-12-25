@@ -65,7 +65,7 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import { addTeammate, chooseOption, switchTo } from "../helpers/job-template-fixture";
 import { openMembersPage, removeMember } from "../helpers/members";
-import { openIntegrations } from "../helpers/pipes-fixture";
+import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
 import {
   connectSlack,
   createSlackWorkspace,
@@ -407,13 +407,9 @@ describe("setting up an automation", () => {
       });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const row = page
-        .getByTestId("integration-row")
-        .filter({ hasText: uiText(mcpMessages.rowDescription) });
-      await row
-        .getByRole("button", { name: uiText(integrationRowMessages.connect), exact: true })
-        .click(SERVER_WORK);
-      const field = (label: string) => row.getByLabel(label, { exact: true });
+      const { connect: connectButton, settings } = serviceRow(page, uiText(mcpMessages.rowName));
+      await connectButton.click(SERVER_WORK);
+      const field = (label: string) => settings.getByLabel(label, { exact: true });
       await field(uiText(mcpMessages.displayNameLabel)).fill("Term bank");
       await field(uiText(mcpMessages.serverUrlLabel)).fill(server.url);
       await chooseOption(
@@ -422,8 +418,8 @@ describe("setting up an automation", () => {
         uiText(mcpMessages.authBearer),
       );
       await field(uiText(mcpMessages.bearerTokenLabel)).fill(token);
-      await row.getByRole("button", { name: uiText(mcpMessages.save), exact: true }).click();
-      await row
+      await settings.getByRole("button", { name: uiText(mcpMessages.save), exact: true }).click();
+      await settings
         .getByText(uiText(mcpMessages.tokenConfigured, { suffix: `••••${token.slice(-4)}` }))
         .waitFor({ state: "visible", ...SERVER_WORK });
       const listed = await mcpServersRequest(page, project, "GET");
@@ -435,11 +431,11 @@ describe("setting up an automation", () => {
       ).mcpServerConnections;
 
       // The new server's tools open by themselves, and none is ticked.
-      const search = row.getByRole("checkbox", { name: "Search terms", exact: true });
+      const search = settings.getByRole("checkbox", { name: "Search terms", exact: true });
       await search.waitFor({ state: "visible", ...SERVER_WORK });
-      expect(await row.getByRole("checkbox").count()).toBe(2);
-      expect(await row.getByRole("checkbox", { checked: true }).count()).toBe(0);
-      await row
+      expect(await settings.getByRole("checkbox").count()).toBe(2);
+      expect(await settings.getByRole("checkbox", { checked: true }).count()).toBe(0);
+      await settings
         .getByText(uiText(mcpToolsMessages.noneAllowed))
         .waitFor({ state: "visible", ...SERVER_WORK });
 
@@ -516,10 +512,10 @@ describe("setting up an automation", () => {
       // The admin ticks one tool.
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      await row
+      await settings
         .getByRole("button", { name: uiText(integrationRowMessages.manage), exact: true })
         .click(SERVER_WORK);
-      const termBank = row.getByRole("listitem").filter({ hasText: "Term bank" });
+      const termBank = settings.getByRole("listitem").filter({ hasText: "Term bank" });
       const toggle = termBank.getByRole("button", {
         name: uiText(mcpToolsMessages.chooseTools),
         exact: true,

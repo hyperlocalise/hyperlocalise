@@ -93,9 +93,7 @@ describe("WorkspaceEmailIntegrationRow", () => {
     });
     await userEvent.click(connect);
 
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Saved"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Saved")).toBeInTheDocument();
     expect(mocks.updateEmailAgent).toHaveBeenCalledWith("acme", { enabled: true });
   });
 
@@ -108,9 +106,7 @@ describe("WorkspaceEmailIntegrationRow", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Manage" }));
     await userEvent.click(await screen.findByRole("switch", { name: "Enable email agent" }));
 
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Saved"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Saved")).toBeInTheDocument();
     expect(mocks.updateEmailAgent).toHaveBeenCalledWith("acme", { enabled: false });
   });
 

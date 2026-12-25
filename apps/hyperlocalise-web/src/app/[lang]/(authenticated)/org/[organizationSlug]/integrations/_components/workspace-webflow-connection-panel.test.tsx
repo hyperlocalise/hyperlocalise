@@ -158,9 +158,7 @@ describe("WorkspaceWebflowConnectionPanel", () => {
 
   it("connects a site with every collection it found", async () => {
     await connectWithToken();
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Saved"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Saved")).toBeInTheDocument();
     expect(mocks.discover).toHaveBeenCalledWith("acme", {
       siteToken: "secret",
       connectionId: undefined,
