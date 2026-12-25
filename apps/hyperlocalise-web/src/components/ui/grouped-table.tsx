@@ -114,13 +114,33 @@ export type GroupedTableGroup<T> = {
   onLoadMore?: () => void;
 };
 
+/** The widths of `Table`'s columns, in rem. */
+const COLUMN_REM = {
+  icon: 3,
+  narrow: 7,
+  compact: 9,
+  medium: 12,
+  wide: 14,
+} as const satisfies Record<Exclude<GroupedTableWidth, "fill">, number>;
+
+/**
+ * A fixed layout gives a `fill` column only what the others leave, down to nothing. So the table
+ * is at least as wide as its fixed columns and readable room for the rest.
+ */
+function minWidthRem<T>(columns: readonly GroupedTableColumn<T>[]) {
+  return columns.reduce((total, { width = "fill", primary }) => {
+    return total + (width === "fill" ? (primary ? 12 : 8) : COLUMN_REM[width]);
+  }, 0);
+}
+
 function isMissingCellValue(value: ReactNode) {
   return value === null || value === undefined || value === false || value === "";
 }
 
 /**
  * One table for each group of records, with a heading that opens and closes it. Each group loads,
- * fails, runs empty and loads more on its own, and all of them share their columns.
+ * fails, runs empty and loads more on its own, and all of them share their columns. On phones each
+ * row stacks its values under its name.
  */
 export function GroupedTable<T>({
   ariaLabel,
@@ -130,7 +150,6 @@ export function GroupedTable<T>({
   rowFailure,
   isNewRow,
   showGroupHeaders = true,
-  compact = false,
 }: {
   ariaLabel: string;
   columns: readonly GroupedTableColumn<T>[];
@@ -141,7 +160,6 @@ export function GroupedTable<T>({
   /** Tints a row that people just added, while its name says "Added". */
   isNewRow?: (item: T) => boolean;
   showGroupHeaders?: boolean;
-  compact?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const columnCount = columns.length;
@@ -222,7 +240,8 @@ export function GroupedTable<T>({
             {isCollapsed ? null : (
               <Table
                 layout="fixed"
-                minWidth={compact ? "small" : "xlarge"}
+                minWidth={{ rem: minWidthRem(columns) }}
+                stackBelow="small"
                 rowHover
                 busy={group.query.isLoading || group.isLoadingMore}
                 aria-label={tableLabel}
@@ -319,6 +338,8 @@ function GroupedTableCell<T>({
       width={column.width}
       tone={column.primary ? "content" : "subtle"}
       weight={column.primary ? "medium" : undefined}
+      // Shown beside the value on phones. A name or a menu needs none.
+      label={column.primary || column.hideLabel ? undefined : column.label}
     >
       <div className={cn("min-w-0", truncate ? "truncate" : "break-words")}>
         {isMissingCellValue(value) ? <MissingCellValue /> : value}

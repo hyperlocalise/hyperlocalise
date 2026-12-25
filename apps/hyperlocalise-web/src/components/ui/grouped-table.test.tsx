@@ -86,11 +86,16 @@ function renderTable(
   );
 }
 
+/** A cell without the column's name, which only phones show. */
+function cellValue(cell: HTMLElement) {
+  return cell.querySelector("[data-slot=table-cell-value]") ?? cell;
+}
+
 function cellTexts(rowName: string) {
   const row = screen.getByRole("row", { name: new RegExp(rowName) });
   return within(row)
     .getAllByRole("cell")
-    .map((cell) => cell.textContent);
+    .map((cell) => cellValue(cell).textContent);
 }
 
 describe("GroupedTable", () => {
@@ -114,6 +119,12 @@ describe("GroupedTable", () => {
     for (const header of headers) {
       expect(header).toHaveAttribute("scope", "col");
     }
+  });
+
+  it("leaves the name room beside the fixed columns", () => {
+    renderTable([nameColumn, countColumn, languagesColumn]);
+    // 12rem for the name, 9 for `compact` and 14 for `wide`.
+    expect(screen.getByRole("table").style.getPropertyValue("--table-min-width")).toBe("35rem");
   });
 
   it("moves cells with their headings when columns are reordered", () => {
@@ -151,7 +162,7 @@ describe("GroupedTable", () => {
     ).getAllByRole("cell");
     expect(nameCell).toHaveClass("font-medium", "text-foreground");
     expect(countCell).toHaveClass("text-end", "tabular-nums", "w-36");
-    expect(languagesCell.firstElementChild).toHaveClass("break-words");
+    expect(cellValue(languagesCell).firstElementChild).toHaveClass("break-words");
     expect(nameCell.firstElementChild).toHaveClass("truncate");
   });
 

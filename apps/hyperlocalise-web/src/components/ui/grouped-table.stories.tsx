@@ -179,6 +179,7 @@ export const LongText: Story = {
   },
 };
 
+/** Each row stacks: its name on a line of its own, then every value beside its column's name. */
 export const Phone: Story = {
   tags: ["!autodocs"],
   globals: { viewport: { value: "mobile1", isRotated: false } },
