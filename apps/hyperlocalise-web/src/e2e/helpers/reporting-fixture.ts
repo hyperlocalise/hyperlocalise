@@ -553,6 +553,11 @@ export async function expectFigure(page: Page, label: string, value: string) {
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
+/** Waits for a figure that is an estimate, which has a sign before the number. */
+export function expectEstimate(page: Page, label: string, value: string) {
+  return expectFigure(page, label, `~${value}`);
+}
+
 /** The rows of a CSV, each by column heading. */
 function csvRows(content: string): Record<string, string>[] {
   const [head = [], ...rows] = parseCsvRows(content);
@@ -642,9 +647,9 @@ export type PaidLine = { person: string; finished: number; spentUsd: number };
 
 const sortPaid = (lines: readonly PaidLine[]) => [...lines].sort(byText((line) => line.person));
 
-/** An amount in US dollars from the page ("$1,234.50") or a CSV ("1234.50000000"). */
+/** An amount in US dollars from the page ("$1,234.50", or "~$1,234.50" for an estimate) or a CSV ("1234.50000000"). */
 function usd(text: string | undefined) {
-  return count(text?.replace("$", ""));
+  return count(text?.replace(/^~?\$/, ""));
 }
 
 /** Each person's finished words and their cost in the open Contributors report. */

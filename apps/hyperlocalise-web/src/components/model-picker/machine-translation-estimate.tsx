@@ -19,6 +19,7 @@ import type { InferResponseType } from "hono/client";
 
 import type { MachineTranslationEstimateJob } from "@/api/routes/project/machine-translation-estimate.schema";
 import { Button } from "@/components/ui/button";
+import { Estimate } from "@/components/ui/estimate";
 import { Rows } from "@/components/ui/layout/rows";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Text } from "@/components/ui/typography";
@@ -157,11 +158,17 @@ export function MachineTranslationCost(request: EstimateRequest) {
           />
         }
       >
-        {estimate.costUsd === null
-          ? t(m.costUnavailable)
-          : estimate.costUsd < SMALLEST_SHOWN_USD
-            ? t(m.costUnder, { cost: usd(intl, SMALLEST_SHOWN_USD) })
-            : t(m.costAbout, { cost: usd(intl, estimate.costUsd) })}
+        {estimate.costUsd === null ? (
+          t(m.costUnavailable)
+        ) : estimate.costUsd < SMALLEST_SHOWN_USD ? (
+          t(m.costUnder, { cost: usd(intl, SMALLEST_SHOWN_USD) })
+        ) : (
+          <Estimate
+            value={estimate.costUsd}
+            precision="exact"
+            format={{ style: "currency", currency: "USD" }}
+          />
+        )}
       </PopoverTrigger>
       <PopoverContent align="start" side="top">
         <Rows spacing="1u">

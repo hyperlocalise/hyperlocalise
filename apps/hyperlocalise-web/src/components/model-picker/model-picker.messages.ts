@@ -223,12 +223,6 @@ export const modelMessages = defineMessages({
     description:
       "Under the estimated price of a Lara translation of files: tags in HTML and similar files are sent as longer placeholders, which are charged too",
   },
-  costAbout: {
-    defaultMessage: "about {cost}",
-    id: "+yLa3PZ/kw",
-    description:
-      "Estimated price of a Lara translation, after the number of jobs and strings: 3 jobs · 90 strings · about $1.20",
-  },
   costUnder: {
     defaultMessage: "under {cost}",
     id: "ivOvok+JHP",
