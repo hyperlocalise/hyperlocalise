@@ -94,6 +94,12 @@ export type ContentEditorPluralFormRef = { id: string; key: string; pluralCatego
 /** A queue row's translation state, as its page reported it. */
 export type ContentEditorQueueTargetStatus = "untranslated" | "translated" | "approved";
 
+/** Who locked a string, and when. */
+export interface ContentEditorStringLock {
+  name: string;
+  at: string;
+}
+
 export interface ContentEditorQueueSegment {
   id: string;
   index: number;
@@ -111,6 +117,8 @@ export interface ContentEditorQueueSegment {
   isHidden?: boolean;
   /** Explicit CAT lock. Editors can set and show this independently of approved/hidden. */
   isLocked?: boolean;
+  /** Who locked the string, once the queue was read after it was locked. */
+  lockedBy?: ContentEditorStringLock;
   /**
    * Translators only: no open task of theirs covers this string in this language, so they can
    * read it but not change it.
@@ -214,6 +222,8 @@ export interface ContentEditorSegment {
   isHidden?: boolean;
   /** Explicit CAT lock. Editors can set and show this independently of approved/hidden. */
   isLocked?: boolean;
+  /** Who locked the string, once the queue was read after it was locked. */
+  lockedBy?: ContentEditorStringLock;
   /**
    * Translators only: no open task of theirs covers this string in this language, so they can
    * read it but not change it.
@@ -431,3 +441,6 @@ export type ContentEditorWorkspaceShell = Omit<
 /** The check that keeps a failed save on a string until its text is saved. */
 export const isSaveFailureCheck = (check: ContentEditorFormatCheck) =>
   check.id.startsWith("save-failed-");
+
+export const withoutSaveFailureChecks = (checks: ContentEditorFormatCheck[]) =>
+  checks.filter((check) => !isSaveFailureCheck(check));

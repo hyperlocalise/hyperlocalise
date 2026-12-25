@@ -12,6 +12,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/glossarymatch"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryadapt"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/memorymatch"
 )
 
 type editorCatGlossaryTerm struct {
@@ -85,9 +86,10 @@ func (api *editorCatAPI) loadConcordance(r *http.Request, actor editorCatActor, 
 	for i, match := range memoryMatches {
 		suggested[i] = match.ID
 	}
-	memorySuggestions.Add(r.Context(), api.Pool, strings.Join([]string{
-		actor.UserID, project.ID, targetLocale, memoryinterchange.ContextKey(body.Key, body.Context), normalizeMemorySourceText(sourceText),
-	}, "\x00"), suggested)
+	memorySuggestions.Add(r.Context(), api.Pool, memorySuggestionViewer{
+		UserID: actor.UserID, ProjectID: project.ID, TargetLocale: targetLocale,
+		Key: body.Key, Context: body.Context, SourceText: sourceText,
+	}.id(), suggested)
 	for i, match := range memoryMatches {
 		if adapted, ok := memoryadapt.Adapt(sourceText, match.SourceText, match.TargetText); ok {
 			memoryMatches[i].TargetText, memoryMatches[i].OriginalTargetText = adapted, match.TargetText
@@ -186,7 +188,7 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 	if err != nil || len(memories.ids) == 0 {
 		return []editorCatMemoryMatch{}, err
 	}
-	queries, err := loadEditorCatMemoryQueries(r.Context(), api.Pool, []string{sourceText})
+	queries, err := memorymatch.LoadWordQueries(r.Context(), api.Pool, []string{sourceText})
 	if err != nil {
 		return nil, err
 	}
@@ -200,11 +202,11 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
         where e.memory_id = any($1::uuid[])
           and e.source_locale=$2 and e.target_locale=$3
           and `+reviewStatusSQL+`
-          and (e.normalized_source_text = $4 or `+editorCatMemoryFuzzyCandidateSQL("$5::text::tsquery", "$7::int")+`)
+          and (e.normalized_source_text = $4 or `+memorymatch.WordCandidateSQL("$5::text::tsquery", "$7::int")+`)
         order by (e.normalized_source_text = $4) desc, ts_rank(e.search_vector, $6::text::tsquery) desc,
             (e.review_status = 'approved') desc, e.updated_at desc, e.id
         limit $8`, memories.ids, sourceLocale, targetLocale, normalizeMemorySourceText(sourceText),
-		queries.search[0], queries.rank[0], utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
+		queries.Search[0], queries.Rank[0], utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
 	if err != nil {
 		return nil, err
 	}

@@ -14,12 +14,12 @@ import { and, eq } from "drizzle-orm";
 import type { Locator, Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
-import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
+import { inboxNotificationsMessages } from "@/packages/inbox/browsing-inbox/inbox-notifications.messages";
+import { jobTemplateStepsMessages } from "@/packages/jobs/creating-jobs/job-template-steps.messages";
 import { jobComesAfterFieldMessages } from "@/packages/jobs/editing-jobs/job-comes-after-field.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
-import { jobTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-template-dialog.messages";
-import { jobTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-templates-page-content.messages";
+import { jobTemplateDialogMessages } from "@/packages/jobs/setting-up-job-templates/job-template-dialog.messages";
+import { jobTemplatesPageContentMessages } from "@/packages/jobs/setting-up-job-templates/job-templates.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -395,7 +395,7 @@ describe("job templates", () => {
       await templatePicker(createDialog).click();
       await page
         .getByRole("option", {
-          name: uiText(createJobHumanStepsSectionMessages.noTemplate),
+          name: uiText(jobTemplateStepsMessages.noTemplate),
           exact: true,
         })
         .waitFor({ state: "visible" });
@@ -445,7 +445,7 @@ describe("job templates", () => {
       // The preview shows go-svc's reason, so the person can tell why before submitting.
       await createDialog
         .getByRole("status", {
-          name: uiText(createJobHumanStepsSectionMessages.previewLabel),
+          name: uiText(jobTemplateStepsMessages.previewLabel),
           exact: true,
         })
         .getByText(previewBody.message, { exact: true })

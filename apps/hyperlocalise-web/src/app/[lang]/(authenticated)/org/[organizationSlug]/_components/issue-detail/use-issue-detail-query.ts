@@ -21,7 +21,7 @@ import { livePollInterval } from "@/lib/harmonia/use-project-status";
 import { syncedIssueFields } from "@/lib/harmonia/synced-query-fields";
 import { useSyncedQuery } from "@/lib/harmonia/use-synced-queries";
 
-import type { IssueDetailIssue } from "./issue-detail-utils";
+import type { IssueDetailIssue } from "@/packages/queries/answering-queries/issue-detail";
 
 /**
  * How often an open query is read again without live sync, so that people who share it see each

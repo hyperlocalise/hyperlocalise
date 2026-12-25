@@ -50,6 +50,12 @@ export const documentEditorMessages = defineMessages({
     id: "uE2ix++ifY",
     description: "Document editor: action that drafts an AI translation for one block",
   },
+  translateBlockNothing: {
+    defaultMessage: "Nothing to translate",
+    id: "eKJWXUIntK",
+    description:
+      "Document editor: second line of the disabled Translate block action, when the block is code, an image, or something the translator added",
+  },
   blockText: {
     defaultMessage: "Text",
     id: "PSWLHzvKF9",
@@ -326,6 +332,16 @@ export const documentEditorMessages = defineMessages({
     id: "Ap20zmqiKe",
     description: "Document editor: translate document dialog description",
   },
+  translateScope: {
+    defaultMessage: "Translate",
+    id: "cfOwzztSSa",
+    description: "Document editor: label of what is translated, in the translate document dialog",
+  },
+  translateInstructionsPlaceholder: {
+    defaultMessage: "Tone, terms to keep, who reads it",
+    id: "gvKOG9PniV",
+    description: "Document editor: examples of instructions for translating a document",
+  },
   translateScopeUntranslated: {
     defaultMessage: "Untranslated blocks only ({count})",
     id: "oEaoXLpxDB",
@@ -337,8 +353,8 @@ export const documentEditorMessages = defineMessages({
     description: "Document editor: translate document scope option",
   },
   translateInstructions: {
-    defaultMessage: "Instructions (optional)",
-    id: "3dEZlMOBj9",
+    defaultMessage: "Instructions",
+    id: "7hltyhUoZN",
     description: "Document editor: label for extra AI instructions",
   },
   translateStart: {

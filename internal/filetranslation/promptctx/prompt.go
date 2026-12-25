@@ -1,7 +1,11 @@
 package promptctx
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"strings"
+	"sync"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/glossarymatch"
 )
@@ -69,6 +73,10 @@ func orNone(value string) string {
 // (TranslationPromptPolicy.buildSandboxConfigPrompt, with buildSystemInstructions in "sandbox"
 // mode). instructions is "" when there are none.
 func BuildSandboxConfigPrompt(context SandboxContext, instructions string) string {
+	return buildPrompt(sandboxInstructions, context, instructions)
+}
+
+func buildPrompt(base []string, context SandboxContext, instructions string) string {
 	hasContext := jsTrim(context.ProjectName) != "" ||
 		jsTrim(context.ProjectTranslationContext) != "" ||
 		jsTrim(context.JobContext) != "" ||
@@ -76,10 +84,10 @@ func BuildSandboxConfigPrompt(context SandboxContext, instructions string) strin
 		len(context.GlossaryTerms) > 0
 	userInstructions := jsTrim(instructions)
 	if !hasContext && userInstructions == "" {
-		return strings.Join(sandboxInstructions, "\n")
+		return strings.Join(base, "\n")
 	}
 
-	sections := append([]string(nil), sandboxInstructions...)
+	sections := append([]string(nil), base...)
 	if context.ProjectName != "" {
 		sections = append(sections, "Project: "+context.ProjectName)
 	}
@@ -107,7 +115,8 @@ func BuildSandboxConfigPrompt(context SandboxContext, instructions string) strin
 	} else {
 		sections = append(sections, "Glossary terms: (none)")
 	}
-	// The file pipeline passes no translation memory matches: reused strings never reach the model.
+	// A string's similar translations go with its own call (ExampleInstructions), so that this prompt
+	// stays the same for the whole chunk.
 	sections = append(sections, "Translation memory matches: (none)")
 	return strings.Join(sections, "\n")
 }
@@ -171,12 +180,18 @@ type ChunkPrompt struct {
 	PlaceholderPatterns []string `json:"placeholderPatterns"`
 	// Feedback are the retry lines for the chunk's language, from the previous round.
 	Feedback []string `json:"feedback,omitempty"`
+	// BaseInstructions replace the prompt's first part. Only evals set them, to try another prompt.
+	BaseInstructions string `json:"baseInstructions,omitempty"`
 }
 
 // BuildChunkPrompt is a chunk's system prompt, as planPipelineRoundStep builds it: the chunk's
 // context, then the job's instructions, the custom placeholder rule and the retry feedback.
 func BuildChunkPrompt(input ChunkPrompt) string {
-	return BuildSandboxConfigPrompt(
+	base := sandboxInstructions
+	if custom := jsTrim(input.BaseInstructions); custom != "" {
+		base = []string{custom}
+	}
+	return buildPrompt(base,
 		ChunkContext(input.Context, input.Locale, input.SourceTexts),
 		JoinInstructions(
 			input.Instructions,
@@ -184,6 +199,52 @@ func BuildChunkPrompt(input ChunkPrompt) string {
 			strings.Join(input.Feedback, "\n"),
 		),
 	)
+}
+
+// PromptVersion is a fingerprint of the prompt's own text, without any project's context. It
+// changes when a release changes the prompt.
+var PromptVersion = sync.OnceValue(func() string {
+	forbidden := true
+	sample := BuildChunkPrompt(ChunkPrompt{
+		Context: SandboxContext{
+			ProjectName: "p", ProjectTranslationContext: "t", JobContext: "j", KnowledgeMemory: "k",
+			GlossaryTerms: []GlossaryTerm{{SourceTerm: "s", TargetTerm: "t", TargetLocale: "l", Forbidden: &forbidden, Description: "d"}},
+		},
+		Locale: "l", SourceTexts: []string{"s [[x]]"}, Instructions: "i", PlaceholderPatterns: []string{`\[\[\w+\]\]`},
+	})
+	sum := sha256.Sum256([]byte(sample + ExampleInstructions([]TranslationExample{{Source: "s", Target: "t"}})))
+	return hex.EncodeToString(sum[:6])
+})
+
+// TranslationExample is an approved translation of a similar string.
+type TranslationExample struct {
+	Source string `json:"source"`
+	Target string `json:"target"`
+}
+
+// ExampleInstructions shows the model approved translations of similar strings; "" without any.
+func ExampleInstructions(examples []TranslationExample) string {
+	if len(examples) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("Approved translations of similar strings, closest first. Follow their wording and style where they fit. Translate the source text itself: never copy an example's names, numbers or placeholders that the source text does not have.")
+	for _, example := range examples {
+		b.WriteString("\n- " + quoteLine(example.Source) + " -> " + quoteLine(example.Target))
+	}
+	return b.String()
+}
+
+// quoteLine writes text on one line, so that an example cannot be mistaken for an instruction.
+func quoteLine(text string) string {
+	var b strings.Builder
+	encoder := json.NewEncoder(&b)
+	// Markup stays readable.
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(text); err != nil {
+		return `""`
+	}
+	return strings.TrimSpace(b.String())
 }
 
 // SourceContainsTerm reports whether source text holds a glossary term on token boundaries,

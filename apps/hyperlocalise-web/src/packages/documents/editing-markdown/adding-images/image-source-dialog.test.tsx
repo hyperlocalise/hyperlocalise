@@ -13,53 +13,45 @@
 // @vitest-environment happy-dom
 
 import { screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { PointerEventsCheckLevel } from "@testing-library/user-event";
 import { Editor } from "@tiptap/core";
 import Image from "@tiptap/extension-image";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
+import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   insertMarkdownEditorImageViaSourceDialog,
   promptMarkdownEditorImageSource,
-  type MarkdownEditorImageSourceLabels,
 } from "./image-source-dialog";
 
-const labels: MarkdownEditorImageSourceLabels = {
-  title: "Insert image",
-  upload: "Upload image",
-  enterUrl: "Enter URL",
-  urlLabel: "Enter image URL",
-  urlPlaceholder: "https://",
-  insert: "Insert",
-  cancel: "Cancel",
-};
+const intl = createIntl({ locale: "en", messages: {} });
 
 describe("promptMarkdownEditorImageSource", () => {
-  it("resolves upload when upload is chosen", async () => {
-    const user = userEvent.setup();
-    const resultPromise = promptMarkdownEditorImageSource(labels, { allowUpload: true });
+  it("resolves the file that is uploaded", async () => {
+    // The input is hidden, and the button in the drop area opens it.
+    const user = userEvent.setup({ pointerEventsCheck: PointerEventsCheckLevel.Never });
+    const resultPromise = promptMarkdownEditorImageSource(intl, { allowUpload: true });
+    const file = new File(["example"], "chart.png", { type: "image/png" });
 
-    await screen.findByRole("dialog");
-    await user.click(screen.getByRole("button", { name: "Upload image" }));
+    const dialog = await screen.findByRole("dialog", { name: "Insert image" });
+    await user.upload(dialog.querySelector<HTMLInputElement>("input[type=file]")!, file);
 
-    await expect(resultPromise).resolves.toEqual({ kind: "upload" });
+    await expect(resultPromise).resolves.toEqual({ kind: "upload", file });
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
-  it("resolves a valid url from the url step", async () => {
+  it("resolves a valid link", async () => {
     const user = userEvent.setup();
-    const resultPromise = promptMarkdownEditorImageSource(labels, { allowUpload: true });
+    const resultPromise = promptMarkdownEditorImageSource(intl, { allowUpload: true });
 
-    await screen.findByRole("dialog");
-    await user.click(screen.getByRole("button", { name: "Enter URL" }));
-
-    const input = await screen.findByLabelText("Enter image URL");
-    await user.clear(input);
-    await user.type(input, "https://cdn.example/a.png");
+    await user.type(
+      await screen.findByRole("textbox", { name: "Enter image URL" }),
+      "https://cdn.example/a.png",
+    );
     await user.click(screen.getByRole("button", { name: "Insert" }));
 
     await expect(resultPromise).resolves.toEqual({
@@ -68,41 +60,30 @@ describe("promptMarkdownEditorImageSource", () => {
     });
   });
 
-  it("opens on the url step when upload is disabled", async () => {
+  it("asks for a link alone when upload is disabled", async () => {
     const user = userEvent.setup();
-    const resultPromise = promptMarkdownEditorImageSource(labels, { allowUpload: false });
+    const resultPromise = promptMarkdownEditorImageSource(intl, { allowUpload: false });
 
-    expect(await screen.findByLabelText("Enter image URL")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Upload image" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: "Enter image URL" })).toBeInTheDocument();
+    expect(screen.queryByText("Drop an image to upload")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await expect(resultPromise).resolves.toBeNull();
   });
 
-  it("keeps Insert disabled for invalid urls", async () => {
+  it("says when the link is wrong", async () => {
     const user = userEvent.setup();
-    const resultPromise = promptMarkdownEditorImageSource(labels, { allowUpload: false });
+    const resultPromise = promptMarkdownEditorImageSource(intl, { allowUpload: false });
 
-    const input = await screen.findByLabelText("Enter image URL");
-    await user.clear(input);
+    const input = await screen.findByRole("textbox", { name: "Enter image URL" });
     await user.type(input, "javascript:alert(1)");
-
-    expect(screen.getByRole("button", { name: "Insert" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Insert" }));
+    expect(
+      screen.getByText("Enter a link to an image that starts with https://."),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await expect(resultPromise).resolves.toBeNull();
-  });
-
-  it("resolves null on cancel without leaving a dialog open", async () => {
-    const user = userEvent.setup();
-    const resultPromise = promptMarkdownEditorImageSource(labels, { allowUpload: true });
-
-    await screen.findByRole("dialog");
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    await expect(resultPromise).resolves.toBeNull();
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
   });
 });
 
@@ -127,12 +108,12 @@ describe("insertMarkdownEditorImageViaSourceDialog", () => {
     });
     expect(secondParagraphPos).not.toBeNull();
 
-    const insertPromise = insertMarkdownEditorImageViaSourceDialog(editor, labels, {
+    const insertPromise = insertMarkdownEditorImageViaSourceDialog(editor, intl, {
       allowUpload: false,
       pos: secondParagraphPos!,
     });
 
-    const input = await screen.findByLabelText("Enter image URL");
+    const input = await screen.findByRole("textbox", { name: "Enter image URL" });
     editor.view.dispatch(editor.state.tr.insertText("PREFIX ", 1));
     editor.commands.setTextSelection(1);
 

@@ -99,7 +99,9 @@ export type PropertyMenuOption = {
   /** A word or two after the name. */
   detail?: ReactNode;
   /** A second line under the name: what choosing it does, or a person's email. */
-  description?: string;
+  description?: ReactNode;
+  /** Below both, such as a badge that says a person is away. */
+  note?: ReactNode;
   /** Left out for a row that is an action, not a value. */
   checked?: boolean;
   onSelect: () => void;
@@ -311,6 +313,9 @@ export function PropertyMenu({
                             <span className="block truncate text-xs text-muted-foreground">
                               {option.description}
                             </span>
+                          ) : null}
+                          {option.note ? (
+                            <span className="block pt-0.5 empty:hidden">{option.note}</span>
                           ) : null}
                         </span>
                         {option.detail ? (

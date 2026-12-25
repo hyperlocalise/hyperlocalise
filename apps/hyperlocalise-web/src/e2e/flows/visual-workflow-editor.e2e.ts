@@ -21,11 +21,19 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { automationAssistantMessages as assistantMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-assistant.messages";
+import { askingTheAssistantMessages as assistantMessages } from "@/packages/automations/asking-the-assistant/asking-the-assistant.messages";
 import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { automationsPageViewMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-page-view.messages";
-import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
-import { workflowPastSyncPickerMessages as pastMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/workflow-past-sync-picker.messages";
+import { visualWorkflowEditorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { changingStepSettingsMessages as messages } from "@/packages/workflows/changing-step-settings/changing-step-settings.messages";
+import { testingStepsMessages } from "@/packages/workflows/testing-steps/testing-steps.messages";
+import { addingStepsMessages } from "@/packages/workflows/adding-steps/adding-steps.messages";
+import { arrangingStepsMessages } from "@/packages/workflows/arranging-steps/arranging-steps.messages";
+import { checkingWorkflowsMessages } from "@/packages/workflows/checking-workflows/checking-workflows.messages";
+import { editingWorkflowsMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
+import { workflowEditorMessages } from "@/packages/workflows/editing-workflows/workflow-editor.messages";
+import { settingUpStepsMessages } from "@/packages/workflows/setting-up-steps/setting-up-steps.messages";
+import { pastSyncPickerMessages as pastMessages } from "@/packages/workflows/testing-steps/past-sync-picker.messages";
 import { visualWorkflowsPageMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflows-page.messages";
 import { unsavedChangesLeaveGuardMessages as leaveMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -138,32 +146,44 @@ describe("building a visual workflow", () => {
       const id = await createWorkflowFrom(page, EMPTY_WORKFLOW);
       await workflowNameBox(page).fill("Translate the banner");
       await selectStep(page, "trigger");
-      await chooseSetting(page, messages.triggerType, uiText(messages.nodeWebhookTrigger));
+      await chooseSetting(
+        page,
+        messages.triggerType,
+        uiText(addingStepsMessages.nodeWebhookTrigger),
+      );
 
       // A step without its settings cannot be published, and the page names the step and the setting.
-      await addStep(page, messages.nodeCreateTranslationJob, "trigger");
+      await addStep(page, addingStepsMessages.nodeCreateTranslationJob, "trigger");
       const issues = publishIssues(page);
-      const missing = uiText(messages.issueFieldRequired, {
-        field: uiText(messages.localizationProjectId),
+      const missing = uiText(checkingWorkflowsMessages.issueFieldRequired, {
+        field: uiText(settingUpStepsMessages.localizationProjectId),
       });
       await issues.filter({ hasText: missing }).waitFor({ state: "visible" });
-      expect(await issues.innerText()).toContain(uiText(messages.nodeCreateTranslationJob));
+      expect(await issues.innerText()).toContain(
+        uiText(addingStepsMessages.nodeCreateTranslationJob),
+      );
       expect(await statusSwitch(page, "draft").isEnabled()).toBe(false);
-      await chooseSetting(page, messages.localizationProjectId, PROJECT_NAME);
-      await fillSetting(page, messages.createTranslationJobSourceText, "Welcome back");
-      await fillSetting(page, messages.createTranslationJobSourceLocale, "en-US");
-      await fillSetting(page, messages.localizationTargetLocales, "fr-FR");
+      await chooseSetting(page, settingUpStepsMessages.localizationProjectId, PROJECT_NAME);
+      await fillSetting(
+        page,
+        settingUpStepsMessages.createTranslationJobSourceText,
+        "Welcome back",
+      );
+      await fillSetting(page, settingUpStepsMessages.createTranslationJobSourceLocale, "en-US");
+      await fillSetting(page, settingUpStepsMessages.localizationTargetLocales, "fr-FR");
       await issues.waitFor({ state: "hidden" });
 
       // Neither can a step that nothing leads to.
-      await addStep(page, messages.nodeHttp);
+      await addStep(page, addingStepsMessages.nodeHttp);
       await fillSetting(
         page,
-        messages.httpUrl,
+        settingUpStepsMessages.httpUrl,
         `${inbox.url}?job={{ nodes.create_translation_job.jobId }}`,
       );
-      await issues.filter({ hasText: uiText(messages.orphanNode) }).waitFor({ state: "visible" });
-      expect(await issues.innerText()).toContain(uiText(messages.nodeHttp));
+      await issues
+        .filter({ hasText: uiText(checkingWorkflowsMessages.orphanNode) })
+        .waitFor({ state: "visible" });
+      expect(await issues.innerText()).toContain(uiText(addingStepsMessages.nodeHttp));
       expect(await statusSwitch(page, "draft").isEnabled()).toBe(false);
       await connectSteps(page, "create_translation_job", "http");
       await issues.waitFor({ state: "hidden" });
@@ -230,7 +250,7 @@ describe("building a visual workflow", () => {
 
       await showWholeWorkflow(page);
       await selectStep(page, "machine_translate");
-      await fillSetting(page, messages.localizationTargetLocales, "fr-FR");
+      await fillSetting(page, settingUpStepsMessages.localizationTargetLocales, "fr-FR");
       await saveWorkflow(page);
       await waitForDone(page, doneMarkMessages.saved);
       const { definition } = await readWorkflow(id);
@@ -244,7 +264,9 @@ describe("building a visual workflow", () => {
       });
 
       // The template cannot know which Slack channel to write to.
-      expect(await publishIssues(page).innerText()).toContain(uiText(messages.nodeNotifySlack));
+      expect(await publishIssues(page).innerText()).toContain(
+        uiText(addingStepsMessages.nodeNotifySlack),
+      );
       expect(await statusSwitch(page, "draft").isEnabled()).toBe(false);
       const refused = await requestPublish(page, project, id);
       expect(refused).toMatchObject({ status: 400, body: { error: "invalid_graph" } });
@@ -288,12 +310,18 @@ describe("building a visual workflow", () => {
         ),
       );
       await openWorkflowEditor(page, project.organizationSlug, id);
-      const test = page.getByRole("button", { name: uiText(messages.testWorkflow), exact: true });
+      const test = page.getByRole("button", {
+        name: uiText(arrangingStepsMessages.testWorkflow),
+        exact: true,
+      });
       // It makes no values up, and says which step needs one.
       await test.click();
-      await page.getByText(uiText(messages.nodeWebhookTrigger)).last().waitFor();
+      await page.getByText(uiText(addingStepsMessages.nodeWebhookTrigger)).last().waitFor();
       await page
-        .getByRole("button", { name: uiText(messages.testRunMissingDataShow), exact: true })
+        .getByRole("button", {
+          name: uiText(workflowEditorMessages.testRunMissingDataShow),
+          exact: true,
+        })
         .waitFor({ state: "visible" });
       expect(await readWorkflowRuns(id)).toEqual([]);
 
@@ -301,7 +329,9 @@ describe("building a visual workflow", () => {
         await selectStep(page, stepId);
         const panel = stepPanel(page);
         await panel.getByRole("tab", { name: uiText(messages.testTab), exact: true }).click();
-        await panel.getByRole("button", { name: uiText(messages.testDataFillExamples) }).click();
+        await panel
+          .getByRole("button", { name: uiText(testingStepsMessages.testDataFillExamples) })
+          .click();
       }
       await test.click();
       const run = await waitForWorkflowRuns(id, 1);
@@ -406,8 +436,12 @@ describe("building a visual workflow", () => {
 
       await selectStep(page, "translate");
       await panel.getByRole("tab", { name: uiText(messages.testTab), exact: true }).click();
-      await panel.getByRole("button", { name: uiText(messages.testDataFillExamples) }).click();
-      await page.getByRole("button", { name: uiText(messages.testWorkflow), exact: true }).click();
+      await panel
+        .getByRole("button", { name: uiText(testingStepsMessages.testDataFillExamples) })
+        .click();
+      await page
+        .getByRole("button", { name: uiText(arrangingStepsMessages.testWorkflow), exact: true })
+        .click();
       const run = await waitForWorkflowRuns(id, 1);
       expect(run).toMatchObject({ status: "succeeded", mode: "mock" });
       const { translate, record } = await readStepRuns(run.id);
@@ -443,7 +477,7 @@ describe("building a visual workflow", () => {
       await openWorkflowEditor(page, project.organizationSlug, id);
       const start = await stepPosition(page, "second");
 
-      await addStep(page, messages.nodeFail, "second");
+      await addStep(page, addingStepsMessages.nodeFail, "second");
       await connection(page, "second", "fail").waitFor({ state: "attached" });
       const card = (await stepCard(page, "second").boundingBox())!;
       const grip = { x: card.x + card.width / 4, y: card.y + 12 };
@@ -455,7 +489,9 @@ describe("building a visual workflow", () => {
       expect(moved).not.toBe(start);
       // The canvas library names a connection this way.
       await page.getByRole("group", { name: "Edge from first to second" }).click({ force: true });
-      await page.getByRole("button", { name: uiText(messages.removeWire), exact: true }).click();
+      await page
+        .getByRole("button", { name: uiText(arrangingStepsMessages.removeWire), exact: true })
+        .click();
       const wire = connection(page, "first", "second");
       await wire.waitFor({ state: "detached" });
 
@@ -587,7 +623,7 @@ describe("building a visual workflow", () => {
       expect(failed).toMatchObject({ status: "failed", error: { failedNodeId: "deliver" } });
 
       await openWorkflowEditor(page, project.organizationSlug, id);
-      await page.getByRole("tab", { name: uiText(messages.executionsTab) }).click();
+      await page.getByRole("tab", { name: uiText(editingWorkflowsMessages.executionsTab) }).click();
       // Statuses and trigger names have no messages, and the retry's are not exported.
       await page
         .getByRole("button")
@@ -658,7 +694,7 @@ describe("building a visual workflow", () => {
       await waitForDone(colleague, doneMarkMessages.saved);
       await workflowNameBox(page).fill("Hourly export");
       await saveWorkflow(page);
-      await waitForNotice(page, uiText(messages.saveFailed));
+      await waitForNotice(page, uiText(visualWorkflowEditorMessages.saveFailed));
       expect((await readWorkflow(id)).name).toBe("Daily export");
 
       await statusSwitch(colleague, "active").click();
@@ -668,7 +704,7 @@ describe("building a visual workflow", () => {
       expect(paused.runId).toBeUndefined();
 
       await colleague
-        .getByRole("button", { name: uiText(messages.deleteWorkflow), exact: true })
+        .getByRole("button", { name: uiText(editingWorkflowsMessages.deleteWorkflow), exact: true })
         .click();
       await colleague
         .getByRole("alertdialog")

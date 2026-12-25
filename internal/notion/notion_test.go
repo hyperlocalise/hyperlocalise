@@ -2,6 +2,7 @@ package notion
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -53,6 +54,31 @@ func TestSearchPagesLeavesOutTrashedPages(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "more", next)
 	require.Equal(t, []Page{{ID: pageID, Title: "Style guide", URL: "https://www.notion.so/x", Icon: "📘", LastEditedAt: "2026-12-24T10:00:00.000Z"}}, pages)
+}
+
+func TestDatabasesAreFoundByTheirDataSources(t *testing.T) {
+	client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/databases/"+pageID {
+			write(t, w, `{"object":"database","id":"0c0f4d3e111142228333444455556666","title":[{"plain_text":"Products"}],
+				"data_sources":[{"id":"1c0f4d3e111142228333444455556666","name":"Shop"},{"id":"2c0f4d3e111142228333444455556666","name":""}]}`)
+			return
+		}
+		require.Equal(t, "/v1/search", r.URL.Path)
+		body, err := io.ReadAll(r.Body)
+		require.NoError(t, err)
+		require.Contains(t, string(body), `"value":"data_source"`)
+		write(t, w, `{"results":[{"object":"data_source","id":"1c0f4d3e111142228333444455556666","title":[{"plain_text":"Shop"}],
+			"properties":{"Name":{"id":"title","type":"title","title":{}}}}]}`)
+	})
+	found, _, err := client.SearchDatabases(t.Context(), "shop", "")
+	require.NoError(t, err)
+	require.Len(t, found, 1)
+	require.Equal(t, "Shop", found[0].Title)
+	byLink, err := client.Databases(t.Context(), pageID)
+	require.NoError(t, err)
+	require.Len(t, byLink, 2)
+	require.Equal(t, []string{"Shop", "Products"}, []string{byLink[0].Title, byLink[1].Title})
+	require.Equal(t, "1c0f4d3e-1111-4222-8333-444455556666", byLink[0].ID)
 }
 
 func TestMarkdownReadsThePartsNotionLeftOut(t *testing.T) {

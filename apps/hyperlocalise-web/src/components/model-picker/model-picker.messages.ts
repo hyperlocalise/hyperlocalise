@@ -64,31 +64,6 @@ export const modelMessages = defineMessages({
     id: "qFqs2Q9BNT",
     description: "AI engine and job model selection · proofreadingHint",
   },
-  providers: {
-    defaultMessage: "Providers & API keys",
-    id: "f8FCmT5iX4",
-    description: "AI engine and job model selection · providers",
-  },
-  connected: {
-    defaultMessage: "Connected",
-    id: "lP6TpBI/L0",
-    description: "AI engine and job model selection · connected",
-  },
-  notConnected: {
-    defaultMessage: "Not connected",
-    id: "7d98YJS86Q",
-    description: "AI engine and job model selection · notConnected",
-  },
-  manage: {
-    defaultMessage: "Manage",
-    id: "JtTAO1nqfU",
-    description: "AI engine and job model selection · manage",
-  },
-  connect: {
-    defaultMessage: "Connect",
-    id: "zaUczcYljb",
-    description: "AI engine and job model selection · connect",
-  },
   managedHeading: {
     defaultMessage: "Managed · Workspace credits",
     id: "wooVH4HJn3",
@@ -98,36 +73,6 @@ export const modelMessages = defineMessages({
     defaultMessage: "Your {provider} key",
     id: "F71nj5K1OB",
     description: "AI engine and job model selection · ownHeading",
-  },
-  keyHint: {
-    defaultMessage: "Use your {provider} API key",
-    id: "O6GRF+QJha",
-    description: "AI engine and job model selection · keyHint",
-  },
-  verified: {
-    defaultMessage: "Verified {date}",
-    id: "hU0TI+yS2U",
-    description: "AI engine and job model selection · verified",
-  },
-  included: {
-    defaultMessage: "Included models",
-    id: "TtdThwPuOZ",
-    description: "AI engine and job model selection · included",
-  },
-  includedHint: {
-    defaultMessage: "Text to speech, transcription, image and video generation",
-    id: "luOa78ATGw",
-    description: "AI engine and job model selection · includedHint",
-  },
-  view: {
-    defaultMessage: "View models",
-    id: "zpomKOj4VZ",
-    description: "AI engine and job model selection · view",
-  },
-  hide: {
-    defaultMessage: "Hide models",
-    id: "pwQ6lf9z/S",
-    description: "AI engine and job model selection · hide",
   },
   inherit: {
     defaultMessage: "Use translation default",
@@ -144,6 +89,11 @@ export const modelMessages = defineMessages({
     id: "xUUeklfrB9",
     description: "AI engine and job model selection · model",
   },
+  models: {
+    defaultMessage: "Models",
+    id: "EyzLBTR29C",
+    description: "Property of a job whose languages use different AI models: the list of them",
+  },
   connection: {
     defaultMessage: "Connection",
     id: "vuseDcIbZV",
@@ -159,16 +109,6 @@ export const modelMessages = defineMessages({
     id: "cQ2cUbVRbZ",
     description: "AI engine and job model selection · retry",
   },
-  saveFailed: {
-    defaultMessage: "Couldn't save this model",
-    id: "eEATy4zy1q",
-    description: "Title of the message under a model preference that was not saved",
-  },
-  saveFailedFix: {
-    defaultMessage: "Check the connection and try again.",
-    id: "qyIBJyBrar",
-    description: "What to do about a model preference that was not saved",
-  },
   missing: {
     defaultMessage: "This key is no longer connected. Choose another model.",
     id: "bUV+Nnz1nV",
@@ -178,6 +118,12 @@ export const modelMessages = defineMessages({
     defaultMessage: "You do not have permission to manage AI providers in this workspace.",
     id: "9K0GPXNq96",
     description: "AI engine and job model selection · noAccess",
+  },
+  modelsByLanguage: {
+    defaultMessage: "Models by language",
+    id: "L/fFWar45J",
+    description:
+      "Above the languages of a new job that have a model of their own, each with the name of its AI model or translation engine",
   },
   unavailable: {
     defaultMessage: "Model selection is unavailable. This job will use the translation default.",

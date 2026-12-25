@@ -19,7 +19,8 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { selectionResult } from "../helpers/done-mark";
+import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -29,7 +30,6 @@ import {
   fillXliffTargets,
   importBilingualFile,
   importResult,
-  toast,
 } from "../helpers/bilingual-files";
 import {
   approveTranslation,
@@ -242,7 +242,7 @@ describe("placeholders in a workbook translated in a bilingual file", () => {
           },
           { approveChanged: true },
         );
-        await toast(
+        await selectionResult(
           page,
           uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: STRINGS.length }),
         )

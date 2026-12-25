@@ -16,7 +16,7 @@ import { randomInt, randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
 
-import { tmsProviderCredentialPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/tms-provider-credential-panel.messages";
+import { tmsProviderCredentialPanelMessages as panelMessages } from "@/packages/integrations/connecting-translation-systems/tms-provider-credential-panel.messages";
 import { crowdinUserPatConnectDialogMessages as tokenMessages } from "@/components/app-shell/crowdin-user-pat-connect-dialog.messages";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 

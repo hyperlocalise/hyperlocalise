@@ -40,7 +40,7 @@ import {
   visualWorkflowCallWorkflowDraft,
   visualWorkflowObjectNodesDraft,
 } from "./visual-workflow-editor.fixture";
-import { SHOW_WIRING_STORAGE_KEY } from "./visual-workflow-canvas";
+import { SHOW_WIRING_STORAGE_KEY } from "@/packages/workflows/arranging-steps/canvas";
 import { VisualWorkflowEditor } from "./visual-workflow-editor";
 
 const edgeKindsDraft = {

@@ -17,6 +17,9 @@ enum EntityKind {
   ENTITY_KIND_SOURCE_IMPORT_STATUS = 7;
   ENTITY_KIND_QUERY = 8;
   ENTITY_KIND_QUERY_REPLY = 9;
+  ENTITY_KIND_GLOSSARY_CONCEPT = 10;
+  ENTITY_KIND_LANGUAGE_RESOURCES = 11;
+  ENTITY_KIND_LIST_STATUS = 12;
 }
 
 // Record is one synced row.
@@ -31,6 +34,9 @@ message Record {
     SourceImportStatus source_import_status = 7;
     Query query = 8;
     QueryReply query_reply = 9;
+    GlossaryConcept glossary_concept = 10;
+    LanguageResources language_resources = 11;
+    ListStatus list_status = 12;
   }
 }
 
@@ -195,9 +201,21 @@ message SourceImportStatus {
   string state = 3;
 }
 
+// ListStatus is the one row of a scope that follows a list: the workspace's
+// projects, tasks or guidelines, a project's files or their progress, or a
+// person's tasks. It says
+// that the list changed, and nothing about what is in it: the page reads the
+// list again over REST, which decides what the person may see.
+message ListStatus {
+  // "projects", "files", "progress", "tasks", "person-tasks" or "guidelines".
+  string id = 1;
+  // Another value after each change. Only compare it.
+  string mark = 2;
+}
+
 // The two messages below are the rows of a project queries scope. The last one
-// received is the newest: a query's version does not move when only one of its
-// column values changes.
+// received is the newest: a query's version can go back when a column is
+// deleted with its values.
 
 // Query is a question or problem raised in a project, with its column values.
 // Fields that REST gives as null are empty here.
@@ -284,4 +302,51 @@ message QueryAgentAnswer {
   string reply_id = 3;
   // An answer that is still queued or running long after this has failed.
   google.protobuf.Timestamp updated_at = 4;
+}
+
+// The two messages below are the rows of a language resources scope: the
+// approved terms and accepted words that apply to a project in one target
+// locale. Clients only read them. A change to which glossaries or dictionaries
+// the project uses resets the scope.
+
+// GlossaryConcept is one concept of a glossary that the project uses.
+message GlossaryConcept {
+  string id = 1;
+  string glossary_id = 2;
+  // The glossary's place among the project's glossaries. The lowest comes first.
+  int32 priority = 3;
+  // The terms in the project's source language. Never empty.
+  repeated GlossarySourceTerm sources = 4;
+  // The terms in the scope's locale. Empty when the concept is not translated.
+  repeated GlossaryTargetTerm targets = 5;
+}
+
+message GlossarySourceTerm {
+  string id = 1;
+  string term = 2;
+  bool case_sensitive = 3;
+  // Without it only the term as written matches a text.
+  bool include_word_forms = 4;
+}
+
+message GlossaryTargetTerm {
+  string term = 1;
+  bool forbidden = 2;
+}
+
+// LanguageResources is the one row that a scope always has.
+message LanguageResources {
+  // The scope's locale.
+  string id = 1;
+  // The language of GlossaryConcept.sources.
+  string source_locale = 2;
+  // The words that the project's dictionaries accept.
+  repeated string accepted_words = 3;
+  // The entries of accepted_words that are accepted only as written.
+  repeated string case_sensitive_words = 4;
+  // The project's glossaries hold too many concepts to sync. Look terms up over
+  // REST, and ignore any concepts received. This row is then sent again when a
+  // term changes. When it turns false, subscribe again without a cursor: the
+  // concepts are not sent otherwise.
+  bool glossary_too_large = 5;
 }

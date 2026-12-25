@@ -15,6 +15,7 @@
  * translations back from the editor into the languages of the same message. Customer.io is
  * docker/customer-io-mock-e2e, at its real addresses.
  */
+
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
@@ -22,8 +23,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { choosingContentMessages } from "@/packages/automations/choosing-content/choosing-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { customerIoConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/customer-io-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { customerIoConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/customer-io-connection-panel.messages";
 import { CUSTOMER_IO_PIPES_SLUG, customerIoRegionOptionLabel } from "@/lib/customer-io/constants";
 import { customerIoPushUiMessages as pushMessages } from "@/lib/customer-io/customer-io-push-ui.messages";
 

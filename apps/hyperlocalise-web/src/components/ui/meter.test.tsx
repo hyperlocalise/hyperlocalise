@@ -12,10 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { render, screen } from "@testing-library/react";
+import { render as renderPlain, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { Meter } from "./meter";
+
+const render = (ui: ReactNode) =>
+  renderPlain(ui, {
+    wrapper: ({ children }) => <IntlProvider locale="en">{children}</IntlProvider>,
+  });
 
 function widths(container: HTMLElement) {
   return [...container.querySelectorAll<HTMLElement>("[data-tone]")].map(
@@ -62,6 +69,24 @@ describe("Meter", () => {
     expect(widths(container)).toEqual(["positive 80%", "warning 20%", "critical 0%"]);
     rerender(<Meter value={0} max={0} />);
     expect(widths(container)).toEqual(["primary 0%"]);
+  });
+
+  it("leaves a gap until everything is done", () => {
+    const gap = (container: HTMLElement) => container.querySelector(".min-w-1");
+    const { container, rerender } = render(<Meter label="French" value={99.99} />);
+    expect(gap(container)).toBeInTheDocument();
+    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "99%");
+    rerender(
+      <Meter
+        label="French"
+        segments={[
+          { value: 40.2, tone: "positive" },
+          { value: 100 - 40.2, tone: "primary" },
+        ]}
+      />,
+    );
+    expect(gap(container)).not.toBeInTheDocument();
+    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "100%");
   });
 
   it("is hidden from screen readers without a label", () => {

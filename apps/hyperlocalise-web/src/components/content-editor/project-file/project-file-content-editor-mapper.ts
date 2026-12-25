@@ -26,7 +26,7 @@ import {
   localizeCatMessageParityIssue,
   type ContentEditorFormatMessageIntl,
 } from "@/packages/strings/showing-messages/message-format-i18n";
-import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
+import { glossaryFormatChecksForSegment } from "@/packages/content-editor/using-glossaries/glossary-checks";
 import type {
   ContentEditorFileContext,
   ContentEditorFormatCheck,
@@ -38,7 +38,7 @@ import type {
   ContentEditorWorkspaceState,
 } from "@/packages/strings/describing-strings/string-types";
 
-import { contentEditorEditorPanelMessages } from "../shared/content-editor.messages";
+import { translationActionsMessages } from "@/packages/content-editor/writing-translations/translation-actions.messages";
 import { projectFileCatMapperMessages } from "./project-file-content-editor-mapper.messages";
 
 type ContentEditorFile = ProjectFileContentEditorQueueFile;
@@ -324,6 +324,7 @@ function queueSegmentFor(
       : {}),
     ...(segment.isHidden ? { isHidden: true } : {}),
     ...(segment.isLocked ? { isLocked: true } : {}),
+    ...(segment.isLocked && segment.lockedBy ? { lockedBy: segment.lockedBy } : {}),
     ...(segment.outsideTask ? { outsideTask: true } : {}),
     ...(segment.sourceReviewPending ? { sourceReviewPending: true } : {}),
     ...(segment.sourceTextEditable ? { sourceTextEditable: true } : {}),
@@ -449,7 +450,7 @@ export function projectFileCatToWorkspaceState(
     ],
     primaryActionLabel: contentEditorFile.provider
       ? intl.formatMessage(projectFileCatMapperMessages.saveToProvider)
-      : intl.formatMessage(contentEditorEditorPanelMessages.approve),
+      : intl.formatMessage(translationActionsMessages.approve),
     canEditTranslations: contentEditorFile.canEditTranslations,
     canAddComments: Boolean(contentEditorFile.canEditTranslations),
     providerKind: fileContext.providerKind,

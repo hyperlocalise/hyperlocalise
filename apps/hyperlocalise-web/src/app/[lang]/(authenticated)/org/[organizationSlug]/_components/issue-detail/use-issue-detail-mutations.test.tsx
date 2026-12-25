@@ -12,14 +12,17 @@
  */
 // @vitest-environment happy-dom
 
+import { create } from "@bufbuild/protobuf";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { RejectedSchema } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
+import { QueryEditRefused } from "@/lib/harmonia/query-edits";
 import { DEFAULT_GO_SVC_BASE_URL, GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
-import type { IssueDetailIssue } from "./issue-detail-utils";
+import type { IssueDetailIssue } from "@/packages/queries/answering-queries/issue-detail";
 import { issueDetailQueryKey } from "./use-issue-detail-query";
 import { issueFeedQueryKey } from "./use-issue-feed";
 import { useIssueDetailMutations } from "./use-issue-detail-mutations";
@@ -31,6 +34,16 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     }),
     loading: false,
   }),
+}));
+
+const harmonia = vi.hoisted(() => ({
+  reads: null as { canEditQueries: () => boolean } | null,
+  send: vi.fn(async (..._args: unknown[]) => {}),
+}));
+vi.mock("@/lib/harmonia/harmonia-provider", () => ({ useHarmoniaReads: () => harmonia.reads }));
+vi.mock("@/lib/harmonia/query-edits", async (load) => ({
+  ...(await load<typeof import("@/lib/harmonia/query-edits")>()),
+  sendQueryEdit: harmonia.send,
 }));
 
 const organizationSlug = "acme";
@@ -86,6 +99,8 @@ function createWrapper(queryClient: QueryClient) {
 }
 
 afterEach(() => {
+  harmonia.reads = null;
+  harmonia.send.mockClear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -320,6 +335,102 @@ describe("useIssueDetailMutations", () => {
     expect(feedReloads()).toBe(1);
     await act(() => result.current.setValue.mutateAsync({ columnKey: "priority", value: "P1" }));
     expect(feedReloads()).toBe(2);
+  });
+
+  it("sends field and column changes through live sync, under the query's ID", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    harmonia.reads = { canEditQueries: () => true };
+    const queryClient = new QueryClient();
+    const queryKey = issueDetailQueryKey(organizationSlug, projectId, issue.identifier);
+    queryClient.setQueryData(queryKey, issue);
+    const { result } = renderHook(
+      () =>
+        useIssueDetailMutations({
+          organizationSlug,
+          projectId,
+          issueId: issue.identifier,
+          memberName: () => "Ada",
+          isTextColumn: (key) => key === "owner_note",
+        }),
+      { wrapper: createWrapper(queryClient) },
+    );
+    const lastSent = () => {
+      const [, , intent, , context] = harmonia.send.mock.lastCall ?? [];
+      return { intent, context };
+    };
+
+    await act(() => result.current.updateIssue.mutateAsync({ assigneeUserId: "ada" }));
+    expect(lastSent()).toEqual({
+      intent: { case: "updateQuery", value: { queryId: issue.id, assigneeUserId: "ada" } },
+      context: { assigneeName: "Ada" },
+    });
+    expect(queryClient.getQueryData(queryKey)).toMatchObject({ assigneeUserId: "ada" });
+
+    await act(() => result.current.setValue.mutateAsync({ columnKey: "owner_note", value: "Hi" }));
+    expect(lastSent()).toEqual({
+      intent: {
+        case: "setQueryValue",
+        value: { queryId: issue.id, columnKey: "owner_note", value: '"Hi"' },
+      },
+      context: { valueText: "Hi" },
+    });
+    await act(() => result.current.setValue.mutateAsync({ columnKey: "priority", value: null }));
+    expect(lastSent()).toMatchObject({ intent: { value: { value: "null" } }, context: {} });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("gives the text back when live sync refuses it", async () => {
+    harmonia.reads = { canEditQueries: () => true };
+    const refused = new QueryEditRefused(create(RejectedSchema, { message: "Column not found" }));
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      issueDetailQueryKey(organizationSlug, projectId, issue.identifier),
+      issue,
+    );
+    const onRefused = vi.fn();
+    const { result } = renderHook(
+      () =>
+        useIssueDetailMutations({
+          organizationSlug,
+          projectId,
+          issueId: issue.identifier,
+          onRefused,
+        }),
+      { wrapper: createWrapper(queryClient) },
+    );
+    harmonia.send.mockRejectedValueOnce(refused);
+    await act(() =>
+      expect(result.current.updateIssue.mutateAsync({ title: "New" })).rejects.toBe(refused),
+    );
+    expect(onRefused).toHaveBeenLastCalledWith({ fields: { title: "New" } });
+    harmonia.send.mockRejectedValueOnce(refused);
+    await act(() =>
+      expect(result.current.setValue.mutateAsync({ columnKey: "note", value: "Hi" })).rejects.toBe(
+        refused,
+      ),
+    );
+    expect(onRefused).toHaveBeenLastCalledWith({ values: { note: "Hi" } });
+  });
+
+  it("saves over REST while live sync cannot take an edit", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ issue })),
+    );
+    harmonia.reads = { canEditQueries: () => false };
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      issueDetailQueryKey(organizationSlug, projectId, issue.identifier),
+      issue,
+    );
+    const { result } = renderHook(
+      () => useIssueDetailMutations({ organizationSlug, projectId, issueId: issue.identifier }),
+      { wrapper: createWrapper(queryClient) },
+    );
+    await act(() => result.current.updateIssue.mutateAsync({ title: "New title" }));
+    expect(harmonia.send).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledOnce();
   });
 
   it("deletes the issue and notifies the caller", async () => {

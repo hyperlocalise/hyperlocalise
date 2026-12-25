@@ -15,13 +15,13 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
-import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
-import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
-import { saveAsTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/save-as-template-dialog.messages";
-import { projectTemplateDialogMessages as templateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-template-dialog.messages";
-import { projectTemplatesPageContentMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
+import { projectLocalePickerMessages } from "@/packages/projects/editing-projects/project-locale-picker.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
+import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
+import { saveAsTemplateDialogMessages } from "@/packages/projects/editing-projects/save-as-template-dialog.messages";
+import { projectTemplateDialogMessages as templateMessages } from "@/packages/projects/setting-up-project-templates/project-template-dialog.messages";
+import { projectTemplatesPageContentMessages as pageMessages } from "@/packages/projects/setting-up-project-templates/project-templates.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { DEFAULT_QA_POLICY } from "@/packages/qa/setting-checks/qa-policy";
@@ -165,8 +165,8 @@ async function openProjectDialog(page: Page, slug: string, templateName: string)
   await openProjects(page, slug);
   const dialog = await openDialog(
     page,
-    button(page, projectsPageContentMessages.createProject),
-    uiText(projectsPageContentMessages.createProjectTitle),
+    button(page, projectsPageViewMessages.createProject),
+    uiText(projectsPageViewMessages.createProjectTitle),
   );
   const label = uiText(projectDialogMessages.templateLabel);
   const picker = propertyField(dialog, label);
@@ -285,6 +285,7 @@ describe("project templates", () => {
         pretranslationLockExactMatches: true,
         pretranslationAiFill: false,
         pretranslationStrictTerminology: true,
+        pretranslationMemoryExamples: true,
         qaCheckPolicy: {
           ...DEFAULT_QA_POLICY,
           numbers_mismatch: { enabled: true, severity: "error" as const, dismissible: false },
@@ -324,7 +325,7 @@ describe("project templates", () => {
       );
       expect(saved.status, JSON.stringify(saved.body)).toBe(201);
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-      await waitForDone(page, projectsPageContentMessages.templateSaved);
+      await waitForDone(page, projectsPageViewMessages.templateSaved);
 
       const templates = await readTemplates(organizationId);
       expect(templates.map(({ name }) => name)).toEqual([templateName]);
@@ -405,7 +406,7 @@ describe("project templates", () => {
           uiText(projectsTableMessages.copyProject),
         );
         const dialog = page.getByRole("dialog", {
-          name: uiText(projectsPageContentMessages.copyProjectTitle),
+          name: uiText(projectsPageViewMessages.copyProjectTitle),
         });
         await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         return dialog;
@@ -424,7 +425,7 @@ describe("project templates", () => {
 
       let dialog = await openCopy();
       expect(await textbox(dialog, projectDialogMessages.nameLabel).inputValue()).toBe(
-        uiText(projectsPageContentMessages.copyProjectName, { projectName: project.projectName }),
+        uiText(projectsPageViewMessages.copyProjectName, { projectName: project.projectName }),
       );
       expect(await people(dialog).isChecked()).toBe(true);
       const copyId = await saveNewProject(page, dialog, `Copy with people ${Date.now()}`);

@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
 import { useMemo, useState } from "react";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -24,9 +26,14 @@ import { useRemovedRow } from "@/hooks/use-removed-row";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { createTeamsApi, type TeamsApi, type TeamSummaryRow } from "./teams-api";
-import { toCreateTeamPayload, toUpdateTeamPayload, type TeamFormValues } from "./team-form";
-import { TeamsPageView } from "./teams-page-view";
+import { createTeamsApi, type TeamsApi } from "./teams-api";
+import type { TeamSummaryRow } from "@/packages/workspace/organizing-teams/teams";
+import {
+  toCreateTeamPayload,
+  toUpdateTeamPayload,
+  type TeamFormValues,
+} from "@/packages/workspace/organizing-teams/team-form";
+import { TeamsPageView } from "@/packages/workspace/organizing-teams/teams-page-view";
 import { teamsPageContentMessages } from "./teams-page-content.messages";
 
 function teamsQueryKey(organizationSlug: string) {
@@ -134,7 +141,13 @@ export function TeamsPageContent({
 
   return (
     <TeamsPageView
-      organizationSlug={organizationSlug}
+      navigation={<WorkspacePeopleNav organizationSlug={organizationSlug} />}
+      renderTeamLink={(teamId, props) => (
+        <OrgNavLink {...props} href={`/org/${organizationSlug}/settings/teams/${teamId}`} />
+      )}
+      renderMembersLink={(props) => (
+        <OrgNavLink {...props} href={`/org/${organizationSlug}/settings/members`} />
+      )}
       teams={removed.rows}
       done={done}
       removedMarkAt={removed.markAt}

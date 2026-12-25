@@ -16,11 +16,9 @@ import { count, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -830,7 +828,7 @@ describe("project sharing levels", () => {
             response.request().method() === "POST" &&
             new URL(response.url()).pathname.endsWith("/files/detail/cat/translations"),
         ),
-        chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction),
+        chooseStringAction(page, row, translationActionsMessages.draftAction),
       ]);
       expect(refused.status()).toBe(403);
       expect(await refused.json()).toMatchObject({ error: "forbidden" });

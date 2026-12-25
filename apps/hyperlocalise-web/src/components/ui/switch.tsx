@@ -14,8 +14,12 @@
  */
 import type * as React from "react";
 import * as SDK from "@ui-sdk/react/switch";
+import { FormattedMessage } from "react-intl";
 
 import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
+
+import { StatusBadge } from "./status-badge";
+import { switchMessages as messages } from "./switch.messages";
 
 /**
  * Turns one setting on or off at once. If the change waits for a Save button, use `Checkbox`. The
@@ -42,4 +46,13 @@ function Switch({
   );
 }
 
-export { Switch };
+/** What a switch says to people who can't change it: "On" or "Off", with a colored circle. */
+function SwitchValue({ checked }: { checked: boolean }) {
+  return (
+    <StatusBadge status={checked ? "done" : "stopped"}>
+      <FormattedMessage {...(checked ? messages.on : messages.off)} />
+    </StatusBadge>
+  );
+}
+
+export { Switch, SwitchValue };

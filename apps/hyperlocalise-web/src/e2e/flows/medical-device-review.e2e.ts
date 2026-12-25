@@ -20,8 +20,8 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { humanApprovalPanelMessages as approvalMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/human-approval-panel.messages";
-import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import { approvalRequestMessages as approvalMessages } from "@/packages/inbox/reading-updates/approval-request.messages";
+import { inboxBellMessages } from "@/packages/inbox/following-updates/inbox-bell.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { DEFAULT_QA_SCORING_POLICY } from "@/packages/qa/setting-checks/qa-scoring";

@@ -25,12 +25,13 @@ import {
   claimOrReuseLocalisationAudit,
   completeLocalisationAudit,
   failLocalisationAudit,
-  getLocalisationAuditStanding,
   isLocalisationAuditRerunnable,
   isLocalisationAuditRetryable,
   listCompletedLocalisationAuditSlugs,
   listLocalisationAuditLeaderboard,
+  listLocalisationAuditScoreCounts,
   listPendingLocalisationAuditLeads,
+  localisationAuditStandingFromCounts,
   markLocalisationAuditLeadEmailQueued,
   patchLocalisationAuditCompanyProfile,
   upsertLocalisationAuditLeadForDelivery,
@@ -889,9 +890,9 @@ describe("localisation audit leaderboard", () => {
     expect(ranks[1]?.companyName).toBeNull();
     expect(ranks[1]?.logoUrl).toBeNull();
 
-    const standing = await getLocalisationAuditStanding({
-      domainSlug: second.audit.domainSlug,
+    const standing = localisationAuditStandingFromCounts(await listLocalisationAuditScoreCounts(), {
       score: 62,
+      methodologyVersion: LOCALISATION_AUDIT_METHODOLOGY_VERSION,
     });
     expect(standing).toBeTruthy();
     expect(standing!.rank).toBeGreaterThanOrEqual(2);

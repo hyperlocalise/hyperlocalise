@@ -18,10 +18,10 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { dashboardPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-content.messages";
-import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
-import { overviewStateMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/overview-state.messages";
-import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
+import { overviewPageMessages } from "@/packages/workspace/viewing-overview/overview-page.messages";
+import { overviewStateMessages as messages } from "@/packages/workspace/viewing-overview/overview-state.messages";
+import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { db, schema } from "@/lib/database/client";
@@ -242,7 +242,7 @@ describe("workspace overview", () => {
       await waitForSettledPage(page);
       await rowAction(page, uiText(messages.projectStepTitle), messages.projectStepAction).click();
       const dialog = page.getByRole("dialog", {
-        name: uiText(projectsPageContentMessages.createProjectTitle),
+        name: uiText(projectsPageViewMessages.createProjectTitle),
       });
       await dialog.waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
       await dialog
@@ -357,11 +357,11 @@ describe("workspace overview", () => {
       const numbers = await readTeamNumbers(organizationId);
       // The older job and the older translation are left out.
       expect(numbers).toEqual({ jobs: 3, translations: 2 });
-      const lastSevenDays = uiText(dashboardPageViewMessages.lastSevenDays);
-      await expectMetric(page, dashboardPageViewMessages.jobsMetric, numbers.jobs, lastSevenDays);
+      const lastSevenDays = uiText(overviewPageMessages.lastSevenDays);
+      await expectMetric(page, overviewPageMessages.jobsMetric, numbers.jobs, lastSevenDays);
       await expectMetric(
         page,
-        dashboardPageViewMessages.translationsMetric,
+        overviewPageMessages.translationsMetric,
         numbers.translations,
         lastSevenDays,
       );
@@ -496,7 +496,7 @@ describe("workspace overview", () => {
         page,
         messages.jobsCompletedMetric,
         completed,
-        uiText(dashboardPageViewMessages.lastSevenDays),
+        uiText(overviewPageMessages.lastSevenDays),
       );
       await row(page, "Late review")
         .getByText(uiText(messages.stringsToReview, { count: 1 }))
@@ -508,9 +508,9 @@ describe("workspace overview", () => {
       // Neither the team's numbers and problems, nor what only a manager may do.
       await waitForSettledPage(page);
       for (const label of [
-        dashboardPageViewMessages.jobsMetric,
-        dashboardPageViewMessages.translationsMetric,
-        dashboardPageViewMessages.automationsMetric,
+        overviewPageMessages.jobsMetric,
+        overviewPageMessages.translationsMetric,
+        overviewPageMessages.automationsMetric,
       ]) {
         expect(await metricCard(page, label).count()).toBe(0);
       }
@@ -678,7 +678,7 @@ describe("workspace overview", () => {
         .getByText(uiText(messages.releaseFailed), { exact: true })
         .waitFor({ state: "visible" });
       for (const [title, projectPage] of [
-        [syncTitle, "settings"],
+        [syncTitle, "sync"],
         [releaseTitle, "releases"],
       ] as const) {
         await rowAction(page, title, messages.viewError).click();
@@ -732,22 +732,22 @@ describe("workspace overview", () => {
           .reduce((found, text) => found.filter({ hasText: text }), link(path, ""))
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      const automationsMetric = dashboardPageViewMessages.automationsMetric;
+      const automationsMetric = overviewPageMessages.automationsMetric;
 
       await openOverview(page, slug);
       await expectMetric(
         page,
         automationsMetric,
         2,
-        uiText(dashboardPageViewMessages.pausedCount, { count: 1 }),
+        uiText(overviewPageMessages.pausedCount, { count: 1 }),
       );
       await expectMetric(
         page,
-        dashboardPageViewMessages.issuesMetric,
+        overviewPageMessages.issuesMetric,
         1,
-        uiText(dashboardPageViewMessages.p1Count, { count: 1 }),
+        uiText(overviewPageMessages.p1Count, { count: 1 }),
       );
-      await waitForText(page, uiText(dashboardPageViewMessages.automationsEmpty));
+      await waitForText(page, uiText(overviewPageMessages.automationsEmpty));
 
       await db.insert(schema.workspaceAutomationRuns).values({
         automationId,
@@ -758,33 +758,33 @@ describe("workspace overview", () => {
       });
       await openOverview(page, slug);
       await expectMetric(page, automationsMetric, 2, uiText(messages.failedRuns, { count: 1 }));
-      const failed = uiText(dashboardPageViewMessages.runStatusFailed);
+      const failed = uiText(overviewPageMessages.runStatusFailed);
       const count = (message: MessageDescriptor) => uiText(message, { count: 1 });
       await expectLink(`/projects/${help.projectId}/jobs/${failedId}`, "Help translation", failed);
       await expectLink(
         `/projects/${shop.projectId}/jobs/${openId}`,
         "Checkout review",
-        uiText(dashboardPageViewMessages.jobStatusWaiting),
+        uiText(overviewPageMessages.jobStatusWaiting),
       );
       await expectLink(
         `/projects/${help.projectId}`,
         help.projectName,
-        count(dashboardPageViewMessages.projectFailedCount),
+        count(overviewPageMessages.projectFailedCount),
       );
       await expectLink(
         `/projects/${shop.projectId}`,
         shop.projectName,
-        count(dashboardPageViewMessages.projectOpenCount),
+        count(overviewPageMessages.projectOpenCount),
       );
       await expectLink(
         `/automations/${automationId}`,
         "Translate uploads",
-        uiText(dashboardPageViewMessages.triggerSourceUpload),
+        uiText(overviewPageMessages.triggerSourceUpload),
         failed,
       );
-      await expectLink("/projects", uiText(dashboardPageViewMessages.viewAll));
-      await expectLink("/issues", uiText(dashboardPageViewMessages.viewBoard));
-      await expectLink("/automations", uiText(dashboardPageViewMessages.viewAutomations));
+      await expectLink("/projects", uiText(overviewPageMessages.viewAll));
+      await expectLink("/issues", uiText(overviewPageMessages.viewBoard));
+      await expectLink("/automations", uiText(overviewPageMessages.viewAutomations));
 
       await waitForSettledPage(page);
       await overview.getByRole("link").filter({ hasText: query.title }).click();
@@ -797,9 +797,7 @@ describe("workspace overview", () => {
       // The button of the page starts a request to the assistant.
       await openOverview(page, slug);
       await waitForSettledPage(page);
-      await overview
-        .getByRole("button", { name: uiText(dashboardPageViewMessages.newRequest) })
-        .click();
+      await overview.getByRole("button", { name: uiText(overviewPageMessages.newRequest) }).click();
       await page
         .getByPlaceholder(uiText(chatDockMessages.emptyComposer))
         .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
@@ -835,7 +833,7 @@ describe("workspace overview", () => {
       };
       const overview = page.getByTestId("page-dashboard");
       const question = overview.getByRole("link").filter({ hasText: asked.title });
-      const queriesMetric = dashboardPageViewMessages.issuesMetric;
+      const queriesMetric = overviewPageMessages.issuesMetric;
 
       await switchTo(page, reviewer);
       const expectWaiting = async () => {

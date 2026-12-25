@@ -11,14 +11,13 @@
  * Version 2.0 or later.
  */
 import type { ContentEditorImageEditInput } from "@/packages/content-editor/editing-images/image-edit-drawing";
-import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
+import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-config";
 import type { ContentEditorVisualContext } from "@/packages/strings/describing-strings/visual-context";
 import type {
-  HtmlPreviewBundle,
-  HtmlPreviewBundleError,
-} from "@/lib/visual-context/html-preview-bundle";
+  ContentEditorVisualContextPreviewLoader,
+  ContentEditorVisualContextVideoLoader,
+} from "@/packages/content-editor/previewing-strings/preview-loaders";
 import type { ProjectCaptureVideo } from "@/packages/screenshots/describing-screenshots/capture";
-import type { Result } from "@/lib/primitives/result/results";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryConcept,
@@ -35,7 +34,7 @@ import type {
   ContentEditorFileSaveOptions,
   ContentEditorFileSaveResult,
 } from "@/packages/content-editor/working-together/file-save";
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { QaMqmFormValues } from "@/packages/qa/reviewing-findings/qa-mqm-error-form";
 
@@ -53,22 +52,6 @@ export interface ContentEditorSegmentConcordanceResult {
 }
 
 export type ContentEditorSegmentVisualContextResult = ContentEditorVisualContext;
-
-/** Why an HTML preview could not be loaded. */
-export type ContentEditorVisualContextPreviewError =
-  | HtmlPreviewBundleError
-  | { code: "unavailable" }
-  | { code: "load_failed" };
-
-export type ContentEditorVisualContextPreviewLoader = (
-  revisionId: string,
-) => Promise<Result<HtmlPreviewBundle, ContentEditorVisualContextPreviewError>>;
-
-/** Loads a video capture with its caption cues in a language. */
-export type ContentEditorVisualContextVideoLoader = (
-  revisionId: string,
-  targetLocale: string,
-) => Promise<Result<ProjectCaptureVideo, { code: "unavailable" } | { code: "load_failed" }>>;
 
 /** What a bulk approve did with the ticked rows. */
 export type ContentEditorBulkApproveResult = {
@@ -222,6 +205,12 @@ export interface ContentEditorWorkspaceServices {
   lookupSegmentConcordance?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentConcordanceResult>;
+  /**
+   * The glossary terms of a string from live sync, for when the server cannot be reached. They leave
+   * out what only `lookupSegmentConcordance` knows, such as a term's status, and are null for a
+   * string that is not synced. A new function means that a term changed on the server.
+   */
+  lookupSyncedGlossaryTerms?: (segment: ContentEditorSegment) => ContentEditorGlossaryTerm[] | null;
   lookupSegmentVisualContext?: (
     segment: ContentEditorSegment,
   ) => Promise<ContentEditorSegmentVisualContextResult>;

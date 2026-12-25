@@ -24,7 +24,7 @@ import {
   getCatIssueGuidanceStatus,
   requestCatIssueGuidance,
   setCatIssueGuidanceStatus,
-} from "./content-editor-issue-guidance-event";
+} from "@/packages/content-editor/linking-queries/queries-panel-status";
 
 import { ContentEditorEditorIssuesSection } from "./content-editor-editor-issues-section";
 

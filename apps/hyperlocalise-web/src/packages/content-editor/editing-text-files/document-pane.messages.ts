@@ -48,10 +48,10 @@ export const contentEditorDocumentPaneMessages = defineMessages({
     id: "AASd53A8wJ",
     description: "Document editor: warning that unaccepted AI drafts block review",
   },
-  translateNothing: {
-    defaultMessage: "There are no blocks to translate.",
-    id: "V1UeldRHjR",
-    description: "Document editor: translate document with an empty scope",
+  conceptAdded: {
+    defaultMessage: "Concept added to the glossary",
+    id: "j/nrjfkOUz",
+    description: "Document editor: toast after a selected term was added to the team's glossary",
   },
   shortcutHint: {
     defaultMessage: "{shortcut} to toggle",

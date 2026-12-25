@@ -17,19 +17,15 @@ import type { BrowserContext, Locator, Page, Request } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
-import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
+import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import { occurrenceBadgeMessages } from "../../packages/strings/describing-strings/occurrence-badge.messages";
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
-import {
-  contentEditorBulkBarMessages,
-  contentEditorSegmentActionsMessages,
-  contentEditorViewMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorQueuePanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
+import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { contentEditorSourceReviewMessages } from "../../packages/strings/describing-strings/source-review.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
@@ -544,7 +540,7 @@ export async function typeTranslation(page: Page, row: Locator, text: string) {
 /** Opens a row, replaces its translation and saves it as a draft. */
 export async function saveDraft(page: Page, row: Locator, text: string) {
   await typeTranslation(page, row, text);
-  await chooseStringAction(page, row, contentEditorEditorPanelMessages.draftAction);
+  await chooseStringAction(page, row, translationActionsMessages.draftAction);
 }
 
 /** Opens a row and approves its translation. Only people who can approve have the button. */
@@ -570,7 +566,7 @@ export async function approveAllTranslations(page: Page, projectId: string, stri
 /** The Approve button of an open row. */
 export function approveButton(row: Locator) {
   return row.getByRole("button", {
-    name: uiText(contentEditorEditorPanelMessages.approve),
+    name: uiText(translationActionsMessages.approve),
     exact: true,
   });
 }
@@ -679,7 +675,7 @@ function startsWith(text: string) {
 /** The queue's Filter button. */
 export function queueFilterButton(page: Page) {
   return page.getByRole("button", {
-    name: uiText(contentEditorQueuePanelMessages.filterQueueAria),
+    name: uiText(filterNameMessages.filterQueueAria),
   });
 }
 

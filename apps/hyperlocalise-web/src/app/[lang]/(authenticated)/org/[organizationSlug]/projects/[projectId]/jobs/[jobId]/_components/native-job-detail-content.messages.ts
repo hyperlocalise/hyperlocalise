@@ -55,75 +55,11 @@ export const nativeJobDetailContentMessages = defineMessages({
     id: "M3wqQPQgQP",
     description: "Shown for two seconds under the page's buttons, after cancelling a job",
   },
-  openInProvider: {
-    defaultMessage: "Open in {providerKind}",
-    id: "onLY1zBVa5",
-    description: "Button label to open the job in the external TMS provider",
-  },
-  retrying: {
-    defaultMessage: "Retrying…",
-    id: "g++q7Fa3R5",
-    description: "Button label while a job retry is in progress",
-  },
-  retryJob: {
-    defaultMessage: "Retry job",
-    id: "FMwo8I+LLV",
-    description: "Button label to retry a failed or cancelled job",
-  },
-  markAsFailed: {
-    defaultMessage: "Mark as failed",
-    id: "dveuxEzy1E",
-    description: "Button label to open the mark-as-failed confirmation dialog",
-  },
-  openEditor: {
-    defaultMessage: "Open Editor",
-    id: "znlespRIYt",
-    description: "Button label to open the job Content Editor",
-  },
-  markFailedTitle: {
-    defaultMessage: "Mark job as failed?",
-    id: "hy+niFk4Hc",
-    description: "Title of the mark-as-failed confirmation dialog",
-  },
-  markFailedDescription: {
-    defaultMessage:
-      "This will stop the job from appearing queued or running and prevent the current workflow run from updating it later.",
-    id: "vEvX8KwGFa",
-    description: "Description in the mark-as-failed confirmation dialog",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "djWAPr32N4",
-    description: "Dismiss button in the mark-as-failed confirmation dialog",
-  },
-  markFailedConfirm: {
-    defaultMessage: "Mark failed",
-    id: "kiUN7wuEU1",
-    description: "Confirm button to mark a job as failed",
-  },
   cancelledWithLaterSteps: {
     defaultMessage: "Job cancelled, with {count, plural, one {# later task} other {# later tasks}}",
     id: "RFntD5qvHr",
     description:
       "Shown for two seconds under the page's buttons, after cancelling a job and the tasks that came after it",
-  },
-  reopenTask: {
-    defaultMessage: "Reopen",
-    id: "DDOtrbYfum",
-    description: "Button on a done task's page that puts the task back to open for its assignee",
-  },
-  reopenTaskTitle: {
-    defaultMessage: "Reopen this task?",
-    id: "hxu6oqyRrb",
-    description:
-      "Title of the confirmation dialog for reopening a task for people that was marked done",
-  },
-  reopenTaskDescription: {
-    defaultMessage:
-      "The task opens again for its assignee, who can edit its strings and mark it done again. A step after it that already opened waits until then.",
-    id: "ToxVyT1iUg",
-    description:
-      "Body of the confirmation dialog for reopening a task for people that was marked done",
   },
   taskReopened: {
     defaultMessage: "Task reopened",
@@ -173,17 +109,6 @@ export const nativeJobDetailContentMessages = defineMessages({
     description:
       "Error toast when marking a task done while findings from must-fix QA checks are still open on its file",
   },
-  claimTask: {
-    defaultMessage: "Claim",
-    id: "x19Jhe2BnQ",
-    description: "Button on a task given to a group: take the task, so the reader does it",
-  },
-  releaseTask: {
-    defaultMessage: "Give back",
-    id: "NhExfsdhtA",
-    description:
-      "Button on a task the reader claimed: give it back so someone else in the group can claim it",
-  },
   taskClaimed: {
     defaultMessage: "Task claimed",
     id: "RoPxYu2M3T",
@@ -215,17 +140,6 @@ export const nativeJobDetailContentMessages = defineMessages({
     id: "sTKo4Obi5/",
     description: "Assignee shown on a task given to a group when nobody has claimed it",
   },
-  taskAudienceLabel: {
-    defaultMessage: "Who does it",
-    id: "vNP3a2dpzR",
-    description: "Label for the people and teams a task is for: who can claim it or be given it",
-  },
-  taskAudienceEntryWithRoles: {
-    defaultMessage: "{name} ({roles})",
-    id: "GTpdAocUMJ",
-    description:
-      "A person or team who can claim a task, narrowed to some workspace roles, for example 'French team (reviewer)'",
-  },
   taskOwnerIsYou: {
     defaultMessage: "You",
     id: "kD8yTqsdeD",
@@ -243,20 +157,5 @@ export const nativeJobDetailContentMessages = defineMessages({
     id: "aTt1oyDiQ4",
     description:
       "Error toast when someone without review rights marks done a task not assigned to them",
-  },
-  moreActions: {
-    defaultMessage: "More job actions",
-    id: "wPuTE+Xvt4",
-    description: "Accessible label for the job detail overflow menu with cancel and mark as failed",
-  },
-  taskAudienceOnePerson: {
-    defaultMessage: "One person",
-    id: "Zp11b8dPVq",
-    description: "Value of the task's Who does it property when the task goes to one person",
-  },
-  editTaskAudience: {
-    defaultMessage: "Change",
-    id: "s3r0xIdTHw",
-    description: "Button on a task's page that opens the dialog to change who does the task",
   },
 });

@@ -20,8 +20,8 @@ import {
   hyperlabCheckoutAssignment,
   hyperlabOrganizationSlug,
   hyperlabToggleExperiment,
-} from "./hyperlab.fixture";
-import type { HyperlabAssignment } from "./hyperlab-api";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
+import type { HyperlabAssignment } from "@/packages/hyperlab/editing-flags/flag";
 import { hyperlabPopulatedMswHandlers } from "./hyperlab-msw-handlers";
 import { HyperlabExperimentDetail } from "./hyperlab-experiment-detail";
 
@@ -196,5 +196,50 @@ export const RemoveVersion: Story = {
     await userEvent.click((await canvas.findAllByRole("button", { name: "Remove version" }))[0]!);
     const dialog = within(await screen.findByRole("alertdialog", { name: /^Remove .+\?$/ }));
     await expect(dialog.getByRole("button", { name: "Remove version" })).toBeEnabled();
+  },
+};
+
+export const AddVersion: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add version" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Add a version" }));
+    await userEvent.type(dialog.getByRole("textbox"), "short-headline");
+    await expect(dialog.getByRole("button", { name: "Add version" })).toBeEnabled();
+  },
+};
+
+export const RenameVersion: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: "Rename" }))[0]!);
+    await expect(await screen.findByRole("dialog", { name: "Rename version" })).toBeInTheDocument();
+  },
+};
+
+export const TestVisitor: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("*/experiments/:experimentId/test-visitor", () =>
+          HttpResponse.json({
+            result: {
+              delivery: "running",
+              outcome: "matched",
+              variant: { id: "variant_1", key: "new-headline" },
+              pack: null,
+              flags: [{ key: "japan-checkout-cta", value: { label: "Buy now" }, answeredBy: null }],
+            },
+          }),
+        ),
+        ...hyperlabPopulatedMswHandlers,
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Test visitor" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.type(dialog.getByRole("textbox", { name: "Visitor ID" }), "visitor-1042");
+    await userEvent.type(dialog.getByRole("textbox", { name: "App language" }), "ja-JP");
+    await userEvent.click(dialog.getByRole("button", { name: "Check" }));
+    await expect(await dialog.findByTestId("visitor-result")).toBeInTheDocument();
   },
 };

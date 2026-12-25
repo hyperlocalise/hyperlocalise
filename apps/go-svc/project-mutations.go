@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/projecttemplate"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
@@ -815,6 +816,12 @@ func (api *projectAPI) updateHandler(r *http.Request, actor projectActor) (any, 
 		}
 		rowsAffected = tag.RowsAffected()
 		if rowsAffected > 0 {
+			if patch.sourceLocale != nil && *patch.sourceLocale != lockedSourceLocale {
+				log := languagelog.Log{OrganizationID: actor.organizationID, UserID: actor.userID}
+				if err := log.Projects(ctx, tx, projectID); err != nil {
+					return nil, 0, err
+				}
+			}
 			if err := tx.Commit(ctx); err != nil {
 				return nil, 0, err
 			}
@@ -1180,16 +1187,17 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 				pretranslation_lock_exact_matches=$5,
 				pretranslation_ai_fill=$6,
 				pretranslation_strict_terminology=$7,
+				pretranslation_memory_examples=$11,
 				updated_by_user_id=$8,
 				updated_at=now()
 			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(9, 10, 2)+`
 				and (p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 					p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-					p.pretranslation_strict_terminology)
-					is distinct from ($3, $4, $5, $6, $7)`,
+					p.pretranslation_strict_terminology, p.pretranslation_memory_examples)
+					is distinct from ($3, $4, $5, $6, $7, $11)`,
 			projectID, actor.organizationID, next.MemoryThreshold, next.ConfirmExactMatches,
 			next.LockExactMatches, next.AIFill, next.StrictTerminology, actor.userID,
-			actor.canReadAllTeams(), actor.userID,
+			actor.canReadAllTeams(), actor.userID, next.MemoryExamples,
 		); err != nil {
 			return nil, 0, err
 		}

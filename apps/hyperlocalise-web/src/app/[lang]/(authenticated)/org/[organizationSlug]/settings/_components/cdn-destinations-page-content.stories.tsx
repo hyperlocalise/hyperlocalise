@@ -15,7 +15,7 @@ import { delay, http, HttpResponse } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CdnDestinationsPageContent } from "./cdn-destinations-page-content";
-import { cdnDestinationsFixture } from "./cdn-destinations-page-content.fixture";
+import { cdnDestinationsFixture } from "@/packages/workspace/connecting-storage/destinations.fixture";
 
 const BASE = "*/v1/orgs/:organizationSlug/cdn-destinations";
 
@@ -105,6 +105,86 @@ export const Detail: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Test connection" }));
     const body = within(document.body);
     await waitFor(() => expect(body.getByText("Temporary object deleted")).toBeVisible());
+  },
+};
+
+export const TestFailed: Story = {
+  parameters: {
+    ...openDestination,
+    msw: {
+      handlers: [
+        http.post(`${BASE}/:destinationId/test`, () =>
+          HttpResponse.json(
+            {
+              error: "destination_probe_failed",
+              message: "Could not access the S3 bucket with these credentials.",
+              details: { reason: "bucket_not_found" },
+            },
+            { status: 422 },
+          ),
+        ),
+        ...cdnHandlers(),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Test connection" }));
+    const body = within(document.body);
+    await body.findByRole("dialog", { name: "Connection test failed" });
+    await expect(body.getByText(/There is no bucket with this name/)).toBeInTheDocument();
+    await expect(body.getByRole("button", { name: "Try again" })).toBeEnabled();
+  },
+};
+
+export const ReplaceCredentials: Story = {
+  parameters: openDestination,
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Replace credentials" }));
+    const dialog = within(await within(document.body).findByRole("dialog"));
+    await userEvent.type(dialog.getByLabelText("Access key ID"), "short");
+    await userEvent.type(dialog.getByLabelText("Secret access key"), "example-secret-key");
+    await userEvent.click(dialog.getByRole("button", { name: "Verify and replace" }));
+    await waitFor(() => expect(dialog.getByLabelText("Access key ID")).toBeInvalid());
+  },
+};
+
+const usedDistributions = [
+  ["Mobile JSON", "Mobile app", 3],
+  ["Storefront-checkout-and-returns-production-eu-west", "Webshop and customer account area", 41],
+  ["Kiosk", "In-store", null],
+].map(([name, projectName, sequence], index) => ({
+  id: `dist_${index}`,
+  name,
+  projectId: `project_${index}`,
+  projectName,
+  revokedAt: null,
+  lastReleaseSequence: sequence,
+  lastReleasedAt: sequence === null ? null : "2026-12-01T09:00:00.000Z",
+  publicHash: String(index).repeat(32),
+  experimentNames: [],
+}));
+
+/** It can't be removed yet, so it says which distributions have to move first. */
+export const StillInUse: Story = {
+  parameters: {
+    ...openDestination,
+    msw: {
+      handlers: [
+        http.get(`${BASE}/:destinationId/usage`, () =>
+          HttpResponse.json({
+            usage: { distributions: usedDistributions, leftoverLocationCount: 0 },
+          }),
+        ),
+        ...cdnHandlers({
+          destinations: [{ ...cdnDestinationsFixture[0]!, activeDistributionCount: 3 }],
+        }),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "See what uses it" }));
+    const dialog = within(await within(document.body).findByRole("dialog"));
+    await expect(await dialog.findByRole("link", { name: "Open Kiosk" })).toBeInTheDocument();
   },
 };
 

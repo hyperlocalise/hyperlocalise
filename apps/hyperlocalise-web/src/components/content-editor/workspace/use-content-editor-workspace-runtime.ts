@@ -16,9 +16,8 @@ import { useContentEditorFailures } from "@/packages/content-editor/showing-fail
 import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
-import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
+import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
 import type {
   ContentEditorWorkspaceDependencies,
@@ -56,8 +55,6 @@ import {
   getAiSuggestionForSegment,
   glossaryTermsForSegment,
 } from "./store/content-editor-workspace-store-utils";
-
-const NEXT_UNTRANSLATED_TOAST_ID = "content-editor-next-untranslated";
 
 export interface UseCatWorkspaceRuntimeInput {
   store: ContentEditorWorkspaceOrchestrator;
@@ -117,6 +114,7 @@ export function useContentEditorWorkspaceRuntime({
   const runQaChecks = serviceOverrides?.runQaChecks;
   const lookupSegmentContext = serviceOverrides?.lookupSegmentContext;
   const lookupSegmentConcordance = serviceOverrides?.lookupSegmentConcordance;
+  const lookupSyncedGlossaryTerms = serviceOverrides?.lookupSyncedGlossaryTerms;
   const lookupSegmentVisualContext = serviceOverrides?.lookupSegmentVisualContext;
   const generateAiRecommendation = serviceOverrides?.generateAiRecommendation;
 
@@ -164,43 +162,35 @@ export function useContentEditorWorkspaceRuntime({
 
   const onNextUntranslatedMissed = useCallback(
     (miss: NextUntranslatedMiss) => {
-      // One toast: pressing the shortcut again replaces it.
-      const options = { id: NEXT_UNTRANSLATED_TOAST_ID, action: undefined };
       switch (miss.reason) {
         case "none":
-          toast.info(
+          failures.results.tellOnPage(
             intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedNone),
-            options,
           );
           return;
         case "not_reached":
-          toast.info(
+          failures.results.tellOnPage(
             intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedNotReached, {
               count: miss.rowsRead,
             }),
-            options,
           );
           return;
         case "too_far":
-          toast.info(
+          failures.results.tellOnPage(
             intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedTooFar, {
               count: miss.rowsAhead,
             }),
-            onQueueFilterChange
-              ? {
-                  ...options,
-                  action: {
-                    label: intl.formatMessage(
-                      contentEditorWorkspaceViewMessages.nextUntranslatedShowAll,
-                    ),
-                    onClick: () => onQueueFilterChange("untranslated"),
-                  },
-                }
-              : options,
+            onQueueFilterChange && {
+              label: intl.formatMessage(contentEditorWorkspaceViewMessages.nextUntranslatedShowAll),
+              onClick: () => {
+                failures.results.clear();
+                onQueueFilterChange("untranslated");
+              },
+            },
           );
       }
     },
-    [intl, onQueueFilterChange],
+    [failures, intl, onQueueFilterChange],
   );
 
   const navigationPorts = useMemo<ContentEditorNavigationControllerPorts>(
@@ -403,6 +393,7 @@ export function useContentEditorWorkspaceRuntime({
       services: {
         generateAiRecommendation,
         lookupSegmentConcordance,
+        lookupSyncedGlossaryTerms,
         validateFormat,
         runQaChecks,
       },
@@ -419,6 +410,7 @@ export function useContentEditorWorkspaceRuntime({
     generateAiRecommendation,
     intelligenceController,
     lookupSegmentConcordance,
+    lookupSyncedGlossaryTerms,
     navigationController,
     onAskQuestion,
     onReviewInSequence,

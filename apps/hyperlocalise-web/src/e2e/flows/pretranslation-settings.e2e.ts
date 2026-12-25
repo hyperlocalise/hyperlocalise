@@ -24,8 +24,8 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
-import { pretranslationFieldsMessages } from "@/components/projects/pretranslation-fields.messages";
+import { translateFileDialogMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
+import { pretranslationFieldsMessages } from "@/packages/projects/setting-editor-behavior/pretranslation-fields.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 import { loadProjectPretranslationPolicy } from "@/lib/projects/load-project-pretranslation-policy";
@@ -428,10 +428,7 @@ describe("pre-translation settings", () => {
         };
 
         const job = await translate(page, project, async (dialog) => {
-          await dialogOption(
-            dialog,
-            createTranslationJobDialogMessages.pretranslationOverride,
-          ).click();
+          await dialogOption(dialog, translateFileDialogMessages.pretranslationOverride).click();
           await changeFields(page, dialog, changes);
         });
         expectSucceeded(job);
@@ -497,7 +494,7 @@ describe("pre-translation settings", () => {
         await changeSettings(page, project, { aiFill: false });
 
         const job = await translate(page, project, async (dialog) => {
-          await dialogOption(dialog, createTranslationJobDialogMessages.forceUntranslated).click();
+          await dialogOption(dialog, translateFileDialogMessages.forceUntranslated).click();
         });
         expectSucceeded(job);
 

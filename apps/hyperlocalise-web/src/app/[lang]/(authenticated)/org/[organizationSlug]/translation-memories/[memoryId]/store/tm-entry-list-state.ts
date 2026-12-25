@@ -10,45 +10,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { externalTmsProviderKinds } from "@/lib/providers/contracts/external-tms-provider-kind";
-import { canonicalizeLocale, COMMON_LOCALES } from "@/lib/i18n/locales";
+import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
+import type { MemoryEntryFilters } from "@/packages/memories/browsing-entries/memory-entry-filters";
+import {
+  MEMORY_ENTRY_REVIEW_STATUSES,
+  type MemoryEntryReviewStatus,
+} from "@/packages/memories/describing-entries/memory-entry";
 
 export const TM_ENTRY_PAGE_SIZE = 50;
 export const TM_ENTRY_SEARCH_DEBOUNCE_MS = 250;
 export const TM_ENTRY_SEARCH_MAX_LENGTH = 200;
 
-export const TM_ENTRY_REVIEW_STATUSES = ["approved", "pending", "rejected"] as const;
-export const TM_ENTRY_ORIGINS = ["manual", "import", "sync", "file_job", "approved_job"] as const;
-export const TM_ENTRY_SORTS = ["created_at", "updated_at"] as const;
-export const TM_ENTRY_SORT_DIRS = ["asc", "desc"] as const;
-export const TM_ENTRY_PROVIDERS = externalTmsProviderKinds;
+const TM_ENTRY_SORTS = ["created_at", "updated_at"] as const;
+const TM_ENTRY_SORT_DIRS = ["asc", "desc"] as const;
 
-export type TmEntryReviewStatus = (typeof TM_ENTRY_REVIEW_STATUSES)[number];
-export type TmEntryOrigin = (typeof TM_ENTRY_ORIGINS)[number];
-export type TmEntrySort = (typeof TM_ENTRY_SORTS)[number];
-export type TmEntrySortDir = (typeof TM_ENTRY_SORT_DIRS)[number];
-export type TmEntryProvider = (typeof TM_ENTRY_PROVIDERS)[number];
-
-export type TmEntryListUrlState = {
-  search: string;
-  sourceLocale?: string;
-  targetLocale?: string;
-  reviewStatus?: TmEntryReviewStatus;
-  sameAsSource?: boolean;
-  origin?: string;
-  provider?: string;
-  createdByUserId?: string;
-  /** A day, or a period such as `last_7_days` that keeps up with today. */
-  modifiedFrom?: string;
-  modifiedTo?: string;
-  importBatchId?: string;
-  neverSuggested?: boolean;
-  sort: TmEntrySort;
-  sortDir: TmEntrySortDir;
-  cursor?: string;
-  entry?: string;
-};
+/** The filters of the list, with its page and the entry that is open. */
+export type TmEntryListUrlState = MemoryEntryFilters & { cursor?: string; entry?: string };
 
 export type TmEntryListApiQuery = {
   limit: string;
@@ -56,7 +34,7 @@ export type TmEntryListApiQuery = {
   search?: string;
   sourceLocale?: string;
   targetLocale?: string;
-  reviewStatus?: TmEntryReviewStatus;
+  reviewStatus?: MemoryEntryReviewStatus;
   sameAsSource?: "true";
   origin?: string;
   provider?: string;
@@ -65,8 +43,8 @@ export type TmEntryListApiQuery = {
   modifiedTo?: string;
   importBatchId?: string;
   neverSuggested?: "true";
-  sort?: TmEntrySort;
-  sortDir?: TmEntrySortDir;
+  sort?: MemoryEntryFilters["sort"];
+  sortDir?: MemoryEntryFilters["sortDir"];
 };
 
 const DEFAULT_STATE: TmEntryListUrlState = {
@@ -168,7 +146,7 @@ export function parseTmEntryListSearchParams(searchParams: URLSearchParams): TmE
     search,
     sourceLocale: parseCanonicalLocaleParam(searchParams.get("sourceLocale")),
     targetLocale: parseCanonicalLocaleParam(searchParams.get("targetLocale")),
-    reviewStatus: readAllowedValue(searchParams, "reviewStatus", TM_ENTRY_REVIEW_STATUSES),
+    reviewStatus: readAllowedValue(searchParams, "reviewStatus", MEMORY_ENTRY_REVIEW_STATUSES),
     sameAsSource: searchParams.get("sameAsSource") === "true" ? true : undefined,
     origin,
     provider,
@@ -351,26 +329,6 @@ export function hasTmEntryListFilters(state: TmEntryListUrlState): boolean {
 /** A stable key for the list's filters, ignoring sort, page and open entry. */
 export function tmEntryListFilterKey(state: TmEntryListUrlState): string {
   return JSON.stringify(tmEntryListStateToBulkFilters(state));
-}
-
-export function buildTmEntryLocaleOptions(input: {
-  localeCoverage?: string[];
-  selected?: string;
-}): string[] {
-  const merged = new Set<string>(COMMON_LOCALES);
-  for (const locale of input.localeCoverage ?? []) {
-    const canonical = parseCanonicalLocaleParam(locale);
-    if (canonical) {
-      merged.add(canonical);
-    }
-  }
-  const selected = parseCanonicalLocaleParam(input.selected);
-  if (selected) {
-    merged.add(selected);
-  }
-  return [...merged].toSorted((left, right) =>
-    left.localeCompare(right, undefined, { sensitivity: "base" }),
-  );
 }
 
 export function tmEntryCursorStackStorageKey(memoryId: string, state: TmEntryListUrlState): string {

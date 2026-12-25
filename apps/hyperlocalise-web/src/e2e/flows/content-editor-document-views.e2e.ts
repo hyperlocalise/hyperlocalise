@@ -16,8 +16,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { showingFilesMessages } from "../../packages/content-editor/showing-files/showing-files.messages";
 import { contentEditorDocumentPaneMessages } from "../../packages/content-editor/editing-text-files/document-pane.messages";
-import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
+import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
 import { db, schema } from "@/lib/database/client";
 import { ooxmlFixture, type OoxmlFixtureName } from "@/lib/translation/ooxml/ooxml.fixture";
 

@@ -15,9 +15,10 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { importTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
+import { importTranslationsDialogMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { translationImportOptionsMessages } from "@/packages/projects/importing-translations/translation-import-options.messages";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
+import { translationImportOptionsMessages } from "@/packages/files/importing-translations/translation-import-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -203,7 +204,7 @@ describe("uploading a file that already holds translations", () => {
 
   function alsoImportXliff(page: Page, locale = "fr-FR") {
     return page.getByRole("checkbox", {
-      name: uiText(projectFilesPageContentMessages.bilingualAlsoImport, {
+      name: uiText(filesToUploadMessages.bilingualAlsoImport, {
         locale: languageNameText(locale),
       }),
     });
@@ -212,7 +213,7 @@ describe("uploading a file that already holds translations", () => {
   function alsoImportCatalog(page: Page, locales: readonly string[]) {
     return page.getByRole("checkbox", {
       name: new RegExp(
-        uiText(projectFilesPageContentMessages.catalogAlsoImport, {
+        uiText(filesToUploadMessages.catalogAlsoImport, {
           locales: locales.map((locale) => escapeRegExp(languageNameText(locale))).join(".*"),
         }),
       ),
@@ -227,7 +228,7 @@ describe("uploading a file that already holds translations", () => {
       const file = xliffFile(CHECKOUT);
       await pickUploadFileInBrowser(page, project, file);
       await page
-        .getByText(uiPattern(projectFilesPageContentMessages.bilingualBadge))
+        .getByText(uiPattern(filesToUploadMessages.bilingualBadge))
         .waitFor({ state: "visible" });
       await alsoImportXliff(page).check();
 
@@ -275,9 +276,7 @@ describe("uploading a file that already holds translations", () => {
       const file = catalogFile(CATALOG);
       await pickUploadFileInBrowser(page, project, file);
       await page
-        .getByText(
-          uiText(projectFilesPageContentMessages.catalogBadge, { source: "en-US", count: 2 }),
-        )
+        .getByText(uiText(filesToUploadMessages.catalogBadge, { source: "en-US", count: 2 }))
         .waitFor({ state: "visible" });
       await alsoImportCatalog(page, ["de-DE", "fr-FR"]).check();
 
@@ -309,7 +308,7 @@ describe("uploading a file that already holds translations", () => {
       await pickUploadFileInBrowser(page, project, file);
       await page
         .getByText(
-          uiText(projectFilesPageContentMessages.bilingualLocalesSkipped, {
+          uiText(filesToUploadMessages.bilingualLocalesSkipped, {
             locales: "ja-JP",
             count: 1,
           }),
@@ -335,7 +334,7 @@ describe("uploading a file that already holds translations", () => {
       await pickUploadFileInBrowser(page, project, file);
       await page
         .getByText(
-          uiText(projectFilesPageContentMessages.bilingualLocaleMissing, {
+          uiText(filesToUploadMessages.bilingualLocaleMissing, {
             locale: "fr-FR",
             count: 1,
           }),
@@ -368,7 +367,7 @@ describe("uploading a file that already holds translations", () => {
       await pickUploadFileInBrowser(page, project, file);
       await page
         .getByText(
-          uiText(projectFilesPageContentMessages.bilingualWrongSource, {
+          uiText(filesToUploadMessages.bilingualWrongSource, {
             fileLocale: "de-DE",
             projectLocale: "en-US",
           }),

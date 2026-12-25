@@ -16,7 +16,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import { ProjectFilesBranchFilterView } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-branch-filter-view";
+import { BranchFilter } from "@/packages/projects/managing-branches/branch-filter";
 import { nativeProjectBranchesFixture } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
 import {
   CAT_STORY_IMAGE_SOURCE_URL,
@@ -43,10 +43,8 @@ import {
   contentEditorPageShellXlsxPath,
   createContentEditorPageShellWorkspaceBySourcePath,
 } from "./content-editor-page-shell.fixture";
-import {
-  ContentEditorGroupingProvider,
-  type ContentEditorGroupingViewMode,
-} from "@/components/content-editor/groups/content-editor-grouping-context";
+import { ContentEditorGroupingProvider } from "@/components/content-editor/groups/content-editor-grouping-context";
+import type { ContentEditorGroupingViewMode } from "@/packages/content-editor/using-toolbar/view-menu";
 import { ContentEditorIntercomPushButton } from "@/components/content-editor/page/content-editor-intercom-push-button";
 import { createContentEditorIntercomPushMswHandlers } from "@/components/content-editor/page/content-editor-intercom-push-msw-handlers";
 
@@ -56,7 +54,7 @@ import {
 } from "./content-editor-density";
 import { ContentEditorPageShellStoryView } from "./content-editor-page-shell.story-view";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
-import { clearSavedContentEditorLayouts } from "./store/content-editor-layout-store.fixture";
+import { clearSavedContentEditorLayouts } from "@/packages/content-editor/arranging-panels/layout-store.fixture";
 
 const meta = {
   title: "CAT/Editor",
@@ -493,7 +491,7 @@ export const NativeBranch: Story = {
   args: {
     ...Default.args,
     headerTrailing: (
-      <ProjectFilesBranchFilterView
+      <BranchFilter
         allowAllBranches={false}
         branches={nativeProjectBranchesFixture}
         selectedBranch="main"
@@ -520,6 +518,32 @@ export const NativeBranch: Story = {
 
     await expect(within(branchFilter).getByRole("combobox")).toHaveTextContent("main");
     await expect(canvas.queryByText("All branches")).not.toBeInTheDocument();
+  },
+};
+
+/** Hidden from a file's own menu, so the files panel says it. */
+export const FileHidden: Story = {
+  args: { ...Default.args, onSetFileHidden: async () => true },
+  play: async ({ canvasElement }) => {
+    const inTree = (selector: string) =>
+      waitFor(() => {
+        const found = canvasElement
+          .querySelector("file-tree-container")
+          ?.shadowRoot?.querySelector<HTMLElement>(selector);
+        if (!found) throw new Error(`Expected ${selector} in the files panel`);
+        return found;
+      });
+    await userEvent.hover(
+      await inTree(`[data-source-path="${contentEditorPageShellInitialSourcePath}"]`),
+    );
+    // The file tree library names this button.
+    await userEvent.click(await inTree('button[aria-label="Options"]'));
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByRole("menuitem", { name: "Hide file" }));
+    const panel = canvasElement.querySelector("aside") as HTMLElement;
+    await waitFor(() =>
+      expect(within(panel).getByText(/^Hid .* for everyone on this project$/)).toBeVisible(),
+    );
   },
 };
 

@@ -20,7 +20,7 @@ import {
   hyperlabNoUsage,
   hyperlabOrganizationSlug,
   hyperlabThemeFlag,
-} from "./hyperlab.fixture";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import { hyperlabPopulatedMswHandlers } from "./hyperlab-msw-handlers";
 import { HyperlabFlagDetail } from "./hyperlab-flag-detail";
 
@@ -29,6 +29,7 @@ const meta = {
   component: HyperlabFlagDetail,
   parameters: {
     layout: "fullscreen",
+    nextjs: { appDirectory: true },
     msw: {
       handlers: hyperlabPopulatedMswHandlers,
     },
@@ -132,5 +133,27 @@ export const RemovedFromVersion: Story = {
     const removed = await canvas.findByText("Removed");
     await waitFor(() => expect(removed).toBeVisible());
     await expect(canvas.queryByRole("button", { name: /^Remove from / })).not.toBeInTheDocument();
+  },
+};
+
+export const EditValue: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: /^Edit/ }))[0]!);
+    const dialog = within(await screen.findByRole("dialog"));
+    const value = dialog.getByRole("textbox", { name: "JSON value" });
+    await userEvent.clear(value);
+    await userEvent.type(value, "{{");
+    await waitFor(() => expect(value).toBeInvalid());
+  },
+};
+
+export const AddToVariant: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add to a variant" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("button", { name: "Add" }));
+    await expect(dialog.getAllByText("Choose an experiment")).toHaveLength(2);
+    await userEvent.click(dialog.getByRole("button", { name: /^Experiment/ }));
+    await expect(await screen.findByRole("listbox", { name: "Experiment" })).toBeInTheDocument();
   },
 };

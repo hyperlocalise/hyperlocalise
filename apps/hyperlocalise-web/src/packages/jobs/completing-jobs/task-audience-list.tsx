@@ -19,6 +19,9 @@ import { OptionEntry, OptionMultiSelect } from "@/components/ui/option-row";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { PropertyMenu, type PropertyMenuOption } from "@/components/ui/property-menu";
 
+import type { AvailabilityPeriod } from "@/packages/workspace/sharing-availability/availability";
+import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
+
 import { taskAudienceListMessages as messages } from "./task-audience-list.messages";
 
 const ROLE_LABELS = {
@@ -55,6 +58,8 @@ export type TaskAudienceChoices = {
     /** Gives the person the same color as everywhere else. */
     userId?: string;
     avatarUrl?: string | null;
+    /** When they are away or have time, now or soon. */
+    availability?: readonly AvailabilityPeriod[];
   }[];
   teams: readonly { id: string; name: string }[];
 };
@@ -93,12 +98,13 @@ export function TaskAudienceList({
 
   const option = (
     kind: TaskAudienceEntry["kind"],
-    choice: Pick<PropertyMenuOption, "label" | "description" | "icon"> & { id: string },
+    choice: Pick<PropertyMenuOption, "label" | "description" | "note" | "icon"> & { id: string },
   ): PropertyMenuOption => ({
     value: `${kind}:${choice.id}`,
     label: choice.label,
     description: choice.description,
-    keywords: choice.description ? [choice.description] : undefined,
+    note: choice.note,
+    keywords: typeof choice.description === "string" ? [choice.description] : undefined,
     icon: choice.icon,
     checked: value.some((entry) => entry.kind === kind && entry.id === choice.id),
     onSelect: () => toggle(kind, choice.id),
@@ -138,11 +144,12 @@ export function TaskAudienceList({
             {
               id: "people",
               heading: intl.formatMessage(messages.people),
-              options: choices.people.map(({ id, name, email, userId, avatarUrl }) =>
+              options: choices.people.map(({ id, name, email, userId, avatarUrl, availability }) =>
                 option("user", {
                   id,
                   label: name,
                   description: email,
+                  note: <AvailabilityBadge periods={availability} />,
                   icon: (
                     <PersonAvatar name={name} userId={userId} avatarUrl={avatarUrl} size="xs" />
                   ),
@@ -214,6 +221,7 @@ function TaskAudienceEntryRow({
       disabled={disabled}
       onRemove={onRemove}
     >
+      <AvailabilityBadge periods={person?.availability} />
       <OptionMultiSelect
         label={intl.formatMessage(messages.roles, { name })}
         value={new Set(entry.roles)}

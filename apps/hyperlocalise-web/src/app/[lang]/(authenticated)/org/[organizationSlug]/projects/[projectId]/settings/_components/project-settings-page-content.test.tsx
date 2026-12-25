@@ -22,7 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { AppShellHeaderActions } from "@/components/app-shell/store/app-shell-header-actions";
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 
-import type { ProjectListRow } from "../../../_components/project-list";
+import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 const {
   useProjectPageQueryMock,
@@ -96,7 +96,7 @@ vi.mock("./project-issue-templates-panel", () => ({
   ),
 }));
 
-vi.mock("./project-native-connect-cli-panel", () => ({
+vi.mock("@/packages/projects/editing-project-settings/project-native-connect-cli-panel", () => ({
   ProjectNativeConnectCliPanel: () => null,
 }));
 

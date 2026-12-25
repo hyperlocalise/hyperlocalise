@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 
@@ -203,28 +204,25 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 			joblifecycle.RemainingLocales(targets, nil), followUpJobID)
 	}
 
-	inputTokens, outputTokens, err := h.store.TokenUsage(ctx, run.JobID)
+	tokens, err := h.store.TokenUsage(ctx, run.JobID)
 	if err != nil {
 		return result, inPhase("token_usage", err)
 	}
-	inputTokens += plan.InputTokens
-	outputTokens += plan.OutputTokens
-	result.InputTokens, result.OutputTokens = inputTokens, outputTokens
+	usages := modelUsage(run, tokens)
+	for _, usage := range usages {
+		result.InputTokens += usage.InputTokens
+		result.OutputTokens += usage.OutputTokens
+	}
 	complete := joblifecycle.CompleteInput{
-		JobID:         run.JobID,
-		ProjectID:     projectIDOf(run),
-		WorkflowRunID: run.RunID,
-		OutputFiles:   outputs,
-		TokenUsage: &joblifecycle.TokenUsage{
-			InputTokens:      inputTokens,
-			OutputTokens:     outputTokens,
-			TotalTokens:      inputTokens + outputTokens,
-			ModelID:          run.Model,
-			CredentialSource: joblifecycle.CredentialSourceGateway,
-		},
-		FailedLocales: leftoverLocales,
-		FollowUpJobID: followUpJobID,
-		Metered:       run.Plan.Metered,
+		JobID:           run.JobID,
+		ProjectID:       projectIDOf(run),
+		WorkflowRunID:   run.RunID,
+		OutputFiles:     outputs,
+		TokenUsage:      &usages[0],
+		OtherModelUsage: usages[1:],
+		FailedLocales:   leftoverLocales,
+		FollowUpJobID:   followUpJobID,
+		Metered:         run.Plan.Metered,
 	}
 	if len(leftoverLocales) > 0 {
 		complete.Message, complete.Code = leftoverDetails(leftover, detection)
@@ -247,6 +245,27 @@ func (h *finishHandler) finish(ctx context.Context, log *slog.Logger, run runSta
 		return result, inPhase("mark_run", err)
 	}
 	return result, nil
+}
+
+// modelUsage is the tokens the run spent on each of its models, so each is billed at its own price.
+// The run's own model comes first.
+func modelUsage(run runState, byLocale map[string]tokenCount) []joblifecycle.TokenUsage {
+	usages := []joblifecycle.TokenUsage{}
+	add := func(model string, count tokenCount) {
+		index := slices.IndexFunc(usages, func(usage joblifecycle.TokenUsage) bool { return usage.ModelID == model })
+		if index < 0 {
+			index = len(usages)
+			usages = append(usages, joblifecycle.TokenUsage{ModelID: model, CredentialSource: joblifecycle.CredentialSourceGateway})
+		}
+		usages[index].InputTokens += count.Input
+		usages[index].OutputTokens += count.Output
+		usages[index].TotalTokens += count.Input + count.Output
+	}
+	add(run.Model, tokenCount{Input: run.Plan.InputTokens, Output: run.Plan.OutputTokens})
+	for _, locale := range slices.Sorted(maps.Keys(byLocale)) {
+		add(run.Plan.ModelFor(locale, run.Model), byLocale[locale])
+	}
+	return usages
 }
 
 // failJob fails the job with code and message and closes the run as failed.
@@ -498,7 +517,7 @@ func (h *finishHandler) followUp(ctx context.Context, log *slog.Logger, run runS
 	if !followUp.Send {
 		return followUp.JobID, nil
 	}
-	body, err := pipeline.Encode(pipeline.PrepareMessage{JobID: followUp.JobID, RunID: h.newRunID(), Metered: run.Plan.Metered})
+	body, err := pipeline.Encode(pipeline.PrepareMessage{JobID: followUp.JobID, RunID: h.newRunID(), LocaleModels: plan.LocaleModels, Metered: run.Plan.Metered})
 	if err == nil {
 		err = h.prepare.Send(ctx, run.OrganizationID, []string{body})
 	}

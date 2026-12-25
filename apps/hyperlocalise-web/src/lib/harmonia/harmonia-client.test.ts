@@ -605,6 +605,45 @@ it("keeps the old rows on screen while a reset scope is read again", async () =>
   expect([last().rows.size, [...last().keys.keys()]]).toEqual([0, ["b"]]);
 });
 
+it("reads the terms again once they are few enough to sync", async () => {
+  const language = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    locale: "fr",
+    kind: ScopeKind.LANGUAGE_RESOURCES,
+  });
+  const resources = (glossaryTooLarge: boolean) =>
+    entity({ case: "languageResources", value: { id: "fr", glossaryTooLarge } });
+  const instance = client();
+  const { last } = follow(instance, language);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [resources(true)]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  const sendResources = (cursor: string, glossaryTooLarge: boolean) =>
+    socket.reply({
+      case: "delta",
+      value: {
+        subscriptionId: socket.messages("subscribe").at(-1)!.subscriptionId,
+        cursor,
+        changes: [{ change: { case: "upsert", value: resources(glossaryTooLarge) } }],
+      },
+    });
+
+  sendResources("c2", true);
+  sendResources("c3", false);
+  await vi.waitFor(() => expect(socket.messages("subscribe")).toHaveLength(2));
+  expect(socket.messages("subscribe")[1].cursor).toBe("");
+  sendSnapshot(socket, [
+    resources(false),
+    entity({ case: "glossaryConcept", value: { id: "cart" } }),
+  ]);
+  await vi.waitFor(() => expect([...last().concepts.keys()]).toEqual(["cart"]));
+
+  sendResources("c4", false);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  expect(socket.messages("subscribe")).toHaveLength(2);
+});
+
 it("forgets a scope the person may not read and leaves the others live", async () => {
   const instance = client();
   const kept = follow(instance);

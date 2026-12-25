@@ -12,25 +12,23 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useEffectEvent, useMemo, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { FormattedMessage, useIntl } from "react-intl";
-import { XIcon, PlusIcon } from "@phosphor-icons/react";
 
 import { WorkspaceIssueGroupedList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-issue-grouped-list";
 import type { IssueGroupedListItem } from "@/packages/queries/tracking-queries/issue-grouped-list";
 import { buildIssueDetailHref } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils";
+import { WorkspaceCreateIssueDialog } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog";
+import type { NewIssueStringLink } from "@/packages/queries/creating-queries/create-issue-dialog";
+import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import {
-  IssueSheetCreateIssueDialog,
-  type IssueSheetCreateStringLink,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
-import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
-import { emptyStateSourceLabel } from "@/components/content-editor/shared/empty-state-source-label";
-import { Box } from "@/components/ui/layout/box";
-import { Text, Title } from "@/components/ui/typography";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
+  ContentEditorNoQueries,
+  ContentEditorQueriesPanel,
+} from "@/packages/content-editor/linking-queries/queries-panel";
+import { useContentEditorResults } from "@/packages/content-editor/showing-results/use-results";
+import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
@@ -40,8 +38,8 @@ import {
   CAT_ISSUE_GUIDANCE_OPEN_EVENT,
   EMPTY_CAT_ISSUE_GUIDANCE_STATUS,
   setCatIssueGuidanceStatus,
-} from "./content-editor-issue-guidance-event";
-import { contentEditorEditorIssuesSectionMessages as messages } from "./content-editor-editor-issues-section.messages";
+} from "@/packages/content-editor/linking-queries/queries-panel-status";
+import { contentEditorEditorIssuesSectionMessages as messages } from "@/packages/content-editor/linking-queries/queries-panel.messages";
 
 type ContentEditorIssueSheetIssue = {
   id: string;
@@ -59,9 +57,6 @@ type ContentEditorIssueSheetIssue = {
 const SEGMENT_ISSUE_PAGE_SIZE = 100;
 /** Bounds the paging loop; one string in one locale never gets close to this. */
 const SEGMENT_ISSUE_MAX_PAGES = 5;
-const ISSUE_PANEL_FRAME_CLASSNAME =
-  "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-panel flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:end-3 sm:w-[38rem]";
-
 function cellString(value: unknown) {
   if (value == null) {
     return "";
@@ -92,7 +87,7 @@ export function ContentEditorEditorIssuesSection({
   projectId: string;
   translationKeyId: string | null;
   targetLocale: string | null;
-  stringLink: IssueSheetCreateStringLink | null;
+  stringLink: NewIssueStringLink | null;
   canCreate: boolean;
   onOpenIssueCountChange?: (openIssueCount: number) => void;
   open?: boolean;
@@ -105,6 +100,7 @@ export function ContentEditorEditorIssuesSection({
   const router = useRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
+  const results = useContentEditorResults();
   const requestFailed = intl.formatMessage(messages.requestFailed);
   const openIssueGuidance = useEffectEvent(() => {
     onOpenChange?.(true);
@@ -235,7 +231,7 @@ export function ContentEditorEditorIssuesSection({
 
   const createDialog =
     canCreate && stringLink ? (
-      <IssueSheetCreateIssueDialog
+      <WorkspaceCreateIssueDialog
         open={createOpen}
         onOpenChange={(next) => onCreateOpenChange?.(next)}
         organizationSlug={organizationSlug}
@@ -244,7 +240,12 @@ export function ContentEditorEditorIssuesSection({
         // CAT's fixed default, independent of the project's configured default template. Still
         // swappable or removable in the dialog before creating.
         initialTemplateKey="tpl_context_request"
-        onCreated={refresh}
+        onCreated={async () => {
+          results.showOnString(stringLink.segmentId, {
+            title: intl.formatMessage(issueSheetCreateIssueDialogMessages.issueAdded),
+          });
+          await refresh();
+        }}
       />
     ) : null;
 
@@ -252,164 +253,33 @@ export function ContentEditorEditorIssuesSection({
     return createDialog;
   }
 
-  if (!translationKeyId) {
-    return (
-      <IssuePanelFrame canCreate={false} onClose={() => onOpenChange?.(false)}>
-        <Box
-          display="flex"
-          minHeight="0"
-          flexSize="grow"
-          alignY="center"
-          alignX="center"
-          padding="2u"
-        >
-          <Box
-            width="full"
-            borderRadius="panel"
-            border="standard"
-            background="surface"
-            paddingX="2u"
-            paddingY="6u"
-            textAlign="center"
-          >
-            <Text size="small" weight="medium" tone="content">
-              <FormattedMessage {...messages.unavailable} />
-            </Text>
-          </Box>
-        </Box>
-      </IssuePanelFrame>
-    );
-  }
-
   return (
     <>
-      <IssuePanelFrame
-        canCreate={canCreate && Boolean(stringLink)}
-        onCreate={() => onCreateOpenChange?.(true)}
+      <ContentEditorQueriesPanel
+        available={Boolean(translationKeyId)}
+        onCreate={canCreate && stringLink ? () => onCreateOpenChange?.(true) : undefined}
         onClose={() => onOpenChange?.(false)}
       >
-        <ScrollArea height="fill">
-          <Box padding="2u">
-            <WorkspaceIssueGroupedList
-              organizationSlug={organizationSlug}
-              issues={listIssues}
-              showProject={false}
-              isLoading={issuesQuery.isLoading}
-              isError={issuesQuery.isError}
-              onIssueActivate={(issue) => {
-                router.push(
-                  buildIssueDetailHref({
-                    organizationSlug,
-                    projectId,
-                    issueId: issue.id,
-                  }),
-                );
-              }}
-              empty={<IssuesEmptyState sourceText={stringLink?.defaultTitle} />}
-              error={<FormattedMessage {...messages.loadError} />}
-            />
-          </Box>
-        </ScrollArea>
-      </IssuePanelFrame>
+        <WorkspaceIssueGroupedList
+          organizationSlug={organizationSlug}
+          issues={listIssues}
+          showProject={false}
+          isLoading={issuesQuery.isLoading}
+          isError={issuesQuery.isError}
+          onIssueActivate={(issue) => {
+            router.push(
+              buildIssueDetailHref({
+                organizationSlug,
+                projectId,
+                issueId: issue.id,
+              }),
+            );
+          }}
+          empty={<ContentEditorNoQueries sourceText={stringLink?.defaultTitle} />}
+          error={<FormattedMessage {...messages.loadError} />}
+        />
+      </ContentEditorQueriesPanel>
       {createDialog}
     </>
-  );
-}
-
-function IssuesEmptyState({ sourceText }: { sourceText?: string }) {
-  const source = emptyStateSourceLabel(sourceText);
-
-  return (
-    <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="0.5u" paddingY="1u">
-      <Text size="small" weight="medium" tone="content">
-        {source ? (
-          <FormattedMessage {...messages.emptyTitle} values={{ source }} />
-        ) : (
-          <FormattedMessage {...messages.emptyTitleUnnamed} />
-        )}
-      </Text>
-      <Text size="small" tone="subtle">
-        {source ? (
-          <FormattedMessage {...messages.emptyDescription} values={{ source }} />
-        ) : (
-          <FormattedMessage {...messages.emptyDescriptionUnnamed} />
-        )}
-      </Text>
-    </Box>
-  );
-}
-
-function IssuePanelFrame({
-  canCreate,
-  onCreate,
-  onClose,
-  children,
-}: {
-  canCreate: boolean;
-  onCreate?: () => void;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const intl = useIntl();
-
-  return (
-    <section
-      className={ISSUE_PANEL_FRAME_CLASSNAME}
-      aria-label={intl.formatMessage(messages.title)}
-    >
-      <IssuePanelHeader canCreate={canCreate} onCreate={onCreate} onClose={onClose} />
-      {children}
-    </section>
-  );
-}
-
-function IssuePanelHeader({
-  canCreate,
-  onCreate,
-  onClose,
-}: {
-  canCreate: boolean;
-  onCreate?: () => void;
-  onClose: () => void;
-}) {
-  const intl = useIntl();
-
-  return (
-    <Box
-      tagName="header"
-      display="flex"
-      flexSize="fixed"
-      minHeight="header"
-      alignY="center"
-      spacing="1u"
-      border="bottom"
-      paddingX="1.5u"
-    >
-      <Title
-        tagName="h2"
-        minWidth="0"
-        flexSize="grow"
-        lineClamp={1}
-        typographyRole="card-title"
-        tone="content"
-      >
-        <FormattedMessage {...messages.title} />
-      </Title>
-      {canCreate && onCreate ? (
-        <Button type="button" variant="ghost" size="sm" onClick={onCreate}>
-          <PlusIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.createIssue} />
-        </Button>
-      ) : null}
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        aria-label={intl.formatMessage(messages.close)}
-        onClick={onClose}
-      >
-        <XIcon className="size-3.5" />
-      </Button>
-    </Box>
   );
 }

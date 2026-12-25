@@ -18,10 +18,15 @@ import {
   type FailureCounts,
 } from "@/lib/job-events/failure-cause";
 import { classifyModelFailure, NO_TRANSLATION_PROBLEM } from "@/lib/translation/model-failure";
-import { readTranslationModelChoice } from "./translation-model-choice";
+import { combineStringResults } from "./string-translation-by-model";
+import type { TranslationModelChoice } from "./translation-model-choice";
+import { loadTranslationModelGroups } from "./translation-model-groups";
 import { and, eq, isNull, or } from "drizzle-orm";
 
-import { stringTranslationJobInputSchema } from "@/api/routes/project/job.schema";
+import {
+  stringTranslationJobInputSchema,
+  type StringTranslationJobInput,
+} from "@/api/routes/project/job.schema";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import { db, schema } from "@/lib/database/client";
@@ -47,7 +52,7 @@ import {
   generationModelFromGatewayId,
   machineTranslationProvenance,
 } from "@/lib/translation/generation-provenance";
-import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
+import { recordModelGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 import type {
   StringTranslationGenerator,
   StringTranslationJobResult,
@@ -420,10 +425,53 @@ class TranslationJobExecutor {
       return { ok: true, result };
     }
 
+    const [project] = await db
+      .select({ organizationId: schema.projects.organizationId })
+      .from(schema.projects)
+      .where(eq(schema.projects.id, claimedJob.projectId))
+      .limit(1);
+    if (!project) {
+      return {
+        ok: false,
+        code: "translation_project_not_found",
+        message: `translation project ${claimedJob.projectId} was not found`,
+      };
+    }
+    const modelGroups = await loadTranslationModelGroups({
+      organizationId: project.organizationId,
+      metadata: parsedInput.data.metadata,
+      targetLocales: parsedInput.data.targetLocales,
+    });
+    const runs: Array<{ locales: string[]; execution: TranslationJobExecutionResult }> = [];
+    for (const { model, locales } of modelGroups) {
+      const execution = await this.translateOnModel({
+        claimedJob,
+        jobInput: parsedInput.data,
+        context: contextResult,
+        model,
+        locales,
+        isOnlyModel: modelGroups.length === 1,
+      });
+      if (modelGroups.length === 1) return execution;
+      runs.push({ locales, execution });
+    }
+    return combineModelRuns(runs);
+  }
+
+  /** Translates the string into the languages that share one model, in one call. */
+  private async translateOnModel(input: {
+    claimedJob: ClaimedTranslationJob;
+    jobInput: StringTranslationJobInput;
+    context: Extract<Awaited<ReturnType<TranslationContextBuilder["build"]>>, { ok: true }>;
+    model: TranslationModelChoice | null;
+    locales: string[];
+    isOnlyModel: boolean;
+  }): Promise<TranslationJobExecutionResult> {
+    const { claimedJob, jobInput, context, model, locales } = input;
     const organizationGenerator = await this.modelResolver.resolve(
       claimedJob.projectId,
       undefined,
-      readTranslationModelChoice(parsedInput.data.metadata),
+      model,
     );
     if (!organizationGenerator.ok) {
       return {
@@ -433,7 +481,7 @@ class TranslationJobExecutor {
       };
     }
 
-    await recordJobGenerationProvenance(
+    await recordModelGenerationProvenance(
       claimedJob.id,
       organizationGenerator.engine === "machine_translation"
         ? machineTranslationProvenance(
@@ -445,23 +493,25 @@ class TranslationJobExecutor {
               organizationGenerator.modelId,
               organizationGenerator.credentialSource,
             ),
-            ...contextResult.use,
-            customInstructions: Boolean(parsedInput.data.context?.trim()),
+            ...context.use,
+            customInstructions: Boolean(jobInput.context?.trim()),
           },
+      input.isOnlyModel ? undefined : locales,
     );
 
     try {
-      const request = contextResult.context.toStringTranslationInput(
+      const request = context.context.toStringTranslationInput(
         organizationGenerator.project.name,
         organizationGenerator.project.translationContext,
       );
-      const { translationKeyId } = parsedInput.data;
+      const { translationKeyId } = jobInput;
       const fileSettings =
         organizationGenerator.engine === "machine_translation" && translationKeyId
           ? await loadKeyFileSettings({ projectId: claimedJob.projectId, translationKeyId })
           : undefined;
       const result = await organizationGenerator.translateStringJob({
         ...request,
+        ...(input.isOnlyModel ? {} : { jobInput: { ...request.jobInput, targetLocales: locales } }),
         ...(fileSettings ? { fileSettings } : {}),
       });
       return { ok: true, result };
@@ -478,7 +528,7 @@ class TranslationJobExecutor {
         };
       }
       const cause = stringJobFailureCause(error, organizationGenerator.credentialSource);
-      const failedLocales = [...new Set(parsedInput.data.targetLocales)];
+      const failedLocales = [...new Set(locales)];
       return {
         ok: false,
         code: "translation_execution_failed",
@@ -491,6 +541,36 @@ class TranslationJobExecutor {
   }
 }
 
+/**
+ * One result for a string whose languages used several models. It succeeds with the languages that
+ * worked and names the others, or fails when no model translated anything.
+ */
+export function combineModelRuns(
+  runs: ReadonlyArray<{ locales: string[]; execution: TranslationJobExecutionResult }>,
+): TranslationJobExecutionResult {
+  const combined = combineStringResults(
+    runs.flatMap(({ execution }) => (execution.ok ? [execution.result] : [])),
+    runs.flatMap(({ locales, execution }) => {
+      if (execution.ok) return [];
+      const cause = execution.cause ?? "locale_prepare_failed";
+      return [...new Set(locales)].map((locale) => ({ locale, cause }));
+    }),
+  );
+  if (combined.translations.length > 0) {
+    return { ok: true, result: combined };
+  }
+  const failures = combined.failures ?? [];
+  const failed = runs.flatMap(({ execution }) => (execution.ok ? [] : [execution]));
+  return {
+    ok: false,
+    code: failed[0]?.code ?? "translation_execution_failed",
+    message: failed[0]?.message ?? TRANSLATION_FAILED_MESSAGE,
+    failedLocales: failures.map(({ locale }) => locale),
+    ...failureCauseDetails(translationFailureCounts(failures)),
+    ...(failed.some(({ final }) => final) ? { final: true } : {}),
+  };
+}
+
 class TranslationJobCompletionService {
   constructor(private readonly repository = new TranslationJobRepository()) {}
 
@@ -501,7 +581,12 @@ class TranslationJobCompletionService {
     result: StringTranslationJobResult;
   }) {
     // Languages Lara could not translate are recorded as a key job records its own.
-    const { failures = [], laraCharacters, ...outcome } = input.result;
+    const {
+      failures = [],
+      laraCharacters,
+      otherModelUsage: _otherModelUsage,
+      ...outcome
+    } = input.result;
     const didSucceed = await db.transaction(async (tx) => {
       const [updatedJob] = await updateJobs(tx, {
         set: {
@@ -622,6 +707,7 @@ class TranslationJobCompletionService {
       tokenUsage: tokenUsage ?? null,
       aiCreditModelId: tokenUsage?.modelId,
       aiCreditCredentialSource: tokenUsage?.credentialSource,
+      otherModelUsage: input.result.otherModelUsage,
       jobId: input.jobId,
       aiCreditSource: "translation_job_complete",
     });

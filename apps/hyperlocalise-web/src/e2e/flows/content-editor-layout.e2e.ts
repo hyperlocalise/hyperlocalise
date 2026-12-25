@@ -15,23 +15,21 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileCatPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-content-editor-page-content.messages";
+import { contentEditorFilesSidebarMessages } from "@/packages/content-editor/opening-files/files-sidebar.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
-import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
-import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
-import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorTargetEditorMessages,
-  contentEditorWorkspaceMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
+import { multilingualMessages } from "@/packages/content-editor/translating-all-languages/all-languages.messages";
+import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
+import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
+import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/packages/content-editor/arranging-panels/layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { contentEditorLayoutMessages } from "@/components/content-editor/workspace/content-editor-layout.messages";
-import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
-import { contentEditorWorkspaceCompassMessages } from "@/components/content-editor/workspace/content-editor-workspace-compass.messages";
+import { contentEditorLayoutMessages } from "@/packages/content-editor/arranging-panels/layout.messages";
+import { contentEditorRowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
+import { contentEditorWorkspaceCompassMessages } from "@/packages/content-editor/arranging-panels/docking-compass.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
-import type { ContentEditorLayoutPresetId } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import type { ContentEditorLayoutPresetId } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -59,6 +57,7 @@ import {
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { selectionResult } from "../helpers/done-mark";
 import { readFileHidden } from "../helpers/project-files";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
@@ -855,9 +854,9 @@ describe("content editor layout", () => {
           other.sourcePath,
           projectFileTreeContextMenuMessages.hideFile,
         );
-        await toast(
+        await selectionResult(
           page,
-          uiText(projectFileCatPageContentMessages.fileHidden, { filename: "other-hidden.json" }),
+          uiText(contentEditorFilesSidebarMessages.fileHidden, { filename: "other-hidden.json" }),
         )
           .first()
           .waitFor({ state: "visible", timeout: SETTLED.timeout });
@@ -1580,7 +1579,8 @@ describe("content editor layout", () => {
           .getByRole("button", { name: uiPattern(multilingualMessages.open) })
           .first();
         await cell.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
-        const cellLabel = (await cell.getAttribute("aria-label"))!;
+        // The translation follows the label in the cell, but not in the name of the box.
+        const cellLabel = (await cell.locator("[data-slot=visually-hidden]").innerText()).trim();
         await cell.click();
         await expectTranslationBoxUncovered(
           page,

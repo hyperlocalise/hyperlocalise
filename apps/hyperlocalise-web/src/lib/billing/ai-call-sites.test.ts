@@ -117,6 +117,10 @@ const AI_CALL_SITES: Record<string, AiCallSite> = {
     lineItemId: "ai.translate.tokens",
     billed: "agent run and tokens",
   },
+  "lib/agents/scanned-pdf-text.ts": {
+    lineItemId: "ai.translate.tokens",
+    billed: "agent run and tokens, per part of a scanned PDF",
+  },
   "lib/agents/slack/image-attachments.ts": {
     lineItemId: "ai.chat.tokens",
     billed: "tokens only with the new billing on (Slack image request reading)",

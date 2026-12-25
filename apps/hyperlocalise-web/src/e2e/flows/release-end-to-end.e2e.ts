@@ -27,12 +27,13 @@ import { writeFile } from "node:fs/promises";
 import type { Locator, Page, Request, Response, Route } from "playwright";
 import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorSegmentRevisionsMessages } from "@/components/content-editor/activity-log/content-editor-segment-revisions.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorLockedStringMessages } from "../../packages/strings/describing-strings/locked-string.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -46,6 +47,8 @@ import {
   provisionWorkspaceMember,
   useE2eBrowser,
 } from "../fixtures/browser";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { openSecondBrowser } from "../helpers/access-fixture";
 import {
   approveButton,
@@ -482,7 +485,7 @@ async function approveRemaining(
   await filterQueue(
     page,
     contentEditorQueueFilterCategoryMessages.status,
-    uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+    uiText(filterNameMessages.filterNeedsReview),
   );
   if (options.tag) await filterByTag(page, options.tag);
   const tagged = new Set<string>(TAGGED_KEYS);
@@ -707,7 +710,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     }, SAVED);
 
     await tickRows(page, Object.values(LEGAL));
-    await chooseBulkAction(page, contentEditorQueuePanelMessages.bulkLock);
+    await chooseBulkAction(page, bulkActionMessages.bulkLock);
     await leaveSelection(page);
     const legalIds = Object.keys(LEGAL)
       .map((key) => keyIds[key]!)
@@ -1084,7 +1087,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
       await filterQueue(
         fr.page,
         contentEditorQueueFilterCategoryMessages.status,
-        uiText(contentEditorQueuePanelMessages.filterSourceChanged),
+        uiText(filterNameMessages.filterSourceChanged),
       );
       await expectQueueRows(fr.page, [FIXED]);
     },
@@ -1097,7 +1100,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     await filterQueue(
       fr.page,
       contentEditorQueueFilterCategoryMessages.status,
-      uiText(contentEditorQueuePanelMessages.filterSourceChanged),
+      uiText(filterNameMessages.filterSourceChanged),
     );
     const greeting = editorRow(fr.page, FIXED);
     await typeTranslation(fr.page, greeting, `${TASK_STRINGS.greeting.fr} !`);
@@ -1183,7 +1186,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     await filterQueue(
       page,
       contentEditorQueueFilterCategoryMessages.status,
-      uiText(contentEditorQueuePanelMessages.filterNeedsReview),
+      uiText(filterNameMessages.filterNeedsReview),
     );
     await filterByTag(page, TAG);
     await expectQueueRows(page, [
@@ -1373,9 +1376,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
         .first()
         .getByRole("button", { name: uiText(contentEditorSegmentRevisionsMessages.restore) })
         .click({ timeout: UI_TIMEOUT });
-      await page
-        .getByText(uiText(contentEditorSegmentRevisionsMessages.restored))
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT });
+      await waitForDone(page, doneMarkMessages.restored);
       await vi.waitFor(async () => {
         expect((await readTexts(FRENCH)).status_notice).toEqual({
           text: TASK_STRINGS.status_notice.fr,

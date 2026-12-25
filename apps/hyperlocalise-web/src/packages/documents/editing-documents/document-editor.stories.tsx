@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fireEvent, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { Box } from "@/components/ui/layout/box";
 
@@ -119,5 +119,29 @@ export const AddBlock: Story = {
     await userEvent.keyboard("/");
     const option = await screen.findByRole("option", { name: /^Heading 1/ });
     await waitFor(() => expect(option).toBeVisible());
+  },
+};
+
+/** The block menu says when the source has nothing for a block, instead of doing nothing. */
+export const NothingToTranslate: Story = {
+  args: {
+    value: "```sh\nnpm i hyperlocalise\n```",
+    onTranslateBlock: fn(),
+    canTranslateBlock: () => false,
+  },
+  play: async ({ args, canvas }) => {
+    const block = await canvas.findByText("npm i hyperlocalise");
+    const { x, y } = block.getBoundingClientRect();
+    await fireEvent.mouseMove(block, { clientX: x + 4, clientY: y + 4 });
+    // `userEvent` would first move the pointer to 0, 0, away from the block.
+    await fireEvent.click(
+      await canvas.findByRole("button", { name: "Drag to move, or click for options" }),
+    );
+    const item = await screen.findByRole("menuitem", {
+      name: /Translate block.*Nothing to translate/,
+    });
+    await waitFor(() => expect(item).toBeVisible());
+    await expect(item).toHaveAttribute("aria-disabled", "true");
+    await expect(args.onTranslateBlock).not.toHaveBeenCalled();
   },
 };

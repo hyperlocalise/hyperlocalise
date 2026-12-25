@@ -35,6 +35,12 @@ export const contentEditorLockedStringMessages = defineMessages({
     id: "BLCf0utxhq",
     description: "Banner shown in the CAT editor when the current string is locked",
   },
+  lockedBy: {
+    defaultMessage: "Locked by {name} on {date}",
+    id: "dGgD7bJcPb",
+    description:
+      "Says who locked a string in the content editor, and when. The date is short, such as Dec 18. An Unlock button follows",
+  },
   lockTooltip: {
     defaultMessage: "Lock string to prevent edits",
     id: "IpKvraNyFr",

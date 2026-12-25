@@ -19,8 +19,8 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { issueWatchControlMessages as messages } from "./issue-watch-control.messages";
-import type { IssueDetailIssue } from "./issue-detail-utils";
+import { issueWatchControlMessages as messages } from "@/packages/queries/answering-queries/issue-watch-control.messages";
+import type { IssueDetailIssue } from "@/packages/queries/answering-queries/issue-detail";
 import { issueDetailQueryKey } from "./use-issue-detail-query";
 import { issueSubscribersQueryKey } from "./use-issue-subscribers-query";
 

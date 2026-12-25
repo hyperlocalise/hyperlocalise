@@ -19,7 +19,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
 import { screenshotEditorMessages as editMessages } from "@/packages/screenshots/marking-screenshots/screenshot-editor.messages";
 import { screenshotsPageMessages as messages } from "@/packages/screenshots/managing-screenshots/screenshots-page.messages";
-import { contentEditorVisualContextPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorVisualContextPanelMessages } from "../../packages/content-editor/previewing-strings/visual-context-panel.messages";
 import { db, schema } from "@/lib/database/client";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 

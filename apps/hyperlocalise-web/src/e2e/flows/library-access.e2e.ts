@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { glossaryConceptEditorMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
+import { glossaryActivityFeedMessages } from "@/packages/glossaries/tracking-glossary-changes/glossary-activity-feed.messages";
 import { exportGlossaryDialogMessages } from "@/packages/glossaries/exchanging-terms/export-glossary-dialog.messages";
 import { glossaryHeaderMessages } from "@/packages/glossaries/editing-glossaries/glossary-header.messages";
 import { randomUUID } from "node:crypto";
@@ -21,7 +23,7 @@ import { glossaryConceptListMessages } from "@/packages/glossaries/browsing-conc
 import { glossaryProjectsDialogMessages as projectsMessages } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog.messages";
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossaryHistoryPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-history-page.messages";
-import { glossaryInterchangeHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-interchange-history.messages";
+import { glossaryRunMessages } from "@/packages/glossaries/exchanging-terms/glossary-runs.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -66,6 +68,7 @@ import {
   waitForPathId,
 } from "../helpers/library-fixture";
 import { readPlaywrightDownload } from "../helpers/project-files";
+import { chooseExportFormat } from "../helpers/glossary-interchange-fixture";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
@@ -247,7 +250,7 @@ describe("glossary and translation memory access", () => {
 
 const glossaryMessages = glossaryDetailPageContentMessages;
 const tableMessages = glossaryConceptListMessages;
-const runMessages = glossaryInterchangeHistoryMessages;
+const runMessages = glossaryRunMessages;
 const historyMessages = glossaryHistoryPageMessages;
 /** go-svc caches glossary reads for a short while, so a change can take a moment to show. */
 const STORED = { timeout: 60_000, interval: 1_000 };
@@ -450,7 +453,10 @@ describe("glossary write permissions and protected downloads", () => {
       const term = await textareaWithValue(manager.page, world.secrets.target);
       await term.fill(world.secrets.updated);
       await manager.page
-        .getByRole("button", { name: uiText(glossaryMessages.saveChanges), exact: true })
+        .getByRole("button", {
+          name: uiText(glossaryConceptEditorMessages.saveChanges),
+          exact: true,
+        })
         .click();
       await vi.waitFor(
         async () =>
@@ -475,8 +481,7 @@ describe("glossary write permissions and protected downloads", () => {
         name: uiText(exportGlossaryDialogMessages.exportGlossaryTitle),
       });
       await dialog.waitFor({ state: "visible" });
-      // The format buttons show the format's code, which is not a translated message.
-      await dialog.getByRole("button", { name: "CSV", exact: true }).click();
+      await chooseExportFormat(dialog, "csv");
       await dialog
         .getByRole("button", {
           name: uiText(exportGlossaryDialogMessages.exportStart),
@@ -582,7 +587,10 @@ describe("glossary write permissions and protected downloads", () => {
         .getByRole("heading", { name: world.secrets.source })
         .waitFor({ state: "visible", timeout: 60_000 });
       await waitForSettledPage(page);
-      for (const name of [glossaryMessages.saveChanges, glossaryMessages.deleteConcept]) {
+      for (const name of [
+        glossaryConceptEditorMessages.saveChanges,
+        glossaryConceptEditorMessages.deleteConcept,
+      ]) {
         expect(await page.getByRole("button", { name: uiText(name), exact: true }).count()).toBe(0);
       }
       for (const box of await page.locator("textarea").all()) {
@@ -696,8 +704,8 @@ describe("glossary write permissions and protected downloads", () => {
         timeout: 60_000,
       });
       await page
-        .getByText(uiText(historyMessages.errorTitle), { exact: true })
-        .or(page.getByText(uiText(historyMessages.unavailableTitle), { exact: true }))
+        .getByText(uiText(glossaryActivityFeedMessages.errorTitle), { exact: true })
+        .or(page.getByText(uiText(glossaryActivityFeedMessages.unavailableTitle), { exact: true }))
         .waitFor({ state: "visible", timeout: 60_000 });
       await waitForSettledPage(page);
       expectNoLeak(await page.locator("body").innerText(), hidden);

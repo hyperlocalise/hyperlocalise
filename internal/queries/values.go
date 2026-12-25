@@ -169,9 +169,9 @@ func writeValue(ctx context.Context, tx pgx.Tx, actor Actor, projectID, queryID,
 		return err
 	}
 	_, err = tx.Exec(ctx, `
-        insert into issue_sheet_row_values (organization_id, project_id, issue_id, column_id, value)
-        values ($1, $2, $3, $4, $5::jsonb)
-        on conflict (issue_id, column_id) do update set value = excluded.value, updated_at = now()`,
+        insert into issue_sheet_row_values (organization_id, project_id, issue_id, column_id, value, updated_at)
+        values ($1, $2, $3, $4, $5::jsonb, clock_timestamp())
+        on conflict (issue_id, column_id) do update set value = excluded.value, updated_at = clock_timestamp()`,
 		actor.OrganizationID, projectID, queryID, columnID, string(saved))
 	return err
 }

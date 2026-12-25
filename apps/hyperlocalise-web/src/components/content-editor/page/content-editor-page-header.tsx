@@ -18,17 +18,15 @@ import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
-import {
-  ContentEditorFileTreePicker,
-  ContentEditorLocaleSelect,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers";
-import { resolveVisibleContentEditorFiles } from "@/components/content-editor/files/content-editor-visible-files";
+import { ContentEditorFileTreePicker } from "@/packages/content-editor/opening-files/file-picker";
+import { ContentEditorLocaleSelect } from "@/packages/content-editor/opening-files/language-picker";
+import { resolveVisibleContentEditorFiles } from "@/packages/content-editor/opening-files/visible-files";
 import { ContentEditorActivityLogButton } from "@/components/content-editor/activity-log/content-editor-activity-log-dialog";
 import {
   getCatShortcutAriaKeys,
   getCatShortcutLabel,
   type ContentEditorShortcutId,
-} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+} from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { ContentEditorPresenceHeaderAvatars } from "@/packages/content-editor/working-together/presence-avatars";
 import { ContentEditorSyncStatus } from "@/components/content-editor/sync-status/content-editor-sync-status";
 import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue/content-editor-queue-toolbar-host";

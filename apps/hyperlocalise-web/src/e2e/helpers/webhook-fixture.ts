@@ -20,7 +20,7 @@ import { and, count, desc, eq, isNull, or } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { webhooksPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/webhooks-page-content.messages";
+import { webhooksPageContentMessages as messages } from "@/packages/workspace/sending-webhooks/webhooks.messages";
 import { db, schema } from "@/lib/database/client";
 import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
 

@@ -22,17 +22,18 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
-import { providerJobDescriptionFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/provider-job-description-field.messages";
+import { jobDescriptionFieldMessages } from "@/packages/jobs/editing-jobs/job-description-field.messages";
 import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
 import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
 import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { jobFailureNoticeMessages } from "@/packages/jobs/following-jobs/job-failure-notice.messages";
-import { jobReferenceFilesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-reference-files.messages";
+import { jobReferenceFilesMessages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -112,7 +113,7 @@ async function seedStrings(project: NativeProjectFixture, prefix: string) {
 
 /** Expects the page to offer none of Retry, Cancel and Mark as failed. */
 async function expectNoManagerActions(page: Page) {
-  for (const message of [jobMessages.retryJob, jobMessages.moreActions]) {
+  for (const message of [jobActionsMessages.retryJob, jobActionsMessages.moreActions]) {
     expect(await jobButton(page, message).count(), uiText(message)).toBe(0);
   }
 }
@@ -166,7 +167,7 @@ describe("the job page", () => {
       await page.keyboard.type("Keep prices in euros.");
       await page
         .getByRole("button", {
-          name: uiText(providerJobDescriptionFieldMessages.saveDescription),
+          name: uiText(jobDescriptionFieldMessages.saveDescription),
           exact: true,
         })
         .click();
@@ -415,7 +416,7 @@ describe("the job page", () => {
           ),
         );
       expect(broken?.sourceText).toBe("Sign out");
-      await jobButton(page, jobMessages.retryJob).first().click();
+      await jobButton(page, jobActionsMessages.retryJob).first().click();
       await waitForDone(page, jobMessages.jobQueuedForRetry);
 
       // The same job runs again and succeeds; Retry makes no new job.
@@ -463,8 +464,8 @@ describe("the job page", () => {
       });
 
       await openJobPage(page, project, aiJob!);
-      await chooseJobAction(page, jobMessages.markAsFailed);
-      await confirmInDialog(page, jobMessages.markFailedConfirm);
+      await chooseJobAction(page, jobActionsMessages.markAsFailed);
+      await confirmInDialog(page, jobStatusDialogsMessages.markFailedConfirm);
       await waitForDone(page, jobMessages.jobMarkedAsFailed);
 
       await vi.waitFor(async () => {
@@ -563,12 +564,12 @@ describe("the job page", () => {
       }
 
       const closed = uiText(jobMessages.taskAlreadyClosed);
-      await jobButton(page, jobMessages.retryJob).click({ timeout: UI_TIMEOUT_MS });
+      await jobButton(page, jobActionsMessages.retryJob).click({ timeout: UI_TIMEOUT_MS });
       await expectFailure(page, uiText(jobMessages.failedToRetryJob));
       await expectFailure(page, closed);
 
-      await chooseJobAction(page, jobMessages.markAsFailed);
-      await confirmInDialog(page, jobMessages.markFailedConfirm);
+      await chooseJobAction(page, jobActionsMessages.markAsFailed);
+      await confirmInDialog(page, jobStatusDialogsMessages.markFailedConfirm);
       await expectFailure(page, uiText(jobMessages.failedToMarkJobFailed));
       await expectFailure(page, closed);
 

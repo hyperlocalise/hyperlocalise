@@ -33,7 +33,7 @@ const api = {
 };
 
 describe("AddDomainDialog edit locales", () => {
-  it("saves from the markets checklist without the project step", async () => {
+  it("saves from the markets checklist without a project", async () => {
     api.updateMarkets.mockResolvedValue({
       linkedDomain: { ...linkedDomain, marketIds: ["france-fr", "germany-de"] },
     });
@@ -57,8 +57,8 @@ describe("AddDomainDialog edit locales", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Edit locales" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Continue to project" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Domain details")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Project/ })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Save markets" }));
 
@@ -118,18 +118,14 @@ describe("AddDomainDialog", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    expect(
-      await screen.findByRole("heading", { name: "Choose research markets" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("checkbox", { name: /French \(France\)/ })).toBeChecked();
     expect(api.recommendMarkets).toHaveBeenCalledWith("ld_acme", {
       method: "dns_txt",
     });
-    expect(screen.getByRole("checkbox", { name: /France/ })).toBeChecked();
 
-    await user.click(screen.getByRole("button", { name: "Continue to project" }));
-    await user.click(screen.getByRole("button", { name: /Use existing project/ }));
-    await user.selectOptions(screen.getByRole("combobox"), "project_acme");
-    await user.click(screen.getByRole("button", { name: /^Add/ }));
+    await user.click(screen.getByRole("button", { name: "Project: New project acme.com" }));
+    await user.click(await screen.findByRole("option", { name: /Acme Website/ }));
+    await user.click(screen.getByRole("button", { name: "Verify and add" }));
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(linkedDomain));
     expect(api.verifyLinkedDomain).toHaveBeenCalledWith("ld_acme", {
@@ -140,31 +136,17 @@ describe("AddDomainDialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("asks for a project before finishing with an existing one", async () => {
-    const { user } = renderDialog({
-      initialStep: "project",
-      initialLinkedDomain: pendingDomain,
-      initialSelectedMarketIds: ["france-fr"],
-      projects: [{ id: "project_acme", name: "Acme Website" }],
-    });
-    await user.click(screen.getByRole("button", { name: /Use existing project/ }));
-    await user.click(screen.getByRole("button", { name: /^Add/ }));
-
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
-    expect(api.verifyLinkedDomain).not.toHaveBeenCalled();
-  });
-
   it("refuses an invalid domain and one that is already linked", async () => {
     const { user } = renderDialog({
       existingDomains: [{ domainKey: "acme.com", status: "verified" }],
     });
     await enterDomain(user, "not a domain");
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(await screen.findByText("Enter a valid domain, like example.com.")).toBeInTheDocument();
 
     await user.clear(screen.getByRole("textbox", { name: "Domain" }));
-    expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
+    expect(screen.queryByText("Enter a valid domain, like example.com.")).not.toBeInTheDocument();
     await enterDomain(user, "acme.com");
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(await screen.findByText(/already linked/)).toBeInTheDocument();
     expect(api.createLinkedDomain).not.toHaveBeenCalled();
   });
 
@@ -196,8 +178,10 @@ describe("AddDomainDialog", () => {
 
     expect(await screen.findByText("No data")).toBeInTheDocument();
     expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(1);
-    expect(screen.getByRole("button", { name: "Continue to project" })).toBeDisabled();
-    await user.click(screen.getByRole("checkbox", { name: /France/ }));
-    expect(screen.getByRole("button", { name: "Continue to project" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Verify and add" }));
+    expect(await screen.findByText("Select at least one market to continue.")).toBeInTheDocument();
+    expect(api.verifyLinkedDomain).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("checkbox", { name: /French \(France\)/ }));
+    expect(screen.getByText("1 market chosen")).toBeInTheDocument();
   });
 });

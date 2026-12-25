@@ -43,6 +43,7 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Language } from "@/components/ui/language";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
+import { percentOf } from "@/lib/primitives/percent-done";
 
 import {
   isRetryWaiting,
@@ -368,7 +369,7 @@ function LocaleRow({
     live && locale.status === "retrying" && isRetryWaiting(locale.retry, now) ? locale.retry : null;
   const hasCounts = locale.totalCount != null && locale.totalCount > 0;
   const percent = hasCounts
-    ? Math.round((1 - remainingStrings(locale) / locale.totalCount!) * 100)
+    ? Math.floor(percentOf(locale.totalCount! - remainingStrings(locale), locale.totalCount!))
     : locale.status === "completed"
       ? 100
       : 0;

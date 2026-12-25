@@ -15,6 +15,7 @@
  * people push the approved translations back from the editor as languages of the same template. Iterable is
  * docker/iterable-mock-e2e, at its real addresses.
  */
+
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
@@ -24,8 +25,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { iterableConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/iterable-connection-panel.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { iterableConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/iterable-connection-panel.messages";
 import {
   ITERABLE_PIPES_SLUG,
   type IterableRegion,

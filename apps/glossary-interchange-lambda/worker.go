@@ -18,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
 	"github.com/hyperlocalise/hyperlocalise/internal/glossaryimport"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
+	"github.com/hyperlocalise/hyperlocalise/internal/languagelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/jackc/pgx/v5"
@@ -1358,7 +1359,7 @@ func recordGlossaryImportedActivity(ctx context.Context, tx pgx.Tx, runID, gloss
 }
 
 // recordGlossaryImportedHistory adds the import's one entry to the glossary's history, in the
-// import's transaction. The counts are of concepts.
+// import's transaction, and logs the glossary for open editors. The counts are of concepts.
 func recordGlossaryImportedHistory(ctx context.Context, tx pgx.Tx, runID string, counts conceptChangeCounts, actor *interchangeImportActor) error {
 	attributes, err := json.Marshal(map[string]any{
 		"resourceKind": "glossary", "runId": runID,
@@ -1371,10 +1372,14 @@ func recordGlossaryImportedHistory(ctx context.Context, tx pgx.Tx, runID string,
 	if actor != nil && actor.Kind == "api_key" && actor.CredentialID != "" {
 		actorKind, credentialID = "api_key", actor.CredentialID
 	}
-	if _, err := tx.Exec(ctx, `insert into glossary_history_events (organization_id, glossary_id, event_type, actor_kind, actor_user_id, actor_credential_id, version, attributes)
+	var log languagelog.Log
+	var glossaryID string
+	if err := tx.QueryRow(ctx, `insert into glossary_history_events (organization_id, glossary_id, event_type, actor_kind, actor_user_id, actor_credential_id, version, attributes)
 		select organization_id, glossary_id, 'imported', $2, created_by_user_id, nullif($3, ''), 1, $4::jsonb || jsonb_build_object('filename', source_filename)
-		from glossary_import_runs where id=$1`, runID, actorKind, credentialID, string(attributes)); err != nil {
+		from glossary_import_runs where id=$1
+		returning organization_id::text, glossary_id::text, coalesce(actor_user_id::text, '')`,
+		runID, actorKind, credentialID, string(attributes)).Scan(&log.OrganizationID, &glossaryID, &log.UserID); err != nil {
 		return fmt.Errorf("record glossary import history: %w", err)
 	}
-	return nil
+	return log.Glossary(ctx, tx, glossaryID)
 }

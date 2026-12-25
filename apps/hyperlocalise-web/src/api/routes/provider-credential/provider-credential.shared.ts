@@ -19,6 +19,7 @@ import { isLaraThink } from "@/lib/providers/lara/lara-engines";
 import {
   isMachineTranslationChoice,
   managedMachineTranslationEngines,
+  MAX_LANGUAGE_MODELS,
   type ModelChoice,
 } from "@/lib/providers/shared/model-preferences";
 
@@ -39,6 +40,14 @@ export function providerInUseResponse(c: Parameters<typeof badRequestResponse>[0
     c,
     "provider_in_use",
     "Change model defaults before disconnecting this provider.",
+  );
+}
+
+export function tooManyLanguageModelsResponse(c: Parameters<typeof badRequestResponse>[0]) {
+  return badRequestResponse(
+    c,
+    "too_many_language_models",
+    `At most ${MAX_LANGUAGE_MODELS} languages can have their own model.`,
   );
 }
 

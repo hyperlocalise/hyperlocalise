@@ -41,6 +41,16 @@ export const jobDetailLayoutHelpersMessages = defineMessages({
     description:
       "Progress property fallback when readiness has a percentage but no formatted label",
   },
+  percentApproved: {
+    defaultMessage: "{progress}% approved",
+    id: "8aaBMcPXfN",
+    description: "How much of a job of a connected TMS is approved. The number can be <1",
+  },
+  percentTranslatedAndApproved: {
+    defaultMessage: "{translated}% translated · {approved}% approved",
+    id: "WUKUoEZkWu",
+    description: "How far a job of a connected TMS is. The numbers can be <1",
+  },
   providerStatus: {
     defaultMessage: "Provider status: {status}",
     id: "BMoL51WOJW",

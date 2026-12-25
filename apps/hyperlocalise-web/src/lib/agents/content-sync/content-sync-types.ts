@@ -27,8 +27,8 @@ export const contentSyncProviderSchema = z.enum([
 export type ContentSyncProvider = z.infer<typeof contentSyncProviderSchema>;
 
 /**
- * The providers a content sync can run with. Contentful and Intercom have their own
- * connectors; a content sync naming them would fail on every run, so it isn't saved.
+ * The providers a content sync automation or workflow step can run with. The others would fail on
+ * every run, so they aren't saved.
  */
 export const RUNNABLE_CONTENT_SYNC_PROVIDERS: ReadonlySet<ContentSyncProvider> = new Set([
   "github",
@@ -36,11 +36,19 @@ export const RUNNABLE_CONTENT_SYNC_PROVIDERS: ReadonlySet<ContentSyncProvider> =
   "bitbucket",
 ]);
 
+/** The providers a sync on a project's Sync page can run with. */
+export const PROJECT_CONTENT_SYNC_PROVIDERS: ReadonlySet<ContentSyncProvider> = new Set([
+  ...RUNNABLE_CONTENT_SYNC_PROVIDERS,
+  "contentful",
+]);
+
 /** The upload surfaces of source file versions a GitLab or Bitbucket sync stores. */
 export const GITLAB_CONTENT_SYNC_UPLOAD_SURFACE = "gitlab_content_sync";
 export const BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE = "bitbucket_content_sync";
 /** GitHub syncs keep the surface they stored files under before they shared GitLab's pipeline. */
 export const GITHUB_CONTENT_SYNC_UPLOAD_SURFACE = "content_sync";
+
+export const CONTENTFUL_CONTENT_SYNC_UPLOAD_SURFACE = "contentful_content_sync";
 
 /** `{{locale}}` marks where a file's language code sits in its path. */
 export const CONTENT_SYNC_LOCALE_PLACEHOLDER = "{{locale}}";
@@ -57,6 +65,7 @@ export const contentSyncConfigSchema = z.object({
   resourceKey: z.string().trim().min(1).max(512),
   providerFolder: folderPathSchema.default(""),
   projectFolder: folderPathSchema.min(1),
+  /** Contentful: the content types whose entries come in. */
   contentTypeIds: z.array(z.string().trim().min(1).max(128)).max(50).optional(),
   /** Git providers: the branch to read; the repository's default branch when empty. */
   branch: z.string().trim().max(256).optional(),
@@ -74,19 +83,30 @@ export const contentSyncConfigSchema = z.object({
    */
   gitlabConnectionId: z.string().uuid().optional(),
   /**
-   * Git providers: import the language files the repository already has while the project has
+   * Import the translations the repository or the service already has while the project has
    * no translations for them (onboarding), so they aren't translated again.
    */
   importExistingTranslations: z.boolean().optional(),
   /** The status imported existing translations get; in review unless set to approved. */
   existingTranslationStatus: z.enum(["needs_review", "approved"]).optional(),
-  /** Bitbucket: run the sync whenever the branch it reads is pushed to. */
+  /** Git providers: run the sync whenever the branch it reads is pushed to. */
   syncOnPush: z.boolean().optional(),
   /**
    * Bitbucket: the push webhook the sync registered on the repository, so it can be removed.
    * Set by the server only.
    */
   bitbucketWebhookId: z.string().trim().max(128).optional(),
+  /**
+   * GitLab: the push webhook the sync added to the repository. `key` is in the address GitLab
+   * delivers to, and `serverUrl` is the server that `id` belongs to. Set by the server only.
+   */
+  gitlabWebhook: z
+    .object({
+      id: z.number().int(),
+      key: z.string().max(64),
+      serverUrl: z.string().max(2048),
+    })
+    .optional(),
 });
 export type ContentSyncConfig = z.infer<typeof contentSyncConfigSchema>;
 

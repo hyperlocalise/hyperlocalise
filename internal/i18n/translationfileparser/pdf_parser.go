@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/klippa-app/go-pdfium"
@@ -57,6 +58,16 @@ func (PDFParser) ParseWithContext(content []byte) (map[string]string, map[string
 
 func pdfEntryKey(pageOneBased int, blockOneBased int) string {
 	return fmt.Sprintf("page-%d#%d", pageOneBased, blockOneBased)
+}
+
+func parsePDFEntryKey(key string) (pageOneBased, blockOneBased int, ok bool) {
+	page, block, found := strings.Cut(strings.TrimPrefix(key, "page-"), "#")
+	if !found || !strings.HasPrefix(key, "page-") {
+		return 0, 0, false
+	}
+	pageOneBased, pageErr := strconv.Atoi(page)
+	blockOneBased, blockErr := strconv.Atoi(block)
+	return pageOneBased, blockOneBased, pageErr == nil && blockErr == nil
 }
 
 func pdfEntryContext(pageOneBased int, blockOneBased int) string {
@@ -330,6 +341,12 @@ func pdfIngestEntries(entries []PDFEntry) map[string]IngestEntry {
 // whose translated text could not fit the original block bounds. Fonts are
 // chosen per block from the text itself (see pdf_font.go), so no locale is needed.
 func MarshalPDF(template []byte, values map[string]string) ([]byte, []string, error) {
+	return MarshalPDFWithScanText(template, values, nil)
+}
+
+// MarshalPDFWithScanText is MarshalPDF for a template that can be a scan. scanText has the text
+// that was read from the scan, by key; blocks without a translation keep it. See marshalPDFScan.
+func MarshalPDFWithScanText(template []byte, values, scanText map[string]string) ([]byte, []string, error) {
 	var out []byte
 	var overflow []string
 	err := withPDFiumInstance(context.Background(), func(instance pdfium.Pdfium) error {
@@ -344,6 +361,14 @@ func MarshalPDF(template []byte, values map[string]string) ([]byte, []string, er
 			return ErrPDFMalformed
 		}
 
+		hasText, err := pdfHasText(instance, doc, pageCount.PageCount)
+		if err != nil {
+			return err
+		}
+		if !hasText {
+			out, err = marshalPDFScan(instance, doc, pageCount.PageCount, values, scanText)
+			return err
+		}
 		if pageCount.PageCount > pdfPagesPerGroup {
 			out, overflow, err = marshalPDFInGroups(instance, doc, pageCount.PageCount, values)
 			if !errors.Is(err, errPDFStructure) {

@@ -114,6 +114,15 @@ describe("renderPdfTranslationStep", () => {
     });
   });
 
+  it("sends the text read from a scan, for strings without a translation", async () => {
+    pdfApplyMock.mockResolvedValue({ content: new Uint8Array([1]), overflowKeys: [] });
+    const scanText = { "page-1#1": "Annual report", "page-1#2": "Not translated" };
+
+    await renderPdfTranslationStep({ ...input, scanText });
+
+    expect(pdfApplyMock).toHaveBeenCalledWith(expect.objectContaining({ scanText }));
+  });
+
   it("returns pdf_script_unsupported for unsupported target scripts", async () => {
     pdfApplyMock.mockRejectedValue(
       new GoSvcClientError({ code: "pdf_script_unsupported", message: "nope", status: 422 }),

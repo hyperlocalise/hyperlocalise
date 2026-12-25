@@ -103,7 +103,6 @@ import { documentEditorMessages as messages } from "@/packages/documents/editing
 import type { MarkdownSelectionAiConfig } from "@/packages/ai/rewriting-with-ai/rewriting-with-ai.types";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -154,6 +153,7 @@ export type DocumentGlossaryEntry = {
   sourceTerm: string;
   targetTerm: string;
   onAdded: () => void;
+  onClose: () => void;
 };
 
 export function ContentEditorDocumentEditorPane({
@@ -475,14 +475,17 @@ export function ContentEditorDocumentEditorPane({
       const tasks = planDocumentTranslation(sourceDoc, editor.state.doc, "all").filter(
         (task) => task.targetIndex === blockIndex,
       );
-      if (tasks.length === 0) {
-        toast.info(intl.formatMessage(paneMessages.translateNothing));
-        return;
-      }
       void translation.start(tasks);
     },
-    [editor, intl, sourceDoc, translation],
+    [editor, sourceDoc, translation],
   );
+
+  const canTranslateBlock = (blockIndex: number) =>
+    !!editor &&
+    !!sourceDoc &&
+    planDocumentTranslation(sourceDoc, editor.state.doc, "all").some(
+      (task) => task.targetIndex === blockIndex,
+    );
 
   const openTranslateDialog = () => {
     if (!editor || !sourceDoc) return;
@@ -888,6 +891,7 @@ export function ContentEditorDocumentEditorPane({
                 onEditorChange={setEditor}
                 onFocusedBlockChange={setFocusedBlock}
                 onTranslateBlock={canTranslate ? translateBlock : undefined}
+                canTranslateBlock={canTranslateBlock}
                 onAddToGlossary={
                   editable && assistant?.glossary && editor
                     ? (text) =>
@@ -938,37 +942,28 @@ export function ContentEditorDocumentEditorPane({
           </aside>
         </>
       ) : null}
-      {assistant?.glossary && glossaryEntry && renderAddToGlossary ? (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setGlossaryEntry(null);
-          }}
-        >
-          <DialogContent size="lg">
-            <DialogHeader>
-              <DialogTitle>{intl.formatMessage(messages.addToGlossary)}</DialogTitle>
-            </DialogHeader>
-            {renderAddToGlossary({
-              glossary: assistant.glossary,
-              ...glossaryEntry,
-              onAdded: () => setGlossaryEntry(null),
-            })}
-          </DialogContent>
-        </Dialog>
-      ) : null}
+      {assistant?.glossary && glossaryEntry && renderAddToGlossary
+        ? renderAddToGlossary({
+            glossary: assistant.glossary,
+            ...glossaryEntry,
+            onClose: () => setGlossaryEntry(null),
+            onAdded: () => {
+              setGlossaryEntry(null);
+              // oxlint-disable-next-line hyperlocalise/no-success-toast -- The dialog that did it is gone, and the page doesn't list concepts.
+              toast.success(intl.formatMessage(paneMessages.conceptAdded));
+            },
+          })
+        : null}
       <DocumentTranslateDialog
         open={translateOpen}
         onOpenChange={setTranslateOpen}
         counts={translateCounts}
         onStart={(scope, instructions) => {
           if (!editor || !sourceDoc) return;
-          const tasks = planDocumentTranslation(sourceDoc, editor.state.doc, scope);
-          if (tasks.length === 0) {
-            toast.info(intl.formatMessage(paneMessages.translateNothing));
-            return;
-          }
-          void translation.start(tasks, instructions || undefined);
+          void translation.start(
+            planDocumentTranslation(sourceDoc, editor.state.doc, scope),
+            instructions || undefined,
+          );
         }}
       />
     </Box>

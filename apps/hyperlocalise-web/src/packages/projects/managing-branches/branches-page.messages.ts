@@ -117,6 +117,33 @@ export const branchesPageMessages = defineMessages({
     id: "URfWRxMM/2",
     description: "Dialog title when merging a version branch",
   },
+  mergeChanges: {
+    defaultMessage: "Changes",
+    id: "Ke2gqI23MX",
+    description: "Label of the counts of added, changed and conflicted strings before a merge",
+  },
+  mergeStrategyRow: {
+    defaultMessage: "Conflicts",
+    id: "eU7/IuQsO3",
+    description: "Label of the choice of which side to keep where both branches changed a string",
+  },
+  mergeRemovedRow: {
+    defaultMessage: "Removed strings",
+    id: "HnfRejBj3G",
+    description: "Label of the choice to hide strings on the parent that this branch removed",
+  },
+  mergeConflictsUseBase: {
+    defaultMessage:
+      "{count, plural, one {# string changed on both branches. The parent's version stays.} other {# strings changed on both branches. The parent's versions stay.}}",
+    id: "ORB3+W79Cb",
+    description: "Warning before a merge that keeps the parent branch where both changed a string",
+  },
+  mergeConflictsUseBranch: {
+    defaultMessage:
+      "{count, plural, one {# string changed on both branches. This branch replaces the parent's version.} other {# strings changed on both branches. This branch replaces the parent's versions.}}",
+    id: "KAH7Qg+OLV",
+    description: "Warning before a merge that keeps this branch where both changed a string",
+  },
   mergeUseBranch: {
     defaultMessage: "Keep this branch on conflicts",
     id: "Py1OVLFXEL",

@@ -78,7 +78,7 @@ function WorstCaseWorkspace() {
             aria-checked={dataset === value}
             className={
               dataset === value
-                ? "rounded-full bg-white px-3 py-1 shadow-sm"
+                ? "rounded-full bg-white px-3 py-1 text-black shadow-sm"
                 : "rounded-full px-3 py-1 text-neutral-600"
             }
             onClick={() => {

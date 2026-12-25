@@ -14,12 +14,20 @@ import { and, asc, desc, eq, isNotNull, lt, lte, ne, notExists, sql } from "driz
 
 import {
   contentSyncFingerprintFromConfig,
+  normalizeStoredContentSyncConfig,
   validateContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-config";
 import {
   normalizeContentSyncConfig,
+  PROJECT_CONTENT_SYNC_PROVIDERS,
   type ContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-types";
+import {
+  DEFAULT_GITHUB_REPOSITORY_AUTOMATION_SETTINGS,
+  mergeGithubRepositoryAutomationSettings,
+  normalizeStoredGithubRepositoryAutomationSettings,
+} from "@/lib/agents/github/github-repository-automation-settings";
+import { executeContentfulContentSync } from "@/lib/agents/content-sync/execute-contentful-content-sync";
 import { executeContentSyncConfig } from "@/lib/agents/content-sync/execute-content-sync";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 import type {
@@ -85,11 +93,12 @@ function contentSyncRunLockKey(syncId: string): string {
   return `project_content_sync:${syncId}`;
 }
 
-export async function getProjectContentSync(input: {
+/** A project's syncs, oldest first. */
+export async function listProjectContentSyncs(input: {
   organizationId: string;
   projectId: string;
-}): Promise<ProjectContentSyncRow | null> {
-  const [sync] = await db
+}): Promise<ProjectContentSyncRow[]> {
+  return db
     .select()
     .from(schema.projectContentSyncs)
     .where(
@@ -98,48 +107,151 @@ export async function getProjectContentSync(input: {
         eq(schema.projectContentSyncs.projectId, input.projectId),
       ),
     )
-    .limit(1);
-  return sync ?? null;
+    .orderBy(asc(schema.projectContentSyncs.createdAt), asc(schema.projectContentSyncs.id));
 }
 
+/** One of a project's syncs: the one named, else the project's first. */
+export async function getProjectContentSync(input: {
+  organizationId: string;
+  projectId: string;
+  syncId?: string;
+}): Promise<ProjectContentSyncRow | null> {
+  const syncs = await listProjectContentSyncs(input);
+  return (input.syncId ? syncs.find((sync) => sync.id === input.syncId) : syncs[0]) ?? null;
+}
+
+export type ContentSyncClash = {
+  code:
+    | "content_sync_folder_taken"
+    | "content_sync_repository_taken"
+    | "content_sync_content_types_taken";
+  /** The sync that is in the way. */
+  resourceKey: string;
+};
+
+function foldersOverlap(left: string, right: string) {
+  return left === right || left.startsWith(`${right}/`) || right.startsWith(`${left}/`);
+}
+
+/**
+ * What keeps a sync from being saved next to the project's other ones. Two syncs can't share a
+ * project folder, because each hides the files there that its own repository doesn't have. Nor can
+ * they move the same files of one branch, because both would open a pull request for them, or the
+ * same entries of one Contentful space, because each would take the other's translations for edits.
+ */
+export function findContentSyncClash(
+  config: ContentSyncConfig,
+  others: ContentSyncConfig[],
+): ContentSyncClash | null {
+  const next = normalizeStoredContentSyncConfig(config);
+  for (const other of others.map(normalizeStoredContentSyncConfig)) {
+    if (foldersOverlap(next.projectFolder, other.projectFolder)) {
+      return { code: "content_sync_folder_taken", resourceKey: other.resourceKey };
+    }
+    if (next.provider === "contentful") {
+      const taken = other.provider === "contentful" ? (other.contentTypeIds ?? []) : [];
+      if (
+        next.connectionId === other.connectionId &&
+        next.contentTypeIds?.some((id) => taken.includes(id))
+      ) {
+        return { code: "content_sync_content_types_taken", resourceKey: other.resourceKey };
+      }
+      continue;
+    }
+    if (
+      next.provider === other.provider &&
+      next.connectionId === other.connectionId &&
+      next.gitlabConnectionId === other.gitlabConnectionId &&
+      next.providerFolder === other.providerFolder &&
+      next.pathTemplate === other.pathTemplate &&
+      next.branch === other.branch
+    ) {
+      return { code: "content_sync_repository_taken", resourceKey: other.resourceKey };
+    }
+  }
+  return null;
+}
+
+export function otherContentSyncConfigs(
+  syncs: ProjectContentSyncRow[],
+  syncId: string | undefined,
+): ContentSyncConfig[] {
+  return syncs
+    .filter((sync) => sync.id !== syncId)
+    .flatMap((sync) => normalizeContentSyncConfig(sync.syncConfig) ?? []);
+}
+
+/** Adds a sync to a project, or changes the one `syncId` names. */
 export async function saveProjectContentSync(input: {
   organizationId: string;
   projectId: string;
+  syncId?: string;
   syncConfig: ContentSyncConfig;
   schedule: ProjectContentSyncSchedule;
   userId: string | null;
   now?: Date;
-}): Promise<ProjectContentSyncRow> {
+}): Promise<Result<ProjectContentSyncRow, ContentSyncClash | { code: "content_sync_not_found" }>> {
   const now = input.now ?? new Date();
   const nextRunAt = nextScheduledContentSyncRunAt(input.schedule, now);
+  const syncs = schema.projectContentSyncs;
 
-  const [saved] = await db
-    .insert(schema.projectContentSyncs)
-    .values({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      syncConfig: input.syncConfig,
-      schedule: input.schedule,
-      nextRunAt,
-      updatedByUserId: input.userId,
-    })
-    .onConflictDoUpdate({
-      target: schema.projectContentSyncs.projectId,
-      set: {
+  return db.transaction(async (tx) => {
+    // Two people saving at once must each see the other's folder.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`project_content_syncs:${input.projectId}`}, 0))`,
+    );
+    const existing = await tx
+      .select()
+      .from(syncs)
+      .where(
+        and(eq(syncs.organizationId, input.organizationId), eq(syncs.projectId, input.projectId)),
+      );
+    const clash = findContentSyncClash(
+      input.syncConfig,
+      otherContentSyncConfigs(existing, input.syncId),
+    );
+    if (clash) {
+      return err(clash);
+    }
+
+    if (!input.syncId) {
+      const [created] = await tx
+        .insert(syncs)
+        .values({
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          syncConfig: input.syncConfig,
+          schedule: input.schedule,
+          nextRunAt,
+          updatedByUserId: input.userId,
+        })
+        .returning();
+      if (!created) {
+        throw new Error("project content sync insert returned no row");
+      }
+      return ok(created);
+    }
+
+    const [updated] = await tx
+      .update(syncs)
+      .set({
         syncConfig: input.syncConfig,
         schedule: input.schedule,
         // Keep the next scheduled time when only the settings change, so saving does not delay a run.
-        nextRunAt: sql`case when ${schema.projectContentSyncs.schedule} = excluded.schedule then coalesce(${schema.projectContentSyncs.nextRunAt}, excluded.next_run_at) else excluded.next_run_at end`,
+        nextRunAt: sql`case when ${syncs.schedule} = ${input.schedule} then coalesce(${syncs.nextRunAt}, ${nextRunAt?.toISOString() ?? null}::timestamptz) else ${nextRunAt?.toISOString() ?? null}::timestamptz end`,
         updatedByUserId: input.userId,
         updatedAt: now,
-      },
-      setWhere: eq(schema.projectContentSyncs.organizationId, input.organizationId),
-    })
-    .returning();
-  if (!saved) {
-    throw new Error("project content sync belongs to another organization");
-  }
-  return saved;
+      })
+      .where(
+        and(
+          eq(syncs.id, input.syncId),
+          eq(syncs.organizationId, input.organizationId),
+          eq(syncs.projectId, input.projectId),
+        ),
+      )
+      .returning();
+    return updated ? ok(updated) : err({ code: "content_sync_not_found" as const });
+  });
 }
 
 /** An active content-sync automation already moving the same repository folder into this project. */
@@ -167,10 +279,130 @@ export async function findOverlappingContentSyncAutomation(input: {
   return automation ?? null;
 }
 
-/** Deletes the sync and its run history, unless a run is going: that run still holds the repository. */
+/**
+ * Whether the repository's own Automation settings in Integrations already move its files to or
+ * from this project. A GitHub sync next to them would do the same work twice.
+ */
+export async function githubAutomationCoversProject(input: {
+  organizationId: string;
+  projectId: string;
+  githubInstallationRepositoryId: string;
+}): Promise<boolean> {
+  const table = schema.githubRepositoryAutomationSettings;
+  const [row] = await db
+    .select({ settings: table.settings })
+    .from(table)
+    .where(
+      and(
+        eq(table.organizationId, input.organizationId),
+        eq(table.githubInstallationRepositoryId, input.githubInstallationRepositoryId),
+      ),
+    )
+    .limit(1);
+  if (!row) {
+    return false;
+  }
+  const { trigger, workflows } = mergeGithubRepositoryAutomationSettings(
+    DEFAULT_GITHUB_REPOSITORY_AUTOMATION_SETTINGS,
+    normalizeStoredGithubRepositoryAutomationSettings(row.settings),
+  );
+  return (
+    Boolean(trigger) &&
+    [workflows.pushSource, workflows.pullTranslations].some(
+      (workflow) => workflow.enabled && workflow.projectId === input.projectId,
+    )
+  );
+}
+
+/** Starts the GitHub syncs that run on push and read the pushed branch. */
+export async function startGithubPushContentSyncs(input: {
+  organizationId: string;
+  githubInstallationRepositoryId: string;
+  branch: string;
+  /** What a sync without a branch of its own reads. */
+  defaultBranch: string | undefined;
+  queue: ProjectContentSyncQueue;
+}): Promise<{ started: number }> {
+  const syncs = await db
+    .select()
+    .from(schema.projectContentSyncs)
+    .where(
+      and(
+        eq(schema.projectContentSyncs.organizationId, input.organizationId),
+        sql`${schema.projectContentSyncs.syncConfig}->>'provider' = 'github'`,
+        sql`${schema.projectContentSyncs.syncConfig}->>'connectionId' = ${input.githubInstallationRepositoryId}`,
+      ),
+    );
+  return startPushRuns({
+    syncs: syncs.filter(({ syncConfig }) => {
+      const config = normalizeContentSyncConfig(syncConfig);
+      const branch = config?.branch?.trim() || input.defaultBranch;
+      return contentSyncRunsOnPush(config) && branch === input.branch;
+    }),
+    queue: input.queue,
+  });
+}
+
+/** Starts the Contentful syncs that run on publish and bring in the published entry's type. */
+export async function startContentfulPublishContentSyncs(input: {
+  organizationId: string;
+  connectionId: string;
+  /** Null when Contentful didn't name it: then every sync of the connection looks. */
+  contentTypeId: string | null;
+  queue: ProjectContentSyncQueue;
+}): Promise<{ started: number }> {
+  const syncs = await db
+    .select()
+    .from(schema.projectContentSyncs)
+    .where(
+      and(
+        eq(schema.projectContentSyncs.organizationId, input.organizationId),
+        sql`${schema.projectContentSyncs.syncConfig}->>'provider' = 'contentful'`,
+        sql`${schema.projectContentSyncs.syncConfig}->>'connectionId' = ${input.connectionId}`,
+      ),
+    );
+  return startPushRuns({
+    syncs: syncs.filter(({ syncConfig }) => {
+      const config = normalizeContentSyncConfig(syncConfig);
+      return (
+        contentSyncRunsOnPush(config) &&
+        (input.contentTypeId === null || config?.contentTypeIds?.includes(input.contentTypeId))
+      );
+    }),
+    queue: input.queue,
+  });
+}
+
+async function startPushRuns(input: {
+  syncs: ProjectContentSyncRow[];
+  queue: ProjectContentSyncQueue;
+}): Promise<{ started: number }> {
+  let started = 0;
+  for (const sync of input.syncs) {
+    try {
+      const run = await startProjectContentSyncRun({
+        sync,
+        trigger: "push",
+        userId: null,
+        queue: input.queue,
+      });
+      started += isErr(run) ? 0 : 1;
+    } catch (error) {
+      // One sync that can't start doesn't keep the push from the others.
+      logger.error(
+        { syncId: sync.id, err: serializeErrorForLog(error) },
+        "project content sync for a push could not start",
+      );
+    }
+  }
+  return { started };
+}
+
+/** Deletes a sync and its run history, unless a run is going: that run still holds the repository. */
 export async function deleteProjectContentSync(input: {
   organizationId: string;
   projectId: string;
+  syncId?: string;
   now?: Date;
 }): Promise<Result<void, { code: "content_sync_not_found" | "content_sync_in_progress" }>> {
   const sync = await getProjectContentSync(input);
@@ -273,9 +505,13 @@ async function setPushWaiting(
     .where(eq(schema.projectContentSyncs.id, syncId));
 }
 
-/** Whether a push to its repository starts this sync. Only Bitbucket has it. */
+/** Whether a push to its repository, or an entry published in Contentful, starts this sync. */
 export function contentSyncRunsOnPush(config: ContentSyncConfig | null): boolean {
-  return config?.provider === "bitbucket" && config.syncOnPush === true;
+  return (
+    config !== null &&
+    PROJECT_CONTENT_SYNC_PROVIDERS.has(config.provider) &&
+    config.syncOnPush === true
+  );
 }
 
 /**
@@ -428,7 +664,10 @@ export async function executeProjectContentSyncRun(input: {
       return;
     }
 
-    const config = validateContentSyncConfig(normalizeContentSyncConfig(row.sync.syncConfig));
+    const config = validateContentSyncConfig(
+      normalizeContentSyncConfig(row.sync.syncConfig),
+      PROJECT_CONTENT_SYNC_PROVIDERS,
+    );
     if (isErr(config)) {
       await finishProjectContentSyncRun({
         runId: input.runId,
@@ -438,15 +677,21 @@ export async function executeProjectContentSyncRun(input: {
     }
 
     provider = config.value.provider;
-    const result = await executeContentSyncConfig({
+    const run = {
       organizationId: row.sync.organizationId,
       projectId: row.sync.projectId,
-      workflowId: row.sync.id,
       runId: row.run.id,
       syncConfig: config.value,
-      // One branch per sync, so a scheduled sync keeps updating its open pull request.
-      pullRequestBranchKey: `sync-${row.sync.id}`,
-    });
+    };
+    const result =
+      provider === "contentful"
+        ? await executeContentfulContentSync({ ...run, syncId: row.sync.id })
+        : await executeContentSyncConfig({
+            ...run,
+            workflowId: row.sync.id,
+            // One branch per sync, so a scheduled sync keeps updating its open pull request.
+            pullRequestBranchKey: `sync-${row.sync.id}`,
+          });
     await finishProjectContentSyncRun({
       runId: input.runId,
       outcome: isErr(result)

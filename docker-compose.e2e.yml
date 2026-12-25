@@ -597,13 +597,16 @@ services:
 
   # Stands in for GitLab.com, behind mock-gateway at https://gitlab.com: its REST API, and Git
   # repositories that go-svc clones. docker/gitlab-mock-e2e/server.mjs keeps them on its own disk, and
-  # lets each access token reach only its projects. Tests load the projects, act as a colleague or a
-  # reviewer, make GitLab fail, and read branches and merge requests on the published control port.
+  # lets each access token reach only its projects, and sends push webhooks to web. Tests load the
+  # projects, act as a colleague or a reviewer, make GitLab fail, and read branches and merge requests
+  # on the published control port.
   gitlab-mock:
     build:
       context: .
       dockerfile: docker/gitlab-mock-e2e/Dockerfile
     init: true
+    environment:
+      WEBHOOK_ORIGIN: http://web:3000
     ports:
       - "127.0.0.1:4150:4150"
     healthcheck:
@@ -1057,6 +1060,7 @@ services:
           - login.mailchimp.com
           - us21.api.mailchimp.com
           - api.notion.com
+          - prod-files-secure.s3.us-west-2.amazonaws.com
           - harbour-e2e.zendesk.com
           - harbour-shop-e2e.zendesk.com
           - vacant-e2e.zendesk.com

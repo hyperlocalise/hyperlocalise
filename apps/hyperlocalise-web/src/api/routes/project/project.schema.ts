@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  projectFileCatQueueFilterSchema,
+  projectFileCatQueueSortSchema,
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import { z } from "zod";
 
 import {
@@ -317,7 +321,7 @@ export const projectFileProgressQuerySchema = z.object({
   locale: z.string().trim().min(1).max(32),
 });
 
-/** Per-file progress for one target locale. Native rows key on `sourcePath`, TMS rows on `externalResourceId`. */
+/** Per-file progress for one target locale, or for all of them together. Native rows key on `sourcePath`, TMS rows on `externalResourceId`. */
 export const projectFileProgressRecordSchema = z.object({
   sourcePath: z.string().optional(),
   externalResourceId: z.string().optional(),
@@ -328,6 +332,15 @@ export const projectFileProgressRecordSchema = z.object({
     translated: z.number(),
     approved: z.number(),
   }),
+  words: z
+    .object({
+      total: z.number(),
+      translated: z.number(),
+      approved: z.number(),
+    })
+    .optional(),
+  /** The size of the file itself, when the counts above add up several locales. */
+  source: z.object({ words: z.number(), phrases: z.number() }).optional(),
 });
 
 export const projectFileProgressResponseSchema = z.object({
@@ -347,39 +360,6 @@ export const projectFileDetailQuerySchema = z.object({
   sourcePath: z.string().trim().min(1).max(2048),
   externalResourceId: z.string().trim().min(1).max(128).optional(),
 });
-
-export const projectFileCatQueueFilterSchema = z.enum([
-  "all",
-  "untranslated",
-  "needs_review",
-  "reviewed",
-  "has_issues",
-  "hidden",
-  "not_hidden",
-  "qa_issues",
-  "machine_translated",
-  "origin",
-  "translated_by",
-  "with_comments",
-  "source_changed",
-  "changed_since_sync",
-  "source_review",
-]);
-
-export const projectFileCatQueueSortSchema = z.enum([
-  "file_order",
-  "file_order_desc",
-  "untranslated_first",
-  "key_asc",
-  "key_desc",
-  "source_length_asc",
-  "source_length_desc",
-  "updated_desc",
-  "updated_asc",
-  "created_desc",
-  "created_asc",
-  "qa_issues_desc",
-]);
 
 export const projectFileCatQuerySchema = z.object({
   /** Use `"*"` to load strings across every file in scope. */
@@ -1294,6 +1274,8 @@ export const projectFileCatSegmentSchema = z.object({
   isHidden: z.boolean().optional(),
   /** Explicit CAT lock. Not derived from approved or hidden. */
   isLocked: z.boolean().optional(),
+  /** Who locked the string, and when. Missing for a lock that no member set. */
+  lockedBy: z.object({ name: z.string(), at: z.string() }).optional(),
   /** Translators only: no open task of theirs covers this string in the queue's language. */
   outsideTask: z.boolean().optional(),
   contentKind: projectFileCatContentKindSchema.optional(),
@@ -1459,8 +1441,6 @@ export type ProjectFileContentEditorQuery = z.infer<typeof projectFileCatQuerySc
 export type ProjectFileContentEditorActivityLogQuery = z.infer<
   typeof projectFileCatActivityLogQuerySchema
 >;
-export type ProjectFileContentEditorQueueFilter = z.infer<typeof projectFileCatQueueFilterSchema>;
-export type ProjectFileContentEditorQueueSort = z.infer<typeof projectFileCatQueueSortSchema>;
 export type ProjectFileContentEditorTranslationBody = z.infer<
   typeof projectFileCatTranslationBodySchema
 >;

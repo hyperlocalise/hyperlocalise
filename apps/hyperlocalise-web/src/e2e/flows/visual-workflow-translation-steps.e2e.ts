@@ -19,8 +19,7 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
-import { workWhatMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/work-what.messages";
+import { workScopeMessages } from "@/packages/workflows/choosing-work/work-scope.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -51,6 +50,7 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import { addTeammate, readChain, switchTo } from "../helpers/job-template-fixture";
 import { publicApiRequest } from "../helpers/public-api";
+import { toggleProperties } from "../helpers/property-menu";
 import { uiPattern, uiText } from "../helpers/ui-text";
 import {
   openWorkflowEditor,
@@ -122,13 +122,13 @@ async function languageGroupRequest(
 }
 
 /** Opens a step's choice of languages, and picks a kind of choice. */
-async function chooseLanguages(page: Page, option: keyof typeof workWhatMessages) {
-  await page.getByRole("button", { name: uiPattern(workWhatMessages.changeLanguages) }).click();
+async function chooseLanguages(page: Page, option: keyof typeof workScopeMessages) {
+  await page.getByRole("button", { name: uiPattern(workScopeMessages.changeLanguages) }).click();
   const choice = page.getByRole("dialog", {
-    name: uiText(workWhatMessages.languagesTitle),
+    name: uiText(workScopeMessages.languagesTitle),
     exact: true,
   });
-  await choice.getByRole("radio", { name: uiText(workWhatMessages[option]), exact: true }).click();
+  await choice.getByRole("radio", { name: uiText(workScopeMessages[option]), exact: true }).click();
   return choice;
 }
 
@@ -188,40 +188,36 @@ describe("the localization steps of a visual workflow", () => {
       let choice = await chooseLanguages(page, "languagesGroupOption");
       const groups = await openDialog(
         page,
-        choice.getByRole("button", { name: uiText(workWhatMessages.manageGroups), exact: true }),
-        uiText(workWhatMessages.groupsDialogTitle),
+        choice.getByRole("button", { name: uiText(workScopeMessages.manageGroups), exact: true }),
+        uiText(workScopeMessages.groupsDialogTitle),
       );
       const nameBox = groups.getByRole("textbox", {
-        name: uiText(workWhatMessages.groupName),
-        exact: true,
-      });
-      const localesBox = groups.getByRole("textbox", {
-        name: uiText(workWhatMessages.groupLocales),
+        name: uiText(workScopeMessages.groupName),
         exact: true,
       });
       const create = groups.getByRole("button", {
-        name: uiText(workWhatMessages.groupCreate),
+        name: uiText(workScopeMessages.groupCreate),
         exact: true,
       });
       // A group without languages is refused.
       await nameBox.fill("Tier 1");
       await create.click();
-      await groups.getByText(uiText(workWhatMessages.groupNeedsLanguages)).waitFor();
+      await groups.getByText(uiText(workScopeMessages.groupNeedsLanguages)).waitFor();
       // The project has no Spanish, so the step leaves it out.
-      await localesBox.fill("fr-FR, es-ES");
+      await toggleProperties(groups, uiText(workScopeMessages.groupLanguages), ["fr-FR", "es-ES"]);
       await create.click();
       await groups
         .getByRole("button", {
-          name: uiText(workWhatMessages.groupEdit, { name: "Tier 1" }),
+          name: uiText(workScopeMessages.groupEdit, { name: "Tier 1" }),
           exact: true,
         })
         .waitFor();
       await groups
-        .getByRole("button", { name: uiText(workWhatMessages.groupDone), exact: true })
+        .getByRole("button", { name: uiText(workScopeMessages.groupDone), exact: true })
         .click();
       choice = await chooseLanguages(page, "languagesGroupOption");
       await choice
-        .getByRole("combobox", { name: uiText(workWhatMessages.groupSelect), exact: true })
+        .getByRole("combobox", { name: uiText(workScopeMessages.groupSelect), exact: true })
         .click();
       await page.getByRole("option", { name: /^Tier 1/ }).click();
       await page.keyboard.press("Escape");

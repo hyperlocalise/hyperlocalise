@@ -10,19 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Box } from "@/components/ui/layout/box";
-import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 
-import { RepositoryAutomationSettingsPanel } from "../../../../_components/repository-automation-settings-panel";
+import { Box } from "@/components/ui/layout/box";
+import { PageHeader } from "@/components/ui/page-header";
 import { hasCapability } from "@/api/auth/policy";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
 import { db, schema } from "@/lib/database/client";
-import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
+import { requireAppAuthContext } from "@/lib/workos/app-auth";
+
+import { WorkspaceRepositoryAutomationSettingsPanel } from "../../../../_components/workspace-repository-automation-settings-panel";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   return generateAuthenticatedPageMetadata(params, "githubAutomation");
@@ -114,13 +115,12 @@ async function GithubRepositoryAutomationPageLoader({
         )}
       />
 
-      <RepositoryAutomationSettingsPanel
+      <WorkspaceRepositoryAutomationSettingsPanel
         organizationSlug={organizationSlug}
         githubRepositoryId={githubRepositoryId}
         repositoryFullName={repo.fullName}
         repositoryEnabled={repo.enabled}
         repositoryArchived={repo.archived}
-        userCanManage
       />
     </Box>
   );

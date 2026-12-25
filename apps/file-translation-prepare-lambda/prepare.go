@@ -99,6 +99,8 @@ type fileJobInput struct {
 	Pretranslation          *nativeproject.PretranslationPatch `json:"pretranslation"`
 	Branch                  string                             `json:"branch"`
 	Metadata                map[string]string                  `json:"-"`
+	// LocaleModels comes with the message, not with the job (pipeline.PrepareMessage).
+	LocaleModels map[string]string `json:"-"`
 }
 
 // parseFileJobInput reads a file job's input. It returns an error for a job the pipeline cannot
@@ -186,6 +188,7 @@ func (p *preparer) Prepare(ctx context.Context, message pipeline.PrepareMessage,
 	if len(message.TargetLocales) > 0 {
 		input.TargetLocales = message.TargetLocales
 	}
+	input.LocaleModels = message.LocaleModels
 	servicelog.Identify(ctx, "organization_id", job.OrganizationID, "project_id", job.ProjectID, "stored_file_id", input.SourceFileID)
 	servicelog.NoteContext(ctx, "file_format", input.FileFormat)
 	if err := p.store.startRun(ctx, runStart{
@@ -376,6 +379,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 			FileFormat:              input.FileFormat,
 			ImportSettings:          importRaw,
 			TargetLocales:           input.TargetLocales,
+			LocaleModels:            input.LocaleModels,
 			Metadata:                input.Metadata,
 			IgnoreTranslationMemory: input.IgnoreTranslationMemory,
 			Pretranslation:          policy,

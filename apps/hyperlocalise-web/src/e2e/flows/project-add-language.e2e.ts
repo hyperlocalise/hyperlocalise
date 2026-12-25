@@ -24,12 +24,12 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { projectLocalePickerMessages as pickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
+import { projectLocalePickerMessages as pickerMessages } from "@/packages/projects/editing-projects/project-locale-picker.messages";
 import { projectOverviewFocusMessages as focusMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-focus.messages";
 import { projectOverviewLanguagesMessages as languagesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-languages.messages";
 import { projectOverviewPanelsMessages as panelsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-panels.messages";
-import { createTranslationJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
+import { translateFileDialogMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
@@ -430,11 +430,9 @@ describe("adding a language to a translated project", () => {
       expect(await tmMatch(page, french.open.text).count()).toBe(0);
 
       const dialog = await openTranslateDialog(page, project, CART);
-      await toggleProperties(
-        dialog,
-        uiText(createTranslationJobDialogMessages.targetLocalesLabel),
-        [FRENCH],
-      );
+      await toggleProperties(dialog, uiText(translateFileDialogMessages.targetLocalesLabel), [
+        FRENCH,
+      ]);
       await submitTranslateDialog(dialog);
       await vi.waitFor(async () => {
         expect(await readAiJobs(projectId)).toEqual([

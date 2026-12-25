@@ -20,10 +20,18 @@ import { toast } from "sonner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
-import { sendQueryEdit, whenOnline } from "@/lib/harmonia/query-edits";
+import {
+  QueryEditRefused,
+  queryChange,
+  sendQueryEdit,
+  whenOnline,
+} from "@/lib/harmonia/query-edits";
 
-import { issueDetailPanelMessages as messages } from "./issue-detail-panel.messages";
-import { type IssueDetailIssue, isIssueDetailIssue } from "./issue-detail-utils";
+import { issueDetailPanelMessages as messages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
+import {
+  type IssueDetailIssue,
+  isIssueDetailIssue,
+} from "@/packages/queries/answering-queries/issue-detail";
 import {
   patchIssueSheetListCacheForAssignee,
   patchOrganizationIssueListCaches,
@@ -76,20 +84,32 @@ export function useIssueDetailMutations({
   projectId,
   issueId,
   actorUserId,
+  memberName,
+  isTextColumn,
   onSaved,
   onSaveStarted,
   onSaveFailed,
+  onRefused,
   onDeleted,
 }: {
   organizationSlug: string;
   projectId: string;
   issueId: string;
   actorUserId?: string;
+  /** A member's name, to show a new assignee before the server has them. */
+  memberName?: (userId: string) => string | undefined;
+  /** Whether people write text in a column, which must not be lost when it is refused. */
+  isTextColumn?: (columnKey: string) => boolean;
   /** `field` is the first one of the change, as for `onSaveFailed`. */
   onSaved?: (field: string) => void;
   onSaveStarted?: () => void;
   /** `field` is the first one of the change: a key of the query, or of one of its columns. */
   onSaveFailed?: (field: string, error: Error) => void;
+  /** Live sync showed a change as saved, and the server refused it: put its text back. */
+  onRefused?: (change: {
+    fields?: Record<string, unknown>;
+    values?: Record<string, unknown>;
+  }) => void;
   onDeleted?: () => void;
 }) {
   const intl = useIntl();
@@ -144,8 +164,11 @@ export function useIssueDetailMutations({
     });
   };
 
+  // Comes much later, once the connection is back.
+  const showRefusedLater = (error: Error) => void toast.error(error.message);
+
   const updateIssue = useMutation({
-    // Without this a status set offline would wait in the page, and be lost with it.
+    // Without this a change made offline would wait in the page, and be lost with it.
     networkMode: reads ? "always" : "online",
     onMutate: () => onSaveStarted?.(),
     mutationFn: async (patch: Record<string, unknown>) => {
@@ -153,19 +176,19 @@ export function useIssueDetailMutations({
       const current = queryClient.getQueryData<IssueDetailIssue>(
         issueDetailQueryKey(organizationSlug, projectId, issueId),
       );
-      const { status, ...otherFields } = patch;
-      if (
-        current &&
-        typeof status === "string" &&
-        Object.keys(otherFields).length === 0 &&
-        reads?.canEditQueries(projectId)
-      ) {
-        const value = { queryId: current.id, status };
-        await sendQueryEdit(reads, projectId, { case: "setQueryStatus", value }, (error) =>
-          // Comes much later, once the connection is back.
-          toast.error(error.message),
-        );
-        return { issue: { ...current, status } };
+      const intent = current && queryChange(current.id, patch);
+      if (intent && reads?.canEditQueries(projectId)) {
+        const { assigneeUserId } = patch;
+        const assignee =
+          typeof assigneeUserId === "string" ? memberName?.(assigneeUserId) : undefined;
+        await sendQueryEdit(reads, projectId, intent, showRefusedLater, { assigneeName: assignee });
+        return {
+          issue: {
+            ...current,
+            ...patch,
+            ...(assigneeUserId === undefined ? {} : { assignee: assignee ?? null }),
+          },
+        };
       }
       await whenOnline();
       const controller = new AbortController();
@@ -194,7 +217,14 @@ export function useIssueDetailMutations({
     onSuccess: async (result, patch) => {
       queryClient.setQueryData(
         issueDetailQueryKey(organizationSlug, projectId, issueId),
-        (current: IssueDetailIssue | undefined) => mergeIssuePatch(current, patch, result.issue),
+        (current: IssueDetailIssue | undefined) =>
+          mergeIssuePatch(
+            current,
+            Object.hasOwn(patch, "assigneeUserId")
+              ? { ...patch, assignee: result.issue.assignee }
+              : patch,
+            result.issue,
+          ),
       );
       if (Object.hasOwn(patch, "assigneeUserId")) {
         patchListCachesForAssignee(result.issue);
@@ -205,17 +235,34 @@ export function useIssueDetailMutations({
       if (isAbortError(error)) {
         return;
       }
+      if (error instanceof QueryEditRefused) onRefused?.({ fields: patch });
       onSaveFailed?.(Object.keys(patch)[0] ?? "", error);
     },
   });
 
   const setValue = useMutation({
+    networkMode: reads ? "always" : "online",
     onMutate: () => onSaveStarted?.(),
     mutationFn: async ({ columnKey, value }: { columnKey: string; value: unknown }) => {
+      const current = queryClient.getQueryData<IssueDetailIssue>(
+        issueDetailQueryKey(organizationSlug, projectId, issueId),
+      );
+      if (current && reads?.canEditQueries(projectId)) {
+        const change = { queryId: current.id, columnKey, value: JSON.stringify(value ?? null) };
+        await sendQueryEdit(
+          reads,
+          projectId,
+          { case: "setQueryValue", value: change },
+          showRefusedLater,
+          typeof value === "string" && isTextColumn?.(columnKey) ? { valueText: value } : {},
+        );
+        return;
+      }
+      await whenOnline();
       const controller = new AbortController();
       trackAbortController(setValueAbortControllersRef.current, controller);
       try {
-        return await goSvcClient.issueSheet.setValue(
+        await goSvcClient.issueSheet.setValue(
           organizationSlug,
           projectId,
           issueId,
@@ -232,10 +279,11 @@ export function useIssueDetailMutations({
       }
     },
     onSuccess: (_result, { columnKey, value }) => invalidate({ [columnKey]: value }),
-    onError: (error, { columnKey }) => {
+    onError: (error, { columnKey, value }) => {
       if (isAbortError(error)) {
         return;
       }
+      if (error instanceof QueryEditRefused) onRefused?.({ values: { [columnKey]: value } });
       onSaveFailed?.(columnKey, error);
     },
   });
@@ -264,6 +312,7 @@ export function useIssueDetailMutations({
         }),
         queryClient.invalidateQueries({ queryKey: ["issue-notification", organizationSlug] }),
       ]);
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The page closes with it.
       toast.success(intl.formatMessage(messages.deleted));
       onDeleted?.();
     },

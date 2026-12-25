@@ -13,29 +13,16 @@
  * Version 2.0 or later.
  */
 import { useId, useState } from "react";
-import {
-  CaretDownIcon,
-  CaretUpIcon,
-  DotsSixVerticalIcon,
-  FolderSimpleIcon,
-  PlusIcon,
-} from "@phosphor-icons/react";
+import { CaretDownIcon, CaretUpIcon, DotsSixVerticalIcon, PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { Reorder, useDragControls } from "motion/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
 
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ProjectsIcon } from "@/components/ui/app-icons";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -74,152 +61,134 @@ type DialogProps = {
 };
 
 /** Sets which projects use a glossary, and its place among their glossaries, in one save. */
-export function GlossaryProjectsDialog({
+export const GlossaryProjectsDialog = observer(function GlossaryProjectsDialog({
   open,
   onOpenChange,
-  ...props
-}: DialogProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="xl" scroll="body">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.manage} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-        <GlossaryProjectsForm {...props} onClose={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
   glossaryId,
   glossaryLocales,
   projects,
   assignable,
   onSave,
-  onClose,
-}: DialogProps & { onClose: () => void }) {
+}: DialogProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
   const intl = useIntl();
   const searchId = useId();
+  const failure = useFailureNotice();
   // Made once per opening, so a refetch behind the dialog does not drop unsaved changes.
-  const [store] = useState(() => new GlossaryProjectsDialogStore(projects));
+  const [store, setStore] = useState(() => new GlossaryProjectsDialogStore(projects));
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setStore(new GlossaryProjectsDialogStore(projects));
+      failure.clear();
+    }
+  }
   const matches = store.assignable(assignable);
   const shown = matches.slice(0, SHOWN_ASSIGNABLE_PROJECTS);
 
   const [saving, setSaving] = useState(false);
   const save = async () => {
+    failure.clear();
     setSaving(true);
     try {
       await onSave(store.changes);
-      onClose();
+      onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
+      failure.show(intl.formatMessage(messages.saveFailed), error);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <>
-      <ScrollArea overscroll="contain" bleed="0.5u" height="fill">
-        <Box display="flex" flexDirection="column" spacing="3u" paddingY="0.25u">
-          <Box display="grid" spacing="1u">
-            <Field density="compact">
-              <FieldLabel htmlFor={searchId}>
-                <FormattedMessage {...messages.search} />
-              </FieldLabel>
-              <SearchField
-                id={searchId}
-                value={store.search}
-                onValueChange={(value) => store.setSearch(value)}
+    <FormDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !saving) onOpenChange(next);
+      }}
+      title={<FormattedMessage {...messages.manage} />}
+      description={<FormattedMessage {...messages.description} />}
+      showDescription
+      top={
+        <Box display="grid" spacing="1u">
+          <Field density="compact">
+            <FieldLabel htmlFor={searchId}>
+              <FormattedMessage {...messages.search} />
+            </FieldLabel>
+            <SearchField
+              id={searchId}
+              value={store.search}
+              onValueChange={(value) => store.setSearch(value)}
+            />
+          </Field>
+          {shown.length > 0 ? (
+            <List spacing="0.25u">
+              {shown.map((project) => (
+                <ListItem key={project.id}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    width="full"
+                    align="start"
+                    weight="regular"
+                    aria-label={intl.formatMessage(messages.add, { name: project.name })}
+                    onClick={() => store.add(project)}
+                  >
+                    <PlusIcon data-icon="inline-start" />
+                    <ProjectsIcon aria-hidden className="size-4" />
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {project.name}
+                    </Text>
+                  </Button>
+                </ListItem>
+              ))}
+            </List>
+          ) : (
+            <Text size="small" tone="subtle">
+              <FormattedMessage
+                {...(store.search.trim() ? messages.noResults : messages.noAvailable)}
               />
-            </Field>
-            {shown.length > 0 ? (
-              <List spacing="0.25u">
-                {shown.map((project) => (
-                  <ListItem key={project.id}>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      width="full"
-                      align="start"
-                      weight="regular"
-                      aria-label={intl.formatMessage(messages.add, { name: project.name })}
-                      onClick={() => store.add(project)}
-                    >
-                      <PlusIcon data-icon="inline-start" />
-                      <Text tagName="span" lineClamp={1} size="inherit">
-                        {project.name}
-                      </Text>
-                    </Button>
-                  </ListItem>
-                ))}
-              </List>
-            ) : (
-              <Text size="small" tone="subtle">
-                <FormattedMessage
-                  {...(store.search.trim() ? messages.noResults : messages.noAvailable)}
-                />
-              </Text>
-            )}
-            {matches.length > shown.length ? (
-              <Text size="small" tone="subtle">
-                <FormattedMessage
-                  {...messages.moreResults}
-                  values={{ count: matches.length - shown.length }}
-                />
-              </Text>
-            ) : null}
-          </Box>
-
-          <Box
-            tagName="section"
-            display="grid"
-            spacing="1u"
-            aria-labelledby={`${searchId}-assigned`}
-          >
-            <Title tagName="h3" id={`${searchId}-assigned`} typographyRole="group-title">
-              <FormattedMessage {...messages.assigned} />
-            </Title>
-            {store.projects.length > 0 ? (
-              <List variant="divided" density="compact" frame="outline">
-                {store.projects.map((project) => (
-                  <ProjectRow
-                    key={project.projectId}
-                    store={store}
-                    project={project}
-                    glossaryId={glossaryId}
-                    glossaryLocales={glossaryLocales}
-                  />
-                ))}
-              </List>
-            ) : (
-              <Text size="small" tone="subtle">
-                <FormattedMessage {...messages.empty} />
-              </Text>
-            )}
-          </Box>
+            </Text>
+          )}
+          {matches.length > shown.length ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage
+                {...messages.moreResults}
+                values={{ count: matches.length - shown.length }}
+              />
+            </Text>
+          ) : null}
         </Box>
-      </ScrollArea>
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
-          <FormattedMessage {...messages.cancel} />
-        </Button>
-        <Button
-          type="button"
-          pending={saving}
-          disabled={!store.isDirty}
-          onClick={() => void save()}
-        >
-          <FormattedMessage {...messages.save} />
-        </Button>
-      </DialogFooter>
-    </>
+      }
+      failure={failure.notice}
+      submitLabel={<FormattedMessage {...messages.save} />}
+      submitDisabled={!store.isDirty}
+      pending={saving}
+      onSubmit={() => void save()}
+    >
+      <Box tagName="section" display="grid" spacing="1u" aria-labelledby={`${searchId}-assigned`}>
+        <Title tagName="h3" id={`${searchId}-assigned`} typographyRole="group-title">
+          <FormattedMessage {...messages.assigned} />
+        </Title>
+        {store.projects.length > 0 ? (
+          <List variant="divided" density="compact" frame="outline">
+            {store.projects.map((project) => (
+              <ProjectRow
+                key={project.projectId}
+                store={store}
+                project={project}
+                glossaryId={glossaryId}
+                glossaryLocales={glossaryLocales}
+              />
+            ))}
+          </List>
+        ) : (
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...messages.empty} />
+          </Text>
+        )}
+      </Box>
+    </FormDialog>
   );
 });
 
@@ -278,7 +247,7 @@ const ProjectRow = observer(function ProjectRow({
     <ListItem>
       <Rows spacing="1.5u">
         <Row spacing="1.5u" alignY="start" width="auto">
-          <FolderSimpleIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <ProjectsIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <Column alignY="start">
             <Text size="small" weight="medium" breakBehavior="anywhere">
               {project.projectName}

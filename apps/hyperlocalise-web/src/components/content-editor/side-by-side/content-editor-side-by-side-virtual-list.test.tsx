@@ -21,7 +21,7 @@ import { contentEditorSegmentsFixture } from "@/components/content-editor/shared
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { ContentEditorQueueStore } from "@/components/content-editor/workspace/store/content-editor-queue-store";
 
-import { ContentEditorSideBySideVirtualList } from "./content-editor-side-by-side-virtual-list";
+import { ContentEditorSideBySideVirtualList } from "@/packages/content-editor/editing-side-by-side/row-list";
 
 const ROW_HEIGHT = 72;
 

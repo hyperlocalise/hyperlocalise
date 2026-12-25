@@ -21,8 +21,8 @@ import { expect, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
-import { glossaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
-import { glossaryInterchangeHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-interchange-history.messages";
+import { glossaryImportMessages } from "@/packages/glossaries/exchanging-terms/glossary-import.messages";
+import { glossaryRunMessages } from "@/packages/glossaries/exchanging-terms/glossary-runs.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -32,7 +32,7 @@ import { IMPORT_WORK, chooseMenuItem, csvFile, waitForPathId } from "./library-f
 import { uiText } from "./ui-text";
 
 const detailMessages = glossaryDetailPageContentMessages;
-const historyMessages = glossaryInterchangeHistoryMessages;
+const historyMessages = glossaryRunMessages;
 const importMessages = glossaryImportMessages;
 
 /** Time for the app to show something it already has, such as a polled status. */
@@ -511,18 +511,27 @@ export async function openExportDialog(page: Page) {
   return dialog;
 }
 
-export function exportScopeButton(dialog: Locator, scope: "complete" | "filtered") {
-  // "Current filters" carries the number of active filters after it.
-  return scope === "complete"
-    ? dialog.getByRole("button", {
-        name: uiText(exportGlossaryDialogMessages.exportScopeComplete),
-        exact: true,
-      })
-    : dialog.getByRole("button", {
-        name: new RegExp(
-          `^${escapeRegExp(uiText(exportGlossaryDialogMessages.exportScopeFiltered))}`,
-        ),
-      });
+/** The field that says what goes in the file. It can only change while the list has a filter on. */
+export function exportScopeField(dialog: Locator) {
+  return dialog.getByRole("combobox", {
+    name: uiText(exportGlossaryDialogMessages.exportScopeLabel),
+  });
+}
+
+/** Picks the row that starts with this text. A note or the number of filters comes after it. */
+async function pickExportOption(field: Locator, text: string) {
+  await field.click();
+  const option = field.page().getByRole("option", { name: new RegExp(`^${escapeRegExp(text)}`) });
+  await option.click();
+  await option.waitFor({ state: "hidden" });
+}
+
+/** Chooses the file format in the open export dialog. */
+export async function chooseExportFormat(dialog: Locator, format: GlossaryFormat) {
+  await pickExportOption(
+    dialog.getByRole("combobox", { name: uiText(exportGlossaryDialogMessages.exportFormatLabel) }),
+    format.toUpperCase(),
+  );
 }
 
 /** Chooses a format and scope in the open export dialog, ready to start. */
@@ -531,8 +540,18 @@ export async function chooseExport(
   format: GlossaryFormat,
   scope: "complete" | "filtered",
 ) {
-  await dialog.getByRole("button", { name: format.toUpperCase(), exact: true }).click();
-  await exportScopeButton(dialog, scope).click();
+  await chooseExportFormat(dialog, format);
+  const scopeField = exportScopeField(dialog);
+  // Without a filter there is only the complete glossary.
+  if (scope === "complete" && (await scopeField.isDisabled())) return;
+  await pickExportOption(
+    scopeField,
+    uiText(
+      scope === "complete"
+        ? exportGlossaryDialogMessages.exportScopeComplete
+        : exportGlossaryDialogMessages.exportScopeFiltered,
+    ),
+  );
 }
 
 export function exportStartButton(dialog: Locator) {

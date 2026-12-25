@@ -97,7 +97,7 @@ vi.mock("@/lib/flags/workspace-flags", () => ({
   resolveWorkspaceTranslateVisualContextFlag: async () => false,
 }));
 vi.mock("@/lib/translation/generation-provenance-store", () => ({
-  recordJobGenerationProvenance: mocks.recordJobGenerationProvenance,
+  recordModelGenerationProvenance: mocks.recordJobGenerationProvenance,
 }));
 vi.mock("@/lib/billing/usage-control", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/billing/usage-control")>()),

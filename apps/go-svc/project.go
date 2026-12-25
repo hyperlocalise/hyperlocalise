@@ -479,7 +479,7 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 			p.approved_translations_on_source_change, p.delivery_requirement, p.source_text_editable, p.source_review_required,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-			p.pretranslation_strict_terminology, p.ai_disabled, `+aipolicy.Level("ai_org", "ai_team", "p")+`,
+			p.pretranslation_strict_terminology, p.pretranslation_memory_examples, p.ai_disabled, `+aipolicy.Level("ai_org", "ai_team", "p")+`,
 			not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
 		from projects p
 		join organizations ai_org on ai_org.id = p.organization_id
@@ -492,7 +492,7 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 	).Scan(&behavior.automaticallyGroupIdenticalStrings, &behavior.groupingRevision, &behavior.approvedTranslationsOnSourceChange,
 		&behavior.deliveryRequirement, &behavior.sourceTextEditable, &behavior.sourceReviewRequired, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
-		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology,
+		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology, &behavior.pretranslation.MemoryExamples,
 		&behavior.aiDisabled, &behavior.aiDisabledBy,
 		&behavior.grantOnly)
 	return behavior, err

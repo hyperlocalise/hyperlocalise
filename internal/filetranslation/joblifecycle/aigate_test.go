@@ -24,7 +24,18 @@ func TestModelSourceFromMetadata(t *testing.T) {
 		"pinned Lara":          {map[string]string{"modelSource": "managed", "modelProvider": "lara", "modelId": "lara"}, ModelSourceManaged},
 		"legacy model is byok": {map[string]string{"modelProvider": "openai", "modelId": "gpt-5"}, ModelSourceBYOK},
 		"half a legacy model":  {map[string]string{"modelProvider": "openai"}, ""},
-		"unknown source":       {map[string]string{"modelSource": "free"}, ModelSourceManaged},
+		"mixed models, one managed": {map[string]string{
+			"modelSource":    "byok",
+			"modelProvider":  "openai",
+			"modelId":        "gpt-5",
+			"languageModels": `[{"model":{"source":"byok"},"locales":["de"]},{"model":{"source":"managed"},"locales":["ja"]}]`,
+		}, ModelSourceManaged},
+		"mixed models, all byok": {map[string]string{
+			"modelSource":    "managed",
+			"languageModels": `[{"model":{"source":"byok"},"locales":["de"]},{"model":{"source":"byok"},"locales":["ja"]}]`,
+		}, ModelSourceBYOK},
+		"unreadable mixed models": {map[string]string{"modelSource": "byok", "languageModels": "[]"}, ModelSourceManaged},
+		"unknown source":          {map[string]string{"modelSource": "free"}, ModelSourceManaged},
 	} {
 		t.Run(name, func(t *testing.T) {
 			require.Equal(t, tc.want, ModelSourceFromMetadata(tc.metadata))

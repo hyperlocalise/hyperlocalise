@@ -48,6 +48,7 @@ export type ProjectFileActionCapabilities = FileCapabilities & {
 const REPOSITORY_SYNC_UPLOAD_SURFACES: ReadonlySet<string> = new Set([
   "content_sync",
   "gitlab_content_sync",
+  "contentful_content_sync",
 ]);
 
 export function isRepositorySyncedProjectFile(file: ProjectFileRecord) {

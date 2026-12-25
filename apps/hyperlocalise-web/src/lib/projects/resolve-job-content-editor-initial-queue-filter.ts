@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { ApiAuthContext } from "@/api/auth/workos";
-import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
+import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
 import { isOk } from "@/lib/primitives/result/results";
 import { getOrganizationJobById } from "@/lib/projects/jobs/organization-job-query-service";
 import {

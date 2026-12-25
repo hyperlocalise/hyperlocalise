@@ -18,9 +18,9 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { isErr, isOk } from "@/lib/primitives/result/results";
 import type { ProjectCapture } from "@/packages/screenshots/describing-screenshots/capture";
 
+import { parsePreviewBundleManifest } from "./preview-bundle-manifest";
 import {
   MANUAL_CAPTURE_SOURCE_INSTANCE,
-  parsePreviewBundleManifest,
   previewBundleIdentity,
   previewBundleSourceInstance,
   readPreviewBundleManifest,

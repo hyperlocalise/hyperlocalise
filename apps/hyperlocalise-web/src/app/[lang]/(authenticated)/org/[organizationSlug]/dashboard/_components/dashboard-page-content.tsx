@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Link from "next/link";
 import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -27,13 +26,13 @@ import {
   OVERVIEW_PROJECT_LIMIT,
   mergeOverviewProjectsWithLive,
   type OverviewLiveProjectSource,
-  type WorkspaceOverviewSnapshot,
 } from "@/lib/workspace/overview-snapshot-model";
+import type { WorkspaceOverviewSnapshot } from "@/packages/workspace/viewing-overview/overview";
+import type { OverviewViewer } from "@/packages/workspace/viewing-overview/overview-mode";
 
 import { useTmsLiveProjects } from "../../_hooks/use-tms-live-projects";
 import { dashboardPageContentMessages } from "./dashboard-page-content.messages";
 import { DashboardPageView } from "./dashboard-page-view";
-import type { OverviewViewer } from "./overview-state-model";
 import { SlackConnectInviteBanner } from "./slack-connect-invite-banner";
 import {
   overviewQueryError,
@@ -230,11 +229,6 @@ export function DashboardPageContent({
       onNewRequest={() => chatDock.openNewTab()}
       qaAttentionCard={<WorkspaceQaAttentionCard organizationSlug={organizationSlug} />}
       slackConnectCard={<SlackConnectInviteBanner organizationSlug={organizationSlug} />}
-      renderLink={({ href, className, children, onClick, ariaLabel }) => (
-        <Link href={href} className={className} onClick={onClick} aria-label={ariaLabel}>
-          {children}
-        </Link>
-      )}
     />
   );
 }

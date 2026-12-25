@@ -59,6 +59,11 @@ export const WORKSPACE_QA_VALIDATE_LAMBDA_FLAG = "workspace-qa-validate-lambda";
  */
 export const WORKSPACE_HARMONIA_READS_FLAG = "workspace-harmonia-reads";
 /**
+ * Evals: two models or prompts compared on approved strings. go-svc checks the same flag. Off until
+ * the first runs with real models look right.
+ */
+export const WORKSPACE_EVALS_FLAG = "workspace-evals";
+/**
  * People can mention the Hyperlocalise agent in a query, and it replies with the string's context
  * from the project's repositories. go-svc checks it too (`issue-comment-agent-reply.go`).
  */

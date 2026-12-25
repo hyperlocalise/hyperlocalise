@@ -13,11 +13,11 @@
 import { and, count, eq, inArray, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
+import type { ProjectSourceStringEntry } from "@/api/routes/project/project.schema";
 import type {
   ProjectFileContentEditorQueueFilter,
   ProjectFileContentEditorQueueSort,
-  ProjectSourceStringEntry,
-} from "@/api/routes/project/project.schema";
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
   changedSinceSyncSql,
@@ -71,7 +71,10 @@ import {
 } from "@/lib/qa/qa-must-fix-check";
 import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 import { isMachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
-import { parseGenerationProvenance } from "@/lib/translation/generation-provenance";
+import {
+  generationModelForLocale,
+  parseGenerationProvenance,
+} from "@/lib/translation/generation-provenance";
 import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
 import {
   awaitsSourceReviewSql,
@@ -1713,10 +1716,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
   }
 
   /**
-   * The machine translation engine a file job ran on, for the strings' activity, or null when it
-   * ran on an LLM.
+   * The machine translation engine a file job ran a language on, for the strings' activity, or null
+   * when it ran on an LLM.
    */
-  private async loadFileJobEngineModelId(input: { organizationId: string; jobId: string }) {
+  private async loadFileJobEngineModelId(input: {
+    organizationId: string;
+    jobId: string;
+    targetLocale: string;
+  }) {
     const [job] = await this.database
       .select({ provenance: schema.jobs.generationProvenance })
       .from(schema.jobs)
@@ -1724,7 +1731,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
         and(eq(schema.jobs.id, input.jobId), eq(schema.jobs.organizationId, input.organizationId)),
       )
       .limit(1);
-    const model = parseGenerationProvenance(job?.provenance)?.model;
+    const model = generationModelForLocale(
+      parseGenerationProvenance(job?.provenance),
+      input.targetLocale,
+    );
     return model && isMachineTranslationProvider(model.provider)
       ? `${model.provider}/${model.model}`
       : null;

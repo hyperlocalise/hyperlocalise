@@ -24,11 +24,11 @@ import {
   CAT_ISSUE_GUIDANCE_OPEN_EVENT,
   EMPTY_CAT_ISSUE_GUIDANCE_STATUS,
   setCatIssueGuidanceStatus,
-} from "@/components/content-editor/issues/content-editor-issue-guidance-event";
+} from "@/packages/content-editor/linking-queries/queries-panel-status";
 import {
   EMPTY_CAT_GLOSSARY_GUIDANCE_STATUS,
   setCatGlossaryGuidanceStatus,
-} from "@/components/content-editor/intelligence/content-editor-glossary-guidance-event";
+} from "@/packages/content-editor/using-glossaries/glossary-guidance-event";
 import { planUsagePrimaryFeatureId } from "@/lib/billing/plan-usage";
 
 const autumnMocks = vi.hoisted(() => ({

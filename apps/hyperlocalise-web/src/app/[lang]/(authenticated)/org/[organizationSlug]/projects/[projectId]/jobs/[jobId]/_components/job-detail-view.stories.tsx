@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { IssueAssigneeMenu } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-menu";
+import { IssueAssigneeMenu } from "@/packages/queries/tracking-queries/issue-assignee-menu";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Link from "next/link";
@@ -33,7 +33,7 @@ import { getIntlShape } from "@/lib/app-i18n/intl";
 import { buildJobContentEditorHref } from "@/lib/projects/job-content-editor-routing";
 import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 
-import { ProviderJobDescriptionFieldView } from "../../../../../jobs/_components/provider-job-description-field";
+import { JobDescriptionField } from "@/packages/jobs/editing-jobs/job-description-field";
 import {
   createLiveCrowdinJobComments,
   createLiveCrowdinJobDetail,
@@ -45,7 +45,7 @@ import {
   jobDetailTaskLayoutFromLiveJob,
   jobDetailTaskLayoutFromRecord,
 } from "./job-detail-layout-helpers";
-import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
+import { CrowdinJobAssigneesField } from "./crowdin-job-assignees-field";
 import { JobDueDateInput } from "@/packages/jobs/editing-jobs/job-due-date-input";
 import { buildJobActivity } from "@/packages/jobs/following-jobs/job-activity";
 import { JobActivityView } from "@/packages/jobs/following-jobs/job-activity-view";
@@ -60,9 +60,9 @@ import {
 import { JobDetailTaskView } from "@/packages/jobs/viewing-jobs/job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
 import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
-import { JobProviderDetailSectionView } from "./job-provider-detail-section-view";
+import { JobProviderDetailSection } from "./job-provider-detail-section";
 import { NativeJobSourceFilesSection } from "./native-job-detail-helpers";
-import { JobSourceFilesPanel } from "./tms/job-source-files-panel";
+import { WorkspaceJobSourceFiles } from "./tms/workspace-job-source-files";
 
 const meta = {
   title: "App/Project/Jobs/Detail",
@@ -133,11 +133,11 @@ const liveSourceFiles: ProjectFileRecord[] = [
 
 function syncedProviderMain() {
   return (
-    <JobProviderDetailSectionView
+    <JobProviderDetailSection
       job={syncedJobFields}
+      jobId={syncedJob.id}
       organizationSlug={organizationSlug}
       projectId={projectId}
-      showProviderMetadata={false}
     />
   );
 }
@@ -195,7 +195,7 @@ function liveCrowdinHeaderActions() {
 
 function liveFilesSection() {
   return (
-    <JobSourceFilesPanel
+    <WorkspaceJobSourceFiles
       organizationSlug={organizationSlug}
       projectId={projectId}
       encodedJobId={liveJob.id}
@@ -288,7 +288,8 @@ export const SyncedCrowdinFallback: Story = {
     ...taskViewArgsFromRecord(syncedJob),
     description: "Translate the launch campaign strings.",
     renderDescriptionField: ({ description }) => (
-      <ProviderJobDescriptionFieldView
+      <JobDescriptionField
+        maxLength={2048}
         description={description}
         editable={false}
         onSaveDescription={async (nextDescription) => nextDescription}
@@ -311,7 +312,8 @@ export const LiveCrowdinTask: Story = {
       "Translate the launch campaign strings for the marketing homepage refresh. Preserve product names, ICU placeholders, and analytics event keys exactly as written.",
     canEditDescription: true,
     renderDescriptionField: ({ description, editable }) => (
-      <ProviderJobDescriptionFieldView
+      <JobDescriptionField
+        maxLength={2048}
         description={description}
         editable={editable}
         onSaveDescription={async (nextDescription) => nextDescription}
@@ -502,7 +504,7 @@ export const AgentTimeline: Story = {
     description:
       "Translate the checkout copy into French and German. Keep {amount} and {currency} unchanged.",
     renderDescriptionField: ({ description }) => (
-      <ProviderJobDescriptionFieldView description={description} editable />
+      <JobDescriptionField maxLength={2048} description={description} editable />
     ),
     renderFilesSection: () => (
       <NativeJobSourceFilesSection

@@ -13,10 +13,11 @@
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { sideBySideMessages } from "../../packages/content-editor/editing-side-by-side/side-by-side.messages";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { selectionResult } from "../helpers/done-mark";
 import {
   editorRow,
   openContentEditor,
@@ -40,10 +41,9 @@ const NEAR_END = 4_990;
 
 /** The counter beside the file name: `1 / 5000`. */
 function counter(page: Page, position: number, total: number) {
-  return page.getByText(
-    uiText(contentEditorSideBySidePanelMessages.segmentPosition, { position, total }),
-    { exact: true },
-  );
+  return page.getByText(uiText(sideBySideMessages.segmentPosition, { position, total }), {
+    exact: true,
+  });
 }
 
 describe("the content editor on a large file", () => {
@@ -70,10 +70,7 @@ describe("the content editor on a large file", () => {
       expect(Date.now() - started).toBeLessThan(OPEN_BUDGET_MS);
       await counter(page, 1, STRING_COUNT).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await page
-        .getByText(
-          uiText(contentEditorSideBySidePanelMessages.stringCount, { count: STRING_COUNT }),
-          { exact: true },
-        )
+        .getByText(uiText(sideBySideMessages.stringCount, { count: STRING_COUNT }), { exact: true })
         .first()
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
@@ -91,11 +88,12 @@ describe("the content editor on a large file", () => {
       // offers to list the untranslated strings instead.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await page.keyboard.press("ControlOrMeta+Shift+ArrowDown");
-      const notice = page.locator("[data-sonner-toast]").filter({
-        hasText: uiText(contentEditorWorkspaceViewMessages.nextUntranslatedTooFar, {
+      const notice = selectionResult(
+        page,
+        uiText(contentEditorWorkspaceViewMessages.nextUntranslatedTooFar, {
           count: NEAR_END - 2 * PAGE_SIZE,
         }),
-      });
+      );
       await notice
         .getByRole("button", {
           name: uiText(contentEditorWorkspaceViewMessages.nextUntranslatedShowAll),

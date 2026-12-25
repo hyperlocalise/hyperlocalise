@@ -19,7 +19,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
+import { issueDetailPanelMessages } from "@/packages/queries/answering-queries/issue-detail-panel.messages";
 import { issueLabelMessages as shared } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -465,6 +465,7 @@ describe("terms, queries and files through the public API", () => {
       ]);
       expect(await publicApiJson(secret, pathOf(empty.projectId, "content-sync"))).toEqual({
         contentSync: { sync: null, runs: [] },
+        contentSyncs: [],
       });
 
       const live = await createDistribution(page, project, { name: "Web app" });

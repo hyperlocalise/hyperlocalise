@@ -62,6 +62,7 @@ const widthClassNames = {
 const heightClassNames = {
   auto: "h-auto",
   full: "h-full",
+  list: "h-[min(26rem,45dvh)]",
 } as const;
 
 const maxWidthClassNames = {
@@ -290,7 +291,8 @@ export type BoxProps = LayoutProps & {
    */
   pending?: boolean;
   width?: BoxSize;
-  height?: BoxSize;
+  /** `list` is for a list in a dialog that scrolls and measures itself, such as a tree of files. */
+  height?: keyof typeof heightClassNames;
   /** `info`, `positive`, `warn` and `critical` are the tints behind a status, `primary` a selection. */
   background?: BoxBackground;
   border?: BoxBorder;

@@ -14,13 +14,12 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page, Request, Route } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
-import {
-  contentEditorIntelligencePanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
+import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
+import { glossaryGuidanceMessages } from "../../packages/content-editor/using-glossaries/glossary-guidance.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { matchScoreMessages } from "@/components/ui/match-score.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -34,7 +33,7 @@ import {
   seedMemoryEntries,
   setProjectTeam,
 } from "./library-fixture";
-import { uiPattern, uiText } from "./ui-text";
+import { escapeRegExp, uiPattern, uiText } from "./ui-text";
 
 const WORKSPACE = `#${CONTENT_EDITOR_WORKSPACE_ID}`;
 const UI_TIMEOUT_MS = 30_000;
@@ -174,7 +173,7 @@ export function toolPanel(page: Page, tool: EditorTool) {
 /** The docked glossary guidance of the Glossary tab. */
 export function glossaryGuidance(page: Page) {
   return page.getByRole("region", {
-    name: uiText(contentEditorIntelligencePanelMessages.glossaryGuidance),
+    name: uiText(glossaryGuidanceMessages.glossaryGuidance),
     exact: true,
   });
 }
@@ -187,14 +186,20 @@ export function conceptCard(page: Page, primaryTerm: string) {
 }
 
 /**
- * The visible row of one term in a concept card, with its status badge. Each row is the innermost
- * box holding the term's text, so its badge is the term's own.
+ * The visible row of one term in an open concept card, with its status badge. Each row is the
+ * innermost box holding both the term's text and a copy button, so its badge is the term's own.
  */
 export function conceptTermRow(card: Locator, term: string) {
   return card
     .locator("div")
     .filter({ visible: true })
     .filter({ has: card.page().getByText(term, { exact: true }) })
+    .filter({
+      has: card.page().getByRole("button", {
+        name: uiText(glossaryConceptCardMessages.copyGlossaryTerm),
+        exact: true,
+      }),
+    })
     .last();
 }
 
@@ -214,17 +219,19 @@ export function qaChecks(page: Page) {
   return page.locator(`${WORKSPACE} [data-qa-details]`);
 }
 
+/** A check's whole label or message. A label comes after its status, which only screen readers get. */
+function qaCheckText(page: Page, text: string) {
+  return qaChecks(page).getByText(new RegExp(`(?:^|\\s)${escapeRegExp(text)}$`));
+}
+
 /** Waits until the QA tab shows a check with this text, its label or its message. */
 export async function expectQaCheck(page: Page, text: string) {
-  await qaChecks(page)
-    .getByText(text, { exact: true })
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await qaCheckText(page, text).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 /** How many checks with this text the QA tab shows now. */
 export function countQaChecks(page: Page, text: string) {
-  return qaChecks(page).getByText(text, { exact: true }).count();
+  return qaCheckText(page, text).count();
 }
 
 // ---------------------------------------------------------------------------------------------

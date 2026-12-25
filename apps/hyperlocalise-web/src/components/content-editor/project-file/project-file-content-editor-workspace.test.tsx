@@ -14,7 +14,6 @@
 import "fake-indexeddb/auto";
 
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { toast } from "sonner";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -310,11 +309,10 @@ describe("ProjectFileContentEditorWorkspace bulk hide and lock", () => {
   }
 
   it("says how many of the ticked strings it changed", async () => {
-    const told = vi.spyOn(toast, "success");
     server.hiddenIds = ["a-1"];
     const user = await openBulkActions();
     await user.click(screen.getByRole("menuitem", { name: "Hide selected" }));
-    await waitFor(() => expect(told).toHaveBeenCalledWith("1 string hidden."));
+    expect(await screen.findByText("1 string hidden.")).toBeInTheDocument();
   });
 
   it("says how many were saved when a later batch fails", async () => {
@@ -389,6 +387,8 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
       subscribe: () => () => {},
       subscribeToStatus: () => () => {},
       subscribeToQueries: () => () => {},
+      subscribeToLanguage: () => () => {},
+      subscribeToList: () => () => {},
       canEditQueries: () => false,
       editQueries: async () => "",
       setFocus: () => {},

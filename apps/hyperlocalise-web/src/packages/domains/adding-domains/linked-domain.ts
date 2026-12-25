@@ -29,7 +29,12 @@ export type LinkedDomain = {
 };
 
 /** A country and language that research can cover. */
-export type DomainMarket = { id: string; label: string };
+export type DomainMarket = {
+  id: string;
+  label: string;
+  /** The language and the country, which gives its flag. */
+  locale: string;
+};
 
 /** What the research found for a domain in one market. */
 export type MarketRecommendation = {

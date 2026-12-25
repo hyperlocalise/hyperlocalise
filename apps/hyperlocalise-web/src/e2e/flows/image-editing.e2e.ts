@@ -22,14 +22,14 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
-import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
+import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
 import { generateImageMessages } from "../../packages/content-editor/generating-files/file-generate-dialog.messages";
-import { multilingualImageGalleryMessages as galleryMessages } from "@/components/content-editor/multilingual/content-editor-multilingual-image-gallery.messages";
+import { multilingualImageGalleryMessages as galleryMessages } from "@/packages/content-editor/translating-images/image-gallery.messages";
 import { generateImageActionMessages } from "../../packages/content-editor/editing-images/image-edit.messages";
-import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
-import { contentEditorLottieContextPanelMessages as lottieMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { savedStatusMessages } from "../../packages/strings/describing-strings/saved-status.messages";
+import { lottiePreviewMessages as lottieMessages } from "../../packages/content-editor/previewing-strings/lottie-preview.messages";
 import { contentEditorSourceChangedMessages } from "../../packages/strings/describing-strings/source-changed-badge.messages";
 import { imageEditMessages } from "@/packages/content-editor/editing-images/image-edit.messages";
 import { db, schema } from "@/lib/database/client";
@@ -84,7 +84,7 @@ import {
 } from "../helpers/editor-actions";
 import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
 import { button } from "../helpers/screenshot-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -107,7 +107,7 @@ async function openGallery(page: Page, image: Pick<TranslatedImage, "project" | 
 function galleryCard(page: Page, locale: string) {
   return page
     .getByRole("article")
-    .filter({ has: page.getByRole("heading", { name: languageName(locale), exact: true }) });
+    .filter({ has: page.getByRole("heading", { name: languageOptionText(locale), exact: true }) });
 }
 
 /** Starts an action on one language's image, in the gallery or on the open file. */
@@ -174,8 +174,12 @@ async function expectAlert(scope: Page | Locator, message: MessageDescriptor) {
     .waitFor({ state: "visible", timeout: IMAGE_SAVED.timeout });
 }
 
+/** The one above the image: the string's own editor beside it has an Approve button too. */
 function approveImageButton(page: Page) {
-  return button(page, contentEditorFileViewMessages.approve);
+  return button(
+    page.getByTestId("content-editor-workspace:center"),
+    contentEditorFileViewMessages.approve,
+  );
 }
 
 /** Approves the image that is open in the editor. */
@@ -426,7 +430,7 @@ describe("translated images", () => {
 
       await openGallery(page, image);
       await galleryCard(page, FRENCH)
-        .getByText(uiText(multilingualMessages.approved), { exact: true })
+        .getByText(uiText(savedStatusMessages.approved), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       const dialog = page
         .getByRole("alertdialog")
@@ -777,13 +781,14 @@ describe("translated animations", () => {
       await page.getByText(text).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // The player draws each letter by itself, and names the whole line for screen readers.
       await openPanel(page, "visual");
-      for (const [label, shown] of [
-        [uiText(lottieMessages.sourcePreview, { locale: "en-US" }), "Tap to start"],
-        [uiText(lottieMessages.targetPreview, { locale: FRENCH }), text],
+      for (const { label, locale, shown } of [
+        { label: lottieMessages.sourcePreview, locale: "en-US", shown: "Tap to start" },
+        { label: lottieMessages.targetPreview, locale: FRENCH, shown: text },
       ]) {
         await page
           .getByRole("figure")
-          .filter({ hasText: label })
+          .filter({ hasText: uiPattern(label) })
+          .filter({ hasText: locale })
           .locator(`[aria-label="${shown}"]`)
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }

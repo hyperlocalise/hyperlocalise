@@ -492,7 +492,7 @@ read-side preview.
 | GET | `/tms/projects` | Live projects from the workspace's connected TMS |
 | GET | `/tms/jobs` | Live Crowdin jobs from the connected TMS (`mine`, `recent`) |
 | GET | `/projects/{projectId}/files` | Native repository files, or the TMS file tree for `ext:` ids |
-| GET | `/projects/{projectId}/file-progress?locale=` | Per-file translation and approval progress for one locale |
+| GET | `/projects/{projectId}/file-progress?locale=` | Per-file translation and approval progress and word counts for one locale, or for all target locales together without `locale` (native projects) |
 | GET | `/projects/{projectId}/source-changes?branch=` | Native strings added or changed since the last content sync or upload, per file, and what is left to translate of them per locale |
 | GET | `/projects/{projectId}/members` | Live Crowdin project members for `ext:` ids |
 | GET | `/workspace-files` | Native repository files across every accessible project |
@@ -988,6 +988,12 @@ browser normalizes it on every read. `PUT` replaces the family's row and stamps
 `updatedAt` with the server's clock; the browser keeps `localStorage` as a cache
 and the newer `updatedAt` wins. Popout windows are not saved.
 
+Availability lives in `user_availability_periods`: days someone is `away` or
+`has_time`, first and last day included, in the time zone they said it in. It
+belongs to the account, so every workspace sees the same. The lists people
+choose from (members, assignable owners, a vendor team's members) carry the
+periods that last now or start within 14 days as `availability`.
+
 | Method | Path | Operation |
 |--------|------|-----------|
 | GET | `/v1/me` | Local user row plus notification and appearance preferences |
@@ -995,6 +1001,9 @@ and the newer `updatedAt` wins. Popout windows are not saved.
 | PATCH | `/v1/me/preferences` | Replace the caller's appearance preferences |
 | GET | `/v1/me/editor-layouts/{family}` | `{ layout }` (`{ family, model, hiddenViews, updatedAt }`), or `{ layout: null }` |
 | PUT | `/v1/me/editor-layouts/{family}` | `{ model, hiddenViews }`: save the family's layout; returns `{ layout }` |
+| GET | `/v1/me/availability` | `{ periods }` that are not over, the earliest first |
+| POST | `/v1/me/availability` | `{ kind, startsOn, endsOn, timezone }`: add one; returns `{ periods }` |
+| DELETE | `/v1/me/availability/{periodId}` | Remove one; returns `{ periods }` |
 | DELETE | `/v1/me` | Refuse destructive delete (`409`) |
 
 ## Account setup
@@ -1171,6 +1180,23 @@ mutations write `member_invited`, `member_invite_resent`, `member_role_changed`,
 Removing or demoting an admin, or an admin leaving, needs another admin who has
 accepted their invitation; the check holds its lock until WorkOS has removed the
 membership.
+
+## Company sign-in
+
+SSO, domains and user sync (SCIM) of an Enterprise workspace. WorkOS holds the setup. These routes read it and open its Admin Portal.
+
+| Method | Path | Authorization | Response |
+|--------|------|---------------|----------|
+| GET | `/sign-in` | `workspace:manage` (admin) | `200 {"signIn": {"available": true, "domains": [], "singleSignOn": [], "userSync": []}}` |
+| POST | `/sign-in/portal-link` | `workspace:manage` | `201 {"url": "..."}` |
+
+Each item has `id`, `name` and `status`: `active`, `pending` or `problem`. `available` is false when the plan is not Enterprise and nothing is connected yet.
+
+POST accepts `step`: `domains`, `single_sign_on` or `user_sync`. The link works for five minutes and returns to the settings page.
+
+- `400 invalid_sign_in_payload`: Unknown step.
+- `403 enterprise_plan_required`: The plan does not include it.
+- `503 sign_in_unavailable`: WorkOS is not configured.
 
 ## Workspace settings
 

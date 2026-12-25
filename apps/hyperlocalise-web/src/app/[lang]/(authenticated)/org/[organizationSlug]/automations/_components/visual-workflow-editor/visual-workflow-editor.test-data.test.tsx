@@ -22,7 +22,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import type { VisualWorkflowTestSetup } from "@/lib/visual-workflows/editor/visual-workflow-test-data";
 import type { VisualWorkflowRfNode } from "@/lib/visual-workflows/schema/types";
 
-import type { StepSettingsTab } from "./visual-workflow-config-panel";
+import type { StepSettingsTab } from "@/packages/workflows/changing-step-settings/step-settings";
 import { VisualWorkflowEditor } from "./visual-workflow-editor";
 
 const mocks = vi.hoisted(() => ({
@@ -35,8 +35,8 @@ vi.mock("@/lib/visual-workflows/preview/playground-run", () => ({
   runPlaygroundWorkflow: mocks.runPlaygroundWorkflow,
 }));
 
-vi.mock("./visual-workflow-canvas", () => ({
-  VisualWorkflowCanvas: ({
+vi.mock("@/packages/workflows/arranging-steps/canvas", () => ({
+  WorkflowCanvas: ({
     onSelectionChange,
     onTestWorkflow,
     testNotice,

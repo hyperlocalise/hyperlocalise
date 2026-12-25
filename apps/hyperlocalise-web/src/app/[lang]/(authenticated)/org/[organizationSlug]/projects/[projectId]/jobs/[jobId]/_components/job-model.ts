@@ -17,8 +17,33 @@ import {
   modelChoiceSchema,
   type ModelChoice,
 } from "@/lib/providers/shared/model-preferences";
+import {
+  LANGUAGE_MODELS_METADATA_KEY,
+  parseTranslationModelGroups,
+  withModelSource,
+} from "@/lib/translation/translation-model-choice";
 
 import type { JobDetailRecord } from "./job-detail-types";
+
+type JobWithInput = Pick<JobDetailRecord, "inputPayload">;
+
+function jobMetadata(job: JobWithInput) {
+  return (job.inputPayload as { metadata?: Record<string, unknown> } | null)?.metadata;
+}
+
+/** The models of a job whose languages use different ones, or an empty list for any other job. */
+export function readJobLanguageModels(
+  job: JobWithInput,
+): Array<{ model: ModelChoice; locales: string[] }> {
+  const metadata = jobMetadata(job);
+  if (!metadata?.[LANGUAGE_MODELS_METADATA_KEY]) return [];
+  const { targetLocales } = job.inputPayload as { targetLocales?: string[] };
+  const groups = parseTranslationModelGroups(metadata, targetLocales ?? []);
+  if (!groups.ok) return [];
+  return groups.value.flatMap(({ model, locales }) =>
+    model ? [{ model: withModelSource(model), locales }] : [],
+  );
+}
 
 /**
  * The model or engine a job's page names: the one pinned when the job was made, or Lara when the
@@ -27,7 +52,7 @@ import type { JobDetailRecord } from "./job-detail-types";
 export function readJobModel(
   job: Pick<JobDetailRecord, "inputPayload" | "generationModel">,
 ): ModelChoice | null {
-  const metadata = (job.inputPayload as { metadata?: Record<string, unknown> } | null)?.metadata;
+  const metadata = jobMetadata(job);
   const pinned = modelChoiceSchema.safeParse({
     source: metadata?.modelSource,
     provider: metadata?.modelProvider,

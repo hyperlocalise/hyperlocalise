@@ -12,6 +12,8 @@
  */
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { generateText } from "ai";
+import type { DrainContext, WideEvent } from "evlog";
+import { configureLoggerForTest } from "@/lib/log";
 import { extractImageText } from "./image-text-extraction";
 
 vi.mock("ai", () => ({ generateText: vi.fn(), Output: { object: vi.fn((input) => input) } }));
@@ -103,5 +105,31 @@ describe("image text extraction", () => {
       output: { regions: [{ text: "bad", bounds: { x: 0.9, y: 0, width: 0.5, height: 1 } }] },
     } as never);
     expect((await extractImageText(input)).ok).toBe(false);
+  });
+
+  it("logs why the extraction failed", async () => {
+    const events: WideEvent[] = [];
+    configureLoggerForTest({
+      silent: true,
+      drain: (context: DrainContext) => {
+        events.push(context.event);
+      },
+    });
+    vi.mocked(generateText).mockRejectedValue(
+      Object.assign(new Error("Rate limited"), { statusCode: 429 }),
+    );
+
+    const result = await extractImageText(input);
+    configureLoggerForTest({});
+
+    expect(result.ok).toBe(false);
+    expect(events).toEqual([
+      expect.objectContaining({
+        level: "error",
+        fileId: "file",
+        errorMessage: "Rate limited",
+        errorStatus: 429,
+      }),
+    ]);
   });
 });

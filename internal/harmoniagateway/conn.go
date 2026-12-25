@@ -461,7 +461,7 @@ func (g *Gateway) applyPush(ctx context.Context, identity Identity, client *harm
 }
 
 // recheckLoop checks access to every open subscription again, so a person who lost it stops
-// receiving data within one interval.
+// receiving data within one interval. The checks of one pass share what they find.
 func (c *connection) recheckLoop() {
 	ticker := time.NewTicker(c.g.cfg.RecheckInterval)
 	defer ticker.Stop()
@@ -472,8 +472,9 @@ func (c *connection) recheckLoop() {
 		case <-ticker.C:
 		}
 		identity := c.currentIdentity()
+		pass := newAccessPass()
 		for _, sub := range c.subscriptions() {
-			ctx, cancel := context.WithTimeout(sub.ctx, authTimeout)
+			ctx, cancel := context.WithTimeout(withPass(sub.ctx, pass), authTimeout)
 			ctx, finish := c.g.cfg.StartSpan(ctx, "harmonia.recheck")
 			err := sub.source.Authorizer.Authorize(ctx, identity, sub.scope)
 			finish(err)

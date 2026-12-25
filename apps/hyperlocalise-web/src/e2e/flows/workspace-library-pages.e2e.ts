@@ -15,11 +15,11 @@ import { describe, it } from "vite-plus/test";
 
 import { dictionariesPageViewMessages } from "@/packages/dictionaries/browsing-dictionaries/dictionaries-page-view.messages";
 import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
-import { inboxListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.messages";
+import { inboxListMessages } from "@/packages/inbox/browsing-inbox/inbox-list.messages";
 import { issuesActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/issues/_components/issues-actions.messages";
-import { projectTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
-import { webhooksPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/webhooks-page-content.messages";
-import { translationMemoriesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
+import { projectTemplatesPageContentMessages } from "@/packages/projects/setting-up-project-templates/project-templates.messages";
+import { webhooksPageContentMessages } from "@/packages/workspace/sending-webhooks/webhooks.messages";
+import { translationMemoriesPageViewMessages } from "@/packages/memories/browsing-memories/translation-memories-page-view.messages";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";

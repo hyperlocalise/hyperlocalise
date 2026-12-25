@@ -19,7 +19,7 @@ import type { DummyRuleMap } from "vite-plus/lint";
 
 import packageImports from "./oxlint-plugin/package-imports.json" with { type: "json" };
 import pageImports from "./oxlint-plugin/page-imports.json" with { type: "json" };
-import rawHtmlCounts from "./oxlint-plugin/raw-html-counts.json" with { type: "json" };
+import { readRawHtmlCounts } from "./oxlint-plugin/raw-html-counts";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -190,7 +190,10 @@ export default defineConfig({
       // to have every one of them reported.
       "hyperlocalise/no-raw-html": [
         "error",
-        { counts: process.env.RAW_HTML_REPORT_ALL ? {} : rawHtmlCounts, root: rootDir },
+        {
+          counts: process.env.RAW_HTML_REPORT_ALL ? {} : readRawHtmlCounts(rootDir),
+          root: rootDir,
+        },
       ],
       "hyperlocalise/failure-message-opening": "error",
       "hyperlocalise/no-em-dash-copy": "error",
@@ -198,6 +201,7 @@ export default defineConfig({
       "hyperlocalise/no-native-title-tooltip": "error",
       "hyperlocalise/no-outset-state-indicators": "error",
       "hyperlocalise/no-sparkles-icon": "error",
+      "hyperlocalise/no-success-toast": "error",
       "hyperlocalise/file-kind-icon": "error",
       "hyperlocalise/one-icon-per-meaning": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
@@ -220,12 +224,21 @@ export default defineConfig({
     overrides: [
       {
         files: [
+          // Tests and stories raise a toast to look at the toast.
+          "**/*.{stories,test,browser}.{ts,tsx}",
+        ],
+        rules: { "hyperlocalise/no-success-toast": "off" },
+      },
+      {
+        files: [
           "src/components/ui/selection-bar.messages.ts",
           // Selecting is a mode of the editor's own toolbar.
-          "src/components/content-editor/**",
+          "src/packages/content-editor/changing-selected-strings/**",
+          "src/components/content-editor/shared/content-editor.messages.ts",
           // Counts inside pickers, where there are no rows to act on.
           "**/automations/_components/**",
           "src/packages/automations/choosing-content/**",
+          "src/packages/workflows/choosing-source-files/**",
         ],
         rules: { "hyperlocalise/no-hand-made-selection-bar": "off" },
       },
@@ -264,7 +277,7 @@ export default defineConfig({
         files: [
           // Icons people pick for themselves, saved by name.
           "src/packages/projects/choosing-project-icons/**",
-          "src/components/issue-column-icon/**",
+          "src/packages/queries/customizing-columns/**",
           // Pages with their own look.
           "**/(marketing)/**",
           "src/components/marketing/**",

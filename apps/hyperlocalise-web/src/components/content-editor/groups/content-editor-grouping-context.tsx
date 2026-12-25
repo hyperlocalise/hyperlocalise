@@ -16,14 +16,10 @@ import { createContext, useContext, type ReactNode } from "react";
 
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
-import type { ContentEditorGroupVariantSaveInput } from "./store/content-editor-group-variants-controller";
+import type { ContentEditorGroupingChoice } from "@/packages/content-editor/using-toolbar/view-menu";
+import type { ContentEditorGroupVariantSaveInput } from "@/packages/content-editor/translating-identical-strings/group-variants-controller";
 
-export type ContentEditorGroupingViewMode = "individual" | "grouped";
-
-export type ContentEditorGroupingController = {
-  view: ContentEditorGroupingViewMode;
-  preference: ContentEditorGroupingViewMode | null;
-  changeView: (next: ContentEditorGroupingViewMode | null) => void;
+export type ContentEditorGroupingController = ContentEditorGroupingChoice & {
   client: GoSvcClient;
   organizationSlug: string;
   projectId: string;

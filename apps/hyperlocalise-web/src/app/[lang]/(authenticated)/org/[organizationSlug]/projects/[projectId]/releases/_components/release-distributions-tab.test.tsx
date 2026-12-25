@@ -417,7 +417,7 @@ describe("ReleaseDistributionsTab", () => {
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     renderPanel();
 
-    await user.click(await screen.findByRole("button", { name: "Copy the hash of Mobile JSON" }));
+    await user.click(await screen.findByRole("button", { name: /Copy the hash of Mobile JSON$/ }));
     expect(screen.getByText("aaaaaa…aaaa")).toBeTruthy();
     expect(writeText).toHaveBeenCalledWith("a".repeat(32));
   });
@@ -931,7 +931,7 @@ describe("release review", () => {
       "/org/acme/projects/project_1/files/content-editor?sourcePath=messages.json&locale=fr-FR&branch=main&segment=key_3",
     );
 
-    await user.click(within(review).getByRole("button", { name: "Added" }));
+    await user.click(within(review).getByRole("button", { name: /^Added/ }));
     expect(await within(review).findByText("greeting")).toBeTruthy();
     expect(window.location.search).toBe("?review=dist_1&reviewChange=added");
     expect(within(review).getByRole("button", { name: "Publish 2 strings" })).toBeTruthy();
@@ -1198,12 +1198,13 @@ describe("release review", () => {
       const user = userEvent.setup();
       openByLink();
       await user.click(await screen.findByRole("button", { name: "Move" }));
-      const dialog = within(await screen.findByTestId("move-distribution-dialog"));
+      const dialog = within(await screen.findByRole("dialog"));
       expect(await dialog.findByRole("link", { name: "Checkout copy" })).toBeTruthy();
-      expect(
-        dialog.getByRole<HTMLButtonElement>("button", { name: "Copy and move" }).disabled,
-      ).toBe(true);
-      await user.click(dialog.getByRole("radio", { name: "EU bucket" }));
+      await user.click(dialog.getByRole("button", { name: "Copy and move" }));
+      expect(dialog.getByText("Choose where to move it")).toBeTruthy();
+      expect(moveMock).not.toHaveBeenCalled();
+      await user.click(dialog.getByRole("button", { name: /^Move to/ }));
+      await user.click(await screen.findByRole("option", { name: /EU bucket/ }));
       expect(dialog.getByText(LIVE_URL)).toBeTruthy();
       expect(dialog.getByText(`https://eu.example.com/i18n/${HASH}/manifest.json`)).toBeTruthy();
 
@@ -1283,7 +1284,7 @@ describe("release review", () => {
       const user = userEvent.setup();
       openByLink();
       await user.click(await screen.findByRole("button", { name: "Rotate hash" }));
-      const dialog = within(await screen.findByTestId("rotate-hash-dialog"));
+      const dialog = within(await screen.findByRole("alertdialog"));
       expect(await dialog.findByRole("link", { name: "Checkout copy" })).toBeTruthy();
       expect(rotateMock).not.toHaveBeenCalled();
       await user.dblClick(dialog.getByRole("button", { name: "Rotate hash" }));
@@ -1304,7 +1305,7 @@ describe("release review", () => {
       const user = userEvent.setup();
       openByLink();
       await user.click(await screen.findByRole("button", { name: "Rotate hash" }));
-      const dialog = within(await screen.findByTestId("rotate-hash-dialog"));
+      const dialog = within(await screen.findByRole("alertdialog"));
       await dialog.findByRole("link", { name: "Checkout copy" });
       await user.click(dialog.getByRole("button", { name: "Rotate hash" }));
       expect(await dialog.findByText("No write.")).toBeTruthy();
@@ -1326,7 +1327,7 @@ describe("release review", () => {
       const user = userEvent.setup();
       openByLink();
       await user.click(await screen.findByRole("button", { name: "Rotate hash" }));
-      const dialog = within(await screen.findByTestId("rotate-hash-dialog"));
+      const dialog = within(await screen.findByRole("alertdialog"));
       await dialog.findByRole("link", { name: "Checkout copy" });
       await user.click(dialog.getByRole("button", { name: "Rotate hash" }));
       expect(await dialog.findByText(next)).toBeTruthy();
@@ -1344,7 +1345,7 @@ describe("release review", () => {
       const user = userEvent.setup();
       openByLink();
       await user.click(await screen.findByRole("button", { name: "Rotate hash" }));
-      const dialog = within(await screen.findByTestId("rotate-hash-dialog"));
+      const dialog = within(await screen.findByRole("alertdialog"));
       await dialog.findByRole("link", { name: "Checkout copy" });
       await user.click(dialog.getByRole("button", { name: "Rotate hash" }));
       expect(await dialog.findByText(title)).toBeTruthy();
@@ -1359,7 +1360,7 @@ describe("release review", () => {
       const user = userEvent.setup();
       openByLink();
       await user.click(await screen.findByRole("button", { name: "Revoke" }));
-      const dialog = within(await screen.findByTestId("revoke-distribution-dialog"));
+      const dialog = within(await screen.findByRole("alertdialog"));
       await dialog.findByRole("link", { name: "Checkout copy" });
       await user.click(dialog.getByRole("button", { name: "Revoke distribution" }));
       expect(await dialog.findByText("Couldn't confirm the result")).toBeTruthy();

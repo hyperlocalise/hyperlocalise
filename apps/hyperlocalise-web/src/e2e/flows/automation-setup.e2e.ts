@@ -14,20 +14,22 @@
  * The ways a manager sets an automation up: on a schedule, from a ready-made one, with the assistant,
  * with a skill and with the tools of an MCP server. The AI mock plays the assistant and each run.
  */
+
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { automationAssistantMessages as assistantMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-assistant.messages";
+import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
+import { askingTheAssistantMessages as assistantMessages } from "@/packages/automations/asking-the-assistant/asking-the-assistant.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
-import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
-import { mcpServerAllowedToolsMessages as mcpToolsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/mcp-server-allowed-tools.messages";
-import { mcpServerConnectionPanelMessages as mcpMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/mcp-server-connection-panel.messages";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { mcpServerAllowedToolsMessages as mcpToolsMessages } from "@/packages/integrations/connecting-mcp-servers/mcp-server-allowed-tools.messages";
+import { mcpServerConnectionPanelMessages as mcpMessages } from "@/packages/integrations/connecting-mcp-servers/mcp-server-connection-panel.messages";
 import { automationTimeZoneSelectMessages as timeZoneMessages } from "@/components/automation/automation-time-zone-select.messages";
 import { formatAutomationTimeZoneLabel } from "@/lib/agents/automation-time-zones";
 import { getWorkspaceAutomationSkill } from "@/lib/agents/workspace-automation-skills";
@@ -267,7 +269,9 @@ describe("setting up an automation", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsWithSkillsPlaceholder))
         .fill("MOCK_AI_AGENT_ANSWER Green tea sells best in Lyon.");
-      await page.getByLabel(uiText(formMessages.channelLabel), { exact: true }).fill(channel.id);
+      await page
+        .getByLabel(uiText(slackChannelFieldMessages.channelLabel), { exact: true })
+        .fill(channel.id);
       // One more skill, which brings its own tools.
       const skill = getWorkspaceAutomationSkill("file-issues-for-findings")!;
       await formButton(page, uiText(formMessages.addSkill)).click();

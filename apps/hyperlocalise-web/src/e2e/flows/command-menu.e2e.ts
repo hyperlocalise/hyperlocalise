@@ -24,10 +24,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { dictionariesPageViewMessages } from "@/packages/dictionaries/browsing-dictionaries/dictionaries-page-view.messages";
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
-import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
-import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
-import { settingsItemMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav-items";
-import { createMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/create-memory-dialog.messages";
+import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
+import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
+import { settingsItemMessages } from "@/packages/workspace/browsing-settings/settings-nav-items";
+import { createMemoryDialogMessages } from "@/packages/memories/browsing-memories/create-memory-dialog.messages";
 import { appShellCommandMenuMessages as messages } from "@/components/app-shell/app-shell-command-menu.messages";
 import { commandMenuMessages } from "@/components/ui/command-menu/command-menu.messages";
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
@@ -170,7 +170,7 @@ async function expectFindsWhatOpens(
 
 /** The dialog each Create command opens, by the page it opens it on. */
 const CREATE_DIALOGS = {
-  projects: { command: messages.newProject, title: projectsPageContentMessages.createProjectTitle },
+  projects: { command: messages.newProject, title: projectsPageViewMessages.createProjectTitle },
   issues: { command: messages.newQuery, title: issueSheetCreateIssueDialogMessages.title },
   glossaries: {
     command: messages.newGlossary,
@@ -289,7 +289,7 @@ describe("command menu: find and open", () => {
       await page.keyboard.press("Enter");
       await page
         .getByRole("dialog", {
-          name: uiText(projectsPageContentMessages.createProjectTitle),
+          name: uiText(projectsPageViewMessages.createProjectTitle),
           exact: true,
         })
         .waitFor({ timeout: UI_TIMEOUT_MS });
@@ -418,7 +418,14 @@ describe("command menu: only what the person may open", () => {
   > = {
     localization_manager: {
       create: ["projects", "issues", "glossaries", "translation-memories", "dictionaries"],
-      settings: [...OPEN_SETTINGS, "billing", "activity-logs", "integrations", "webhooks"],
+      settings: [
+        ...OPEN_SETTINGS,
+        "sign-in",
+        "billing",
+        "activity-logs",
+        "integrations",
+        "webhooks",
+      ],
     },
     developer: {
       create: ["projects", "issues"],

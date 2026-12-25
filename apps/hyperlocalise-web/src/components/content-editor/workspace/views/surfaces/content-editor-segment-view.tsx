@@ -18,12 +18,12 @@ import { contentEditorFailuresMessages as failureMessages } from "@/packages/con
 import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
 import { useContentEditorMutationsMessages as mutationMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { ContentEditorEditorPanel } from "@/components/content-editor/editor/content-editor-editor-panel";
-import { isContentEditorImageGenerating } from "@/components/content-editor/project-file/content-editor-image-generation-state";
+import { isContentEditorImageGenerating } from "@/packages/content-editor/translating-media/image-generation-state";
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import {
   approveKeyPluralForms,
   keyPluralFormsOf,
-} from "@/components/content-editor/side-by-side/content-editor-side-by-side-plural-groups";
+} from "@/packages/content-editor/translating-plurals/plural-rows";
 
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import {
@@ -31,7 +31,7 @@ import {
   useContentEditorSegmentStore,
   useContentEditorWorkspace,
 } from "../../content-editor-workspace-context";
-import { ContentEditorEditorPanelSkeleton } from "../../content-editor-workspace-skeleton";
+import { ContentEditorEditorPanelSkeleton } from "@/packages/content-editor/arranging-panels/panel-skeletons";
 import {
   readViewInputs,
   selectAiRecommendationFailure,

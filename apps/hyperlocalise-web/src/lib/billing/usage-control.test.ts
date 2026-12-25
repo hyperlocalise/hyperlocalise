@@ -14,7 +14,7 @@ import "dotenv/config";
 
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
@@ -275,6 +275,42 @@ describe("usage-control", () => {
       modelId: "openai/gpt-6-luna",
       quantity: 100,
     });
+  });
+
+  it("charges the tokens of each model of a job under its own key", async () => {
+    const { operationKey, organization } = await reservedUsageEvent();
+    const tokens = { inputTokens: 40, outputTokens: 60, totalTokens: 100 };
+    const claude = {
+      ...tokens,
+      modelId: "anthropic/claude-sonnet-4-6",
+      credentialSource: "byok" as const,
+    };
+
+    await completeAndTrackBillableUsage({
+      organizationId: organization.id,
+      operationKey,
+      autumnEventName: "translation_job.completed",
+      unit: "job",
+      tokenUsage: tokens,
+      aiCreditModelId: "openai/gpt-6-luna",
+      aiCreditCredentialSource: "byok",
+      otherModelUsage: [claude],
+      meter: { lineItemId: "ai.translate.tokens" },
+      aiCreditSource: "translation_job_complete",
+    });
+
+    const charged = await db
+      .select({ modelId: schema.usageEvents.modelId })
+      .from(schema.usageEvents)
+      .where(
+        and(
+          eq(schema.usageEvents.organizationId, organization.id),
+          eq(schema.usageEvents.featureId, "ai_tokens"),
+        ),
+      );
+    expect(new Set(charged.map(({ modelId }) => modelId))).toEqual(
+      new Set(["anthropic/claude-sonnet-4-6", "openai/gpt-6-luna"]),
+    );
   });
 
   it("charges AI credit once when a finished charge is repeated", async () => {

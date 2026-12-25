@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
 import { uiText } from "./ui-text";
@@ -44,6 +44,6 @@ export async function waitForDoneOrToast(page: Page, message: MessageDescriptor)
 }
 
 /** The line in the bar of selected rows that says what an action did to them. */
-export function selectionResult(page: Page, text: RegExp) {
+export function selectionResult(page: Page | Locator, text: string | RegExp) {
   return page.locator('[data-slot="selection-result"]').filter({ hasText: text });
 }

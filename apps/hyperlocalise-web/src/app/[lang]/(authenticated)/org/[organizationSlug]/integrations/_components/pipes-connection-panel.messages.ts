@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { defineMessages } from "react-intl";
 
 export const pipesConnectionPanelMessages = defineMessages({
@@ -24,10 +24,5 @@ export const pipesConnectionPanelMessages = defineMessages({
     defaultMessage: "Sign in again to manage the {providerName} connection.",
     id: "VN7DQg00fw",
     description: "Error when a WorkOS access token is missing for the Pipes widget",
-  },
-  reconnectHint: {
-    defaultMessage: "Reconnect {providerName} to keep this integration working.",
-    id: "lXXmdSGuM3",
-    description: "Hint when a WorkOS Pipes installation needs reauthorization",
   },
 });

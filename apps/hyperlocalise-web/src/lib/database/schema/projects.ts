@@ -30,7 +30,7 @@ import { organizations, teams, users } from "./organizations";
 import { organizationExternalTmsProviderCredentials } from "./providers";
 
 // Keys are static issue template keys (e.g. "tpl_context_request") defined in
-// lib/projects/issue-sheet/issue-sheet-templates.ts. Kept as plain strings here rather than
+// packages/queries/creating-queries/issue-sheet-templates.ts. Kept as plain strings here rather than
 // importing that module's union type, since template definitions are app-layer code and this is
 // the database schema layer.
 export type ProjectIssueTemplateConfig = {
@@ -123,7 +123,7 @@ export const projects = pgTable(
       .default(sql`'{}'::jsonb`),
     // Project-admin-configured issue template defaults. Empty object means "no default", so
     // existing projects are unaffected until an admin opts in. Template definitions themselves are
-    // static code (see lib/projects/issue-sheet/issue-sheet-templates.ts); this column only stores
+    // static code (see packages/queries/creating-queries/issue-sheet-templates.ts); this column only stores
     // the per-project binding of which template (if any) is the default and which assignee (if
     // any) each template should prefill.
     issueTemplateConfig: jsonb("issue_template_config")
@@ -213,6 +213,10 @@ export const projects = pgTable(
      * for people; off, the answer is saved for review.
      */
     pretranslationStrictTerminology: boolean("pretranslation_strict_terminology")
+      .notNull()
+      .default(false),
+    /** Whether the model sees approved translations of similar strings from the project's memories. */
+    pretranslationMemoryExamples: boolean("pretranslation_memory_examples")
       .notNull()
       .default(false),
     /**

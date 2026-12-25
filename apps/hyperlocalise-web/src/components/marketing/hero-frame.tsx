@@ -17,7 +17,7 @@ import type { IntlShape } from "react-intl";
 import { useIntl } from "react-intl";
 
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
-import type { ContentEditorLayoutPresetId } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
+import type { ContentEditorLayoutPresetId } from "@/packages/content-editor/arranging-panels/starting-layouts";
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
 import type {
   ContentEditorFormatCheck,

@@ -14,7 +14,7 @@ import type { VisualCatalogType } from "../schema/types";
 
 /**
  * What each node is, in plain English, for the assistant's prompt. The node picker shows the
- * person the same words through its localised messages (`visual-workflow-editor.messages.ts`);
+ * person the same words through its localised messages (`adding-steps.messages.ts`);
  * these are kept here because that file is client-only and the prompt is built on the server.
  */
 export const VISUAL_NODE_DESCRIPTIONS: Record<

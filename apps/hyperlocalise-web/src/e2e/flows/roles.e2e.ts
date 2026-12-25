@@ -16,7 +16,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
 import { glossariesPageViewMessages } from "@/packages/glossaries/browsing-glossaries/glossaries-page-view.messages";
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -37,7 +37,12 @@ import { localIds } from "../helpers/library-fixture";
 import { type GoSvcMethod, openMembersPage, orgRequest, readMembership } from "../helpers/members";
 import { uiText } from "../helpers/ui-text";
 
-const ADMIN_ONLY_SETTINGS = ["/settings/billing", "/settings/webhooks", "/settings/activity-logs"];
+const ADMIN_ONLY_SETTINGS = [
+  "/settings/billing",
+  "/settings/sign-in",
+  "/settings/webhooks",
+  "/settings/activity-logs",
+];
 
 const ROLES = [
   "admin",

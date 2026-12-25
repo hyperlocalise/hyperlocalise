@@ -17,6 +17,7 @@ import { useIntl } from "react-intl";
 
 import { apiClient } from "@/lib/api-client-instance";
 import type { LlmProvider } from "@/lib/database/types";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { defaultModelByProvider } from "@/lib/providers/shared/catalog";
 import {
@@ -24,6 +25,7 @@ import {
   choiceProviderLabel,
   isMachineTranslationProvider,
   ownKeyMachineTranslationEngines,
+  type ModelChoice,
   type OwnKeyMachineTranslationProvider,
 } from "@/lib/providers/shared/model-preferences";
 import { ProviderDialog } from "@/packages/ai/choosing-models/provider-dialog";
@@ -38,6 +40,9 @@ export const engineProviders = ownKeyMachineTranslationEngines.map((engine) => e
 
 /** A provider whose key a workspace can connect. */
 export type KeyProvider = LlmProvider | OwnKeyMachineTranslationProvider;
+
+const runsOnKey = (choice: ModelChoice, provider: KeyProvider) =>
+  choice.source === "byok" && choice.provider === provider;
 
 const engineKeyHelp = {
   deepl: m.deeplKeyHelp,
@@ -59,7 +64,8 @@ export function WorkspaceProviderDialog({
   initialProvider?: KeyProvider;
   onClose: (chooseModel?: boolean) => void;
 }) {
-  const { formatMessage: t } = useIntl();
+  const intl = useIntl();
+  const { formatMessage: t } = intl;
   const client = useQueryClient();
   const route = apiClient.api.orgs[":organizationSlug"]["provider-credential"];
   const param = { organizationSlug };
@@ -82,13 +88,14 @@ export function WorkspaceProviderDialog({
             ? { keyHelp: t(engineKeyHelp[id]) }
             : { checkedWith: formatModelName(defaultModelByProvider[id]) }),
           connection: connection ? { keyHint: connection.maskedApiKeySuffix } : undefined,
-          usedBy: capabilities
-            .filter(
-              (capability) =>
-                settings.preferences[capability].source === "byok" &&
-                settings.preferences[capability].provider === id,
-            )
-            .map((capability) => t(m[capability])),
+          usedBy: [
+            ...capabilities
+              .filter((capability) => runsOnKey(settings.preferences[capability], id))
+              .map((capability) => t(m[capability])),
+            ...Object.entries(settings.preferences.translationByLocale)
+              .filter(([, choice]) => runsOnKey(choice, id))
+              .map(([locale]) => formatLocaleDisplayName(intl, locale)),
+          ],
         };
       })}
       initialProvider={initialProvider}

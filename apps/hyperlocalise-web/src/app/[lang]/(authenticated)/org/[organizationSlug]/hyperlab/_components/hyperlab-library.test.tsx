@@ -33,12 +33,11 @@ import {
   hyperlabNoUsage,
   hyperlabThemeConfig,
   hyperlabThemeFlag,
-} from "./hyperlab.fixture";
-import type { HyperlabUsage } from "./hyperlab-api";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
+import type { HyperlabUsage } from "@/packages/hyperlab/tracking-usage/usage";
 import { HyperlabAudienceDetail } from "./hyperlab-audience-detail";
 import { HyperlabFlagDetail } from "./hyperlab-flag-detail";
 import { HyperlabAudienceLibrary, HyperlabFlagLibrary } from "./hyperlab-library";
-import { HyperlabWorkspaceProvider } from "../store/hyperlab-workspace-context";
 
 const mocks = vi.hoisted(() => ({
   client: {} as Record<string, unknown>,
@@ -174,11 +173,7 @@ describe("shared libraries", () => {
   });
 
   it("shows what each flag does", async () => {
-    renderPage(
-      <HyperlabWorkspaceProvider>
-        <HyperlabFlagLibrary organizationSlug="acme" canWrite />
-      </HyperlabWorkspaceProvider>,
-    );
+    renderPage(<HyperlabFlagLibrary organizationSlug="acme" canWrite />);
     expect(await screen.findByText("Japan checkout headline")).toBeInTheDocument();
     expect(screen.getByText('{"palette": "grove"}')).toBeInTheDocument();
     expect(screen.getByText("Manage Hyperlab API keys")).toBeInTheDocument();
@@ -399,7 +394,7 @@ describe("flag editor", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText(/is running/)).toBeInTheDocument();
-    const value = within(dialog).getByLabelText("JSON value");
+    const value = within(dialog).getByRole("textbox", { name: "JSON value" });
     fireEvent.change(value, { target: { value: '{"label":"Order"}' } });
     await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
     expect(await within(dialog).findByText("Your changes were not saved")).toBeInTheDocument();

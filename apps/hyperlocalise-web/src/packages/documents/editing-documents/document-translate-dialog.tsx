@@ -12,25 +12,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Text } from "@/components/ui/typography";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useState } from "react";
+import { CircleDashedIcon, FileTextIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { OptionRow, OptionSelect, OptionText } from "@/components/ui/option-row";
 
 import { type DocumentTranslateScope } from "./document-translation-plan";
 import { documentEditorMessages as messages } from "./document-editor.messages";
+
+const SCOPES = [
+  {
+    value: "untranslated",
+    icon: <CircleDashedIcon />,
+    message: messages.translateScopeUntranslated,
+  },
+  { value: "all", icon: <FileTextIcon />, message: messages.translateScopeAll },
+] as const;
 
 /**
  * Asks what to translate before AI translates a document. The result waits for review in the
@@ -54,61 +55,45 @@ export function DocumentTranslateDialog({
   const count = counts[effectiveScope];
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{intl.formatMessage(messages.translateDocument)}</DialogTitle>
-          <DialogDescription>
-            {intl.formatMessage(messages.translateDialogDescription)}
-          </DialogDescription>
-        </DialogHeader>
-        <RadioGroup
-          aria-label={intl.formatMessage(messages.translateDocument)}
-          variant="card"
-          value={effectiveScope}
-          onValueChange={setScope}
-        >
-          {(["untranslated", "all"] as const).map((option) => (
-            <RadioGroupItem
-              key={option}
-              value={option}
-              disabled={option === "untranslated" && counts.untranslated === 0}
-            >
-              {intl.formatMessage(
-                option === "untranslated"
-                  ? messages.translateScopeUntranslated
-                  : messages.translateScopeAll,
-                { count: counts[option] },
-              )}
-            </RadioGroupItem>
-          ))}
-        </RadioGroup>
-        <label className="flex flex-col gap-1.5 text-sm">
-          <Text tagName="span" tone="subtle" size="inherit">
-            {intl.formatMessage(messages.translateInstructions)}
-          </Text>
-          <Textarea
-            value={instructions}
-            onChange={(event) => setInstructions(event.currentTarget.value)}
-            minHeight="medium"
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="lg"
+      title={intl.formatMessage(messages.translateDocument)}
+      description={intl.formatMessage(messages.translateDialogDescription)}
+      showDescription
+      submitIcon={<UnicornIcon data-icon="inline-start" />}
+      submitLabel={intl.formatMessage(messages.translateStart)}
+      submitDisabled={count === 0}
+      onSubmit={() => {
+        onStart(effectiveScope, instructions.trim());
+        onOpenChange(false);
+      }}
+    >
+      <Box>
+        <OptionRow label={intl.formatMessage(messages.translateScope)}>
+          <OptionSelect
+            label={intl.formatMessage(messages.translateScope)}
+            value={effectiveScope}
+            options={SCOPES.filter(({ value }) => value === "all" || counts[value] > 0).map(
+              ({ value, icon, message }) => ({
+                value,
+                icon,
+                label: intl.formatMessage(message, { count: counts[value] }),
+              }),
+            )}
+            onValueChange={setScope}
           />
-        </label>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {intl.formatMessage(messages.cancel)}
-          </Button>
-          <Button
-            disabled={count === 0}
-            onClick={() => {
-              onStart(effectiveScope, instructions.trim());
-              onOpenChange(false);
-            }}
-          >
-            <UnicornIcon data-icon="inline-start" />
-            {intl.formatMessage(messages.translateStart)}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </OptionRow>
+        <OptionRow label={intl.formatMessage(messages.translateInstructions)}>
+          <OptionText
+            label={intl.formatMessage(messages.translateInstructions)}
+            placeholder={intl.formatMessage(messages.translateInstructionsPlaceholder)}
+            value={instructions}
+            onValueChange={setInstructions}
+          />
+        </OptionRow>
+      </Box>
+    </FormDialog>
   );
 }

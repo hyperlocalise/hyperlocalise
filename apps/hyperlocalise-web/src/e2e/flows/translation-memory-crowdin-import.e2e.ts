@@ -17,8 +17,8 @@ import { randomInt, randomUUID } from "node:crypto";
 // exports the memory from docker/crowdin-mock-e2e as TMX, and the interchange worker imports it.
 import { describe, expect, it } from "vite-plus/test";
 
-import { tmImportAttemptDetailMessages as reportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
-import { tmImportOutcomeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-outcome.messages";
+import { memoryImportReportMessages as reportMessages } from "@/packages/memories/reviewing-imports/memory-import-report.messages";
+import { memoryImportOutcomeMessages } from "@/packages/memories/reviewing-imports/memory-import-outcome.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -213,7 +213,7 @@ describe("copying a Crowdin translation memory into a native one (HL-2106)", () 
         workspace.filename,
       );
       await report
-        .getByText(uiText(tmImportOutcomeMessages.completeDescription, { saved: 6 }), {
+        .getByText(uiText(memoryImportOutcomeMessages.completeDescription, { saved: 6 }), {
           exact: true,
         })
         .waitFor({ state: "visible", timeout: 30_000 });

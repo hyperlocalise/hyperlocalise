@@ -22,14 +22,14 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { replyComposerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer.messages";
+import { replyComposerMessages } from "@/packages/inbox/following-conversations/reply-composer.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { appShellFooterMessages } from "@/components/app-shell/app-shell-footer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
-import { contentEditorGuidelineSheetMessages } from "@/components/content-editor/guideline/content-editor-guideline-sheet.messages";
-import { contentEditorQaHistoryMessages } from "@/components/content-editor/qa-history/content-editor-qa-history.messages";
-import { contentEditorStyleGuideSheetMessages } from "@/components/content-editor/style-guide/content-editor-style-guide-sheet.messages";
-import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
+import { contentEditorGuidelineSheetMessages } from "@/packages/content-editor/reading-guidelines/guideline-sheet.messages";
+import { contentEditorQaHistoryMessages } from "@/packages/content-editor/viewing-check-history/check-history.messages";
+import { contentEditorStyleGuideSheetMessages } from "@/packages/content-editor/reading-guidelines/style-guide-sheet.messages";
+import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { db, schema } from "@/lib/database/client";
 import { translationQaCheckLabel } from "@/lib/qa/map-finding-to-format-check";
 

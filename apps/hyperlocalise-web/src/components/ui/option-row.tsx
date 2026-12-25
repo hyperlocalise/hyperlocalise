@@ -53,7 +53,7 @@ export function OptionRow({
   /** What the value that is chosen means. */
   help?: ReactNode;
   /** What is wrong with the value, in red below it. */
-  error?: string | null;
+  error?: ReactNode;
   /**
    * An `OptionSelect`, `OptionMultiSelect`, `OptionCheckbox`, `OptionInput`, `OptionText` or
    * `PropertyMenu showCaret`.
@@ -130,7 +130,18 @@ type Option<T extends string> = {
   description?: string;
   /** A picture or color to know it by at a glance. */
   icon?: ReactNode;
+  /** Can't be chosen now. `description` says why. */
+  disabled?: boolean;
 };
+
+/**
+ * Several `OptionSelect`s side by side, for filters above a list whose values say what they are:
+ * "Anyone", "All changes", "Any time". Give each a value and an icon for no filter too.
+ */
+export function OptionLine({ children }: { children: ReactNode }) {
+  // A value has 8px of its own, which this takes back.
+  return <div className="-ms-2 flex flex-wrap items-center gap-1">{children}</div>;
+}
 
 /** Pick one of a few values in an `OptionRow`. For a long list to search, use `PropertyMenu`. */
 export function OptionSelect<T extends string>({
@@ -177,6 +188,7 @@ export function OptionSelect<T extends string>({
           <SelectItem
             key={option.value}
             value={option.value}
+            disabled={option.disabled}
             description={option.description}
             leading={option.icon}
           >
@@ -200,7 +212,7 @@ export function OptionMultiSelect<T extends string>({
 }: {
   label: string;
   value: ReadonlySet<T>;
-  options: readonly Omit<Option<T>, "description">[];
+  options: readonly Omit<Option<T>, "description" | "disabled">[];
   /** Says that nothing is chosen, such as "Text only". */
   empty: string;
   /** Stands for the field, as its value can be several things. */
@@ -349,6 +361,7 @@ export function OptionInput({
   | "placeholder"
   | "disabled"
   | "maxLength"
+  | "dir"
   | "inputMode"
   | "autoFocus"
   | "spellCheck"

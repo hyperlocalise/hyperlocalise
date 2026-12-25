@@ -13,10 +13,12 @@
 import type {
   ProjectFileCatTargetRow,
   ProjectFileCatTargetsInput,
-  ProjectFileContentEditorQueueFilter,
-  ProjectFileContentEditorQueueSort,
   ProjectFileContentEditorSegment,
 } from "@/api/routes/project/project.schema";
+import type {
+  ProjectFileContentEditorQueueFilter,
+  ProjectFileContentEditorQueueSort,
+} from "@/lib/projects/content-editor/queue-filter-schema";
 import {
   CAT_TARGET_BATCH_MAX_SEGMENTS,
   maxProjectFileContentEditorPageLimit,

@@ -28,11 +28,11 @@ import type { ViewToolbarExtension, ViewToolbarStore } from "@/components/ui/vie
 
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 
-import { isContentEditorDensity } from "./content-editor-density";
-import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "./content-editor-layout-labels";
-import { contentEditorLayoutMessages as messages } from "./content-editor-layout.messages";
+import { isContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
+import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/packages/content-editor/arranging-panels/layout-labels";
+import { contentEditorLayoutMessages as messages } from "@/packages/content-editor/arranging-panels/layout.messages";
 import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";
-import { contentEditorRowSizeMessages as rowSizeMessages } from "./content-editor-row-size.messages";
+import { contentEditorRowSizeMessages as rowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
 import {
@@ -40,8 +40,8 @@ import {
   CONTENT_EDITOR_LAYOUT_PRESET_IDS,
   isContentEditorLayoutPresetId,
   type ContentEditorLayoutPresetId,
-} from "./views/content-editor-layout-presets";
-import { CONTENT_EDITOR_VIEWS } from "./views/content-editor-view-registry";
+} from "@/packages/content-editor/arranging-panels/starting-layouts";
+import { CONTENT_EDITOR_VIEWS } from "@/packages/content-editor/arranging-panels/panels";
 
 /** The help page about arranging the editor (HL-1051). */
 export const CONTENT_EDITOR_LAYOUT_HELP_URL =

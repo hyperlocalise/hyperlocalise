@@ -11,8 +11,8 @@
  * Version 2.0 or later.
  */
 import { stripLeakedInternalMarkupFromStoredMessage } from "@/packages/strings/showing-messages/internal-markup";
-import { strictestMaxLength } from "@/components/content-editor/groups/content-editor-group-copies";
-import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { strictestMaxLength } from "@/packages/content-editor/translating-identical-strings/string-copies";
+import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type {
   ContentEditorFileContext,
   ContentEditorQueueSegment,
@@ -166,6 +166,7 @@ export function toQueueSegment(
     | "sourceTextEditable"
     | "isHidden"
     | "isLocked"
+    | "lockedBy"
     | "outsideTask"
     | "sourceReviewPending"
     | "occurrenceCount"
@@ -201,6 +202,7 @@ export function toQueueSegment(
       : {}),
     ...(segment.isHidden ? { isHidden: true } : {}),
     ...(segment.isLocked ? { isLocked: true } : {}),
+    ...(segment.isLocked && segment.lockedBy ? { lockedBy: segment.lockedBy } : {}),
     ...(segment.outsideTask ? { outsideTask: true } : {}),
     ...(segment.sourceReviewPending ? { sourceReviewPending: true } : {}),
     ...(segment.sourceTextEditable ? { sourceTextEditable: true } : {}),

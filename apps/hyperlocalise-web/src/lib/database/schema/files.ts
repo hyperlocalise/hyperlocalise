@@ -128,6 +128,29 @@ export const storedFiles = pgTable(
 );
 
 /**
+ * The text an AI model read from a scanned PDF, which has no text of its own. Saved so that every
+ * ingest, job and download of the same scan uses the same strings, and the scan is read only once.
+ * Look rows up by the workspace and the file's `sha256`: a copy of a scan, such as on another
+ * branch, is a stored file of its own.
+ */
+export const scannedPdfTexts = pgTable(
+  "scanned_pdf_texts",
+  {
+    storedFileId: text("stored_file_id")
+      .primaryKey()
+      .references(() => storedFiles.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    sha256: text("sha256").notNull(),
+    // The text blocks of each page, in reading order. A page without text has an empty list.
+    pages: jsonb("pages").$type<string[][]>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_scanned_pdf_texts_org_sha256").on(table.organizationId, table.sha256)],
+);
+
+/**
  * Files that go with a job for the people who do it to read, such as a brief or a layout. They are
  * not translated. One file can be on several jobs, such as every step of the work.
  */

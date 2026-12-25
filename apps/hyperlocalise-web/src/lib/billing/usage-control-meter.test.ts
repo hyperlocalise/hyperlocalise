@@ -20,7 +20,12 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 
-import { recordMeterOnlyAiUsage, trackAiCreditUsageInAutumn } from "./usage-control";
+import {
+  completeAndTrackBillableUsage,
+  recordMeterOnlyAiUsage,
+  reserveUsageEvent,
+  trackAiCreditUsageInAutumn,
+} from "./usage-control";
 
 const flag = vi.hoisted(() => ({ on: false }));
 vi.mock("./usage-billing-flag", () => ({ isUsageBillingEnabled: async () => flag.on }));
@@ -275,6 +280,60 @@ describe("AI charges behind the billing feature flag", () => {
         `${parentOperationKey}:ai_tokens:call:1`,
       ]);
       expect(rows.reduce((sum, row) => sum + Number(row.payload.quantity), 0)).toBe(170_011);
+    });
+  });
+});
+
+describe("a job on several models", () => {
+  it("records each model's tokens once with the flag on", async () => {
+    await inWorkspace(async ({ tx, organizationId, parentOperationKey, trackTokens, outbox }) => {
+      await reserveUsageEvent({
+        db: tx,
+        organizationId,
+        featureId: "translation_jobs",
+        operationKey: parentOperationKey,
+        source: "translation_job_create",
+        quantity: 1,
+      });
+      const complete = () =>
+        completeAndTrackBillableUsage({
+          db: tx,
+          organizationId,
+          operationKey: parentOperationKey,
+          autumnEventName: "translation_job.completed",
+          tokenUsage,
+          meter: { lineItemId: "ai.translate.tokens" },
+          aiCreditModelId: "openai/gpt-6-luna",
+          aiCreditCredentialSource: "gateway",
+          otherModelUsage: [
+            {
+              inputTokens: 20,
+              outputTokens: 10,
+              totalTokens: 30,
+              modelId: "anthropic/claude-sonnet-4.6",
+              credentialSource: "gateway",
+            },
+          ],
+          autumnApiKey: "am_sk_test",
+          fetchFn: async () => new Response("{}"),
+          trackTokens,
+        });
+
+      flag.on = true;
+      expect(await complete()).toMatchObject({ ok: true });
+      flag.on = false;
+      await complete();
+
+      expect(trackTokens).not.toHaveBeenCalled();
+      const rows = await outbox();
+      expect(rows.map(({ operationKey, payload }) => [operationKey, payload.modelId])).toEqual([
+        [`${parentOperationKey}:ai_tokens`, "openai/gpt-6-luna"],
+        [
+          `${parentOperationKey}:ai_tokens:gateway:anthropic/claude-sonnet-4.6`,
+          "anthropic/claude-sonnet-4.6",
+        ],
+      ]);
+      expect(rows.map(({ payload }) => payload.quantity)).toEqual(["100", "30"]);
     });
   });
 });

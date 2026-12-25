@@ -21,15 +21,15 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { FailureNotice } from "@/components/ui/failure-notice";
-import { ConversationMessageList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-message-list";
+import { WorkspaceConversationMessageList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-conversation-message-list";
 import { createInboxApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api";
 import type {
   Conversation,
   ConversationMessage,
   InboxCurrentUser,
   StreamedAssistantMessage,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
-import { ReplyComposer } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer";
+} from "@/packages/inbox/following-conversations/conversation";
+import { WorkspaceReplyComposer } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/workspace-reply-composer";
 import { AiSwitchedOffNotice } from "@/components/ai-switch/ai-switched-off-notice";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
@@ -406,7 +406,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
             }}
           />
         ) : (
-          <ConversationMessageList
+          <WorkspaceConversationMessageList
             conversationId={tab.id}
             currentUser={currentUser}
             isLoading={messagesQuery.isLoading}
@@ -446,7 +446,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
             </Box>
           </Box>
         ) : aiFeaturesAccess.status === "allowed" ? (
-          <ReplyComposer
+          <WorkspaceReplyComposer
             key={tab.id}
             disabled={isBusy}
             draft={tab.draft}

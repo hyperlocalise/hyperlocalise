@@ -19,7 +19,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { inboxBellMessages as messages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import { inboxBellMessages as messages } from "@/packages/inbox/following-updates/inbox-bell.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 

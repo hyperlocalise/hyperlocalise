@@ -14,13 +14,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
 import { myJobsMessages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
-import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
@@ -181,16 +179,13 @@ describe("a person in a vendor team", () => {
     await page
       .getByRole("button", { name: uiText(jobStatusDialogsMessages.markTaskDone) })
       .waitFor({ state: "visible" });
-    for (const message of [
-      jobStatusDialogsMessages.cancelJob,
-      nativeJobDetailContentMessages.markAsFailed,
-    ]) {
+    for (const message of [jobStatusDialogsMessages.cancelJob, jobActionsMessages.markAsFailed]) {
       const name = uiText(message);
       expect(await page.getByRole("button", { name }).count(), name).toBe(0);
     }
 
     // The editor shows the task's file and not the project's other file.
-    await page.getByText(uiText(nativeJobDetailContentMessages.openEditor)).first().click();
+    await page.getByText(uiText(jobActionsMessages.openEditor)).first().click();
     await page.waitForURL((url) => url.pathname.endsWith(`/jobs/${task.taskId}/strings`), {
       timeout: 30_000,
     });
@@ -226,7 +221,7 @@ describe("a person in a vendor team", () => {
       .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
       .click();
     await page
-      .getByRole("menuitem", { name: uiText(contentEditorEditorPanelMessages.draftAction) })
+      .getByRole("menuitem", { name: uiText(translationActionsMessages.draftAction) })
       .click();
     await waitFor(async () => {
       const saved = await db

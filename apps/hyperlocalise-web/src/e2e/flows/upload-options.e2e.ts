@@ -17,9 +17,9 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { projectFileImportSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
-import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { projectContentEditorBehaviorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
+import { importFiltersDialogMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
+import { projectContentEditorBehaviorMessages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "../helpers/done-mark";
@@ -159,9 +159,9 @@ function uploadOption(page: Page, label: MessageDescriptor) {
 }
 
 const keepApprovedOption = (page: Page) =>
-  uploadOption(page, projectFilesPageContentMessages.keepApprovedTranslations);
+  uploadOption(page, filesToUploadMessages.keepApprovedTranslations);
 const deleteMissingOption = (page: Page) =>
-  uploadOption(page, projectFilesPageContentMessages.deleteMissingKeys);
+  uploadOption(page, filesToUploadMessages.deleteMissingKeys);
 
 /** Both upload options are there and unticked. */
 async function expectOptionsUnticked(page: Page) {
@@ -416,7 +416,7 @@ describe("upload options for approvals and missing strings", () => {
       const dialog = await openFileSetting(page, project, CART, "importFilters");
       await dialog
         .getByRole("textbox", {
-          name: uiText(projectFileImportSettingsDialogMessages.excludeKeyPathsLabel),
+          name: uiText(importFiltersDialogMessages.excludeKeyPathsLabel),
           exact: true,
         })
         .fill("help");

@@ -840,7 +840,7 @@ func (api *projectAPI) audienceTaskAssignableOwners(r *http.Request, actor proje
 	if err != nil {
 		return nil, 0, fmt.Errorf("list task audience owners: %w", err)
 	}
-	members, err := scanAssignableOwners(rows, actor.userID)
+	members, err := api.scanAssignableOwners(r.Context(), rows, actor.userID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -909,7 +909,7 @@ func (api *projectAPI) orgJobAssignableOwnersHandler(r *http.Request, actor proj
 	if err != nil {
 		return nil, 0, fmt.Errorf("list assignable owners: %w", err)
 	}
-	members, err := scanAssignableOwners(rows, actor.userID)
+	members, err := api.scanAssignableOwners(r.Context(), rows, actor.userID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -981,16 +981,18 @@ func (api *projectAPI) teamTaskAssignableOwners(r *http.Request, actor projectAc
 	if err != nil {
 		return nil, 0, fmt.Errorf("list team task owners: %w", err)
 	}
-	members, err := scanAssignableOwners(rows, actor.userID)
+	members, err := api.scanAssignableOwners(r.Context(), rows, actor.userID)
 	if err != nil {
 		return nil, 0, err
 	}
 	return map[string]any{"members": members}, http.StatusOK, nil
 }
 
-func scanAssignableOwners(rows pgx.Rows, actorUserID string) ([]map[string]any, error) {
+// scanAssignableOwners reads the people and adds when they are away or have time for more work.
+func (api *projectAPI) scanAssignableOwners(ctx context.Context, rows pgx.Rows, actorUserID string) ([]map[string]any, error) {
 	defer rows.Close()
 	members := []map[string]any{}
+	userIDs := []string{}
 	for rows.Next() {
 		var userID, workosUserID, email string
 		var firstName, lastName, avatarURL *string
@@ -1001,6 +1003,7 @@ func scanAssignableOwners(rows pgx.Rows, actorUserID string) ([]map[string]any, 
 		if display == "" {
 			display = email
 		}
+		userIDs = append(userIDs, userID)
 		members = append(members, map[string]any{
 			"userId":        userID,
 			"workosUserId":  workosUserID,
@@ -1014,6 +1017,14 @@ func scanAssignableOwners(rows pgx.Rows, actorUserID string) ([]map[string]any, 
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterate assignable owners: %w", err)
+	}
+	rows.Close()
+	availability, err := loadShownAvailability(ctx, api.pool, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	for i, userID := range userIDs {
+		members[i]["availability"] = availabilityOf(availability, userID)
 	}
 	return members, nil
 }

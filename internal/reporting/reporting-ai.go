@@ -71,6 +71,7 @@ var reportingAiOriginRules = []reportingSourceRule{
 	{exact: "guideline_check", result: "review_and_qa"},
 	{exact: "guideline_explain", result: "review_and_qa"},
 	{exact: "image_text_extraction", result: "images_and_video"},
+	{exact: "scanned_pdf_text", result: "translation"},
 	// Iris, the desktop app: its agent's chat turns, translations of a creative's copy, and
 	// generations other than images and videos (speech, music, transcripts, analysis).
 	{exact: "iris_chat_turn", result: "assistants_and_chat"},

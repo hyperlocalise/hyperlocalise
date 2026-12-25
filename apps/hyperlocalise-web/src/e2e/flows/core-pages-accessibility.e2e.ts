@@ -21,18 +21,19 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { createTranslationJobDialogMessages as translateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/create-translation-job-dialog.messages";
-import { downloadTranslationsDialogMessages as downloadMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
-import { importTranslationsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/import-translations-dialog.messages";
+import { translateFileDialogMessages as translateMessages } from "@/packages/files/translating-files/translate-file-dialog.messages";
+import { downloadTranslationsDialogMessages as downloadMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
+import { importTranslationsDialogMessages as importMessages } from "@/packages/files/importing-translations/import-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages as menuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { projectFilesPageContentMessages as filesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
-import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { addFilesButtonMessages } from "@/packages/files/uploading-files/add-files-button.messages";
+import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { capturesSectionMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures-section.messages";
-import { contentEditorSyncStatusMessages } from "@/components/content-editor/sync-status/content-editor-sync-status.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSyncStatusMessages } from "@/packages/content-editor/showing-unsent-edits/unsent-edits.messages";
+import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_APP_LOCALE, type AppLocale } from "@/lib/app-i18n/locales";
@@ -150,14 +151,16 @@ function corePages({ project, file, taskId, title, findingKey, targetLocale }: W
       .getByText(new RegExp(`^${TASK}`))
       .first();
   const openEditor = (page: Page, locale: AppLocale) =>
-    page.getByRole("link", { name: uiText(jobMessages.openEditor, undefined, locale) }).first();
+    page
+      .getByRole("link", { name: uiText(jobActionsMessages.openEditor, undefined, locale) })
+      .first();
   return [
     {
       name: "Files",
       url: filesPageUrl(project),
       content: (page) => fileRow(page, file.sourcePath),
       actions: (page, locale) => [
-        named(page, filesMessages.addFiles, locale),
+        named(page, addFilesButtonMessages.addFiles, locale),
         named(page, filesMessages.importTranslations, locale),
         fileRow(page, file.sourcePath),
       ],
@@ -168,9 +171,7 @@ function corePages({ project, file, taskId, title, findingKey, targetLocale }: W
       // A phone shows one string at a time, without the rows.
       content: (page) =>
         page.getByRole("textbox").and(page.locator("[contenteditable=true]")).first(),
-      actions: (page, locale) => [
-        named(page, contentEditorEditorPanelMessages.approve, locale).first(),
-      ],
+      actions: (page, locale) => [named(page, translationActionsMessages.approve, locale).first()],
     },
     {
       name: "My jobs",

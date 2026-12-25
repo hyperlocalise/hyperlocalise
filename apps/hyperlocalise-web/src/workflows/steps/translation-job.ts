@@ -27,10 +27,13 @@ import type {
   StringTranslationJobResult,
 } from "@/lib/translation/domain";
 import type { GlossaryValidationFailure } from "@/lib/glossary/validate-glossary-terms-in-translation";
-import type { CliTokenUsage } from "@/lib/translation/cli-token-usage";
+import type { CliBilledTokenUsage, CliTokenUsage } from "@/lib/translation/cli-token-usage";
 import type { ClaimedTranslationJob } from "@/lib/translation/jobs";
 import type { RecordJobEventsInput } from "@/lib/job-events/job-events-writer";
-import type { TranslationModelChoice } from "@/lib/translation/translation-model-choice";
+import type {
+  TranslationModelChoice,
+  TranslationModelGroup,
+} from "@/lib/translation/translation-model-choice";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
 
 const EXECUTE_TRANSLATION_JOB_MAX_RETRIES = 3;
@@ -64,6 +67,19 @@ export async function ensureAiFeaturesAllowedStep(input: {
   return { ok: true };
 }
 
+/** The models a job translates its languages on, read once so that the whole run keeps them. */
+export async function resolveTranslationModelGroupsStep(input: {
+  organizationId: string;
+  metadata: Record<string, string> | undefined;
+  targetLocales: string[];
+}): Promise<{ ok: true; groups: TranslationModelGroup[] } | { ok: false; code: string }> {
+  "use step";
+  const { resolveTranslationModelGroups } =
+    await import("@/lib/translation/translation-model-groups");
+  const groups = await resolveTranslationModelGroups(input);
+  return groups.ok ? { ok: true, groups: groups.value } : { ok: false, code: groups.error.code };
+}
+
 /** The credit held for a job, or null when it needs none. See `holdLaraCredit`. */
 export type HoldLaraCreditStepResult =
   | { ok: true; holdId: string | null }
@@ -74,6 +90,8 @@ export async function holdLaraCreditStep(input: {
   organizationId: string;
   jobId: string;
   workflowRunId: string;
+  /** Which of the job's models this is, when its languages use several. */
+  part?: number;
   model: TranslationModelChoice | null;
   characters: number;
 }): Promise<HoldLaraCreditStepResult> {
@@ -81,7 +99,9 @@ export async function holdLaraCreditStep(input: {
   const { holdLaraCredit } = await import("@/lib/billing/lara-credit-hold");
   const held = await holdLaraCredit({
     organizationId: input.organizationId,
-    workKey: `job:${input.jobId}:run:${input.workflowRunId}`,
+    workKey: [`job:${input.jobId}:run:${input.workflowRunId}`, input.part || null]
+      .filter(Boolean)
+      .join(":"),
     model: input.model,
     characters: () => input.characters,
   });
@@ -790,7 +810,8 @@ export async function completeFileTranslationJobStep(input: {
   projectId: string;
   workflowRunId: string;
   outputFiles: Array<{ fileId: string; locale: string; filename: string }>;
-  tokenUsage?: CliTokenUsage | null;
+  /** Tokens the job spent, one entry for each model. */
+  tokenUsage?: CliBilledTokenUsage[];
   /** Source characters of the Lara translations kept, by language. */
   laraCharacters?: LaraCharacters;
   failedLocales?: string[];
@@ -890,8 +911,7 @@ export async function completeFileTranslationJobStep(input: {
   });
   const { completeAndTrackBillableUsage, formatUsageControlError } =
     await import("@/lib/billing/usage-control");
-  const { loadSandboxByokCredentialForJob } = await import("@/lib/translation/sandbox-byok");
-  const { withCliBillingMetadata } = await import("@/lib/translation/cli-token-usage");
+  const { billedModelUsage } = await import("@/lib/translation/cli-token-usage");
   const { isErr } = await import("@/lib/primitives/result/results");
   const operationKey = `job:${input.jobId}:translation_jobs`;
   const [jobForUsage] = await db
@@ -903,21 +923,13 @@ export async function completeFileTranslationJobStep(input: {
     throw new Error(`translation job ${input.jobId} has no organization for usage tracking`);
   }
 
-  const byok =
-    // Without token usage, as after a Lara or image job, there is no model to bill.
-    !input.tokenUsage || (input.tokenUsage.modelId && input.tokenUsage.credentialSource)
-      ? null
-      : await loadSandboxByokCredentialForJob(input.jobId);
-  const billedTokenUsage = withCliBillingMetadata(input.tokenUsage, byok);
   const trackUsageResult = await completeAndTrackBillableUsage({
     organizationId: jobForUsage.organizationId,
     operationKey,
     autumnEventName: "translation_job.completed",
     unit: "job",
     meter: { lineItemId: "ai.translate.tokens" },
-    tokenUsage: billedTokenUsage,
-    aiCreditModelId: billedTokenUsage?.modelId,
-    aiCreditCredentialSource: billedTokenUsage?.credentialSource,
+    ...billedModelUsage(input.tokenUsage ?? []),
     jobId: input.jobId,
     aiCreditSource: "translation_job_complete",
   });

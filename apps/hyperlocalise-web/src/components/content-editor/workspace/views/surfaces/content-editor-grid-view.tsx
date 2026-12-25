@@ -18,7 +18,7 @@ import { useAttemptOnString } from "@/components/content-editor/failures/use-att
 import { useContentEditorMutationsMessages as mutationMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 
-import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorSideBySidePanel } from "@/components/content-editor/side-by-side/content-editor-side-by-side-panel";
 import { useTmBestMatches } from "@/components/content-editor/side-by-side/use-tm-best-matches";

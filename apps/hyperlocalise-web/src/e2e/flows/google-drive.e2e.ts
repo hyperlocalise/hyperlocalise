@@ -21,10 +21,10 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
-import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
+import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
-import { googleDriveConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-connection-panel.messages";
-import { googleDriveFolderManagementMessages as folderMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/google-drive-folder-management.messages";
+import { googleDriveConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-google-drive/google-drive-connection-panel.messages";
+import { googleDriveFolderManagementMessages as folderMessages } from "@/packages/integrations/connecting-google-drive/google-drive-folder-management.messages";
 import { contentEditorGoogleDrivePushButtonMessages as pushMessages } from "@/components/content-editor/page/content-editor-google-drive-push-button.messages";
 import { db, schema } from "@/lib/database/client";
 import { GOOGLE_EXPORT_MIME } from "@/lib/google-drive/constants";

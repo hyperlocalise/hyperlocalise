@@ -80,7 +80,7 @@ vi.mock("@/packages/documents/editing-markdown/markdown-editor", () => ({
 }));
 
 const { GuidelineDocumentsSection } = await import("./guideline-documents-section");
-const { guidelineDocumentsRefetchInterval, rememberAddedGuidelines, useGuidelineDocumentUpload } =
+const { guidelineDocumentsRefetchInterval, rememberAddedGuidelines, useUploadGuideline } =
   await import("./guideline-documents");
 
 function guidelineDocument(overrides: Partial<GuidelineDocument> = {}): GuidelineDocument {
@@ -556,7 +556,7 @@ describe("GuidelineDocumentsSection", () => {
       expect(mocks.updateDocument).toHaveBeenCalledWith(
         "acme",
         "doc-1",
-        { title: "Voice", locales: ["fr-FR"], isGlobal: true },
+        { title: "Voice" },
         undefined,
       ),
     );
@@ -568,13 +568,14 @@ describe("useGuidelineDocumentUpload", () => {
   const onUploadError = vi.fn();
 
   function UploadButton({ file }: { file: File }) {
-    const upload = useGuidelineDocumentUpload("acme", {
-      projectId: "project_1",
-      onStart: () => {},
-      onError: onUploadError,
-    });
+    const upload = useUploadGuideline("acme", "project_1");
     return (
-      <button type="button" onClick={() => upload.mutate(file)}>
+      <button
+        type="button"
+        onClick={() =>
+          void upload({ file, title: "Style", locales: [], isGlobal: false }).catch(onUploadError)
+        }
+      >
         upload
       </button>
     );
@@ -593,13 +594,13 @@ describe("useGuidelineDocumentUpload", () => {
     // assignments for project scoping.
     expect(mocks.uploadDocument).toHaveBeenCalledWith(
       "acme",
-      { file, filename: "style.md" },
+      { file, filename: "style.md", title: "Style", locales: [], isGlobal: false },
       undefined,
     );
 
     await user.click(screen.getByRole("button", { name: "upload" }));
     await waitFor(() =>
-      expect(onUploadError).toHaveBeenCalledWith(new Error("Unsupported guideline format"), file),
+      expect(onUploadError).toHaveBeenCalledWith(new Error("Unsupported guideline format")),
     );
   });
 });

@@ -56,6 +56,8 @@ async function GuidelineUploadLoader({
 
   return (
     <GuidelineUploadContent
+      // Another project starts the form again.
+      key={initialProjectId}
       organizationSlug={organizationSlug}
       initialProjectId={initialProjectId}
       backHref={

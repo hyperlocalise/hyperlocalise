@@ -14,7 +14,7 @@
 import { cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { useSegmentActivityOpener } from "@/components/content-editor/activity-log/content-editor-segment-activity";
+import { useSegmentActivityOpener } from "@/packages/content-editor/viewing-activity/activity-opener";
 import {
   useContentEditorStringQuestions,
   type ContentEditorStringQuestions,

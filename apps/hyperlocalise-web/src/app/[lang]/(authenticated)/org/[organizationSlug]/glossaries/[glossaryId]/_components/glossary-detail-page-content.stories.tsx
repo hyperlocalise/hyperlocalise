@@ -481,7 +481,8 @@ export const ConceptDetail: Story = {
       name: "Choose a language",
     });
     await expect(localeDialog).toBeInTheDocument();
-    await expect(localeDialog.querySelector('[class*="max-h-"]')).toBeTruthy();
+    // However many languages there are, it stays on the screen.
+    await expect(localeDialog.getBoundingClientRect().height).toBeLessThan(window.innerHeight);
     await expect(
       await within(document.body).findByRole("button", { name: /French \(France\)/ }),
     ).toBeInTheDocument();

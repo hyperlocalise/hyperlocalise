@@ -13,9 +13,9 @@
 import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 
-import { contentEditorAdvancedFilterMessages as filterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorAdvancedFilterMessages as filterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
+import { contentEditorQueueFilterCategoryMessages as fieldMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import {
   compactAdvancedQueueFilter,
@@ -38,8 +38,8 @@ const ONE_VALUE_FIELDS = {
   visibility: {
     field: filterMessages.visibility,
     options: {
-      visible: contentEditorQueuePanelMessages.filterNotHidden,
-      hidden: contentEditorQueuePanelMessages.filterHidden,
+      visible: filterNameMessages.filterNotHidden,
+      hidden: filterNameMessages.filterHidden,
     },
   },
   stringType: {

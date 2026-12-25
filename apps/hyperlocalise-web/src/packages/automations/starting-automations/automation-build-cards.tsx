@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { LockSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { PadlockIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
@@ -131,7 +131,7 @@ function WorkflowCard({
               <FormattedMessage {...messages.workflowUpgrade} />
             </Badge>
           ) : (
-            <LockSimpleIcon aria-hidden className="size-4 text-muted-foreground" />
+            <PadlockIcon aria-hidden className="size-4 text-muted-foreground" />
           )
         }
         footer={

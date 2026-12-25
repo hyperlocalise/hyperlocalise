@@ -13,6 +13,7 @@
 import { getWorkflowMetadata } from "workflow";
 
 import type { EngineSetupEventData } from "@/lib/engine-setup/types";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 
 import {
   analyzeEngineSetupStep,
@@ -57,6 +58,11 @@ export async function engineSetupWorkflow(event: EngineSetupEventData) {
     });
     return { ...analyzed, workflowRunId };
   } catch (error) {
+    console.error("[engine-setup] run crashed", {
+      runId: event.runId,
+      workflowRunId,
+      ...safeErrorLogFields(error),
+    });
     await failEngineSetupStep({
       runId: event.runId,
       errorCode: "engine_setup_failed",

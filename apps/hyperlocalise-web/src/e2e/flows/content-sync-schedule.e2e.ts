@@ -14,16 +14,17 @@
  * hour passes by moving the saved next time into the past. gitlab-sync.e2e.ts tests what a sync
  * brings in and sends back.
  */
+
 import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { connectionDisconnectDialogMessages as disconnectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/connection-disconnect-dialog.messages";
-import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/gitlab-server-connection-panel.messages";
-import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
-import { projectContentSyncPanelMessages as syncMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-sync-panel.messages";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
+import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel.messages";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "../helpers/done-mark";
@@ -36,6 +37,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import {
   chooseOption,
+  chooseRepository,
   contentSyncUrl,
   newestSyncRun,
   openSyncSettings,
@@ -336,10 +338,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
       page.getByRole("combobox", { name: uiText(syncMessages.gitlabConnectionLabel), exact: true }),
       uiText(syncMessages.gitlabConnectionDefault, { name: "Storefront repositories" }),
     );
-    await chooseOption(
-      page.getByRole("combobox", { name: uiText(syncMessages.repositoryLabel), exact: true }),
-      gitlab.projectPath,
-    );
+    await chooseRepository(page, gitlab.projectPath);
     await saveSyncSettings(page);
     expect(await runDueSync(world)).toMatchObject({
       trigger: "scheduled",
@@ -424,9 +423,9 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     await dialog
       .getByRole("button", { name: uiText(syncMessages.removeConfirm), exact: true })
       .click();
-    await waitForDone(page, doneMarkMessages.removed);
-    await syncNowButton(page).waitFor({ state: "hidden" });
-    expect(await page.getByText(uiText(syncMessages.runsTitle), { exact: true }).count()).toBe(0);
+    await page.waitForURL((url) => url.pathname.endsWith(`/projects/${project.projectId}/sync`), {
+      timeout: UI_TIMEOUT,
+    });
 
     await commitToGitLab(gitlab, { "locales/en.json": '{\n  "signOut": "Log out"\n}\n' });
     await runScheduledSyncs();

@@ -152,3 +152,41 @@ func TestTrackAICreditOverlappingAttemptsFollowTheRow(t *testing.T) {
 		})
 	}
 }
+
+func TestMeteredJobRecordsEachModelOnce(t *testing.T) {
+	pool := integrationPool(t)
+	f := seed(t, pool)
+	tx, err := pool.Begin(t.Context())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = tx.Rollback(context.Background()) })
+	fake := &fakeAutumn{}
+	store := &Store{Pool: tx, Autumn: fake.client(t)}
+	jobID := f.seedJob(t, nil)
+	key := "job:" + jobID + ":translation_jobs"
+	input := BillableUsageInput{
+		OrganizationID: f.orgID, OperationKey: key, AutumnEventName: translationJobCompletedEvent, JobID: jobID, Metered: true,
+		TokenUsage: WithBillingMetadata(&TokenUsage{InputTokens: 5, OutputTokens: 5, TotalTokens: 10}, nil),
+		OtherModelUsage: []TokenUsage{
+			{InputTokens: 20, OutputTokens: 10, TotalTokens: 30, ModelID: "anthropic/claude-sonnet-4.6", CredentialSource: CredentialSourceGateway},
+		},
+	}
+	_, err = store.CompleteAndTrackBillableUsage(t.Context(), tx, input)
+	require.NoError(t, err)
+	input.Metered = false
+	_, err = store.CompleteAndTrackBillableUsage(t.Context(), tx, input)
+	require.NoError(t, err)
+
+	rows, err := tx.Query(t.Context(), `
+        select operation_key || ' ' || (payload->>'modelId') || ' ' || (payload->>'quantity')
+        from usage_outbox where organization_id = $1 order by operation_key`, f.orgID)
+	require.NoError(t, err)
+	records, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	require.NoError(t, err)
+	require.Equal(t, []string{
+		key + ":ai_tokens " + sandboxGatewayModelID + " 10",
+		key + ":ai_tokens:gateway:anthropic/claude-sonnet-4.6 anthropic/claude-sonnet-4.6 30",
+	}, records)
+	for _, path := range fake.paths {
+		require.NotContains(t, path, "track_tokens")
+	}
+}

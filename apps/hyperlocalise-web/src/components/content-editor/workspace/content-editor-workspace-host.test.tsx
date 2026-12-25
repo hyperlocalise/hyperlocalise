@@ -30,7 +30,7 @@ import {
   contentEditorLayoutStorageKey,
   createDefaultContentEditorLayout,
   type ContentEditorLayoutModel,
-} from "./views/content-editor-workspace-layout-model";
+} from "@/packages/content-editor/arranging-panels/layout-model";
 
 vi.mock("./views/content-editor-view-outlet", () => ({
   ContentEditorViewOutlet: ({ id }: { id: string }) => <div data-testid={`view-${id}`} />,

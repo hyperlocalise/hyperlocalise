@@ -655,6 +655,39 @@ const sanityToolConfigSchema = z
     existingTranslationPolicy: "seed_empty",
   });
 
+/** A page or a database that an automation translates. */
+export const notionSourceSchema = z.object({
+  kind: z.enum(["page", "database"]),
+  // Not every id in Notion has the version digit that `uuid` checks for.
+  id: z.guid(),
+  // As it was when it was chosen, to name it when Notion doesn't answer.
+  title: z.string().trim().max(500).default(""),
+});
+
+/** The most pages and databases that are chosen by name. */
+export const NOTION_MAX_SOURCES = 200;
+
+export const notionSourcesSchema = z.array(notionSourceSchema).max(NOTION_MAX_SOURCES);
+
+const notionToolConfigSchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    // Whose Notion account reads and writes the pages.
+    workosUserId: z.string().trim().min(1).max(128).optional(),
+    sources: notionSourcesSchema.default([]),
+    includeSubpages: z.boolean().default(false),
+    targetLocales: z.array(z.string().trim().min(1).max(32)).max(40).default([]),
+    // When true, a push replaces text that somebody changed on a translated page since.
+    overwriteRemoteChanges: z.boolean().default(false),
+  })
+  .default({
+    enabled: false,
+    sources: [],
+    includeSubpages: false,
+    targetLocales: [],
+    overwriteRemoteChanges: false,
+  });
+
 const googleDriveToolConfigSchema = z
   .object({
     enabled: z.boolean().default(false),
@@ -790,6 +823,7 @@ const toolConfigObjectSchema = z
     webflow: webflowToolConfigSchema.optional(),
     storyblok: storyblokToolConfigSchema.optional(),
     zendesk: zendeskToolConfigSchema.optional(),
+    notion: notionToolConfigSchema.optional(),
     braze: brazeToolConfigSchema.optional(),
     brazeCampaigns: brazeCampaignsToolConfigSchema.optional(),
     customerIo: customerIoToolConfigSchema.optional(),
@@ -863,6 +897,8 @@ export type WorkspaceAutomationSanityToolConfig = z.infer<typeof sanityToolConfi
 export type WorkspaceAutomationWebflowToolConfig = z.infer<typeof webflowToolConfigSchema>;
 export type WorkspaceAutomationStoryblokToolConfig = z.infer<typeof storyblokToolConfigSchema>;
 export type WorkspaceAutomationZendeskToolConfig = z.infer<typeof zendeskToolConfigSchema>;
+export type WorkspaceAutomationNotionToolConfig = z.infer<typeof notionToolConfigSchema>;
+export type NotionSource = z.infer<typeof notionSourceSchema>;
 export type WorkspaceAutomationBrazeToolConfig = z.infer<typeof brazeToolConfigSchema>;
 export type WorkspaceAutomationBrazeCampaignsToolConfig = z.infer<
   typeof brazeCampaignsToolConfigSchema
@@ -1048,6 +1084,22 @@ export type WorkspaceAutomationConfigValidationError =
   | {
       code: "zendesk_connection_required";
       message: "Choose a Zendesk connection.";
+    }
+  | {
+      code: "notion_not_connected";
+      message: "Connect Notion in Integrations before using it.";
+    }
+  | {
+      code: "notion_needs_reauthorization";
+      message: "Reconnect Notion in Integrations, then try again.";
+    }
+  | {
+      code: "notion_unavailable";
+      message: "Notion isn't available right now. Contact support if this continues.";
+    }
+  | {
+      code: "notion_sources_required";
+      message: "Choose at least one Notion page or database.";
     }
   | {
       code: "braze_not_connected";
@@ -1318,6 +1370,10 @@ export type WorkspaceAutomationConfigValidationError =
       message: "Choose a safe relative folder path.";
     }
   | {
+      code: "content_sync_content_types_required";
+      message: "Choose which content types to bring in.";
+    }
+  | {
       code: "content_sync_path_template_required";
       message: "Say where each language's files are, for example {{locale}}.json.";
     }
@@ -1412,6 +1468,10 @@ export function hasWorkspaceAutomationStoryblokTool(toolConfig: WorkspaceAutomat
 
 export function hasWorkspaceAutomationZendeskTool(toolConfig: WorkspaceAutomationToolConfig) {
   return Boolean(toolConfig.zendesk?.enabled);
+}
+
+export function hasWorkspaceAutomationNotionTool(toolConfig: WorkspaceAutomationToolConfig) {
+  return Boolean(toolConfig.notion?.enabled);
 }
 
 export function hasWorkspaceAutomationGoogleDriveTool(toolConfig: WorkspaceAutomationToolConfig) {

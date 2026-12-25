@@ -10,19 +10,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorRowSelectGesture } from "@/packages/content-editor/editing-side-by-side/rows-on-screen";
 import { compareShallow, computed, makeAutoObservable, observableShallow, untracked } from "mobx";
 
 import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
-} from "@/components/content-editor/queue/content-editor-queue-filter";
+} from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
   readCatQueueSelectionModePreference,
   writeCatQueueSelectionModePreference,
 } from "@/components/content-editor/queue/use-content-editor-queue-selection-mode";
 import type { ContentEditorQueueSegment } from "@/packages/strings/describing-strings/string-types";
-
-export type ContentEditorRowSelectGesture = "toggle" | "range";
 
 export class ContentEditorQueueStore {
   selectedSegmentId = "";
@@ -315,7 +314,7 @@ export class ContentEditorQueueStore {
         continue;
       }
 
-      const { isLocked: _ignored, ...rest } = existing;
+      const { isLocked: _ignored, lockedBy: _lockedBy, ...rest } = existing;
       this.segmentMeta.set(segmentId, rest);
     }
   }

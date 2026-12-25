@@ -226,16 +226,21 @@ func editorCatRecommendationUser(body editorCatRecommendationBody, displayLocale
 	return strings.Join(parts, "\n\n")
 }
 
-// usesMachineTranslation reports whether the workspace translates with a machine translation
-// engine: Lara on our account, or DeepL or Google Translate on its own key.
-func (api *editorCatAPI) usesMachineTranslation(ctx context.Context, organizationID string) (bool, error) {
-	var onEngine bool
+// needsWebAppModel reports whether only the web app can ask the model of the target language: the
+// workspace translates with a machine translation engine (Lara on our account, or DeepL or Google
+// Translate on its own key), or it gave the language, or its base language, a model of its own.
+func (api *editorCatAPI) needsWebAppModel(ctx context.Context, organizationID, targetLocale string) (bool, error) {
+	var needsWebApp bool
 	err := api.Pool.QueryRow(ctx, `select exists (
         select 1 from organization_model_preferences
          where organization_id = $1
-           and (preferences -> 'translation' ->> 'source', preferences -> 'translation' ->> 'provider')
-               in (('managed', 'lara'), ('byok', 'deepl'), ('byok', 'google_translate')))`, organizationID).Scan(&onEngine)
-	return onEngine, err
+           and ((preferences -> 'translation' ->> 'source', preferences -> 'translation' ->> 'provider')
+               in (('managed', 'lara'), ('byok', 'deepl'), ('byok', 'google_translate'))
+             or exists (
+               select 1 from jsonb_object_keys(coalesce(preferences -> 'translationByLocale', '{}'::jsonb)) as saved(locale)
+                where starts_with(lower(replace($2, '_', '-')) || '-', lower(replace(saved.locale, '_', '-')) || '-'))))`,
+		organizationID, targetLocale).Scan(&needsWebApp)
+	return needsWebApp, err
 }
 
 // recommendWithWebApp asks the web app for the suggestion its own editor would show. The caller
@@ -316,11 +321,11 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	} else if disabledBy != aipolicy.On {
 		return nil, 0, editorCatFailure(403, aipolicy.CodeDisabled, disabledBy.Message())
 	}
-	onEngine, err := api.usesMachineTranslation(r.Context(), actor.OrganizationID)
+	onWebApp, err := api.needsWebAppModel(r.Context(), actor.OrganizationID, targetLocale)
 	if err != nil {
 		return nil, 0, err
 	}
-	if onEngine {
+	if onWebApp {
 		return recommendWithWebApp(r.Context(), actor, project, editorCatRecommendationBody{
 			SourcePath: sourcePath, TargetLocale: targetLocale, SourceLocale: sourceLocale, Key: key,
 			SourceText: body.SourceText, DisplayLocale: body.DisplayLocale, TargetText: body.TargetText,

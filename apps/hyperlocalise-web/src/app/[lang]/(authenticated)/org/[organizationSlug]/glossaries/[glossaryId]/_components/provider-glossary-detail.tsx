@@ -30,7 +30,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { Text } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
 import { ProviderConceptTable } from "@/packages/glossaries/browsing-concepts/provider-concept-table";
-import { selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary";
+import { selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary-primary-term";
 import { type GlossaryTermStatus } from "@/lib/glossary/glossary-term-properties";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
