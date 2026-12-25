@@ -56,7 +56,7 @@ import { cn } from "@/lib/primitives/cn";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 import { RelativeTime } from "@/components/ui/relative-time";
 
-import { IssuePriorityIcon } from "../../_components/issue-detail/issue-priority-icon";
+import { IssuePriorityIcon } from "@/packages/queries/tracking-queries/issue-priority-icon";
 import {
   getConversationListItemVisual,
   getNotificationListItemVisual,

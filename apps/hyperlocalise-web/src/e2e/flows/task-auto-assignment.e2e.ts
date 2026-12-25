@@ -19,7 +19,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
+import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
 import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";

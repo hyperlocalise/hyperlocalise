@@ -11,32 +11,47 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { http, HttpResponse } from "msw";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
-import {
-  createOrganizationIssue,
-  issuesOrganizationSlug,
-  issuesSummaryFixture,
-  organizationIssuesFixture,
-} from "../issues/_components/issues.fixture";
-import { issueSheetMswHandlers } from "../projects/[projectId]/issue-sheet/_components/issue-sheet-msw-handlers";
+import { Button } from "@/components/ui/button";
+
+import { IssueAssigneePicker } from "./issue-assignee-picker";
 import { IssueGroupedList } from "./issue-grouped-list";
+import {
+  listedIssueFixture,
+  listedIssuesFixture,
+  listedIssuesSummaryFixture,
+  assignableMembersFixture,
+} from "./listed-issues.fixture";
 
 const meta = {
-  title: "App/Queries/Grouped List",
+  title: "Packages/Queries/Tracking queries/Issue Grouped List",
   component: IssueGroupedList,
-  parameters: {
-    layout: "padded",
-    msw: {
-      handlers: issueSheetMswHandlers,
-    },
-  },
+  tags: ["autodocs"],
+  parameters: { layout: "padded" },
   args: {
-    organizationSlug: issuesOrganizationSlug,
-    issues: organizationIssuesFixture,
-    summary: issuesSummaryFixture,
-    showProject: true,
+    issues: listedIssuesFixture,
+    summary: listedIssuesSummaryFixture,
+    renderIssueLink: ({ issue, children, ...link }) => (
+      <a href={`#${issue.identifier}`} {...link}>
+        {children}
+      </a>
+    ),
+    renderProjectLink: ({ issue, children, ...link }) => (
+      <a href={`#${issue.projectId}`} {...link}>
+        {children}
+      </a>
+    ),
+    renderAssignee: ({ issue, disabled }) => (
+      <IssueAssigneePicker
+        size="sm"
+        value={issue.assigneeUserId}
+        currentLabel={issue.assignee}
+        members={assignableMembersFixture}
+        disabled={disabled}
+        onChange={fn()}
+      />
+    ),
     isLoading: false,
     isError: false,
     empty: "No issues",
@@ -70,7 +85,7 @@ export const CollapsedSection: Story = {
 export const SingleStatus: Story = {
   args: {
     activeStatus: "resolved",
-    issues: organizationIssuesFixture.filter((issue) => issue.status === "resolved"),
+    issues: listedIssuesFixture.filter((issue) => issue.status === "resolved"),
     summary: {
       open: 0,
       inProgress: 0,
@@ -87,7 +102,7 @@ export const SingleStatus: Story = {
 export const CollapsedThenSingleStatus: Story = {
   args: {
     activeStatus: "open",
-    issues: organizationIssuesFixture.filter((issue) => issue.status === "open"),
+    issues: listedIssuesFixture.filter((issue) => issue.status === "open"),
     summary: {
       open: 2,
       inProgress: 0,
@@ -153,7 +168,7 @@ export const NarrowRow: Story = {
   ],
   args: {
     issues: [
-      createOrganizationIssue({
+      listedIssueFixture({
         updatedAt: new Date(Date.now() - 60 * 86_400_000).toISOString(),
       }),
     ],
@@ -174,27 +189,35 @@ export const NarrowRow: Story = {
   },
 };
 
-/** The reason stands in the row it is about. */
-export const AssigneeNotSaved: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        http.patch("*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet/:issueId", () =>
-          HttpResponse.json(
-            { error: "internal", message: "The server is busy. Try again in a minute." },
-            { status: 500 },
-          ),
-        ),
-        ...issueSheetMswHandlers,
-      ],
-    },
+/** Ticked rows, and one that was just created. */
+export const Selected: Story = {
+  args: {
+    selectionEnabled: true,
+    isIssueSelected: (issue) => issue.identifier !== "APP-4",
+    onIssueSelectionChange: fn(),
+    newIssueId: listedIssuesFixture[1]!.id,
+  },
+  play: async ({ canvas, args }) => {
+    const [first] = canvas.getAllByRole("checkbox");
+    await expect(first!).toBeChecked();
+    await userEvent.click(first!);
+    await expect(args.onIssueSelectionChange).toHaveBeenCalled();
+  },
+};
+
+/** The app says in the row that a change was not saved. */
+export const NotSaved: Story = {
+  args: {
+    issues: [listedIssueFixture()],
+    summary: { open: 1, inProgress: 0, resolved: 0, wontFix: 0 },
+    renderAssignee: ({ failure }) => (
+      <Button size="xs" variant="ghost" onClick={() => failure.show("Couldn't save changes")}>
+        Assign
+      </Button>
+    ),
   },
   play: async ({ canvas }) => {
-    const [assignee] = await canvas.findAllByRole("button", { name: /assignee/i });
-    await waitFor(() => expect(assignee!).toBeEnabled());
-    await userEvent.click(assignee!);
-    const options = await screen.findAllByRole("option");
-    await userEvent.click(options.at(-1)!);
+    await userEvent.click(canvas.getByRole("button", { name: "Assign" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save changes");
   },
 };

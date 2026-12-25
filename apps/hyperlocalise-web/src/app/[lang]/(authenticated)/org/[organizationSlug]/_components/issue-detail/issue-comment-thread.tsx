@@ -47,14 +47,14 @@ import { IssueCommentComposer } from "./issue-comment-composer";
 import { issueCommentMessages as messages } from "./issue-comment.messages";
 import { useIssueDetailGuardedNavigate } from "./issue-detail-navigation-guard";
 import { useIssueDetailLinkScope } from "./issue-detail-link-scope";
+import { buildIssueDetailHref } from "./issue-detail-utils";
 import {
-  buildIssueDetailHref,
   issuePriorityLabel,
   issueStatusLabel,
   issueTypeLabel,
-} from "./issue-detail-utils";
+} from "@/packages/queries/tracking-queries/issue-labels";
 import { IssueRelationshipKindIcon } from "./issue-relationship-kind";
-import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
+import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 import { useIssueCommentMutations, type IssueComment } from "./use-issue-comments";
 import { useIssueFeedQuery } from "./use-issue-feed";
 import { useIssueMentionSearch } from "./use-issue-mention-search";

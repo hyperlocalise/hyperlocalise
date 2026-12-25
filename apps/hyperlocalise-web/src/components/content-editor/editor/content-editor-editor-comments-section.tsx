@@ -22,10 +22,8 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
 import { extractMentionIdsFromMarkdown } from "@/packages/documents/editing-markdown/mention-links";
 
-import {
-  IssueTypePicker,
-  type IssueTypeValue,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-type-picker";
+import type { IssueTypeValue } from "@/packages/queries/tracking-queries/issue-labels";
+import { IssueTypePicker } from "@/packages/queries/tracking-queries/issue-type-picker";
 import { List } from "@/components/ui/list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

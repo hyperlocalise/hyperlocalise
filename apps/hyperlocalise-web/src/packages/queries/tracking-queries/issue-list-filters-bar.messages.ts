@@ -15,16 +15,8 @@
 import type { MessageDescriptor } from "react-intl";
 import { defineMessages } from "react-intl";
 
-import type {
-  IssueAssigneeFilter,
-  IssueStatusFilter,
-  IssueTypeFilter,
-} from "./issue-list-url-state";
-import type {
-  IssueListSortDirection,
-  IssueListSortField,
-  IssueListView,
-} from "@/lib/projects/issue-sheet/issue-list-constants";
+import type { IssueAssigneeFilter, IssueStatusFilter, IssueTypeFilter } from "./issue-list-state";
+import type { IssueListSortDirection, IssueListSortField, IssueListView } from "./issue-list-state";
 
 export const issueListFiltersBarMessages = defineMessages({
   viewLabel: {

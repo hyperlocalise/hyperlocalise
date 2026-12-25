@@ -18,10 +18,8 @@ import { useRouter } from "next/navigation";
 import { FormattedMessage, useIntl } from "react-intl";
 import { XIcon, PlusIcon } from "@phosphor-icons/react";
 
-import {
-  IssueGroupedList,
-  type IssueGroupedListItem,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-grouped-list";
+import { WorkspaceIssueGroupedList } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-issue-grouped-list";
+import type { IssueGroupedListItem } from "@/packages/queries/tracking-queries/issue-grouped-list";
 import { buildIssueDetailHref } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils";
 import {
   IssueSheetCreateIssueDialog,
@@ -292,7 +290,7 @@ export function ContentEditorEditorIssuesSection({
       >
         <ScrollArea height="fill">
           <Box padding="2u">
-            <IssueGroupedList
+            <WorkspaceIssueGroupedList
               organizationSlug={organizationSlug}
               issues={listIssues}
               showProject={false}

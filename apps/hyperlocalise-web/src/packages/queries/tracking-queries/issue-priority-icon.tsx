@@ -14,7 +14,7 @@
  */
 import { cn } from "@/lib/primitives/cn";
 
-import type { IssuePriorityValue } from "./issue-detail-utils";
+import type { IssuePriorityValue } from "./issue-labels";
 
 const PRIORITY_CIRCLE: Record<IssuePriorityValue, string> = {
   P0: "bg-destructive-solid text-destructive-foreground",

@@ -17,9 +17,9 @@ import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { IssueListToolbar } from "./issue-list-toolbar";
-import { clearIssueListFilters, type IssueListUrlState } from "./issue-list-url-state";
+import { clearIssueListFilters, type IssueListState } from "./issue-list-state";
 
-const baseState: IssueListUrlState = {
+const baseState: IssueListState = {
   view: "all_open",
   search: "",
   sort: "status",
@@ -31,8 +31,8 @@ function ToolbarHarness({
   onStateChange,
   actions,
 }: {
-  initialState?: IssueListUrlState;
-  onStateChange?: (patch: Partial<IssueListUrlState>) => void;
+  initialState?: IssueListState;
+  onStateChange?: (patch: Partial<IssueListState>) => void;
   actions?: ReactNode;
 }) {
   const [state, setState] = useState(initialState);
