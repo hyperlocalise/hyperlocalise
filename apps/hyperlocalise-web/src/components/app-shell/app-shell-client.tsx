@@ -139,11 +139,12 @@ export function AppShellClient({
   const resolvedTmsUserConnectCta = tmsUserConnectQuery.data ?? tmsUserConnectCta;
   const currentUser = useMemo(
     () => ({
+      id: user.id,
       avatarUrl: user.avatarUrl ?? null,
       email: user.email,
       name: user.name,
     }),
-    [user.avatarUrl, user.email, user.name],
+    [user.avatarUrl, user.email, user.id, user.name],
   );
 
   return (
@@ -220,6 +221,7 @@ export function AppShellClient({
                   showBillingLink={showBillingLink}
                   showMembersLink={showMembersLink}
                   user={{
+                    id: user.id,
                     name: user.name,
                     email: user.email,
                     avatar: user.avatarUrl ?? "",

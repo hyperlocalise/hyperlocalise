@@ -12,6 +12,9 @@
  */
 import { definePlugin } from "@oxlint/plugins";
 
+import dialogShape from "./rules/dialog-shape.ts";
+import personAvatar from "./rules/person-avatar.ts";
+import viewOnlyFields from "./rules/view-only-fields.ts";
 import failureMessageOpening from "./rules/failure-message-opening.ts";
 import fileKindIcon from "./rules/file-kind-icon.ts";
 import groupSpacing from "./rules/group-spacing.ts";
@@ -54,6 +57,9 @@ import titlePairs from "./rules/title-pairs.ts";
 export default definePlugin({
   meta: { name: "hyperlocalise" },
   rules: {
+    "view-only-fields": viewOnlyFields,
+    "person-avatar": personAvatar,
+    "dialog-shape": dialogShape,
     "failure-message-opening": failureMessageOpening,
     "file-kind-icon": fileKindIcon,
     "group-spacing": groupSpacing,
