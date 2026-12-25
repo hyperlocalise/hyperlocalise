@@ -16,6 +16,15 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { FormattedMessage, useIntl } from "react-intl";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import {
+  AiCostLine,
+  AiCostWarning,
+  ChangePlanButton,
+  isOutOfCredit,
+  isShortOfCredit,
+  StartAnyway,
+  type AiCost,
+} from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import { LockedNote } from "@/components/ui/locked";
 import { Badge } from "@/components/ui/badge";
@@ -86,6 +95,8 @@ export function ContentEditorVideoWorkspace(props: {
   refinementRequestsFor?: (src: string | null, locale: string) => VideoRefinementRequests | null;
   /** Why the app refused the work, such as a used up AI credit. Trying again does not help then. */
   describeRefusal?: (cause: unknown) => string | null;
+  /** What one video costs, and the AI credit left. */
+  aiCost?: AiCost | null;
 }) {
   const { findFrameTextFor, sourceSrc, targetSrc, targetLocale } = props;
   const intl = useIntl();
@@ -671,7 +682,23 @@ export function ContentEditorVideoWorkspace(props: {
                       <AlertDescription>{intl.formatMessage(messages.length)}</AlertDescription>
                     </Alert>
                   ) : null}
-                  {props.onRegenerate ? (
+                  {props.onRegenerate && props.aiCost ? (
+                    <>
+                      {isShortOfCredit(props.aiCost) ? (
+                        <Alert intent="warning" size="compact" announce="polite">
+                          <AlertDescription>
+                            <AiCostWarning cost={props.aiCost} />
+                          </AlertDescription>
+                        </Alert>
+                      ) : null}
+                      <Text tagName="div" size="small" tone="subtle">
+                        <AiCostLine cost={props.aiCost} />
+                      </Text>
+                    </>
+                  ) : null}
+                  {props.aiCost && isOutOfCredit(props.aiCost) && !generating ? (
+                    <ChangePlanButton cost={props.aiCost} />
+                  ) : props.onRegenerate ? (
                     <Button
                       pending={generating || props.isBusy}
                       pendingLabel={intl.formatMessage(messages.generating)}
@@ -686,7 +713,11 @@ export function ContentEditorVideoWorkspace(props: {
                       onClick={() => void generate()}
                     >
                       <UnicornIcon data-icon="inline-start" aria-hidden />
-                      {intl.formatMessage(targetSrc ? messages.regenerate : messages.generate)}
+                      {isShortOfCredit(props.aiCost) ? (
+                        <StartAnyway />
+                      ) : (
+                        intl.formatMessage(targetSrc ? messages.regenerate : messages.generate)
+                      )}
                     </Button>
                   ) : null}
                   <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtle">

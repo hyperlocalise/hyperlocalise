@@ -62,6 +62,7 @@ function createOrgSlugClient(origin: string) {
       "visual-workflow-batches",
       "visual-workflow-scope",
       "language-groups",
+      "ai-action-costs",
     ]),
     ...pickClientPaths(tms, [
       "external-tms-provider-credential",

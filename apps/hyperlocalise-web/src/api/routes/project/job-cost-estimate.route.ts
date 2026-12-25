@@ -14,8 +14,8 @@ import { Hono } from "hono";
 import { validator } from "hono/validator";
 
 import { isJobCreateAllowed } from "@/api/auth/capability-guards";
-import { hasCapability } from "@/api/auth/policy";
 import type { AuthVariables } from "@/api/auth/workos";
+import { aiCostForRole } from "@/api/billing/ai-cost-for-role";
 import { validationErrorResponse } from "@/api/errors";
 import { badRequestResponse } from "@/api/response.schema";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
@@ -89,29 +89,12 @@ function estimateFor(
   { credit, costUsd, ...estimate }: JobCostEstimate,
   role: OrganizationMembershipRole,
 ) {
-  const showsAmounts = hasCapability(role, "billing:read");
-  const amounts = showsAmounts
-    ? { costUsd, leftUsd: credit?.leftUsd ?? null, grantedUsd: credit?.grantedUsd ?? null }
-    : null;
+  const cost = aiCostForRole({ costUsd, credit }, role);
   return {
     ...estimate,
     languages: estimate.languages.map((language) =>
-      showsAmounts ? language : { ...language, costUsd: null },
+      cost.amounts ? language : { ...language, costUsd: null },
     ),
-    amounts,
-    credit: credit && {
-      level: credit.level,
-      /** Null when the cost is not known. */
-      enough:
-        credit.level === "unlimited"
-          ? true
-          : credit.level === "none"
-            ? false
-            : costUsd === null || credit.leftUsd === null
-              ? null
-              : costUsd <= credit.leftUsd,
-      resetAt: credit.resetAt,
-    },
-    canChangePlan: hasCapability(role, "billing:write"),
+    ...cost,
   };
 }

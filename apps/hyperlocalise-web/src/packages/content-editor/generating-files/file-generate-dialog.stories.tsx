@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { sampleAiCost } from "@/components/ui/ai-cost.fixture";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { ContentEditorFileGenerateDialog } from "./file-generate-dialog";
@@ -37,6 +38,7 @@ export const Document: Story = {};
 /** The text found in the image and its translations go with the request. */
 export const Image: Story = {
   args: {
+    aiCost: sampleAiCost(0.21),
     mode: "regenerate",
     viewerId: "image",
     imageContext: { targetLocale: "de", layerCount: 4, hasUnsavedLayers: true },

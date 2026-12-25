@@ -19,6 +19,7 @@ import type {
   JobCostEstimateJob,
   JobCostEstimatePart,
 } from "@/api/routes/project/job-cost-estimate.schema";
+import { aiCostFromAnswer } from "@/components/ai-cost/ai-cost-from-answer";
 import type { AiCost } from "@/components/ui/ai-cost";
 import { Estimate, NumberSource } from "@/components/ui/estimate";
 import { Language } from "@/components/ui/language";
@@ -29,7 +30,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Text } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
-import { buildAvailablePlansHref } from "@/lib/billing/plan-usage";
 
 import { jobCostMessages as m } from "./job-cost.messages";
 
@@ -96,26 +96,18 @@ export function useJobCost({
   }
   const estimate = query.data;
   if (!estimate) return { state: "loading" };
-  const { amounts, credit, canChangePlan } = estimate;
-  return {
-    state: "ready",
-    costUsd: amounts ? amounts.costUsd : undefined,
-    credit: credit && {
-      ...credit,
-      leftUsd: amounts?.leftUsd,
-      grantedUsd: amounts?.grantedUsd,
-      changePlanHref: canChangePlan ? buildAvailablePlansHref(organizationSlug) : undefined,
-    },
-    details: amounts ? (
+  return aiCostFromAnswer(estimate, {
+    organizationSlug,
+    details: (
       <JobCostDetails
         estimate={estimate}
         // The CLI swaps the tags in a file for longer placeholders, which the counts can't see.
         hasFiles={parts.some(({ jobs }) => jobs.some((job) => job.type === "file"))}
         ownKeyLanguages={ownKeys.languages}
       />
-    ) : undefined,
+    ),
     outdated,
-  };
+  });
 }
 
 function sourceMessage(basis: JobCostEstimateResult["basis"]) {
