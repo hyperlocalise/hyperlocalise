@@ -14,17 +14,18 @@
  * Webflow: connect a site, import its CMS items as files, and push approved translations back to the
  * site's other languages. Webflow is docker/webflow-mock-e2e, at its real address.
  */
+
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { connectionDisconnectDialogMessages as disconnectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/connection-disconnect-dialog.messages";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { integrationRowMessages as rowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
-import { webflowConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/webflow-connection-panel.messages";
+import { integrationRowMessages as rowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { webflowConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/webflow-connection-panel.messages";
 import { webflowPushUiMessages as pushMessages } from "@/lib/webflow/webflow-push-ui.messages";
 
 import { organizationPath } from "../constants";

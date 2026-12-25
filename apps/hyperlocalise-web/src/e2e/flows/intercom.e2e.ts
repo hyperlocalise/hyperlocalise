@@ -14,6 +14,7 @@
  * Intercom: connect in the sign-in window, import Help Center articles as files, and push approved
  * translations back as drafts. Intercom is docker/intercom-mock-e2e, at its real addresses.
  */
+
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -21,7 +22,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { intercomConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/intercom-connection-panel.messages";
+import { intercomConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-marketing-tools/intercom-connection-panel.messages";
 import { db, schema } from "@/lib/database/client";
 import { INTERCOM_PIPES_SLUG } from "@/lib/intercom/constants";
 import { intercomPushUiMessages as pushMessages } from "@/lib/intercom/intercom-push-ui.messages";

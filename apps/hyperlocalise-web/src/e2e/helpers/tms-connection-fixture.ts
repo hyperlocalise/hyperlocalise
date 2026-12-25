@@ -14,7 +14,7 @@
 import type { Page } from "playwright";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { integrationsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integrations-page-content.messages";
 import { tmsProviderCredentialPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/tms-provider-credential-panel.messages";
 import { tmsUserConnectButtonMessages } from "@/components/app-shell/tms-user-connect-button.messages";

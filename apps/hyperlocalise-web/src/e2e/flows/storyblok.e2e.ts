@@ -14,18 +14,19 @@
  * Storyblok: connect a space, import its stories as files, and push approved translations back to the
  * stories' other languages. Storyblok is docker/storyblok-mock-e2e, at its real addresses.
  */
+
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { connectionDisconnectDialogMessages as disconnectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/connection-disconnect-dialog.messages";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { integrationRowMessages as rowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
-import { storyblokConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/storyblok-connection-panel.messages";
+import { integrationRowMessages as rowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
+import { storyblokConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/storyblok-connection-panel.messages";
 import { db, schema } from "@/lib/database/client";
 import { storyblokPushUiMessages as pushMessages } from "@/lib/storyblok/storyblok-push-ui.messages";
 

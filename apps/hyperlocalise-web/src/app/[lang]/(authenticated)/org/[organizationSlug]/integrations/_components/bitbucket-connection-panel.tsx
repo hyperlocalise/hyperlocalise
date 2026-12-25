@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,24 +10,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { siBitbucket } from "simple-icons";
 import { FormattedMessage, useIntl } from "react-intl";
+import { siBitbucket } from "simple-icons";
 
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
 import { BITBUCKET_PIPES_SLUG } from "@/lib/bitbucket/constants";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { IntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 
 import { bitbucketConnectionPanelMessages as messages } from "./bitbucket-connection-panel.messages";
-import { IntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 
 const SIGN_IN_WINDOW_NAME = "hyperlocalise-bitbucket-sign-in";
 const SIGN_IN_WINDOW_WIDTH = 520;

@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,24 +10,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CloudIcon, DatabaseIcon } from "@phosphor-icons/react";
+"use client";
+
 import Link from "next/link";
+import { CloudIcon, DatabaseIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-
-import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
-import { IntegrationRowFrame } from "../../integrations/_components/integration-row";
-import { integrationRowMessages } from "../../integrations/_components/integration-row.messages";
-import { cdnDestinationFormMessages as formMessages } from "@/packages/workspace/connecting-storage/destination-form.messages";
+import { IntegrationRowFrame } from "@/packages/integrations/browsing-integrations/integration-row";
+import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { storageProvider } from "@/packages/workspace/connecting-storage/destination-form";
-import { cdnDestinationsQueryKey, storageSettingsPath } from "./cdn-destination-paths";
+import { cdnDestinationFormMessages as formMessages } from "@/packages/workspace/connecting-storage/destination-form.messages";
 import { cdnDestinationsPageContentMessages as messages } from "@/packages/workspace/connecting-storage/destinations.messages";
+
+import { cdnDestinationsQueryKey, storageSettingsPath } from "./cdn-destination-paths";
 
 const PROVIDERS = [
   {

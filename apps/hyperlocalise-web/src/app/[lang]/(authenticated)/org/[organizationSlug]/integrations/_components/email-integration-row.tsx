@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,19 +10,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CopyButton } from "@/components/ui/copy-button";
+"use client";
+
 import { useMemo, useState } from "react";
-import { siGmail } from "simple-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
+import { siGmail } from "simple-icons";
 
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { CopyButton } from "@/components/ui/copy-button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-
-import { emailIntegrationRowMessages } from "./email-integration-row.messages";
-import { IntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -33,8 +30,11 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { TypographyP } from "@/components/ui/typography";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { IntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
+
+import { emailIntegrationRowMessages } from "./email-integration-row.messages";
 
 type EmailIntegrationRowProps = {
   organizationSlug: string;

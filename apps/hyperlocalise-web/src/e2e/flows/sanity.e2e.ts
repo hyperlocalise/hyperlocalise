@@ -24,7 +24,7 @@ import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lan
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { sanityConnectionPanelMessages as panelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/sanity-connection-panel.messages";
+import { sanityConnectionPanelMessages as panelMessages } from "@/packages/integrations/connecting-content-systems/sanity-connection-panel.messages";
 import { db, schema } from "@/lib/database/client";
 import { SANITY_PIPES_SLUG } from "@/lib/sanity/constants";
 import { sanityPushUiMessages as pushMessages } from "@/lib/sanity/sanity-push-ui.messages";

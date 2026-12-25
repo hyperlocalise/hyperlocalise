@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,24 +10,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { useId, useState } from "react";
 import { FloppyDiskIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { siGitlab } from "simple-icons";
 import { FormattedMessage, useIntl } from "react-intl";
+import { siGitlab } from "simple-icons";
 
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { PasswordInput } from "@/components/ui/password-input";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { List } from "@/components/ui/list";
+import { PasswordInput } from "@/components/ui/password-input";
 import {
   Select,
   SelectContent,
@@ -37,15 +37,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Text } from "@/components/ui/typography";
 import { createApiClient } from "@/lib/api-client";
 import { readApiError } from "@/lib/api-error";
+import { ConnectionDisconnectDialog } from "@/packages/integrations/browsing-integrations/disconnect-dialog";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
+import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 
-import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
-import { connectionDisconnectDialogMessages as disconnectMessages } from "./connection-disconnect-dialog.messages";
-import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
 import { GitLabEgressAddresses } from "./gitlab-egress-addresses";
-import { CollapsibleIntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
 import { gitlabConnectionsQueryKey, useGitLabConnections } from "./use-gitlab-server-connection";
 
 const api = createApiClient();

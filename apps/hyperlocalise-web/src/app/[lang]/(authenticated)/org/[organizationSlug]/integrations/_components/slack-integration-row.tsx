@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,29 +10,31 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+"use client";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl, type IntlShape } from "react-intl";
 
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { Button } from "@/components/ui/button";
 import { type DoneMarkState, useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { type FailureNoticeState, useFailureNotice } from "@/components/ui/failure-notice";
-
-import { getSlackAgentViewModel } from "./slack-agent-view-model";
-import { slackIntegrationRowMessages } from "./slack-integration-row.messages";
-import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
-import { IntegrationRow } from "./integration-row";
-import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { createApiClient } from "@/lib/api-client";
 import { TypographyP } from "@/components/ui/typography";
+import { createApiClient } from "@/lib/api-client";
+import { IntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
+
+import { getSlackAgentViewModel } from "./slack-agent-view-model";
+import { slackIntegrationRowMessages } from "./slack-integration-row.messages";
 
 const api = createApiClient();
 
