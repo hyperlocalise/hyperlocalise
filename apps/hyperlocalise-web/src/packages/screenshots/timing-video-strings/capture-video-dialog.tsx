@@ -12,30 +12,20 @@
  */
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { InfoIcon } from "@phosphor-icons/react";
+import { InfoIcon, SubtitlesSlashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { LoadError } from "@/components/ui/load-error";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { PropertyMenu } from "@/components/ui/property-menu";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
   ProjectCaptureVideo,
@@ -55,8 +45,6 @@ import {
 } from "./capture-video-suggestions";
 import { parseVideoTimeRange, VideoTimeRangeFields } from "./video-time-range";
 import type { ProjectScreenshotKeyOption } from "@/packages/screenshots/matching-strings/match-strings-dialog";
-
-const NO_CAPTIONS = "none";
 
 export type CaptureVideoDialogProps = {
   open: boolean;
@@ -90,59 +78,41 @@ export type CaptureVideoDialogProps = {
 export function CaptureVideoDialog(props: CaptureVideoDialogProps) {
   const { open, onOpenChange, name, video, isLoading, isError, canChange, inherited } = props;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="2xl">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} values={{ name }} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-        <ScrollArea overscroll="contain" bleed="0.5u" maxHeight="screen">
-          <Box display="flex" flexDirection="column" spacing="3u">
-            {isError ? (
-              <Row spacing="1.5u" alignY="center" textSize="small" textTone="critical">
-                <FormattedMessage {...messages.loadFailed} />
-                <Button size="sm" variant="outline" onClick={props.onReload}>
-                  <FormattedMessage {...messages.retry} />
-                </Button>
-              </Row>
-            ) : isLoading || !video ? (
-              <Skeleton shape="control" width="full" aspectRatio="16/9" />
-            ) : (
-              <>
-                {!canChange ? (
-                  <Box
-                    display="flex"
-                    alignY="start"
-                    spacing="1u"
-                    borderRadius="medium"
-                    background="info"
-                    paddingX="1.5u"
-                    paddingY="1u"
-                    textSize="small"
-                    textTone="info"
-                  >
-                    <InfoIcon className="mt-0.5 size-4 shrink-0" />
-                    <FormattedMessage {...(inherited ? messages.inherited : messages.readOnly)} />
-                  </Box>
-                ) : null}
-                <VideoStrings {...props} key={video.revisionId} video={video} />
-                <VideoCaptions {...props} video={video} />
-              </>
-            )}
-          </Box>
-        </ScrollArea>
-        {props.failure}
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.close} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="2xl"
+      title={<FormattedMessage {...messages.title} values={{ name }} />}
+      description={<FormattedMessage {...messages.description} />}
+      showDescription
+      failure={props.failure}
+      closeOnly={<FormattedMessage {...messages.close} />}
+    >
+      <Rows spacing="3u">
+        {isError ? (
+          <LoadError
+            size="compact"
+            title={<FormattedMessage {...messages.loadFailed} />}
+            onRetry={props.onReload}
+          />
+        ) : isLoading || !video ? (
+          <Skeleton shape="control" width="full" aspectRatio="16/9" />
+        ) : (
+          <>
+            {!canChange ? (
+              <Alert intent="info" size="compact">
+                <InfoIcon weight="fill" />
+                <AlertDescription>
+                  <FormattedMessage {...(inherited ? messages.inherited : messages.readOnly)} />
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            <VideoStrings {...props} key={video.revisionId} video={video} />
+            <VideoCaptions {...props} video={video} />
+          </>
+        )}
+      </Rows>
+    </FormDialog>
   );
 }
 
@@ -318,29 +288,44 @@ function VideoCaptions({ video, canChange, isSaving, onSetCaptions }: LoadedProp
           <FormattedMessage {...messages.captionsNoFiles} />
         </Text>
       ) : (
-        <Select
-          value={captions?.sourcePath ?? NO_CAPTIONS}
-          disabled={!canChange || isSaving}
-          onValueChange={(value) => {
-            if (typeof value === "string") onSetCaptions(value === NO_CAPTIONS ? null : value);
-          }}
-        >
-          <SelectTrigger aria-label={intl.formatMessage(messages.captionsTitle)} width="full">
-            <SelectValue>
-              {captions?.sourcePath ?? intl.formatMessage(messages.captionsNone)}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NO_CAPTIONS}>
-              <FormattedMessage {...messages.captionsNone} />
-            </SelectItem>
-            {files.map((file) => (
-              <SelectItem key={file} value={file}>
-                {file}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Row spacing="0" alignX="start">
+          <PropertyMenu
+            name={intl.formatMessage(messages.captionsTitle)}
+            value={
+              captions ? (
+                <MiddleCutText>{captions.sourcePath}</MiddleCutText>
+              ) : (
+                <FormattedMessage {...messages.captionsNone} />
+              )
+            }
+            icon={
+              captions ? (
+                <FileKindIcon path={captions.sourcePath} size="small" />
+              ) : (
+                <SubtitlesSlashIcon />
+              )
+            }
+            empty={!captions}
+            searchPlaceholder={intl.formatMessage(messages.captionsSearch)}
+            disabled={!canChange || isSaving}
+            onClear={captions ? () => onSetCaptions(null) : undefined}
+            width="2xl"
+            showCaret
+            groups={[
+              {
+                id: "files",
+                options: files.map((file) => ({
+                  value: file,
+                  label: file,
+                  cutLabel: "middle",
+                  icon: <FileKindIcon path={file} size="small" />,
+                  checked: file === captions?.sourcePath,
+                  onSelect: () => onSetCaptions(file),
+                })),
+              },
+            ]}
+          />
+        </Row>
       )}
       {captions ? (
         captions.status === "unavailable" ? (

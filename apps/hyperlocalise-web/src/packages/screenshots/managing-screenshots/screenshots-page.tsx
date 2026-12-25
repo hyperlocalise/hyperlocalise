@@ -13,7 +13,12 @@
  * Version 2.0 or later.
  */
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { ProjectFilesIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
+import {
+  ProjectFilesIcon,
+  ScreenshotsIcon,
+  BranchesIcon,
+  ProjectsIcon,
+} from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 import { Rows } from "@/components/ui/layout/rows";
@@ -33,6 +38,8 @@ import {
   TrashIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
+  CheckSquareIcon,
+  FloppyDiskIcon,
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -45,14 +52,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { SelectionResultState } from "@/components/ui/selection-result";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
 import { useRangeSelection } from "@/hooks/use-range-selection";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import { OptionCheckbox, OptionRow } from "@/components/ui/option-row";
+import { PropertyPill } from "@/components/ui/property-menu";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,7 +73,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
-import { Input } from "@/components/ui/input";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -826,71 +829,74 @@ function UploadDialog({
   matchAfterUploadScope: ProjectScreenshotMatchScope;
   onEditScope: () => void;
 }) {
+  const intl = useIntl();
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg" scroll="content" spacing="2u">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.uploadButton} />
-          </DialogTitle>
-          <DialogDescription>
-            {branch ? (
-              <FormattedMessage
-                {...messages.uploadToBranch}
-                values={{ branch: <code>{branch}</code> }}
-              />
-            ) : (
-              <FormattedMessage {...messages.uploadDialogDescription} />
-            )}
-          </DialogDescription>
-        </DialogHeader>
-        <FileDropArea
-          accept={ACCEPTED_IMAGE_TYPES}
-          maxSize={VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES}
-          multiple
-          // The dialog closes, and the list of uploads says why a file was refused.
-          includeRefused
-          title={<FormattedMessage {...messages.dropTitle} />}
-          hint={<FormattedMessage {...messages.dropHint} />}
-          onFiles={onUploadFiles}
-        />
-
-        <Box
-          display="flex"
-          flexDirection="column"
-          spacing="1u"
-          border="top"
-          paddingTop="2u"
-          textSize="small"
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="lg"
+      title={<FormattedMessage {...messages.uploadButton} />}
+      description={
+        branch ? (
+          <FormattedMessage
+            {...messages.uploadToBranch}
+            values={{
+              branch: (
+                <>
+                  <BranchesIcon aria-hidden className="inline size-4 align-text-bottom" />{" "}
+                  <code>{branch}</code>
+                </>
+              ),
+            }}
+          />
+        ) : (
+          <FormattedMessage {...messages.uploadDialogDescription} />
+        )
+      }
+      showDescription={branch !== undefined}
+      closeOnly={<FormattedMessage {...messages.cancel} />}
+    >
+      <FileDropArea
+        accept={ACCEPTED_IMAGE_TYPES}
+        maxSize={VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES}
+        multiple
+        // The dialog closes, and the list of uploads says why a file was refused.
+        includeRefused
+        title={<FormattedMessage {...messages.dropTitle} />}
+        hint={<FormattedMessage {...messages.dropHint} />}
+        onFiles={onUploadFiles}
+      />
+      <Box>
+        <OptionRow
+          label={<FormattedMessage {...messages.afterUpload} />}
+          help={<FormattedMessage {...messages.uploadMatchHelp} />}
         >
-          <label className="flex items-start gap-2">
-            <Checkbox
-              align="text"
-              checked={matchAfterUpload}
-              onCheckedChange={(checked) => onMatchAfterUploadChange(checked === true)}
-            />
-            <Rows tagName="span" spacing="0.5u">
-              <Text tagName="span" weight="medium" size="inherit">
-                <FormattedMessage {...messages.matchAfterUpload} />
-              </Text>
-              <Text tagName="span" tone="subtle" size="inherit">
-                <FormattedMessage {...messages.uploadMatchHelp} />
-              </Text>
-            </Rows>
-          </label>
-          {matchAfterUpload ? (
-            <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingStart="3u">
-              <Text tagName="span" minWidth="0" breakBehavior="all" tone="subtle" size="inherit">
-                <MatchScopeSummary scope={matchAfterUploadScope} />
-              </Text>
-              <Button size="xs" variant="outline" onClick={onEditScope}>
-                <FormattedMessage {...messages.changeScope} />
-              </Button>
-            </Box>
-          ) : null}
-        </Box>
-      </DialogContent>
-    </Dialog>
+          <OptionCheckbox checked={matchAfterUpload} onCheckedChange={onMatchAfterUploadChange}>
+            <FormattedMessage {...messages.matchAfterUpload} />
+          </OptionCheckbox>
+        </OptionRow>
+        {matchAfterUpload ? (
+          <OptionRow label={<FormattedMessage {...messages.matchScope} />}>
+            <PropertyPill
+              showCaret
+              icon={
+                matchAfterUploadScope.kind === "file" ? (
+                  <FileKindIcon path={matchAfterUploadScope.sourcePath} size="small" />
+                ) : matchAfterUploadScope.kind === "keys" ? (
+                  <CheckSquareIcon />
+                ) : (
+                  <ProjectsIcon />
+                )
+              }
+              onClick={onEditScope}
+            >
+              <VisuallyHidden>{intl.formatMessage(messages.changeScope)}</VisuallyHidden>{" "}
+              <MatchScopeSummary scope={matchAfterUploadScope} />
+            </PropertyPill>
+          </OptionRow>
+        ) : null}
+      </Box>
+    </FormDialog>
   );
 }
 
@@ -1390,50 +1396,42 @@ function RenameDialog({
   const intl = useIntl();
   const failure = useFailureNotice();
   const [name, setName] = useState(initialName);
+  const [showErrors, setShowErrors] = useState(false);
   const trimmed = name.trim();
 
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open) => {
         if (!open) onCancel();
       }}
+      size="lg"
+      title={<FormattedMessage {...messages.renameTitle} />}
+      description={<FormattedMessage {...messages.renameDescription} />}
+      failure={failure.notice}
+      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.renameSave} />}
+      pending={isSaving}
+      onSubmit={() => {
+        failure.clear();
+        if (!trimmed) {
+          setShowErrors(true);
+          return;
+        }
+        onSave(trimmed).catch((error: unknown) =>
+          failure.show(intl.formatMessage(messages.renameFailed), error),
+        );
+      }}
     >
-      <DialogContent>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!trimmed) return;
-            failure.clear();
-            onSave(trimmed).catch((error: unknown) =>
-              failure.show(intl.formatMessage(messages.renameFailed), error),
-            );
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.renameTitle} />
-            </DialogTitle>
-          </DialogHeader>
-          <Input
-            autoFocus
-            value={name}
-            maxLength={256}
-            onChange={(event) => setName(event.target.value)}
-            aria-label={intl.formatMessage(messages.renameLabel)}
-          />
-          {failure.notice}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onCancel}>
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button type="submit" pending={isSaving} disabled={!trimmed}>
-              <FormattedMessage {...messages.renameSave} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <FormDialogName
+        label={intl.formatMessage(messages.renameLabel)}
+        placeholder={intl.formatMessage(messages.renameLabel)}
+        value={name}
+        maxLength={256}
+        disabled={isSaving}
+        error={showErrors && !trimmed ? intl.formatMessage(messages.renameRequired) : undefined}
+        onValueChange={setName}
+      />
+    </FormDialog>
   );
 }

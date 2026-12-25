@@ -17,17 +17,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Text } from "@/components/ui/typography";
@@ -79,66 +73,59 @@ export type CaptureBindingsDialogProps = {
 };
 
 export function CaptureBindingsDialog(props: CaptureBindingsDialogProps) {
+  const intl = useIntl();
   const { open, onOpenChange, name, nodes, isLoading, isError, canChange, inherited } = props;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="2xl">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.bindingsTitle} values={{ name }} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.bindingsDescription} />
-          </DialogDescription>
-        </DialogHeader>
-        {!canChange ? (
-          <Box
-            display="flex"
-            alignY="start"
-            spacing="1u"
-            borderRadius="medium"
-            background="info"
-            paddingX="1.5u"
-            paddingY="1u"
-            textSize="small"
-            textTone="info"
-          >
-            <InfoIcon className="mt-0.5 size-4 shrink-0" />
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="2xl"
+      title={<FormattedMessage {...messages.bindingsTitle} values={{ name }} />}
+      description={<FormattedMessage {...messages.bindingsDescription} />}
+      showDescription
+      failure={props.failure}
+      note={
+        nodes && nodes.length > 0 ? (
+          <FormattedMessage
+            {...messages.bindingsCount}
+            values={{
+              bound: nodes.filter((node) => node.status === "bound").length,
+              count: nodes.length,
+            }}
+          />
+        ) : null
+      }
+      closeOnly={<FormattedMessage {...messages.close} />}
+    >
+      {!canChange ? (
+        <Alert intent="info" size="compact">
+          <InfoIcon weight="fill" />
+          <AlertDescription>
             <FormattedMessage
               {...(inherited ? messages.bindingsInherited : messages.bindingsReadOnly)}
             />
-          </Box>
-        ) : null}
-        <ScrollArea overscroll="contain" bleed="0.5u" maxHeight="screen">
-          {isError ? (
-            <Text size="small" tone="critical">
-              <FormattedMessage {...messages.bindingsLoadFailed} />
-            </Text>
-          ) : isLoading || !nodes ? (
-            <Rows spacing="1u">
-              <Skeleton height={16} />
-              <Skeleton height={16} />
-            </Rows>
-          ) : nodes.length === 0 ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.bindingsEmpty} />
-            </Text>
-          ) : (
-            <List variant="divided" density="compact" frame="outline">
-              {nodes.map((node) => (
-                <NodeRow key={node.nodeId} node={node} {...props} />
-              ))}
-            </List>
-          )}
-        </ScrollArea>
-        {props.failure}
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.close} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {isError ? (
+        <FailureNotice title={intl.formatMessage(messages.bindingsLoadFailed)} />
+      ) : isLoading || !nodes ? (
+        <Rows spacing="1u">
+          <Skeleton height={16} />
+          <Skeleton height={16} />
+        </Rows>
+      ) : nodes.length === 0 ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.bindingsEmpty} />
+        </Text>
+      ) : (
+        <List variant="divided" density="compact" frame="outline">
+          {nodes.map((node) => (
+            <NodeRow key={node.nodeId} node={node} {...props} />
+          ))}
+        </List>
+      )}
+    </FormDialog>
   );
 }
 

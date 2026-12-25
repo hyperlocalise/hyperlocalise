@@ -12,6 +12,8 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+
 import { MatchStringsDialog } from "./match-strings-dialog";
 
 const strings = [
@@ -45,6 +47,26 @@ export const WholeProject: Story = {};
 /** Only the strings of one file. */
 export const OneFile: Story = {
   args: { initialScope: { kind: "file", sourcePath: "locales/en/checkout.json" } },
+};
+
+/** Nothing is chosen for people. What is missing shows once they try to start. */
+export const NothingChosen: Story = {
+  args: {
+    initialScope: { kind: "file", sourcePath: "" },
+    onConfirm: fn(),
+    files: [
+      "packages/checkout/src/features/payment-methods/locales/en-US/payment-method-picker.json",
+      "locales/en/checkout.json",
+    ],
+  },
+  play: async ({ args }) => {
+    await userEvent.click(await screen.findByRole("button", { name: "Start matching" }));
+    await waitFor(() => expect(screen.getByText("Choose a file.")).toBeVisible());
+    await expect(args.onConfirm).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: /^File:/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /picker\.json$/ }));
+    await waitFor(() => expect(screen.queryByText("Choose a file.")).not.toBeInTheDocument());
+  },
 };
 
 /** Only the strings the person picked. */
