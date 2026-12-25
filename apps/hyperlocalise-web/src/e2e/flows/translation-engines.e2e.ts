@@ -24,6 +24,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
+import { defaultModelsMessages } from "@/packages/ai/setting-default-models/default-models.messages";
 import { jobFailureCodeMessages } from "@/packages/jobs/following-jobs/job-failure-code.messages";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { providerKeyRejectedMessage } from "@/lib/projects/jobs/job-failure-details";
@@ -116,7 +117,9 @@ async function translateString(
 
 async function waitForConnected(page: Page, provider: "deepl" | "google_translate", is: boolean) {
   await providerRow(page, provider)
-    .getByText(uiText(is ? modelMessages.connected : modelMessages.notConnected), { exact: true })
+    .getByText(uiText(is ? defaultModelsMessages.connected : defaultModelsMessages.notConnected), {
+      exact: true,
+    })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 

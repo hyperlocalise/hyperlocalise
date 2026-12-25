@@ -181,9 +181,11 @@ function addToDictionaryButton(page: Page, word: string) {
 /** Opens "Add to dictionary" for a flagged word of the open string. */
 async function openAddToDictionary(page: Page, word: string) {
   await addToDictionaryButton(page, word).click();
-  const popover = page.getByRole("dialog").filter({
-    hasText: uiText(contentEditorAddToDictionaryMessages.title, { word, locale: "fr-FR" }),
-  });
+  // The language is a flag, a code and a name for screen readers.
+  const popover = page
+    .getByRole("dialog")
+    .filter({ hasText: uiPattern(contentEditorAddToDictionaryMessages.title, { word }) })
+    .filter({ hasText: "fr-FR" });
   await popover.waitFor({ state: "visible", ...UI_WAIT });
   return popover;
 }
@@ -389,7 +391,8 @@ describe("Managing a spellcheck dictionary", () => {
       }
       expect(await readDictionaries(organizationId)).toEqual([]);
 
-      const unassigned = await seedDictionary(organizationId, { words });
+      // The same name, so the dialog has the same title.
+      const unassigned = await seedDictionary(organizationId, { name: dictionary.name, words });
       await openDictionary(page, slug, unassigned.id);
       await openDelete();
       await says(uiText(dictionaryDeleteDialogMessages.noProjects));
@@ -711,12 +714,13 @@ describe("Managing a spellcheck dictionary", () => {
         button(page, uiText(dictionaryWordsPanelMessages.moveToLocale)),
         languageOptionText("de-DE"),
       );
-      await page
-        .getByText(uiText(dictionaryDetailMessages.wordsMoved, { count: 1, locale: "de-DE" }))
-        .waitFor({ state: "visible", ...UI_WAIT });
-      await page
-        .getByText(uiText(dictionaryDetailMessages.wordsMovedSkipped, { count: 1 }))
-        .waitFor({ state: "visible", ...UI_WAIT });
+      for (const text of [
+        uiText(dictionaryDetailMessages.wordsMoved, { count: 1, locale: "de-DE" }),
+        uiText(dictionaryDetailMessages.wordsMovedSkipped, { count: 1 }),
+      ]) {
+        // Exact: the announcement for screen readers has both sentences in one.
+        await page.getByText(text, { exact: true }).waitFor({ state: "visible", ...UI_WAIT });
+      }
       const named = async () =>
         (await readWords(organizationId, dictionary.name)).filter((word) => !word.includes(" mot"));
       expect(await named()).toEqual(["de-DE Quuxify", `de-DE ${PRODUCT}`, "fr-FR Quuxify"]);
@@ -785,7 +789,9 @@ describe("Managing a spellcheck dictionary", () => {
         .getByRole("checkbox", { name: uiText(dictionaryWordsPanelMessages.selectAll) })
         .click();
       await button(page, uiText(dictionaryWordsPanelMessages.delete)).click();
+      // On the page: the announcement for screen readers has the same text.
       await page
+        .getByTestId("page-dictionary")
         .getByText(uiText(dictionaryDetailMessages.wordsRemoved, { count: 510, locale: "fr-FR" }))
         .waitFor({ state: "visible", ...UI_WAIT });
       expect(await readWords(organizationId, dictionary.name)).toEqual([`de-DE ${PRODUCT}`]);
@@ -809,7 +815,9 @@ describe("Managing a spellcheck dictionary", () => {
       const loadError = (message: keyof typeof dictionaryWordsPanelMessages, locale: string) =>
         page
           .getByRole("alert")
-          .filter({ hasText: uiText(dictionaryWordsPanelMessages[message], { locale }) });
+          // The language is a flag, a code and a name for screen readers.
+          .filter({ hasText: uiPattern(dictionaryWordsPanelMessages[message]) })
+          .filter({ hasText: locale });
       const retry = (alert: Locator) => button(alert, uiText(loadErrorMessages.retry));
       const rows = page.getByRole("table").getByRole("row");
       const search = page.getByRole("searchbox", {
@@ -1143,11 +1151,17 @@ describe("Adding a word from the editor's spelling warning", () => {
 
       const popover = await openAddToDictionary(page, PRODUCT);
       await seedDictionaryWords(dictionary.id, [{ locale: "fr-FR", word: PRODUCT }]);
-      await addWordButton(popover).click();
-      await page
-        // The reason comes from go-svc: the app has no message to import for it.
-        .getByText("That word is already in this locale")
-        .waitFor({ state: "visible", ...UI_WAIT });
+      // The reason is in the popover, which goes away together with the warning.
+      const [refusal] = await Promise.all([
+        page.waitForResponse(
+          (response) =>
+            response.request().method() === "POST" &&
+            new URL(response.url()).pathname.endsWith(`/dictionaries/${dictionary.id}/words`),
+          UI_WAIT,
+        ),
+        addWordButton(popover).click(),
+      ]);
+      expect(refusal.status()).toBe(409);
       await waitForFlaggedWords(page, [CONTROL]);
       expect(await readWords(organizationId, dictionary.name)).toEqual([
         "fr-FR Brimzo",

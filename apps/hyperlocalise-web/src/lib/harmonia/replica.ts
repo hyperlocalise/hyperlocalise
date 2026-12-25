@@ -16,6 +16,8 @@ import {
   CommentSchema,
   CommentType,
   EntityKind,
+  type GlossaryConcept,
+  type LanguageResources,
   TranslationOrigin,
   TranslationSchema,
   TranslationStatus,
@@ -52,6 +54,10 @@ export type CacheRows = {
   queries: Query;
   /** Replies to queries. */
   queryReplies: QueryReply;
+  /** The approved terms that apply to a project in one locale. */
+  concepts: GlossaryConcept;
+  /** The one row that a language resources scope always has, with its accepted words. */
+  languageResources: LanguageResources;
 };
 export type CacheKind = keyof CacheRows;
 /** What each kind of row is found by in the cache, and stored by in the browser. */
@@ -65,6 +71,8 @@ export const ROW_ID: { [K in CacheKind]: (row: CacheRows[K]) => string } = {
   imports: (row) => row.id,
   queries: (row) => row.id,
   queryReplies: (row) => row.id,
+  concepts: (row) => row.id,
+  languageResources: (row) => row.id,
 };
 export const CACHE_KINDS = Object.keys(ROW_ID) as CacheKind[];
 /** One scope's synced rows. Never change a row in place: readers compare them by reference. */
@@ -98,6 +106,15 @@ export type Queue = {
   /** Missing in queues stored before this existed. */
   rejected?: RejectedEdit[];
 };
+
+/** Whether a change brings back terms that were too many to sync, which it does not include. */
+export function bringsTermsBack({ languageResources }: Cache, { changes }: Delta) {
+  return changes.some(({ change }) => {
+    if (change.case !== "upsert" || change.value.entity.case !== "languageResources") return false;
+    const { id, glossaryTooLarge } = change.value.entity.value;
+    return !glossaryTooLarge && languageResources.get(id)?.glossaryTooLarge;
+  });
+}
 
 export function emptyCache(cursor = ""): Cache {
   const maps = Object.fromEntries(CACHE_KINDS.map((kind) => [kind, new Map()]));
@@ -386,6 +403,13 @@ export function applyRecord(cache: Cache, { entity }: EntityRecord) {
     case "queryReply":
       cache.queryReplies.set(entity.value.id, entity.value);
       return;
+    // Terms and words are only read here, so what the server sent last is the newest.
+    case "glossaryConcept":
+      cache.concepts.set(entity.value.id, entity.value);
+      return;
+    case "languageResources":
+      cache.languageResources.set(entity.value.id, entity.value);
+      return;
     // A status has no version: the last one received is the newest.
     case "jobStatus":
       cache.jobs.set(entity.value.id, entity.value);
@@ -437,6 +461,9 @@ function applyTombstone(
       return;
     case EntityKind.QUERY_REPLY:
       cache.queryReplies.delete(id);
+      return;
+    case EntityKind.GLOSSARY_CONCEPT:
+      cache.concepts.delete(id);
   }
 }
 

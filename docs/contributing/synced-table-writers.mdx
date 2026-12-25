@@ -3,7 +3,7 @@ title: "Writing to synced tables"
 description: "What every write to a Harmonia synced table must do, and the list of code paths that write them today."
 ---
 
-Harmonia sends every change to six tables to open pages and to Iris. These are the synced tables:
+Harmonia sends every change to the synced tables to open pages and to Iris. These are the synced tables:
 
 | Table | Entity kind in `sync_changes` |
 | --- | --- |
@@ -13,8 +13,11 @@ Harmonia sends every change to six tables to open pages and to Iris. These are t
 | `project_cat_segment_locks` | `segment_lock` |
 | `issue_sheet_issues`, with its `issue_sheet_row_values` | `query` |
 | `issue_sheet_comments` | `query_reply` |
+| `glossary_concepts` and `glossary_terms` | `glossary_concept` |
+| `spellcheck_word_libraries` and `spellcheck_word_library_words` | `dictionary` |
+| `project_glossaries` and `project_spellcheck_word_libraries` | `reset`, with the `language` family |
 
-The last two have no triggers: see [Queries and replies](#queries-and-replies). For the others, database triggers write the change log, `sync_changes`, so every write reaches clients without code changes. A trigger cannot see who made a write, though, and it cannot apply the business rules. Before you add or change a write to one of these tables, check the three rules below.
+Only the first four have triggers. For the others, see [Queries and replies](#queries-and-replies) and [Glossaries and dictionaries](#glossaries-and-dictionaries). For the first four, database triggers write the change log, `sync_changes`, so every write reaches clients without code changes. A trigger cannot see who made a write, though, and it cannot apply the business rules. Before you add or change a write to one of these tables, check the three rules below.
 
 ## 1. Say who made the write
 
@@ -83,6 +86,32 @@ A forgotten record is not caught by the database: other people then see the chan
 | Create, reply and status from a client's queue | Harmonia, `internal/harmoniaservice/mutate-queries.go` |
 | Branch merge and delete | `internal/nativeproject/branch-queries.go` |
 | MCP tools, agents and the sample workspace | Web app, `src/lib/projects/issue-sheet` |
+
+## Glossaries and dictionaries
+
+These tables have no triggers either. A writer records its own change, in the same transaction:
+
+- **Go:** `internal/languagelog`.
+- **TypeScript:** `src/lib/sync/language-changes.ts`.
+
+| After a change to | Record |
+| --- | --- |
+| A concept or its terms, also when deleted | The concept. `appendGlossaryHistory` in go-svc, `appendAddedGlossaryConceptsHistory` for accepted term candidates, and `appendGlossaryHistoryEvent` in the web app do it for every event with a concept. |
+| Many concepts at once: an import, a deleted glossary, a new source language | A reset of the glossary |
+| A dictionary's words, status or shared languages, also when deleted | The dictionary |
+| A project's glossaries, dictionaries, their order, or the project's source language | A reset of the project's `language` family |
+
+A new glossary, dictionary or project made in one transaction needs no record: nobody follows it yet. Crowdin and other external glossaries do not sync. go-svc also caches glossaries by `glossaries.updated_at`, so a writer outside go-svc must move it.
+
+| Writer | Where |
+| --- | --- |
+| Concepts, terms, proposals, restores, CSV import, projects, settings, deletion | go-svc `glossary-*.go` |
+| Words, settings, projects, deletion | go-svc `dictionary-*.go` |
+| A project's source language | go-svc `project-mutations.go` |
+| Removing the sample workspace | go-svc `sample-workspace-seed.go`, web app `sample-workspace-service.ts` |
+| Large imports | `apps/glossary-interchange-lambda` |
+| Terms from the API and the CLI | `apps/public-api/tms-items-store.go` |
+| MCP tools and engine setup | Web app, `src/lib/glossary/native-glossary.ts` |
 
 ## Writers
 

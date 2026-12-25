@@ -29,6 +29,8 @@ const FOUNDATION = [
   /^src\/components\/workspace-list-header(\.messages)?$/,
   // Logos of the products we connect to.
   /^src\/components\/(integration-logo\/simple-brand-icon|issue-tracker\/issue-tracker-icon)$/,
+  /^src\/components\/settings\/settings-(item|section)$/,
+  /^src\/components\/role-icons\/role-icons$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
   /^src\/hooks\/use-(action|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
@@ -51,6 +53,8 @@ const FOUNDATION = [
   /^src\/lib\/spellcheck-dictionary\/(accepted-words|normalize-word)$/,
   // What a glossary term can be: its status, part of speech, gender and type.
   /^src\/lib\/glossary\/glossary-term-properties$/,
+  // Which term names a glossary concept, by the same rules as the server.
+  /^src\/lib\/glossary\/glossary-primary-term$/,
   // Names of languages, days and how long ago something was, which the design system uses too.
   /^src\/lib\/i18n\/(locale-display-names\.messages|unicorn-words)$/,
   // The placeholder syntax of a file and how to find placeholders, which import no app code.

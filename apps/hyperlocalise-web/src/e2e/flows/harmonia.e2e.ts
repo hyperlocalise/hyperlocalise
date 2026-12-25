@@ -15,9 +15,11 @@
  * running service. content-editor-live.e2e.ts covers the editor's pages.
  */
 import { create } from "@bufbuild/protobuf";
+import { eq } from "drizzle-orm";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { db, schema } from "@/lib/database/client";
 import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
 import { ScopeKind, ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
 
@@ -35,6 +37,7 @@ import { HARMONIA_URL, harmoniaScope, openHarmoniaFile } from "../helpers/harmon
 
 const TEST_TIMEOUT_MS = 120_000;
 const FRENCH = "fr-FR";
+const GERMAN = "de-DE";
 
 const STRINGS: SeededString[] = [
   { key: "cart.title", sourceText: "Your basket", text: "Votre panier" },
@@ -134,16 +137,33 @@ describe("Harmonia sync", () => {
 
   // @journey editor.live > editor.live.none
   it(
-    "refuses a kind of scope it has no source for, so that the page reads it over REST",
+    "refuses a project's terms to someone without that language, so that the page reads REST",
     async () => {
       const owner = await loginAsAdmin(getE2ePage());
-      const { project } = await provisionEditorFixture(owner, STRINGS);
+      const { project, file } = await provisionEditorFixture(owner, STRINGS);
+      const translator = await provisionFileTranslator(owner, project, file);
       const { organizationId, projectId, userId } = project;
-      const kind = ScopeKind.LANGUAGE_RESOURCES;
-      const scope = create(ScopeSchema, { organizationId, projectId, locale: FRENCH, kind });
-      const reader = await openHarmoniaFile(owner, userId, scope);
-      editors.push(reader);
-      await vi.waitFor(() => expect(reader.status()).toBe("unavailable"), SAVED);
+      // A project's own team has every language, unless the project limits it.
+      await db
+        .update(schema.projects)
+        .set({ owningTeamLocales: [FRENCH] })
+        .where(eq(schema.projects.id, projectId));
+      const openTerms = async (identity: typeof owner, id: string, locale: string) => {
+        const kind = ScopeKind.LANGUAGE_RESOURCES;
+        const scope = create(ScopeSchema, { organizationId, projectId, locale, kind });
+        const editor = await openHarmoniaFile(identity, id, scope);
+        editors.push(editor);
+        return editor;
+      };
+
+      const admin = await openTerms(owner, userId, GERMAN);
+      const french = await openTerms(translator.identity, translator.userId, FRENCH);
+      for (const allowed of [admin, french]) {
+        await vi.waitFor(() => expect(allowed.status()).toBe("live"), SAVED);
+      }
+
+      const german = await openTerms(translator.identity, translator.userId, GERMAN);
+      await vi.waitFor(() => expect(german.status()).toBe("denied"), SAVED);
     },
     TEST_TIMEOUT_MS,
   );

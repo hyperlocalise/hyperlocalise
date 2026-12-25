@@ -20,6 +20,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
+import { allocationBarMessages } from "@/packages/hyperlab/splitting-traffic/allocation-bar.messages";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -52,8 +53,8 @@ import {
   type CreateExperimentStep,
   type ExperimentFlagDraft,
   type ExperimentVariantDraft,
-} from "../store/create-experiment-store";
-import { HyperlabAllocationBar } from "./hyperlab-allocation-bar";
+} from "@/packages/hyperlab/creating-experiments/create-experiment-store";
+import { HyperlabAllocationBar } from "@/packages/hyperlab/splitting-traffic/allocation-bar";
 import {
   hyperlabQueryKeys,
   readHyperlabJson,
@@ -68,16 +69,17 @@ import { hyperlabMessages as sharedMessages } from "./hyperlab.messages";
 import { hyperlabExperimentMessages as messages } from "./hyperlab-experiment.messages";
 import { HyperlabIssues } from "./hyperlab-issues";
 import { HyperlabPackComparison } from "./hyperlab-pack-comparison";
-import { HyperlabPackSelect } from "./hyperlab-pack-select";
+import { HyperlabPackSelect } from "@/packages/hyperlab/running-experiments/pack-select";
 import { HyperlabPageShell } from "./hyperlab-page-shell";
 import {
   useHyperlabAudiencesQuery,
   useHyperlabDistributionsQuery,
   useHyperlabFlagsQuery,
 } from "./hyperlab-queries";
-import { HyperlabRolloutControl } from "./hyperlab-rollout-control";
-import { formatScheduleRange, rolloutToPercent } from "./hyperlab-schedule";
-import { HyperlabScheduleFields } from "./hyperlab-schedule-fields";
+import { HyperlabRolloutControl } from "@/packages/hyperlab/splitting-traffic/rollout-control";
+import { formatScheduleRange } from "@/packages/hyperlab/scheduling-experiments/experiment-schedule";
+import { rolloutToPercent } from "@/packages/hyperlab/splitting-traffic/rollout";
+import { HyperlabScheduleFields } from "@/packages/hyperlab/scheduling-experiments/schedule-fields";
 import { HyperlabLoadError } from "./hyperlab-ui";
 
 const STEP_MESSAGES: Record<CreateExperimentStep, MessageDescriptor> = {
@@ -766,7 +768,7 @@ const ReviewStep = observer(function ReviewStep({
               </DescriptionItem>
               <DescriptionItem label={<FormattedMessage {...messages.summaryTraffic} />}>
                 <FormattedMessage
-                  {...messages.percent}
+                  {...allocationBarMessages.percent}
                   values={{ value: rolloutToPercent(store.rolloutPercentage) }}
                 />
               </DescriptionItem>

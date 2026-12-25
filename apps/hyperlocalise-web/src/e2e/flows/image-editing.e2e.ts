@@ -84,7 +84,7 @@ import {
 } from "../helpers/editor-actions";
 import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
 import { button } from "../helpers/screenshot-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -107,7 +107,7 @@ async function openGallery(page: Page, image: Pick<TranslatedImage, "project" | 
 function galleryCard(page: Page, locale: string) {
   return page
     .getByRole("article")
-    .filter({ has: page.getByRole("heading", { name: languageName(locale), exact: true }) });
+    .filter({ has: page.getByRole("heading", { name: languageOptionText(locale), exact: true }) });
 }
 
 /** Starts an action on one language's image, in the gallery or on the open file. */
@@ -174,8 +174,12 @@ async function expectAlert(scope: Page | Locator, message: MessageDescriptor) {
     .waitFor({ state: "visible", timeout: IMAGE_SAVED.timeout });
 }
 
+/** The one above the image: the string's own editor beside it has an Approve button too. */
 function approveImageButton(page: Page) {
-  return button(page, contentEditorFileViewMessages.approve);
+  return button(
+    page.getByTestId("content-editor-workspace:center"),
+    contentEditorFileViewMessages.approve,
+  );
 }
 
 /** Approves the image that is open in the editor. */
@@ -777,13 +781,14 @@ describe("translated animations", () => {
       await page.getByText(text).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       // The player draws each letter by itself, and names the whole line for screen readers.
       await openPanel(page, "visual");
-      for (const [label, shown] of [
-        [uiText(lottieMessages.sourcePreview, { locale: "en-US" }), "Tap to start"],
-        [uiText(lottieMessages.targetPreview, { locale: FRENCH }), text],
+      for (const { label, locale, shown } of [
+        { label: lottieMessages.sourcePreview, locale: "en-US", shown: "Tap to start" },
+        { label: lottieMessages.targetPreview, locale: FRENCH, shown: text },
       ]) {
         await page
           .getByRole("figure")
-          .filter({ hasText: label })
+          .filter({ hasText: uiPattern(label) })
+          .filter({ hasText: locale })
           .locator(`[aria-label="${shown}"]`)
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }

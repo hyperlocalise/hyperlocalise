@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { vendorTeamPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/my-team/_components/vendor-team-page-content.messages";
+import { myTeamMessages } from "@/packages/workspace/managing-team/my-team.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -129,7 +129,7 @@ function teamRow(page: Page, email: string) {
 
 function removeButton(page: Page, email: string) {
   return teamRow(page, email).getByRole("button", {
-    name: uiText(vendorTeamPageContentMessages.remove),
+    name: uiText(myTeamMessages.remove),
   });
 }
 
@@ -248,17 +248,14 @@ describe("vendor team rules", () => {
       // The invite dialog offers translator and reviewer only.
       const dialog = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(vendorTeamPageContentMessages.invite) }),
-        uiText(vendorTeamPageContentMessages.inviteTitle),
+        page.getByRole("button", { name: uiText(myTeamMessages.invite) }),
+        uiText(myTeamMessages.inviteTitle),
       );
       await dialog.getByRole("combobox").click();
       const options = page.getByRole("option");
       await options.first().waitFor({ state: "visible" });
       expect((await options.allInnerTexts()).map((text) => text.trim()).sort()).toEqual(
-        [
-          uiText(vendorTeamPageContentMessages.roleReviewer),
-          uiText(vendorTeamPageContentMessages.roleTranslator),
-        ].sort(),
+        [uiText(myTeamMessages.roleReviewer), uiText(myTeamMessages.roleTranslator)].sort(),
       );
       await page.keyboard.press("Escape");
       await page.keyboard.press("Escape");
@@ -393,9 +390,7 @@ describe("vendor team rules", () => {
         await removeButton(page, freelancer.email).click();
         const confirm = page.getByRole("alertdialog");
         await confirm.waitFor({ state: "visible" });
-        await confirm
-          .getByRole("button", { name: uiText(vendorTeamPageContentMessages.removeConfirm) })
-          .click();
+        await confirm.getByRole("button", { name: uiText(myTeamMessages.removeConfirm) }).click();
         await confirm.waitFor({ state: "hidden", timeout: 30_000 });
         await teamRow(page, freelancer.email).waitFor({ state: "hidden", timeout: 30_000 });
 
