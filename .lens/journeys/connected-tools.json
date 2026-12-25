@@ -642,6 +642,12 @@
           "id": "connect.plugin.storybook",
           "title": "Use the Storybook addon",
           "who": "Developer"
+        },
+        {
+          "id": "connect.plugin.unity",
+          "title": "Push and pull String Tables with the Unity plugin",
+          "who": "Developer",
+          "missing": "No test in a Unity Editor yet. Its file format and requests have unit tests."
         }
       ]
     },
