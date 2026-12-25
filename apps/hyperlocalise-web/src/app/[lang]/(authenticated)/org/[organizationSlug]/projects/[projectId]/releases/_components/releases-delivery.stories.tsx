@@ -137,6 +137,52 @@ export const LastLanguage: Story = {
 
 export const Mapping: Story = { parameters: at("mapping") };
 
+let isRuleRemoved = false;
+const withoutRule = {
+  ...deliveryFixture,
+  next: { ...deliveryFixture.next, languageMapping: { ain: "ja-JP", wo: "fr-FR" } },
+  mappings: deliveryFixture.mappings.filter(({ alias }) => alias !== "es-419"),
+  removedMappings: [{ alias: "es-419", target: "es-ES" }],
+};
+const ruleResponse = () =>
+  HttpResponse.json({ delivery: isRuleRemoved ? withoutRule : deliveryFixture });
+
+/** The rule keeps its place, says what apps get next, and can come back. */
+export const MappingRemoved: Story = {
+  parameters: {
+    ...at("mapping"),
+    msw: {
+      handlers: [
+        http.delete(`${API}/dist_1/language-mapping/:alias`, () => {
+          isRuleRemoved = true;
+          return ruleResponse();
+        }),
+        http.post(`${API}/dist_1/language-mapping`, () => {
+          isRuleRemoved = false;
+          return ruleResponse();
+        }),
+        http.get(`${API}/dist_1/delivery`, ruleResponse),
+        ...handlers(),
+      ],
+    },
+  },
+  beforeEach: () => {
+    isRuleRemoved = false;
+  },
+  play: async ({ canvas }) => {
+    const remove = async () =>
+      userEvent.click(await canvas.findByRole("button", { name: "Remove mapping for es-419" }));
+    await remove();
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Undo removing the mapping for es-419" }),
+    );
+    await expect(await canvas.findByText("Restored")).toBeInTheDocument();
+    await remove();
+    await expect(await canvas.findByText("Removed")).toBeInTheDocument();
+    await expect(canvas.getByText(/^After the next release, apps/)).toBeInTheDocument();
+  },
+};
+
 function integrationHandlers(status: OtaAccessCheck["results"][number]["status"]) {
   const base = `https://cdn.example.com/strings/${deliveryDistribution.publicHash}`;
   const integration: OtaIntegration = {

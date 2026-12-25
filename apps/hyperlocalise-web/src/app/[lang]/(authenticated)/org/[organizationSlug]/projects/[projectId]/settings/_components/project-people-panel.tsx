@@ -506,6 +506,8 @@ export function ProjectPeoplePanel({
                               type="button"
                               variant="outline"
                               size="sm"
+                              // It takes the place of the Remove button that was just pressed.
+                              autoFocus
                               pending={restoreGrant.isPending}
                               aria-label={intl.formatMessage(messages.undoRemove, {
                                 name: grantPrincipalName(grant),
