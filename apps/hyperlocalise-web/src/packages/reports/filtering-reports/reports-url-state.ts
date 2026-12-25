@@ -221,8 +221,8 @@ export const DEFAULT_REPORTS_STATE: ReportsUrlState = {
 };
 
 /**
- * The step a tab shows when none is chosen: Contributors shows people's work at every step (null),
- * the others show translation.
+ * The step a tab shows when none is chosen: Contributors shows people's work at every step (null).
+ * Activity and Word counts show translation, which their own switch says.
  */
 export function defaultReportStep(tab: ReportsTab): ReportStep | null {
   return tab === "contributors" ? null : "translation";

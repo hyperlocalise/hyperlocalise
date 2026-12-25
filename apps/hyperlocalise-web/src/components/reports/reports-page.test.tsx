@@ -384,16 +384,17 @@ describe("Reports page", () => {
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=contributors`));
   });
 
-  it("shows Word counts at the translation step until another is chosen", async () => {
+  it("says which step Word counts shows, and switches it", async () => {
     mocks.search = "tab=words";
     renderPage();
     await waitFor(() =>
       expect(callsTo("words").at(-1)?.args.query).toMatchObject({ step: "translation" }),
     );
-    expect(filterLabels()).toEqual(["Dates"]);
-    await chooseFilter("Step", "Review");
+    const steps = within(screen.getByRole("radiogroup", { name: "Step" }));
+    expect(steps.getByRole("radio", { name: "Translation" })).toBeChecked();
+    await userEvent.click(steps.getByRole("radio", { name: "Review" }));
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&step=review`));
-    await chooseFilter("Step", "Translation");
+    await userEvent.click(steps.getByRole("radio", { name: "Translation" }));
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words`));
   });
 
