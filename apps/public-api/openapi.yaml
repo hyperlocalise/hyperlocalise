@@ -5759,13 +5759,17 @@ components:
           required: [id, provider, config, schedule, nextRunAt, updatedAt]
           properties:
             id: { type: string, format: uuid }
-            provider: { type: [string, "null"], enum: [github, gitlab, bitbucket, contentful, intercom, null] }
+            provider:
+              type: [string, "null"]
+              enum: [github, gitlab, bitbucket, contentful, intercom, zendesk, notion, google_drive, sanity, webflow, storyblok, braze, iterable, customer_io, loops, hubspot, mailchimp, null]
             config:
               type: object
               additionalProperties: true
               description: >-
                 The saved sync: `provider`, `connectionId`, `resourceKey`, `providerFolder`,
-                `projectFolder`, and for Git providers `branch` and `pathTemplate`. It holds no secrets.
+                `projectFolder`, for Git providers `branch` and `pathTemplate`, and for a GitLab or
+                Bitbucket sync that runs on push `gitlabWebhook` or `bitbucketWebhookId`. It holds no
+                secrets.
             schedule: { type: string, enum: [manual, hourly, daily] }
             nextRunAt: { type: [string, "null"], format: date-time }
             updatedAt: { type: string, format: date-time }
