@@ -17,10 +17,8 @@ import { myJobsMessages } from "@/packages/jobs/tracking-jobs/my-jobs.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";

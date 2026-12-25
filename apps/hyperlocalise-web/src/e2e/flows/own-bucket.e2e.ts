@@ -19,8 +19,8 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { cdnDestinationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/cdn-destination-form.messages";
-import { cdnDestinationsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/cdn-destinations-page-content.messages";
+import { cdnDestinationFormMessages as formMessages } from "@/packages/workspace/connecting-storage/destination-form.messages";
+import { cdnDestinationsPageContentMessages as messages } from "@/packages/workspace/connecting-storage/destinations.messages";
 import { decryptCdnDestinationSecret } from "@/lib/ota/destinations";
 
 import { e2eUrl } from "../constants";

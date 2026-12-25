@@ -180,6 +180,7 @@ export function WorkspaceMemoryImportReport({
         queryKey: memoryImportAttemptsQueryKey(organizationSlug, memoryId),
       });
     }
+    // oxlint-disable-next-line hyperlocalise/no-success-toast -- People go on to another page.
     toast.success(intl.formatMessage(reviewMessages.cancelled));
     router.push(memoryDeleted ? libraryHref : memoryHref);
   };

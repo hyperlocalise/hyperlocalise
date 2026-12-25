@@ -201,6 +201,7 @@ export default defineConfig({
       "hyperlocalise/no-native-title-tooltip": "error",
       "hyperlocalise/no-outset-state-indicators": "error",
       "hyperlocalise/no-sparkles-icon": "error",
+      "hyperlocalise/no-success-toast": "error",
       "hyperlocalise/file-kind-icon": "error",
       "hyperlocalise/one-icon-per-meaning": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
@@ -221,6 +222,17 @@ export default defineConfig({
       "hyperlocalise/status-badge": "error",
     },
     overrides: [
+      {
+        files: [
+          // Tests and stories raise a toast to look at the toast.
+          "**/*.{stories,test,browser}.{ts,tsx}",
+          // Still to do, once the rest of the editor has moved into packages (HL-2391).
+          "src/components/content-editor/**",
+          "src/packages/content-editor/**",
+          "**/files/_components/project-file-content-editor-page-content.tsx",
+        ],
+        rules: { "hyperlocalise/no-success-toast": "off" },
+      },
       {
         files: [
           "src/components/ui/selection-bar.messages.ts",

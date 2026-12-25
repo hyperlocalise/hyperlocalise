@@ -13,9 +13,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 
-import { inviteMemberDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/invite-member-dialog.messages";
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
-import { membersSettingsViewModelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model.messages";
+import { inviteMemberDialogMessages } from "@/packages/workspace/managing-members/invite-member-dialog.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
+import { membersSettingsViewModelMessages } from "@/packages/workspace/managing-members/members.messages";
 import { acceptInvitationFormMessages } from "@/app/auth/select-organization/_components/accept-invitation-form.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";

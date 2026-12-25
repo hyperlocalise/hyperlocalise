@@ -17,7 +17,7 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { projectTranslationMemoriesMessages } from "@/packages/projects/using-translation-memories/project-memories-panel.messages";
-import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
+import { activityLogsPageContentMessages } from "@/packages/workspace/following-activity/activity-logs.messages";
 import { memoryPenaltySelectMessages } from "@/packages/projects/using-translation-memories/memory-penalty-select.messages";
 import { memoryRoleSelectMessages } from "@/packages/projects/using-translation-memories/memory-role-select.messages";
 import { db, schema } from "@/lib/database/client";

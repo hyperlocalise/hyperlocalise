@@ -78,7 +78,7 @@ export function WorkspaceCreateIssueDialog({
             cause: error,
           });
         });
-      // The lists of queries say it themselves. The Content Editor has no place for it yet.
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- The lists of queries say it themselves. The content editor has no place for it yet.
       if (stringLink) toast.success(intl.formatMessage(messages.issueAdded));
       await onCreated(created.issue);
     } catch (error) {

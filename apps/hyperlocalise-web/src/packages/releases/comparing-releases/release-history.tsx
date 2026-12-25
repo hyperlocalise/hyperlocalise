@@ -38,11 +38,11 @@ import {
 } from "@/components/ui/view-toolbar";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { RELEASES_PAGE_SIZE } from "@/packages/releases/browsing-distributions/release-pages";
+import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
+import { LIST_PAGE_SIZE } from "@/packages/workspace/paging-lists/paginate";
 import {
   ReleasesFirstUse,
   ReleasesNoMatches,
-  ReleasesPagination,
 } from "@/packages/releases/browsing-distributions/releases-states";
 
 import { DateRangeFilter, formatDateRange } from "./date-range-filter";
@@ -147,7 +147,7 @@ export function ReleaseHistory({
   }
 
   const pageNumber = cursors.length + 1;
-  const start = cursors.length * RELEASES_PAGE_SIZE;
+  const start = cursors.length * LIST_PAGE_SIZE;
   return (
     <Rows
       tagName="section"
@@ -227,13 +227,13 @@ export function ReleaseHistory({
               ))}
             </TableBody>
           </Table>
-          <ReleasesPagination
+          <ListPagination
             page={{
               items: releases,
               page: pageNumber,
-              pageCount: Math.max(pageNumber, Math.ceil(total / RELEASES_PAGE_SIZE)),
+              pageCount: Math.max(pageNumber, Math.ceil(total / LIST_PAGE_SIZE)),
               start: start + 1,
-              end: Math.min(start + RELEASES_PAGE_SIZE, total),
+              end: Math.min(start + LIST_PAGE_SIZE, total),
               total,
             }}
             onPageChange={(next) => {

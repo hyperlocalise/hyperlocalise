@@ -19,7 +19,7 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { sampleWorkspaceSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/sample-workspace-section.messages";
+import { sampleWorkspaceSectionMessages } from "@/packages/workspace/editing-workspace/sample-workspace.messages";
 import { db, schema } from "@/lib/database/client";
 import {
   SAMPLE_DICTIONARY,

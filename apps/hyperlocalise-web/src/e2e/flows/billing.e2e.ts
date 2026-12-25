@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { billingSettingsContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/billing/_components/billing-settings-content.messages";
+import { billingSettingsContentMessages } from "@/packages/workspace/viewing-billing/billing.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { upgradePlanButtonMessages } from "@/components/billing/upgrade-plan-button.messages";
 

@@ -18,10 +18,14 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { hyperlabExperimentMessages as experimentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-experiment.messages";
-import { hyperlabKeysMessages as keysMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-keys.messages";
-import { hyperlabLibraryMessages as libraryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-library.messages";
-import { hyperlabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab.messages";
+import { lifecycleActionsMessages } from "@/packages/hyperlab/editing-experiments/changing-status/lifecycle-actions.messages";
+import { variantCardMessages } from "@/packages/hyperlab/editing-experiments/changing-variants/variant-card.messages";
+import { experimentPageMessages } from "@/packages/hyperlab/editing-experiments/experiment-page.messages";
+import { flagPageMessages } from "@/packages/hyperlab/editing-flags/flag-page.messages";
+import { keyStatusBadgeMessages } from "@/packages/hyperlab/managing-keys/key-status-badge.messages";
+import { keysSectionMessages } from "@/packages/hyperlab/managing-keys/keys-section.messages";
+import { testVisitorDialogMessages } from "@/packages/hyperlab/testing-visitors/test-visitor-dialog.messages";
+import { experimentWordsMessages } from "@/packages/hyperlab/running-experiments/experiment-words.messages";
 
 import { e2eUrl } from "../constants";
 import { getE2ePage, openDialog, useE2eBrowser } from "../fixtures/browser";
@@ -147,8 +151,8 @@ async function openExperiment(page: Page, organizationSlug: string, experimentId
 async function changeExperiment(page: Page, action: "start" | "end") {
   const [button, title] =
     action === "start"
-      ? [experimentMessages.start, experimentMessages.activateTitle]
-      : [experimentMessages.actionEnd, experimentMessages.endTitle];
+      ? [experimentWordsMessages.start, lifecycleActionsMessages.activateTitle]
+      : [lifecycleActionsMessages.actionEnd, lifecycleActionsMessages.endTitle];
   const name = uiText(button);
   await page
     .getByTestId("page-hyperlab-experiment-detail")
@@ -178,7 +182,7 @@ describe("Hyperlab evaluation: keys", () => {
       expect(secret).toMatch(/^hlk_/);
       await openHyperlabKeys(page, slug);
       const row = page.getByRole("row").filter({ hasText: name });
-      await row.getByText(uiText(keysMessages.statusActive), { exact: true }).waitFor();
+      await row.getByText(uiText(keyStatusBadgeMessages.statusActive), { exact: true }).waitFor();
       expect(await page.content()).not.toContain(secret);
       const listed = await orgRequest(authorization, slug, "GET", "/hyperlab/keys");
       expect(listed.status).toBe(200);
@@ -199,7 +203,7 @@ describe("Hyperlab evaluation: keys", () => {
       await expectRefused(`${secret}x`);
 
       await revokeHyperlabKey(page, name);
-      await row.getByText(uiText(keysMessages.statusRevoked), { exact: true }).waitFor();
+      await row.getByText(uiText(keyStatusBadgeMessages.statusRevoked), { exact: true }).waitFor();
       // Also for the visitor whose answer the server still remembers.
       await expectRefused(secret);
     },
@@ -299,22 +303,28 @@ describe("Hyperlab evaluation: experiments", () => {
 
       const dialog = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(experimentMessages.testVisitor), exact: true }),
-        uiText(experimentMessages.testTitle),
+        page.getByRole("button", {
+          name: uiText(testVisitorDialogMessages.testVisitor),
+          exact: true,
+        }),
+        uiText(testVisitorDialogMessages.testTitle),
       );
       const result = dialog.getByTestId("visitor-result");
       const testVisitor = async (visitorId: string, country: string) => {
         await dialog
-          .getByRole("textbox", { name: uiText(experimentMessages.visitorIdLabel), exact: true })
+          .getByRole("textbox", {
+            name: uiText(testVisitorDialogMessages.visitorIdLabel),
+            exact: true,
+          })
           .fill(visitorId);
         await dialog
           .getByRole("textbox", {
-            name: uiText(experimentMessages.visitorDetailValue, { name: "country" }),
+            name: uiText(testVisitorDialogMessages.visitorDetailValue, { name: "country" }),
             exact: true,
           })
           .fill(country);
         await dialog
-          .getByRole("button", { name: uiText(experimentMessages.runTest), exact: true })
+          .getByRole("button", { name: uiText(testVisitorDialogMessages.runTest), exact: true })
           .click();
       };
       for (const [visitorId, variant, value] of [
@@ -323,13 +333,13 @@ describe("Hyperlab evaluation: experiments", () => {
       ] as const) {
         await testVisitor(visitorId, "JP");
         await result
-          .getByText(uiText(experimentMessages.resultMatched, { variant }), { exact: true })
+          .getByText(uiText(testVisitorDialogMessages.resultMatched, { variant }), { exact: true })
           .waitFor();
         await result.getByText(`${FLAG}: ${JSON.stringify(value)}`, { exact: true }).waitFor();
       }
       await testVisitor(treatmentVisitor, "FR");
       await result
-        .getByText(uiText(experimentMessages.resultOutsideAudience), { exact: true })
+        .getByText(uiText(testVisitorDialogMessages.resultOutsideAudience), { exact: true })
         .waitFor();
       await page.keyboard.press("Escape");
       await dialog.waitFor({ state: "hidden" });
@@ -452,10 +462,10 @@ describe("Hyperlab evaluation: experiments", () => {
 
       await openExperiment(page, slug, experimentId);
       const removed = page.getByRole("group", { name: "blue", exact: true });
-      const remove = uiText(hyperlabMessages.deleteVariant);
+      const remove = uiText(experimentWordsMessages.deleteVariant);
       await removed.getByRole("button", { name: remove, exact: true }).click();
       const confirm = page.getByRole("alertdialog", {
-        name: uiText(hyperlabMessages.deleteVariantConfirmTitle, { name: "blue" }),
+        name: uiText(variantCardMessages.deleteVariantConfirmTitle, { name: "blue" }),
       });
       await confirm.getByRole("button", { name: remove, exact: true }).click();
       // An open dialog hides the card behind it, so the card would look gone too early.
@@ -500,13 +510,13 @@ describe("Hyperlab evaluation: always-on flags", () => {
 
       await openHyperlab(page, slug, `flags/${flagId}`, "page-hyperlab-flag-detail");
       const editor = page.getByRole("textbox", {
-        name: uiText(libraryMessages.jsonTitle),
+        name: uiText(flagPageMessages.jsonTitle),
         exact: true,
       });
       await vi.waitFor(async () => expect(JSON.parse(await editor.inputValue())).toEqual(oldValue));
       await editor.fill(JSON.stringify(newValue));
       await page
-        .getByRole("button", { name: uiText(libraryMessages.saveChanges), exact: true })
+        .getByRole("button", { name: uiText(flagPageMessages.saveChanges), exact: true })
         .click();
       await waitForDone(page, doneMarkMessages.saved);
 
@@ -545,13 +555,15 @@ describe("Hyperlab evaluation: who may change what visitors get", () => {
       await row.waitFor();
       expect(await row.getByRole("button").count()).toBe(0);
       expect(
-        await page.getByRole("button", { name: uiText(keysMessages.create), exact: true }).count(),
+        await page
+          .getByRole("button", { name: uiText(keysSectionMessages.create), exact: true })
+          .count(),
       ).toBe(0);
       await openExperiment(page, slug, experimentId);
-      await page.getByText(uiText(experimentMessages.readOnlyNotice)).waitFor();
+      await page.getByText(uiText(experimentPageMessages.readOnlyNotice)).waitFor();
       expect(
         await page
-          .getByRole("button", { name: uiText(experimentMessages.start), exact: true })
+          .getByRole("button", { name: uiText(experimentWordsMessages.start), exact: true })
           .count(),
       ).toBe(0);
 

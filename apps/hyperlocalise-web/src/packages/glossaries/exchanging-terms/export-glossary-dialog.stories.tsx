@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
+import { FailureNotice } from "@/components/ui/failure-notice";
+
 import { ExportGlossaryDialog } from "./export-glossary-dialog";
 
 const meta = {
@@ -38,14 +40,20 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ args, userEvent }) => {
-    const csv = await screen.findByRole("button", { name: "CSV" });
-    await waitFor(() => expect(csv).toBeVisible());
-    await userEvent.click(csv);
-    await expect(args.onFormatChange).toHaveBeenCalledWith("csv");
+    await userEvent.click(await screen.findByRole("combobox", { name: "Format" }));
+    await userEvent.click(await screen.findByRole("option", { name: /CSV/ }));
+    await waitFor(() => expect(args.onFormatChange).toHaveBeenCalledWith("csv"));
   },
 };
 
 /** Without filters there is only everything to export. */
 export const NothingFiltered: Story = {
   args: { scope: "complete", canExportFiltered: false, filterCount: 0 },
+};
+
+/** What went wrong shows above the buttons, and the choices stay. */
+export const Failed: Story = {
+  args: {
+    failure: <FailureNotice title="Couldn't start the export" reason="The connection was lost." />,
+  },
 };

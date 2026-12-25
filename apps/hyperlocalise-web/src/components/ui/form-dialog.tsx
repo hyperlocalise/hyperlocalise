@@ -256,7 +256,8 @@ export function FormDialog({
               </Button>
             ) : closeOnly ? (
               // It takes the place of the button that was just pressed, so it takes the focus too.
-              <Button autoFocus variant="outline" onClick={() => onOpenChange(false)}>
+              // With a search or a choice in `top`, that comes first.
+              <Button autoFocus={!top} variant="outline" onClick={() => onOpenChange(false)}>
                 {closeOnly}
               </Button>
             ) : (
@@ -360,8 +361,12 @@ export function FormDialogName({
   error,
   value,
   onValueChange,
+  selectText = false,
   ...props
-}: FormDialogTextProps) {
+}: FormDialogTextProps & {
+  /** Selects the name on focus, so that typing replaces it. Use it to rename something. */
+  selectText?: boolean;
+}) {
   return (
     <Field density="compact">
       <FieldLabel visuallyHidden>{label}</FieldLabel>
@@ -370,6 +375,7 @@ export function FormDialogName({
         variant="title"
         rows={1}
         autoFocus
+        onFocus={selectText ? (event) => event.currentTarget.select() : undefined}
         value={value}
         // A name is one line, also when it is pasted from a document.
         onChange={(event) => onValueChange(event.target.value.replace(/\s*[\r\n]+\s*/g, " "))}

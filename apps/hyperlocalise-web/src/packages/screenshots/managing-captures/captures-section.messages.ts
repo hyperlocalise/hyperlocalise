@@ -331,6 +331,11 @@ export const capturesSectionMessages = defineMessages({
     id: "JbnA/2Z9uz",
     description: "Notice in the capture bindings dialog for people who cannot change bindings",
   },
+  bindingsCount: {
+    defaultMessage: "{bound} of {count} bound",
+    id: "48WLeTEWqx",
+    description: "How many texts of a design or page capture are bound to a string",
+  },
   bindingsInherited: {
     defaultMessage: "This preview belongs to main. Switch to main to change its strings.",
     id: "sYwu+tIoJM",

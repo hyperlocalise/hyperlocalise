@@ -15,8 +15,8 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectTranslationMemoriesMessages as panelMessages } from "@/packages/projects/using-translation-memories/project-memories-panel.messages";
-import { projectTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-template-dialog.messages";
-import { projectTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
+import { projectTemplateDialogMessages } from "@/packages/projects/setting-up-project-templates/project-template-dialog.messages";
+import { projectTemplatesPageContentMessages } from "@/packages/projects/setting-up-project-templates/project-templates.messages";
 import { memoryProjectsDialogMessages } from "@/packages/memories/assigning-memories/memory-projects-dialog.messages";
 import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
 import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";

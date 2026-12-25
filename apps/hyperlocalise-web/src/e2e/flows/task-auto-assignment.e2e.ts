@@ -20,13 +20,13 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
-import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
+import { jobTemplateStepsMessages } from "@/packages/jobs/creating-jobs/job-template-steps.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { taskAnswerMessages } from "@/packages/jobs/completing-jobs/task-answer.messages";
 import { taskAudienceListMessages } from "@/packages/jobs/completing-jobs/task-audience-list.messages";
 import { taskAudienceDialogMessages } from "@/packages/jobs/completing-jobs/task-audience-dialog.messages";
-import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/job-template-assignment-fields.messages";
+import { jobTemplateAssignmentFieldsMessages } from "@/packages/jobs/setting-up-job-templates/step-assignment-fields.messages";
 import { taskAssignmentOptionsMessages } from "@/packages/jobs/completing-jobs/task-assignment-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -491,14 +491,14 @@ describe("who a task is offered to", () => {
       const dialog = await openCreateJobDialog(page, project, [FILE.name]);
       await chooseOption(page, templatePicker(dialog), TEMPLATE_NAME);
       const steps = [
-        [createJobHumanStepsSectionMessages.stepPostEdit, eve],
-        [createJobHumanStepsSectionMessages.stepProofread, ana],
+        [jobTemplateStepsMessages.stepPostEdit, eve],
+        [jobTemplateStepsMessages.stepProofread, ana],
       ] as const;
       for (const [index, [step, person]] of steps.entries()) {
         await chooseOption(
           page,
           dialog.getByRole("combobox", {
-            name: uiText(createJobHumanStepsSectionMessages.stepAssignmentLabel, {
+            name: uiText(jobTemplateStepsMessages.stepAssignmentLabel, {
               step: uiText(step),
             }),
             exact: true,

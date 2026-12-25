@@ -24,7 +24,7 @@ import type {
   OtaReleaseHistoryPage,
 } from "@/lib/ota/release-history";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
-import { RELEASES_PAGE_SIZE } from "@/packages/releases/browsing-distributions/release-pages";
+import { LIST_PAGE_SIZE } from "@/packages/workspace/paging-lists/paginate";
 import { dateRangeWindow } from "@/packages/releases/comparing-releases/date-range";
 import type { ReleaseHistoryFilters } from "@/packages/releases/comparing-releases/release-comparisons";
 import { releaseHistoryMessages as messages } from "@/packages/releases/comparing-releases/release-history.messages";
@@ -87,7 +87,7 @@ export function useReleaseHistoryQuery(
       const response = await distributionsApi()[":distributionId"].releases.$get({
         param: { ...scope, distributionId },
         query: {
-          limit: String(RELEASES_PAGE_SIZE),
+          limit: String(LIST_PAGE_SIZE),
           ...(cursor ? { cursor } : {}),
           ...(filters.publishedBy ? { publishedBy: filters.publishedBy } : {}),
           ...dateRangeWindow(filters.dates, timeZone),

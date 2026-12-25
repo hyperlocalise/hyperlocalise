@@ -20,10 +20,8 @@ import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-fi
 import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
 import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
 import { contentEditorViewMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorTargetEditorMessages,
-  contentEditorWorkspaceMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { contentEditorLayoutMessages } from "@/components/content-editor/workspace/content-editor-layout.messages";

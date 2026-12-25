@@ -96,7 +96,7 @@ import {
   workspacePipesSeoToolSlugs,
   type TmsIntegrationConfig,
 } from "@/lib/integrations/workspace-integrations";
-import { cdnDestinationsPageContentMessages } from "../../settings/_components/cdn-destinations-page-content.messages";
+import { cdnDestinationsPageContentMessages } from "@/packages/workspace/connecting-storage/destinations.messages";
 import { StorageIntegrationsSection } from "../../settings/_components/storage-integrations-section";
 import { tmsUserConnectCtaQueryKey } from "../../_hooks/use-tms-user-connect-cta";
 

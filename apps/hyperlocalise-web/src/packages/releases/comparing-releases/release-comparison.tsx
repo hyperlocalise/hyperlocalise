@@ -47,11 +47,11 @@ import { languageFilterOption } from "@/components/ui/view-toolbar-language-opti
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type { Distribution } from "@/packages/releases/browsing-distributions/distribution";
 import { distributionsMessages as tabMessages } from "@/packages/releases/browsing-distributions/distributions.messages";
-import { paginate } from "@/packages/releases/browsing-distributions/release-pages";
+import { ListPagination } from "@/packages/workspace/paging-lists/list-pagination";
+import { paginate } from "@/packages/workspace/paging-lists/paginate";
 import {
   ReleasesEmpty,
   ReleasesNoMatches,
-  ReleasesPagination,
 } from "@/packages/releases/browsing-distributions/releases-states";
 
 import type { ComparedChange, ComparedReleases } from "./release-comparisons";
@@ -448,7 +448,7 @@ function ComparisonChanges({
           ))}
         </Table>
       )}
-      <ReleasesPagination page={current} onPageChange={setPage} />
+      <ListPagination page={current} onPageChange={setPage} />
     </Rows>
   );
 }

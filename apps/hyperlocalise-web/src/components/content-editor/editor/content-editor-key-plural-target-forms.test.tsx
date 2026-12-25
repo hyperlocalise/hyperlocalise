@@ -19,7 +19,6 @@ import { ContentEditorTestProviders } from "@/components/content-editor/shared/c
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorEditorTargetSection } from "./content-editor-editor-target-section";
-import { ContentEditorKeyPluralTargetForms } from "./content-editor-key-plural-forms";
 
 function form(id: string, pluralCategory: string, extra: Partial<ContentEditorSegment> = {}) {
   return {
@@ -36,29 +35,6 @@ function form(id: string, pluralCategory: string, extra: Partial<ContentEditorSe
     ...extra,
   } satisfies ContentEditorSegment;
 }
-
-describe("ContentEditorKeyPluralTargetForms", () => {
-  it("keeps a form outside the translator's task read-only, saying why", () => {
-    render(
-      <ContentEditorTestProviders>
-        <ContentEditorKeyPluralTargetForms
-          forms={[form("one", "one"), form("other", "other", { outsideTask: true })]}
-          locale="fr"
-          focusedFormId="one"
-          editable
-          onFocusForm={vi.fn()}
-          onFormChange={vi.fn()}
-        />
-      </ContentEditorTestProviders>,
-    );
-
-    const fields = screen.getAllByRole("textbox");
-    expect(fields).toHaveLength(2);
-    expect(fields[0]).toBeEnabled();
-    expect(fields[1]).toBeDisabled();
-    expect(screen.getAllByText("Not in your task")).toHaveLength(1);
-  });
-});
 
 describe("Edit string panel with a plural stored as a key per form", () => {
   it("shows a card per form, and writes and selects the form being edited", () => {

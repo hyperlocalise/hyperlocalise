@@ -42,8 +42,8 @@ import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resour
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
 import { useTmsUserConnectCta } from "../../../_hooks/use-tms-user-connect-cta";
-import { CreateJobDialog } from "../../../jobs/_components/create-job-dialog";
-import { createJobDialogMessages } from "../../../jobs/_components/create-job-dialog.messages";
+import { WorkspaceNewJobDialog } from "../../../jobs/_components/workspace-new-job-dialog";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { useProjectDeliveryRequirement } from "./use-project-delivery-requirement";
@@ -985,7 +985,7 @@ export function ProjectOverviewPageContent({
           onDownloaded={() => downloaded.show(intl.formatMessage(doneMarkMessages.downloaded))}
         />
       ) : null}
-      <CreateJobDialog
+      <WorkspaceNewJobDialog
         open={createJobOpen}
         onOpenChange={setCreateJobOpen}
         organizationSlug={organizationSlug}

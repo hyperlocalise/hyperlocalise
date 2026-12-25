@@ -20,8 +20,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectAccessPathMessages } from "@/packages/projects/sharing-projects/project-access-path.messages";
 import { projectPeoplePanelMessages } from "@/packages/projects/sharing-projects/project-sharing.messages";
-import { memberProjectAccessSheetMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/member-project-access-sheet.messages";
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
+import { memberProjectAccessSheetMessages } from "@/packages/workspace/managing-members/member-projects-sheet.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
