@@ -37,6 +37,7 @@ export type OverviewViewer = {
   canCreateProject: boolean;
   canAddContent: boolean;
   canInviteMembers: boolean;
+  canImportLanguageAssets: boolean;
 };
 
 export type OverviewLoadState = { isLoading: boolean; isError: boolean };
@@ -48,8 +49,25 @@ export type OverviewWork = {
   nextDueAt: string | null;
 };
 
-export type OverviewSetupStepId = "project" | "content" | "teammates";
-export type OverviewSetupStep = { id: OverviewSetupStepId; done: boolean };
+export type GetStartedStepId =
+  | "project"
+  | "content"
+  | "languageAssets"
+  | "job"
+  | "teammates"
+  | "delivery";
+export type GetStartedStep = { id: GetStartedStepId; done: boolean };
+
+/** The first steps of a workspace, from its first project to its first delivery. */
+export type OverviewGetStarted = {
+  steps: GetStartedStep[];
+  /** The step to do now. */
+  nextStep: GetStartedStepId;
+  /** Nothing to translate yet, so the page has nothing else to show. */
+  isBlank: boolean;
+  firstProjectId: string | null;
+  fileCount: number;
+};
 
 export type OverviewAssignmentActionKind = "continue" | "translate" | "review" | "error" | "view";
 
@@ -74,7 +92,7 @@ export type OverviewAssignment = {
 export type OverviewMode =
   /** Not known yet. The team's numbers are held back from someone who may get their own. */
   | { kind: "loading"; holdMetrics: boolean }
-  | { kind: "setup"; steps: OverviewSetupStep[]; firstProjectId: string | null }
+  | { kind: "setup" }
   | {
       kind: "personal";
       assignments: OverviewAssignment[];
@@ -234,23 +252,52 @@ export function summarizeOverviewProgress(
 
 // --- Which overview to show ---
 
-/** The first steps still open to this person, or null once the workspace is set up. */
-export function resolveOverviewSetup(
-  summary: OverviewSummary,
-  liveProjectCount: number,
+/**
+ * The first steps still open to this person, or null once translations have been delivered. A
+ * workspace that is no longer new gets them only while it has nothing to translate.
+ */
+export function resolveGetStarted(
+  { setup, projectIds }: OverviewSummary,
+  liveProjects: OverviewLoadable<readonly { id: string }[]>,
   viewer: OverviewViewer,
-): OverviewSetupStep[] | null {
-  const hasProject = summary.setup.hasProject || liveProjectCount > 0;
-  const hasContent = summary.setup.hasContent || liveProjectCount > 0;
-  if (hasProject && hasContent) return null;
+  { hasDownloaded = false }: { hasDownloaded?: boolean } = {},
+): OverviewGetStarted | null {
+  // A connected provider brings its own content, and its translations go back there.
+  // Connected projects that could not be read may well do the same.
+  if (liveProjects.isError || (liveProjects.data?.length ?? 0) > 0) return null;
+  const isBlank = !setup.hasProject || !setup.hasContent;
+  if (!isBlank && !setup.isNew) return null;
+  const hasDelivery =
+    setup.hasDelivery === undefined ? undefined : setup.hasDelivery || hasDownloaded;
+  if (!isBlank && hasDelivery) return null;
 
-  const steps: (OverviewSetupStep & { allowed: boolean })[] = [
-    { id: "project", done: hasProject, allowed: viewer.canCreateProject },
-    { id: "content", done: hasContent, allowed: viewer.canAddContent },
-    { id: "teammates", done: summary.setup.hasTeammates, allowed: viewer.canInviteMembers },
+  const all: { id: GetStartedStepId; done: boolean | undefined; allowed: boolean }[] = [
+    { id: "project", done: setup.hasProject, allowed: viewer.canCreateProject },
+    { id: "content", done: setup.hasContent, allowed: viewer.canAddContent },
+    {
+      id: "languageAssets",
+      done: setup.hasLanguageAssets,
+      allowed: viewer.canImportLanguageAssets,
+    },
+    { id: "job", done: setup.hasJob, allowed: viewer.canManageJobs },
+    { id: "teammates", done: setup.hasTeammates, allowed: viewer.canInviteMembers },
+    { id: "delivery", done: hasDelivery, allowed: viewer.canAddContent },
   ];
-  const allowed = steps.filter((step) => step.allowed).map(({ id, done }) => ({ id, done }));
-  return allowed.some((step) => !step.done) ? allowed : null;
+  const steps = all.flatMap(({ id, done, allowed }) =>
+    allowed && done !== undefined ? [{ id, done }] : [],
+  );
+  const open = steps.filter((step) => !step.done);
+  // Not every team has a glossary or memory to bring, so a first job passes that step over.
+  const next = (setup.hasJob && open.find((step) => step.id !== "languageAssets")) || open[0];
+  if (!next) return null;
+
+  return {
+    steps,
+    nextStep: next.id,
+    isBlank,
+    firstProjectId: projectIds[0] ?? null,
+    fileCount: setup.fileCount ?? 0,
+  };
 }
 
 export type OverviewClearInput = {
@@ -326,6 +373,8 @@ export function completedLanguageCount(
 export type OverviewModeInput = {
   viewer: OverviewViewer;
   summary: OverviewLoadable<OverviewSummary>;
+  /** Null when there are none left, or when the person has hidden them. */
+  getStarted: OverviewGetStarted | null;
   liveProjects: OverviewLoadable<readonly { id: string }[]>;
   work: OverviewWork | undefined;
   risks: OverviewLoadable<OverviewRiskGroup>;
@@ -339,20 +388,12 @@ export type OverviewModeInput = {
 };
 
 export function resolveOverviewMode(input: OverviewModeInput): OverviewMode {
-  const { viewer, summary, liveProjects, risks, assignments } = input;
+  const { viewer, summary, getStarted, liveProjects, risks, assignments } = input;
   const loading: OverviewMode = { kind: "loading", holdMetrics: viewer.isContributor };
 
   if (summary.isLoading) return loading;
-  if (summary.data) {
-    const live = liveProjects.data ?? [];
-    const steps = resolveOverviewSetup(summary.data, live.length, viewer);
-    if (steps) {
-      if (liveProjects.isLoading) return loading;
-      // Connected projects that could not be read may well be the workspace's content.
-      if (!liveProjects.isError) {
-        return { kind: "setup", steps, firstProjectId: summary.data.projectIds[0] ?? null };
-      }
-    }
+  if (getStarted?.isBlank) {
+    return liveProjects.isLoading ? loading : { kind: "setup" };
   }
 
   if (viewer.isContributor) {
@@ -402,6 +443,8 @@ export function resolveOverviewMode(input: OverviewModeInput): OverviewMode {
 /** What the overview shows beyond its fixed sections, and which of its five states it is in. */
 export type OverviewAdaptiveState = {
   mode: OverviewMode;
+  /** The first steps, beside any state but `loading`. */
+  getStarted: OverviewGetStarted | null;
   now: number;
   summary: OverviewSummary | undefined;
   personal: OverviewLoadable<OverviewPersonal>;

@@ -354,14 +354,14 @@ export const overviewStateMessages = defineMessages({
     description: "Overview section with the first steps of a new workspace",
   },
   setupProgress: {
-    defaultMessage: "{done} of {total} complete",
-    id: "JDohzxExl9",
-    description: "How many setup steps are done",
+    defaultMessage: "{done} of {total} done",
+    id: "TujwfalzX2",
+    description: "How many of the first steps are done",
   },
-  stepNumber: {
-    defaultMessage: "Step {number}",
-    id: "by2kuywlRK",
-    description: "Number of a setup step",
+  setupHide: {
+    defaultMessage: "Hide",
+    id: "2x+bnv4Yjn",
+    description: "Button that hides the first steps of a new workspace",
   },
   stepDone: {
     defaultMessage: "Done",
@@ -408,19 +408,80 @@ export const overviewStateMessages = defineMessages({
     id: "52z62MESOh",
     description: "Setup step button that opens the project's files",
   },
+  contentStepFiles: {
+    defaultMessage: "{count, plural, one {# file} other {# files}}",
+    id: "lXGO06Il1/",
+    description: "Setup step detail once it is done: how many source files there are",
+  },
+  languageAssetsStepTitle: {
+    defaultMessage: "Bring your glossary and translation memory",
+    id: "hw3COd9fEo",
+    description: "Setup step",
+  },
+  languageAssetsStepDetail: {
+    defaultMessage:
+      "Jobs reuse what your team has already translated. CSV, TBX, TMX, XLIFF or XLSX.",
+    id: "1VCb8R4sEh",
+    description: "Setup step detail",
+  },
+  languageAssetsStepAction: {
+    defaultMessage: "Import",
+    id: "E+2RjlOLZc",
+    description: "Setup step button that opens a menu",
+  },
+  importMemory: {
+    defaultMessage: "Translation memory",
+    id: "ubW57DxWvd",
+    description: "Menu item under Import",
+  },
+  importGlossary: {
+    defaultMessage: "Glossary",
+    id: "z6u4dx/C8Z",
+    description: "Menu item under Import",
+  },
+  jobStepTitle: {
+    defaultMessage: "Translate your first job",
+    id: "3wOuiD0jD3",
+    description: "Setup step",
+  },
+  jobStepDetail: {
+    defaultMessage: "Pick the languages. AI drafts them, and people review.",
+    id: "2Cl7rHj6WX",
+    description: "Setup step detail",
+  },
+  jobStepAction: {
+    defaultMessage: "New job",
+    id: "zCEtcizgdU",
+    description: "Setup step button",
+  },
   teammatesStepTitle: {
-    defaultMessage: "Invite teammates",
-    id: "rBPEgdIKNb",
+    defaultMessage: "Invite translators and reviewers",
+    id: "67n45NiNkh",
     description: "Setup step",
   },
   teammatesStepDetail: {
-    defaultMessage: "Bring translators and reviewers into your workspace.",
-    id: "TmY77RRvnz",
+    defaultMessage: "They see only the work you give them.",
+    id: "WJVVd6xYIv",
     description: "Setup step detail",
   },
   teammatesStepAction: {
     defaultMessage: "Invite people",
     id: "3t0cvERB9v",
+    description: "Setup step button",
+  },
+  deliveryStepTitle: {
+    defaultMessage: "Send the translations back",
+    id: "p2jwJBJNlq",
+    description: "Setup step",
+  },
+  deliveryStepDetail: {
+    defaultMessage: "Set up a sync, or download the files.",
+    id: "pL/qMQNWqd",
+    description: "Setup step detail",
+  },
+  deliveryStepAction: {
+    defaultMessage: "Open Sync",
+    id: "z7T9Dg32zA",
     description: "Setup step button",
   },
   reviewedPercent: {

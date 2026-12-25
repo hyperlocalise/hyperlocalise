@@ -51,6 +51,8 @@ async function OrganizationDashboardPageContent({
         canCreateProject: hasCapability(role, "projects:create"),
         canAddContent: hasCapability(role, "projects:write"),
         canInviteMembers: hasCapability(role, "members:invite"),
+        canImportLanguageAssets:
+          hasCapability(role, "memories:write") && hasCapability(role, "glossaries:write"),
       }}
     />
   );

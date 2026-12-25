@@ -23,13 +23,14 @@ import {
   mergeOverviewWork,
   resolveOverviewClear,
   resolveOverviewMode,
-  resolveOverviewSetup,
+  resolveGetStarted,
   summarizeOverviewProgress,
   type OverviewClearInput,
   type OverviewLocaleProgress,
   type OverviewModeInput,
   type OverviewViewer,
 } from "./overview-mode";
+import type { OverviewSummary } from "./overview";
 
 const ready = { isLoading: false, isError: false };
 const loading = { isLoading: true, isError: false, data: undefined };
@@ -41,6 +42,7 @@ const manager: OverviewViewer = {
   canCreateProject: true,
   canAddContent: true,
   canInviteMembers: true,
+  canImportLanguageAssets: true,
 };
 const translator: OverviewViewer = {
   isContributor: true,
@@ -48,14 +50,25 @@ const translator: OverviewViewer = {
   canCreateProject: false,
   canAddContent: false,
   canInviteMembers: false,
+  canImportLanguageAssets: false,
 };
 
 const newWorkspace = {
   ...overviewSummaryFixture,
   projectIds: [],
   projectCount: 0,
-  setup: { hasProject: false, hasContent: false, hasTeammates: false },
+  setup: {
+    hasProject: false,
+    hasContent: false,
+    hasTeammates: false,
+    hasLanguageAssets: false,
+    hasJob: false,
+    hasDelivery: false,
+    isNew: true,
+  },
 };
+
+const noLiveProjects = { isLoading: false, isError: false, data: [] };
 
 function row(locale: string, total: number, translated: number, approved: number) {
   return {
@@ -70,6 +83,7 @@ function modeInput(overrides: Partial<OverviewModeInput> = {}): OverviewModeInpu
   return {
     viewer: manager,
     summary: { ...ready, data: overviewSummaryFixture },
+    getStarted: null,
     liveProjects: { ...ready, data: [] },
     work: mergeOverviewWork(overviewSummaryFixture),
     risks: { ...ready, data: { total: 0, items: [] } },
@@ -165,11 +179,19 @@ describe("resolveOverviewMode", () => {
     });
   });
 
-  it("guides a new workspace, but not when connected projects could not be read", () => {
+  it("guides a new workspace, and shows the usual page beside the later steps", () => {
     const summary = { ...ready, data: newWorkspace };
-    expect(resolveOverviewMode(modeInput({ summary })).kind).toBe("setup");
-    expect(resolveOverviewMode(modeInput({ summary, liveProjects: loading })).kind).toBe("loading");
-    expect(resolveOverviewMode(modeInput({ summary, liveProjects: failed })).kind).toBe("default");
+    const getStarted = resolveGetStarted(newWorkspace, noLiveProjects, manager);
+    expect(resolveOverviewMode(modeInput({ summary, getStarted })).kind).toBe("setup");
+    expect(
+      resolveOverviewMode(modeInput({ summary, getStarted, liveProjects: loading })).kind,
+    ).toBe("loading");
+    // Hidden, or not theirs to do.
+    expect(resolveOverviewMode(modeInput({ summary })).kind).toBe("default");
+    expect(
+      resolveOverviewMode(modeInput({ summary, getStarted: { ...getStarted!, isBlank: false } }))
+        .kind,
+    ).toBe("default");
   });
 
   it("claims completion only with every project reviewed", () => {
@@ -197,32 +219,80 @@ describe("resolveOverviewMode", () => {
   });
 });
 
-describe("resolveOverviewSetup", () => {
+describe("resolveGetStarted", () => {
+  const withSetup = (setup: Partial<OverviewSummary["setup"]>) => ({
+    ...newWorkspace,
+    projectIds: ["project_website"],
+    setup: { ...newWorkspace.setup, hasProject: true, hasContent: true, ...setup },
+  });
+  const resolve = (summary: OverviewSummary) => resolveGetStarted(summary, noLiveProjects, manager);
+
   it("lists only the steps the person can take", () => {
-    expect(resolveOverviewSetup(newWorkspace, 0, manager)?.map((step) => step.id)).toEqual([
+    const steps = (viewer: OverviewViewer) =>
+      resolveGetStarted(newWorkspace, noLiveProjects, viewer)?.steps.map((step) => step.id);
+    expect(steps(manager)).toEqual([
       "project",
       "content",
+      "languageAssets",
+      "job",
       "teammates",
+      "delivery",
     ]);
-    expect(
-      resolveOverviewSetup(newWorkspace, 0, { ...manager, canInviteMembers: false })?.map(
-        (step) => step.id,
-      ),
-    ).toEqual(["project", "content"]);
-    expect(resolveOverviewSetup(newWorkspace, 0, translator)).toBeNull();
+    expect(steps({ ...manager, canInviteMembers: false, canManageJobs: false })).toEqual([
+      "project",
+      "content",
+      "languageAssets",
+      "delivery",
+    ]);
+    expect(steps(translator)).toBeUndefined();
   });
 
-  it("marks finished steps and ends once there is content", () => {
-    const withProject = {
+  it("goes on past the first content, up to the first delivery", () => {
+    expect(resolve(withSetup({}))).toMatchObject({
+      nextStep: "languageAssets",
+      isBlank: false,
+      firstProjectId: "project_website",
+    });
+    expect(resolve(withSetup({ hasLanguageAssets: true }))?.nextStep).toBe("job");
+    expect(resolve(withSetup({ hasDelivery: true }))).toBeNull();
+    expect(
+      resolveGetStarted(withSetup({}), noLiveProjects, manager, { hasDownloaded: true }),
+    ).toBeNull();
+  });
+
+  it("passes over the glossary and memory after a first job", () => {
+    expect(resolve(withSetup({ hasJob: true }))?.nextStep).toBe("teammates");
+    expect(resolve(withSetup({ hasJob: true, hasTeammates: true }))?.nextStep).toBe("delivery");
+    expect(
+      resolveGetStarted(withSetup({ hasJob: true, hasTeammates: true }), noLiveProjects, {
+        ...manager,
+        canAddContent: false,
+      })?.nextStep,
+    ).toBe("languageAssets");
+  });
+
+  it("leaves older workspaces alone once they have content", () => {
+    expect(resolve(withSetup({ isNew: false }))).toBeNull();
+    expect(resolve(withSetup({ isNew: false, hasContent: false }))?.nextStep).toBe("content");
+  });
+
+  it("leaves out what an older service does not say", () => {
+    const older = {
       ...newWorkspace,
       setup: { hasProject: true, hasContent: false, hasTeammates: false },
     };
-    expect(resolveOverviewSetup(withProject, 0, manager)?.[0]).toEqual({
-      id: "project",
-      done: true,
-    });
-    expect(resolveOverviewSetup(newWorkspace, 1, manager)).toBeNull();
-    expect(resolveOverviewSetup(overviewSummaryFixture, 0, manager)).toBeNull();
+    expect(resolve(older)?.steps).toEqual([
+      { id: "project", done: true },
+      { id: "content", done: false },
+      { id: "teammates", done: false },
+    ]);
+    expect(resolve({ ...older, setup: { ...older.setup, hasContent: true } })).toBeNull();
+  });
+
+  it("stays away from connected projects, also when they could not be read", () => {
+    const live = { ...ready, data: [{ id: "live" }] };
+    expect(resolveGetStarted(newWorkspace, live, manager)).toBeNull();
+    expect(resolveGetStarted(newWorkspace, failed, manager)).toBeNull();
   });
 });
 
