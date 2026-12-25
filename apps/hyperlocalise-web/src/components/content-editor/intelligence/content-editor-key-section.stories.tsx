@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { ContentEditorWorkspaceDetailsSections } from "@/components/content-editor/intelligence/content-editor-workspace-details-sections";
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
@@ -358,5 +359,44 @@ export const VendorCannotAsk: Story = {
   play: async ({ canvas }) => {
     await waitFor(() => expect(canvas.queryByText("Your queries")).not.toBeInTheDocument());
     await expect(canvas.queryByRole("button", { name: "New query" })).not.toBeInTheDocument();
+  },
+};
+
+/** Every detail of the string was removed. Each says so where it was, with Undo. */
+export const DetailsRemoved: Story = {
+  render: function Render(args) {
+    const [intelligence, setIntelligence] = useState(args.intelligence);
+    const change = async (next: Partial<typeof intelligence>) =>
+      setIntelligence((current) => ({ ...current, ...next }));
+    return (
+      <ContentEditorKeyDetailsEditingContext.Provider
+        value={{
+          isSaving: false,
+          canEditSegment: () => true,
+          onSetTags: async ({ addTags, removeTags }) =>
+            change({
+              keyTags: [
+                ...(intelligence.keyTags ?? []).filter((tag) => !removeTags.includes(tag)),
+                ...addTags,
+              ],
+            }),
+          onSetDesignUrl: async ({ designUrl }) => change({ designUrl: designUrl ?? undefined }),
+          onSetContext: async ({ context }) => change({ productMeaning: context ?? undefined }),
+        }}
+      >
+        <ContentEditorDetailsKeySection
+          {...args}
+          intelligence={intelligence}
+          onSetMaxLength={(maxLength) => change({ maxLength: maxLength ?? undefined })}
+        />
+      </ContentEditorKeyDetailsEditingContext.Provider>
+    );
+  },
+  play: async ({ canvas }) => {
+    for (const name of ["Remove context", "Remove limit", "Remove link", "Remove tag checkout"]) {
+      await userEvent.click(canvas.getByRole("button", { name }));
+      await waitFor(() => expect(canvas.queryByRole("button", { name })).not.toBeInTheDocument());
+    }
+    await waitFor(() => expect(canvas.getAllByRole("button", { name: "Undo" })).toHaveLength(4));
   },
 };

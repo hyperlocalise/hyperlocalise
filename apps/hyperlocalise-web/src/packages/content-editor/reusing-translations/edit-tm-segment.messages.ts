@@ -30,11 +30,6 @@ export const editTmSegmentMessages = defineMessages({
     id: "ltNQ+N6Q+g",
     description: "Cancel button on the edit TM segment dialog",
   },
-  editTmSegmentSaved: {
-    defaultMessage: "TM segment saved",
-    id: "cqINPDvh7d",
-    description: "Toast after a TM segment is saved from the content editor",
-  },
   editTmSegmentSaveFailed: {
     defaultMessage: "Couldn't save the TM segment",
     id: "agYsALmWri",
@@ -75,11 +70,6 @@ export const editTmSegmentMessages = defineMessages({
     defaultMessage: "Delete translation",
     id: "yJkAgKLQtK",
     description: "Confirm button for deleting one locale from a TM segment",
-  },
-  deleteTmLocaleDeleted: {
-    defaultMessage: "Locale removed from the TM",
-    id: "ocmWKpLcUN",
-    description: "Toast after a TM locale is deleted from the content editor",
   },
   deleteTmLocaleFailed: {
     defaultMessage: "Couldn't delete this locale from the TM",

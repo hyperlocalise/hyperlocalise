@@ -19,11 +19,6 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { distributionChangeDialogsMessages as changeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-change-dialogs.messages";
-import { distributionDeliveryMessages as deliveryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-delivery.messages";
-import { distributionDetailMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/distribution-detail.messages";
-import { releaseDistributionsTabMessages as tabMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-distributions-tab.messages";
-import { releaseReviewDialogMessages as reviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 
@@ -50,6 +45,10 @@ import {
   SOURCE_PATH,
 } from "../helpers/releases-fixture";
 import { uiText } from "../helpers/ui-text";
+import { distributionChangeDialogsMessages as changeMessages } from "@/packages/releases/changing-distributions/distribution-change-dialogs.messages";
+import { distributionDeliveryMessages as deliveryMessages } from "@/packages/releases/delivering-languages/distribution-delivery.messages";
+import { releaseReviewDialogMessages as reviewMessages } from "@/packages/releases/reviewing-releases/release-review-dialog.messages";
+import { distributionDetailMessages as detailMessages } from "@/packages/releases/viewing-distributions/distribution-detail.messages";
 
 const TEST_TIMEOUT = 150_000;
 const LIVE = { greeting: "Bonjour", farewell: "Au revoir" };
@@ -126,7 +125,7 @@ describe("An app with the JavaScript SDK", () => {
 
       const revoke = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(tabMessages.revoke), exact: true }),
+        page.getByRole("button", { name: uiText(detailMessages.revoke), exact: true }),
         uiText(changeMessages.revokeTitle, { name: "Web app" }),
       );
       await revoke.getByRole("button", { name: uiText(changeMessages.revokeConfirm) }).click();
@@ -212,10 +211,12 @@ describe("An app with the JavaScript SDK", () => {
 
       const rotate = await openDialog(
         page,
-        page.getByRole("button", { name: uiText(tabMessages.rotate), exact: true }),
+        page.getByRole("button", { name: uiText(changeMessages.rotate), exact: true }),
         uiText(changeMessages.rotateTitle),
       );
-      await rotate.getByRole("button", { name: uiText(tabMessages.rotate), exact: true }).click();
+      await rotate
+        .getByRole("button", { name: uiText(changeMessages.rotate), exact: true })
+        .click();
       const rotated = page.getByRole("alertdialog", { name: uiText(changeMessages.rotatedTitle) });
       await rotated.waitFor({ timeout: RELEASE_TIMEOUT_MS });
       const newHash = (await rotated.getByText(/^[0-9a-f]{32}$/).textContent())!.trim();

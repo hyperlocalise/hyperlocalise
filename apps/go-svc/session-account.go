@@ -30,6 +30,7 @@ func (api *sessionAccountAPI) register(mux *http.ServeMux, verifier SessionVerif
 	registerAuthenticated(mux, verifier, "DELETE /v1/me", http.HandlerFunc(api.delete))
 	api.registerAppearance(mux, verifier)
 	api.registerEditorLayouts(mux, verifier)
+	api.registerAvailability(mux, verifier)
 }
 
 func (api *sessionAccountAPI) get(w http.ResponseWriter, r *http.Request) {

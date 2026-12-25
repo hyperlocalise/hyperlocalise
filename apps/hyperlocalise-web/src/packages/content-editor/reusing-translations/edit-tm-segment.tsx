@@ -18,7 +18,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { FloppyDiskIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { editTmSegmentMessages } from "./edit-tm-segment.messages";
 import type {
@@ -91,11 +90,14 @@ function draftsFromSegment(segment: ContentEditorTmSegment) {
   return drafts;
 }
 
+/** What the dialog did to an entry. The list of matches says so on the match. */
+export type ContentEditorTmSegmentChange = "saved" | "deleted";
+
 export type ContentEditorEditTmSegmentDialogProps = {
   match: ContentEditorTranslationMemoryMatch;
   segmentRef: ContentEditorTmSegmentRef;
   onOpenChange: (open: boolean) => void;
-  onMutated?: () => void;
+  onMutated?: (change: ContentEditorTmSegmentChange) => void;
 };
 
 export function ContentEditorEditTmSegmentButton({
@@ -106,7 +108,7 @@ export function ContentEditorEditTmSegmentButton({
   match: ContentEditorTranslationMemoryMatch;
   /** Renders `ContentEditorEditTmSegmentDialog` with the app's requests. */
   renderDialog: (props: ContentEditorEditTmSegmentDialogProps) => ReactNode;
-  onMutated?: () => void;
+  onMutated?: (change: ContentEditorTmSegmentChange) => void;
 }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
@@ -214,9 +216,8 @@ export const ContentEditorEditTmSegmentDialog = observer(function ContentEditorE
             expectedVersion: record.version ?? 1,
           })),
       });
-      toast.success(intl.formatMessage(editTmSegmentMessages.editTmSegmentSaved));
       onOpenChange(false);
-      onMutated?.();
+      onMutated?.("saved");
     } catch (error) {
       setFormError(
         error instanceof Error
@@ -236,10 +237,9 @@ export const ContentEditorEditTmSegmentDialog = observer(function ContentEditorE
     setIsDeleting(true);
     try {
       await requests.removeRecord(segmentRef, pendingDelete.id);
-      toast.success(intl.formatMessage(editTmSegmentMessages.deleteTmLocaleDeleted));
       setPendingDelete(null);
       onOpenChange(false);
-      onMutated?.();
+      onMutated?.("deleted");
     } catch (error) {
       setDeleteError(error instanceof Error ? error.message : "");
     } finally {

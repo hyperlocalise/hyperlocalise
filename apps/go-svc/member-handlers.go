@@ -29,6 +29,8 @@ type memberSummary struct {
 	Status        string  `json:"status"`
 	CanUpdateRole *bool   `json:"canUpdateRole,omitempty"`
 	CanRemove     *bool   `json:"canRemove,omitempty"`
+	// Availability is when they are away or have time, now or soon. Only the list of members has it.
+	Availability []availabilityPeriod `json:"availability,omitempty"`
 }
 
 type memberRow struct {
@@ -116,6 +118,18 @@ func (api *memberAPI) listMembers(ctx context.Context, actor memberActor) (any, 
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
+	}
+	rows.Close()
+	userIDs := make([]string, len(members))
+	for i, member := range members {
+		userIDs[i] = member.UserID
+	}
+	availability, err := loadShownAvailability(ctx, api.pool, userIDs)
+	if err != nil {
+		return nil, 0, err
+	}
+	for i := range members {
+		members[i].Availability = availability[members[i].UserID]
 	}
 	return map[string]any{
 		"members":          members,

@@ -104,6 +104,7 @@ import {
   type JobPlanFile,
   type JobStringScope,
 } from "@/packages/jobs/creating-jobs/job-plan";
+import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
 
 /** Long enough to read the count and the reason. */
 const PARTIAL_CREATE_TOAST_MS = 10_000;
@@ -460,6 +461,7 @@ export function CreateJobDialog({
       id: member.workosUserId,
       name: member.displayName || member.email,
       description: member.email,
+      note: <AvailabilityBadge periods={member.availability} />,
       userId: member.userId,
       avatarUrl: member.avatarUrl,
     }));

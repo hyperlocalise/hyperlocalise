@@ -35,13 +35,21 @@ const FOUNDATION = [
   /^src\/components\/role-icons\/role-icons$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
-  /^src\/hooks\/use-(action|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
+  /^src\/hooks\/use-(action|after-reload|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
   /^src\/lib\/markdown\/strip-markdown$/,
   // Reads and writes the rows of a CSV file.
   /^src\/lib\/csv\/(parse|serialize)-csv-rows$/,
   // The agent's name in comments, and the icons that a field of a query can have.
   /^src\/lib\/projects\/issue-sheet\/(issue-comment-agent|issue-sheet-column-icons)$/,
+  // Which columns of a query people can delete, by the same rules as the server.
+  /^src\/lib\/projects\/issue-sheet\/issue-sheet-column-guards$/,
+  // How a job fills strings before people translate, shared with the server.
+  /^src\/lib\/projects\/pretranslation-policy$/,
+  // Which folders and language file paths a content sync takes, by the same rules as the server.
+  /^src\/lib\/agents\/content-sync\/content-sync-(paths|types)$/,
+  // Which addresses from outside are safe to link to.
+  /^src\/lib\/security\/safe-external-url$/,
   // Whether the text of an uploaded file has been read, which imports no app code.
   /^src\/lib\/projects\/files\/source-file-ingest-state$/,
   // What the short code of a project, such as WEB in WEB-12, can be.
@@ -84,6 +92,10 @@ const FOUNDATION = [
   /^src\/lib\/translation\/lottie\/lottie-document$/,
   // How long a text is, which tags are allowed and which links are safe, by the same rules as go-svc.
   /^src\/lib\/(qa\/count-runes|projects\/content-editor\/label-id|security\/safe-external-url)$/,
+  // Which locale an app gets from a release, by the same rules as our SDKs, and where our CDN is.
+  /^src\/lib\/ota\/(default-base-url|export-path|locale-delivery)$/,
+  // What changed between two versions of a text.
+  /^src\/components\/content-editor\/activity-log\/content-editor-revision-diff-text$/,
   /^src\/lib\/time-zone\/(calendar-day|due-urgency|format-timestamp)$/,
 ];
 

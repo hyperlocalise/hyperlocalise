@@ -19,7 +19,7 @@ import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { importFiltersDialogMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
 import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
-import { projectContentEditorBehaviorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
+import { projectContentEditorBehaviorMessages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "../helpers/done-mark";
