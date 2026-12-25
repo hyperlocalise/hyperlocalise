@@ -506,6 +506,15 @@ async function readTable(table: Locator): Promise<Record<string, string>[]> {
         [...row.children].map((cell) => {
           // Without the initials of an avatar, which a person's name follows.
           const shown = cell.cloneNode(true) as Element;
+          // Languages by their codes where only the codes show. The names are for screen readers.
+          for (const language of shown.querySelectorAll(
+            '[data-slot="language"], [data-slot="language-list"]',
+          )) {
+            const codes = [...language.querySelectorAll(".font-mono[aria-hidden=true]")];
+            if (codes.length > 0) {
+              language.replaceWith(codes.map(({ textContent }) => textContent).join(", "));
+            }
+          }
           for (const hidden of shown.querySelectorAll("[aria-hidden=true]")) hidden.remove();
           return shown.textContent ?? "";
         }),
