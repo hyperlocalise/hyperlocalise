@@ -368,6 +368,11 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`glossary-guidance.tsx`](apps/hyperlocalise-web/src/packages/content-editor/using-glossaries/glossary-guidance.tsx).
   <!-- 2026-12-24: "Our user is localisation translator, please remember that, can’t show too simple or too muted for their work" and "we want to show as much as possible at glance" -->
 
+- **The text in an image is edited in a list beside the image, with every text and its translation open at once. Each text has a number, and its frame on the image has the same number and status color. Picking a frame puts the cursor in its row. Never put the editor on top of the image, or the rows below it.**
+  Why: "we want to show as much as possible at glance". An editor on the image covers what people are checking, and rows below it take the image out of view.
+  Example: [`image-text-list.tsx`](apps/hyperlocalise-web/src/packages/content-editor/editing-images/image-text-list.tsx).
+  <!-- 2026-12-25: picked "List beside" over "On the picture" and "Rows below" in a prototype; the quote is from 2026-12-24 -->
+
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
   Why: keeps view switching, saved views, filtering, and display options consistent across workspace screens.
 - **A list has one Filter button and one menu, never a filter dialog. The menu starts with a search over fields and values, then the fields people use every day, a line, and the rest (`secondary` on a category). A value applies as soon as it is picked.**

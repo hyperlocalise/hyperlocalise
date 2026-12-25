@@ -13,14 +13,15 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import {
   SAMPLE_IMAGE_SOURCE,
   SAMPLE_IMAGE_TARGET,
 } from "@/packages/content-editor/showing-files/media-samples.fixture";
 
-import { sampleImageText } from "./image-samples.fixture";
+import type { ImageTextLayers } from "@/lib/projects/files/image-text-layers";
+import { hundredImageTexts, sampleImageText, worstImageText } from "./image-samples.fixture";
 import type { ImageTextRequests } from "./image-text-requests";
 import { ContentEditorImageWorkspace } from "./image-workspace";
 
@@ -40,10 +41,31 @@ const textRequestsFor = () => keepsText;
 const noTextRequestsFor = () => textNotFoundYet;
 const refusedTextRequestsFor = () => refusesText;
 
+const loadsText = (text: ImageTextLayers) => {
+  const requests: ImageTextRequests = { ...keepsText, load: async () => text };
+  return () => requests;
+};
+
+/** The choices of the `textRequestsFor` control, to look at the same screen with other texts. */
+const TEXTS = {
+  "Demo data": textRequestsFor,
+  "Worst case": loadsText(worstImageText),
+  "One text": loadsText({ ...sampleImageText, regions: sampleImageText.regions.slice(0, 1) }),
+  "No text": loadsText({ ...sampleImageText, regions: [] }),
+  "100 texts": loadsText(hundredImageTexts),
+};
+
 const meta = {
   title: "Packages/Content editor/Editing images/Image Workspace",
   component: ContentEditorImageWorkspace,
   parameters: { layout: "fullscreen" },
+  argTypes: {
+    textRequestsFor: {
+      control: { type: "inline-radio" },
+      options: Object.keys(TEXTS),
+      mapping: TEXTS,
+    },
+  },
   args: {
     sourceSrc: SAMPLE_IMAGE_SOURCE,
     targetSrc: SAMPLE_IMAGE_TARGET,
@@ -67,19 +89,73 @@ type Story = StoryObj<typeof meta>;
 
 export const Translated: Story = {};
 
-/** The frames are on the translated image, and picking a text stays on it. */
+/** The frames are on the translated image, and picking a text opens its translation beside it. */
 export const FramesOnTranslated: Story = {
   play: async ({ canvas }) => {
     const translated = within(await canvas.findByRole("region", { name: "Localised image" }));
-    const frame = await translated.findByRole("button", { name: "Select text layer 2" });
+    const frame = await translated.findByRole("button", { name: /^Select text layer 2/ });
     await userEvent.click(frame);
     await expect(frame).toHaveAttribute("aria-pressed", "true");
-    await expect(canvas.getByRole("region", { name: "Localised image" })).toBeVisible();
+    await expect(canvas.getByRole("textbox", { name: "Exact replacement 2 (de)" })).toHaveFocus();
 
     await userEvent.click(canvas.getByRole("button", { name: "Hide text regions" }));
-    await expect(translated.queryByRole("button", { name: "Select text layer 2" })).toBeNull();
+    await expect(translated.queryByRole("button", { name: /^Select text layer 2/ })).toBeNull();
   },
 };
+
+/** A changed text says so in the list, above it and on its frame, until the image is updated. */
+export const ChangedText: Story = {
+  play: async ({ canvas }) => {
+    const first = await canvas.findByRole("textbox", { name: "Exact replacement 1 (de)" });
+    await userEvent.clear(first);
+    await userEvent.type(first, "Auslieferung in jeder einzelnen Sprache{Enter}");
+    await expect(canvas.getByRole("textbox", { name: "Exact replacement 2 (de)" })).toHaveFocus();
+    await expect(canvas.getByText("1 needs update")).toBeVisible();
+    await userEvent.keyboard("Jetzt starten{Escape}");
+    await expect(
+      canvas.getByRole("button", { name: "Select text layer 2: Needs update" }),
+    ).toHaveFocus();
+    await expect(canvas.getByText("2 need update")).toBeVisible();
+  },
+};
+
+/** Holding S, or the button, puts the original in the place of the translated image. */
+export const HoldToCompare: Story = {
+  tags: ["!autodocs"],
+  play: async ({ canvas }) => {
+    await canvas.findByRole("textbox", { name: "Exact replacement 1 (de)" });
+    const original = () => canvas.queryByRole("img", { name: "Original image" });
+    const user = userEvent.setup();
+    await expect(original()).toBeNull();
+    await user.keyboard("{s>}");
+    await expect(original()).toBeVisible();
+    await user.keyboard("{/s}");
+    await expect(original()).toBeNull();
+    // In a field, S is a letter.
+    const field = canvas.getByRole("textbox", { name: "Exact replacement 2 (de)" });
+    await userEvent.type(field, "s");
+    await expect(field).toHaveValue("s");
+  },
+};
+
+/**
+ * Long, tiny, overlapping, unreadable and right to left texts. The `textRequestsFor` control
+ * switches between the demo data, this, one text, no text and 100 texts.
+ */
+export const WorstCase: Story = {
+  args: { textRequestsFor: TEXTS["Worst case"] },
+  play: async ({ canvas }) => {
+    // The frame of a card is on the same place, and must not cover the texts on it.
+    const small = await canvas.findByRole("button", { name: /^Select text layer 5/ });
+    await waitFor(() => expect(small).toBeVisible());
+    const { x, y, width, height } = small.getBoundingClientRect();
+    const onTop = document.elementFromPoint(x + width / 2, y + height / 2);
+    await expect(onTop?.closest("button")).toBe(small);
+  },
+};
+
+/** The most texts an image can have. The list scrolls and the image stays in view. */
+export const HundredTexts: Story = { args: { textRequestsFor: TEXTS["100 texts"] } };
 
 export const SideBySide: Story = { args: { sourcePaneVisible: true } };
 
