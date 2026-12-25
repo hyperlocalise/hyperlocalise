@@ -10,12 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorViewId, ContentEditorViewSlot } from "./content-editor-view-registry";
+import type { ContentEditorViewId, ContentEditorViewSlot } from "./panels";
 import type {
   ContentEditorLayoutModel,
   ContentEditorLayoutNode,
   ContentEditorLayoutTabset,
-} from "./content-editor-workspace-layout-model";
+} from "./layout-model";
 
 /*
  * Where tabsets sit around the centre. A slot is never stored: it's derived from the

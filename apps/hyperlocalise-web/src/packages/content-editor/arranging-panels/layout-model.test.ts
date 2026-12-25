@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { CONTENT_EDITOR_DETAILS_VIEW_IDS } from "./content-editor-view-layouts";
+import { CONTENT_EDITOR_DETAILS_VIEW_IDS } from "./fixed-layouts";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
   CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS,
@@ -33,13 +33,9 @@ import {
   untuckContentEditorLayoutAreas,
   type ContentEditorLayoutModel,
   type ContentEditorLayoutTabset,
-} from "./content-editor-workspace-layout-model";
-import { createContentEditorLayoutPreset } from "./content-editor-layout-presets";
-import {
-  findLayoutViewTabset,
-  replaceLayoutTabsets,
-  selectLayoutSlotOf,
-} from "./content-editor-workspace-layout-slots";
+} from "./layout-model";
+import { createContentEditorLayoutPreset } from "./starting-layouts";
+import { findLayoutViewTabset, replaceLayoutTabsets, selectLayoutSlotOf } from "./layout-slots";
 
 function tabsets(model: ContentEditorLayoutModel): ContentEditorLayoutTabset[] {
   const found: ContentEditorLayoutTabset[] = [];

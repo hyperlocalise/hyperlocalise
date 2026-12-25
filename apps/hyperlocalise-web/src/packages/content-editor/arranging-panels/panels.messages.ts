@@ -104,15 +104,6 @@ export const contentEditorViewTitleMessages = defineMessages({
   },
 });
 
-export const contentEditorViewToolMessages = defineMessages({
-  activityUnavailable: {
-    defaultMessage: "This string's history isn't available here.",
-    id: "hNzK5/YrnL",
-    description:
-      "Shown in the content editor's Activity panel when the string was opened through a task or from the all-files view, where its history can't be shown",
-  },
-});
-
 export const contentEditorViewUnavailableMessages = defineMessages({
   title: {
     defaultMessage: "Not available for this file",

@@ -17,8 +17,8 @@ import { useEffect } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { formatContentEditorLayoutChange } from "./content-editor-layout-labels";
-import { contentEditorLayoutMessages as messages } from "./content-editor-layout.messages";
+import { formatContentEditorLayoutChange } from "@/packages/content-editor/arranging-panels/layout-labels";
+import { contentEditorLayoutMessages as messages } from "@/packages/content-editor/arranging-panels/layout.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 
 /** One toast at a time, so only the latest change offers Undo. */

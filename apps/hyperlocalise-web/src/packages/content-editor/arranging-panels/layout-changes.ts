@@ -10,14 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ContentEditorLayoutPresetId } from "./content-editor-layout-presets";
-import type { ContentEditorViewId, ContentEditorViewSlot } from "./content-editor-view-registry";
+import type { ContentEditorLayoutPresetId } from "./starting-layouts";
+import type { ContentEditorViewId, ContentEditorViewSlot } from "./panels";
 import type {
   ContentEditorLayoutModel,
   ContentEditorLayoutNode,
   ContentEditorLayoutTabset,
-} from "./content-editor-workspace-layout-model";
-import { listLayoutTabsets, selectLayoutSlotOf } from "./content-editor-workspace-layout-slots";
+} from "./layout-model";
+import { listLayoutTabsets, selectLayoutSlotOf } from "./layout-slots";
 
 /*
  * What a layout change did, in a form the undo toast can put in one sentence

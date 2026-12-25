@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorCompactPanel } from "@/packages/content-editor/arranging-panels/visible-panels";
 import { makeAutoObservable, observable, observableRef } from "mobx";
 
 import type { ContentEditorPageActions } from "@/components/content-editor/page/content-editor-page-shell";
@@ -19,8 +20,6 @@ import type { ContentEditorWorkspaceViewProps } from "@/components/content-edito
 export type ContentEditorWorkspaceViewInputs = Omit<ContentEditorWorkspaceViewProps, "className">;
 
 /** The tab the narrow (single-column) workspace shows. */
-export type ContentEditorCompactPanel = "edit" | "queue" | "ai";
-
 /**
  * Holds what the page hands the workspace, so every view reads it from the store
  * instead of from props passed down by the layout that mounts it.

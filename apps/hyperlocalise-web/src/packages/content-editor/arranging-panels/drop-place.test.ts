@@ -17,11 +17,8 @@ import {
   contentEditorDropPlaceFromModel,
   formatContentEditorDropPlace,
   type ContentEditorDropPlace,
-} from "./content-editor-workspace-drop-place";
-import {
-  createDefaultContentEditorLayout,
-  type ContentEditorLayoutModel,
-} from "./views/content-editor-workspace-layout-model";
+} from "./drop-place";
+import { createDefaultContentEditorLayout, type ContentEditorLayoutModel } from "./layout-model";
 
 const intl = createIntl({ locale: "en", messages: {} });
 const caption = (place: ContentEditorDropPlace | null) =>

@@ -20,15 +20,13 @@ import type { TabDropRegion, WorkspaceDropEdge } from "react-resizable-panels";
 import { cn } from "@/lib/primitives/cn";
 import { Text } from "@/components/ui/typography";
 
-import { contentEditorWorkspaceCompassMessages as messages } from "./content-editor-workspace-compass.messages";
-import { useContentEditorWorkspace } from "./content-editor-workspace-context";
+import { contentEditorWorkspaceCompassMessages as messages } from "./docking-compass.messages";
 import {
   formatContentEditorDropPlace,
   type ContentEditorDropPlace,
   type ContentEditorDropSide,
-} from "./content-editor-workspace-drop-place";
-import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
-import { isContentEditorViewId } from "./views/content-editor-workspace-layout-model";
+} from "./drop-place";
+import { isContentEditorViewId } from "./layout-model";
 
 /*
  * The docking compass: while a panel is dragged, five targets over the panel area under the
@@ -427,12 +425,16 @@ function EdgePad({ box, active, edge }: { box: Box; active: boolean; edge: Works
 export function ContentEditorWorkspaceCompass({
   containerRef,
   keyboardPlace,
+  isHintSeen,
+  onHintSeen,
 }: {
   containerRef: RefObject<HTMLElement | null>;
   keyboardPlace: ContentEditorDropPlace | null;
+  /** Whether this person has seen the hint that explains their first drag. */
+  isHintSeen: () => boolean;
+  onHintSeen: () => void;
 }) {
   const intl = useIntl();
-  const guidance = useContentEditorWorkspace().guidance;
   const { isDragging, pointer } = useWorkspaceDrag(containerRef);
   const [snapshot, setSnapshot] = useState<ContentEditorCompassSnapshot | null>(null);
   const [showHint, setShowHint] = useState(false);
@@ -458,15 +460,15 @@ export function ContentEditorWorkspaceCompass({
 
   // The first drag explains itself once; the hint stays until that drag ends.
   useEffect(() => {
-    if (isDragging && !hintShownRef.current && !guidance.hasSeen(CONTENT_EDITOR_TIPS.dragHint)) {
+    if (isDragging && !hintShownRef.current && !isHintSeen()) {
       hintShownRef.current = true;
       setShowHint(true);
     }
     if (!isDragging && hintShownRef.current) {
-      guidance.markSeen(CONTENT_EDITOR_TIPS.dragHint);
+      onHintSeen();
       setShowHint(false);
     }
-  }, [guidance, isDragging]);
+  }, [isDragging, isHintSeen, onHintSeen]);
 
   const place = isDragging ? (snapshot?.place ?? null) : keyboardPlace;
   if (!isDragging && !keyboardPlace) {

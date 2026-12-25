@@ -30,12 +30,11 @@ import {
   ScreenshotsIcon,
   TranslationMemoriesIcon,
 } from "@/components/ui/app-icons";
-import type { ComponentType } from "react";
 import type { MessageDescriptor } from "react-intl";
 
-import type { ContentEditorFileViewFamily } from "../content-editor-file-view-capabilities";
+import type { ContentEditorFileViewFamily } from "@/packages/content-editor/showing-files/file-family";
 import type { ContentEditorDetailsSectionId } from "@/packages/content-editor/describing-keys/details-sections-store";
-import { contentEditorViewTitleMessages as titles } from "./content-editor-view-registry.messages";
+import { contentEditorViewTitleMessages as titles } from "./panels.messages";
 
 /** Every panel the content editor can show. Details tool ids match the Details section ids. */
 export type ContentEditorViewId =
@@ -67,15 +66,11 @@ export type ContentEditorViewAvailabilityContext = {
   canEditSourceText?: boolean;
 };
 
-/** A view module default-exports a component that takes no props and reads the stores. */
-export type ContentEditorViewModule = { default: ComponentType };
-
 export type ContentEditorViewDefinition = {
   id: ContentEditorViewId;
   title: MessageDescriptor;
   icon: Icon;
   kind: ContentEditorViewKind;
-  load: () => Promise<ContentEditorViewModule>;
   /** False shows "Not available for this file" in place of the view; the view is never removed. */
   availableFor: (context: ContentEditorViewAvailabilityContext) => boolean;
   singleton: boolean;
@@ -96,7 +91,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.files,
     icon: ProjectFilesIcon,
     kind: "tool",
-    load: () => import("./surfaces/content-editor-files-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "left",
@@ -106,7 +100,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.strings,
     icon: ListBulletsIcon,
     kind: "tool",
-    load: () => import("./surfaces/content-editor-strings-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "left",
@@ -116,7 +109,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.segment,
     icon: PencilSimpleIcon,
     kind: "surface",
-    load: () => import("./surfaces/content-editor-segment-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "center",
@@ -126,7 +118,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.grid,
     icon: RowsIcon,
     kind: "surface",
-    load: () => import("./surfaces/content-editor-grid-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "center",
@@ -136,7 +127,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.multilingual,
     icon: TranslateIcon,
     kind: "surface",
-    load: () => import("./surfaces/content-editor-multilingual-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "center",
@@ -146,7 +136,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.filePreview,
     icon: EyeIcon,
     kind: "surface",
-    load: () => import("./surfaces/content-editor-file-preview-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "center",
@@ -156,7 +145,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.tm,
     icon: TranslationMemoriesIcon,
     kind: "tool",
-    load: () => import("./tools/content-editor-tm-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "right",
@@ -166,7 +154,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.key,
     icon: TagIcon,
     kind: "tool",
-    load: () => import("./tools/content-editor-key-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "right",
@@ -176,7 +163,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.visual,
     icon: ScreenshotsIcon,
     kind: "tool",
-    load: () => import("./tools/content-editor-visual-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "right",
@@ -186,7 +172,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.source,
     icon: TextAaIcon,
     kind: "tool",
-    load: () => import("./tools/content-editor-source-view"),
     // The panel only edits the source, so it shows only where that is allowed.
     availableFor: (context) => hasEditableText(context) && context.canEditSourceText !== false,
     singleton: true,
@@ -197,7 +182,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.qa,
     icon: QaIcon,
     kind: "tool",
-    load: () => import("./tools/content-editor-qa-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "right",
@@ -207,7 +191,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.comments,
     icon: CommentIcon,
     kind: "tool",
-    load: () => import("./tools/content-editor-comments-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "right",
@@ -217,7 +200,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.glossary,
     icon: GlossariesIcon,
     kind: "tool",
-    load: () => import("./tools/content-editor-glossary-view"),
     availableFor: hasEditableText,
     singleton: true,
     defaultSlot: "right",
@@ -227,7 +209,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.unicode,
     icon: KeyboardIcon,
     kind: "tool",
-    load: () => import("./tools/content-editor-unicode-view"),
     availableFor: hasEditableText,
     singleton: true,
     defaultSlot: "right",
@@ -237,7 +218,6 @@ export const CONTENT_EDITOR_VIEWS = [
     title: titles.activity,
     icon: ActivityIcon,
     kind: "tool",
-    load: () => import("./tools/content-editor-activity-view"),
     availableFor: always,
     singleton: true,
     defaultSlot: "right",

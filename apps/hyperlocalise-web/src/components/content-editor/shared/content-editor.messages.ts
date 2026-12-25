@@ -308,29 +308,6 @@ export const contentEditorPanelErrorBoundaryMessages = defineMessages({
   },
 });
 
-export const contentEditorWorkspaceViewModeMessages = defineMessages({
-  multilingualView: {
-    defaultMessage: "Multilingual",
-    id: "vB15JCGjFn",
-    description: "CAT view with a column for each language",
-  },
-  viewModeAria: {
-    defaultMessage: "Content Editor view mode",
-    id: "TEw3QR5zHs",
-    description: "Accessible label for the Content Editor view mode switcher",
-  },
-  sideBySideView: {
-    defaultMessage: "Side by side",
-    id: "EkIRMNMq59",
-    description: "CAT workspace view mode with source and translation columns",
-  },
-  fileView: {
-    defaultMessage: "File view",
-    id: "aHtGik8gUy",
-    description: "CAT workspace view mode that previews source and translated files side by side",
-  },
-});
-
 export const contentEditorSideBySidePanelMessages = defineMessages({
   keyColumn: {
     defaultMessage: "Key & context",

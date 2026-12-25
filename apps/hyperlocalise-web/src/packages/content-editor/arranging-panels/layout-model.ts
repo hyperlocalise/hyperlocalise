@@ -18,13 +18,13 @@ import {
   type WorkspaceNode,
 } from "react-resizable-panels";
 
-import type { ContentEditorFileViewFamily } from "../content-editor-file-view-capabilities";
+import type { ContentEditorFileViewFamily } from "@/packages/content-editor/showing-files/file-family";
 import {
   CONTENT_EDITOR_VIEWS,
   getContentEditorView,
   type ContentEditorViewId,
   type ContentEditorViewSlot,
-} from "./content-editor-view-registry";
+} from "./panels";
 import {
   CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID,
   findLayoutTabset,
@@ -35,7 +35,7 @@ import {
   selectLayoutSlotTabsets,
   unusedSplitId,
   type ContentEditorLayoutEdgeSlot,
-} from "./content-editor-workspace-layout-slots";
+} from "./layout-slots";
 
 export { CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID };
 

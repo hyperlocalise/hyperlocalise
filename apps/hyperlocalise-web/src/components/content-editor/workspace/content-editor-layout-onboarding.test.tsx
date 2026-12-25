@@ -27,9 +27,9 @@ import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
 import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
 import { markContentEditorFirstRunSeen } from "./store/content-editor-guidance-store.fixture";
-import { createContentEditorLayoutPreset } from "./views/content-editor-layout-presets";
-import type { ContentEditorViewId } from "./views/content-editor-view-registry";
-import { replaceLayoutTabsets } from "./views/content-editor-workspace-layout-slots";
+import { createContentEditorLayoutPreset } from "@/packages/content-editor/arranging-panels/starting-layouts";
+import type { ContentEditorViewId } from "@/packages/content-editor/arranging-panels/panels";
+import { replaceLayoutTabsets } from "@/packages/content-editor/arranging-panels/layout-slots";
 
 vi.mock("./views/content-editor-view-outlet", () => ({
   ContentEditorViewOutlet: ({ id }: { id: string }) => <div data-testid={`view-${id}`} />,

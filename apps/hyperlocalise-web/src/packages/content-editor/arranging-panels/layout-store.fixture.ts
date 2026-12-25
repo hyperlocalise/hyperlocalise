@@ -11,9 +11,9 @@
  * Version 2.0 or later.
  */
 
-import type { ContentEditorLayoutFamily } from "../views/content-editor-workspace-layout-model";
-import type { ContentEditorLayoutPresetId } from "../views/content-editor-layout-presets";
-import type { ContentEditorLayoutStore } from "./content-editor-layout-store";
+import type { ContentEditorLayoutFamily } from "./layout-model";
+import type { ContentEditorLayoutPresetId } from "./starting-layouts";
+import type { ContentEditorLayoutStore } from "./layout-store";
 
 /**
  * Puts `layout` on `preset` as the docked host would, for tests that don't render the host:

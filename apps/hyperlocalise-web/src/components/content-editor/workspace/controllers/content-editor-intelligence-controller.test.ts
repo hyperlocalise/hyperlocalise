@@ -19,7 +19,7 @@ import type { ContentEditorSegmentConcordanceResult } from "@/components/content
 import { ApiResponseError } from "@/lib/api-error";
 import { isErr, isOk } from "@/lib/primitives/result/results";
 
-import { applyPendingContentEditorLayout } from "../store/content-editor-layout-store.fixture";
+import { applyPendingContentEditorLayout } from "@/packages/content-editor/arranging-panels/layout-store.fixture";
 import { createCatWorkspace } from "../content-editor-workspace-orchestrator";
 import {
   CONCORDANCE_RETRY_DELAY_MS,
