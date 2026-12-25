@@ -144,6 +144,7 @@ GET /v1/orgs/{}/job-templates
 POST /v1/orgs/{}/job-templates
 GET /v1/orgs/{}/job-templates/{}
 PATCH /v1/orgs/{}/job-templates/{}
+POST /v1/orgs/{}/job-templates/{}/apply
 POST /v1/orgs/{}/job-templates/{}/archive
 POST /v1/orgs/{}/job-templates/{}/restore
 GET /v1/orgs/{}/jobs
@@ -153,6 +154,7 @@ POST /v1/orgs/{}/jobs/{}/accept
 PUT /v1/orgs/{}/jobs/{}/after
 GET /v1/orgs/{}/jobs/{}/after-candidates
 GET /v1/orgs/{}/jobs/{}/assignable-owners
+PUT /v1/orgs/{}/jobs/{}/audience
 POST /v1/orgs/{}/jobs/{}/cancel
 POST /v1/orgs/{}/jobs/{}/claim
 POST /v1/orgs/{}/jobs/{}/decline
