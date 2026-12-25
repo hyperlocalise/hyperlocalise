@@ -12,6 +12,7 @@
  */
 // @vitest-environment happy-dom
 
+import { jobCostEstimate } from "@/components/model-picker/job-cost.fixture";
 import { initialPreferences } from "@/lib/providers/shared/model-preferences";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -69,7 +70,7 @@ vi.mock("@/lib/api-client-instance", () => ({
           projects: {
             ":projectId": {
               jobs: { $post: apiMocks.nativeJobsPost },
-              "machine-translation-estimates": { $post: apiMocks.estimatePost },
+              "job-cost-estimates": { $post: apiMocks.estimatePost },
             },
           },
         },
@@ -356,24 +357,26 @@ describe("WorkspaceNewJobDialog", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("estimates a job for Lara before it is created", async () => {
+  it("estimates a job before it is created", async () => {
     const user = userEvent.setup();
     apiMocks.estimatePost.mockImplementation(async () =>
       jsonResponse({
-        estimate: {
-          characters: 5_400,
-          words: 900,
-          costUsd: 1.5,
-          memory: "excluded",
-          uncountedFiles: 0,
-        },
+        estimate: jobCostEstimate({
+          languages: [
+            { locale: "fr-FR", characters: 2_700, words: 450, costUsd: 0.75 },
+            { locale: "de-DE", characters: 2_700, words: 450, costUsd: 0.75 },
+          ],
+          basis: ["engine_price"],
+          amounts: { costUsd: 1.5, leftUsd: 14.3, grantedUsd: 50 },
+        }),
       }),
     );
     renderDialog();
 
     await user.type(screen.getByLabelText("Title"), "Launch");
-    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    // Nothing to estimate until a file is chosen.
     expect(apiMocks.estimatePost).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
     await user.click(await screen.findByRole("combobox", { name: /Model for this job/ }));
     await user.click(await screen.findByRole("option", { name: "Lara" }));
 
@@ -386,16 +389,16 @@ describe("WorkspaceNewJobDialog", () => {
         .queryAllByText(/costs more per character/)
         .filter((note) => note.closest("[hidden]") === null);
     await waitFor(() => expect(shownThinkNotes()).toHaveLength(0));
-    const { json } = apiMocks.estimatePost.mock.calls.at(-1)![0];
-    expect(json.engine).toBe("lara");
-    expect(json.jobs).toHaveLength(1);
+    const partsAsked = () => apiMocks.estimatePost.mock.calls.at(-1)![0].json.parts;
+    await waitFor(() => expect(partsAsked()[0].model.id).toBe("lara"));
+    const [part, ...otherParts] = partsAsked();
+    expect(otherParts).toHaveLength(0);
+    expect(part.jobs).toHaveLength(1);
 
     // Lara Think is priced on its own.
     await user.click(screen.getByRole("combobox", { name: /Model for this job/ }));
     await user.click(await screen.findByRole("option", { name: "Lara Think" }));
-    await waitFor(() =>
-      expect(apiMocks.estimatePost.mock.calls.at(-1)![0].json.engine).toBe("lara-think-low"),
-    );
+    await waitFor(() => expect(partsAsked()[0].model.id).toBe("lara-think-low"));
     await waitFor(() => expect(shownThinkNotes()).toHaveLength(1));
     await user.click(screen.getByRole("combobox", { name: /Model for this job/ }));
     await user.click(await screen.findByRole("option", { name: "Lara" }));
@@ -405,7 +408,7 @@ describe("WorkspaceNewJobDialog", () => {
     const created = apiMocks.nativeJobsPost.mock.calls[0]![0].json;
     expect(created.model).toEqual({ source: "managed", provider: "lara", id: "lara" });
     // The estimate is for exactly the job that gets created.
-    expect(json.jobs[0].fileInput).toEqual(created.fileInput);
+    expect(part.jobs[0].fileInput).toEqual(created.fileInput);
   });
 
   it("exposes locale and file membership to assistive technologies", async () => {

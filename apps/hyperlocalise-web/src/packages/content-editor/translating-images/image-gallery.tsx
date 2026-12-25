@@ -18,6 +18,7 @@ import { useContentEditorLiveLocales } from "@/packages/content-editor/working-t
 import { ImageIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { AiCostLine, type AiCost } from "@/components/ui/ai-cost";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -187,6 +188,7 @@ export const ContentEditorMultilingualImageGallery = observer(
     generationController,
     loadImage,
     renderImage,
+    aiCost,
   }: {
     config: ContentEditorImageGalleryConfig;
     /** The strings that are images. */
@@ -202,6 +204,8 @@ export const ContentEditorMultilingualImageGallery = observer(
     loadImage: (src: string, signal: AbortSignal) => Promise<Blob>;
     /** One language's image, which the app loads. See `ContentEditorLocaleImageCard`. */
     renderImage: (image: ContentEditorLocaleImageNeeds) => ReactNode;
+    /** What each image costs, and the AI credit left. */
+    aiCost?: AiCost | null;
   }) {
     const intl = useIntl();
     const [hiddenLocales, setHiddenLocales] = useState<ReadonlySet<string>>(() => new Set());
@@ -238,7 +242,17 @@ export const ContentEditorMultilingualImageGallery = observer(
           <Text lineClamp={1} size="xsmall" tone="subtle">
             {intl.formatMessage(messages.hint)}
           </Text>
-          <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="1.5u">
+            {aiCost ? (
+              <Box display="flex" spacing="0.5u" textSize="xsmall" textTone="subtle">
+                {aiCost.state === "ready" && aiCost.credit?.level !== "none" ? (
+                  <Text tagName="span" size="inherit">
+                    {intl.formatMessage(messages.eachImage)}
+                  </Text>
+                ) : null}
+                <AiCostLine cost={aiCost} bar={false} />
+              </Box>
+            ) : null}
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
                 {intl.formatMessage(multilingualMessages.languages)}{" "}

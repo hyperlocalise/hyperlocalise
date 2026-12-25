@@ -56,7 +56,6 @@ import {
   ProjectOverviewMobileActivity,
 } from "./project-overview-activity";
 import {
-  NoCreditsDialog,
   ReconnectTmsDialog,
   TranslateConfirmDialog,
   type TranslateTarget,
@@ -113,7 +112,6 @@ import { ProjectPageShell, useProjectPageQuery } from "./project-page-shell";
 import {
   useAgentJobProgress,
   useRetriedJobs,
-  useAiCreditMeter,
   useLocaleFileProgress,
   useProjectFiles,
   useProjectQaAttention,
@@ -641,7 +639,6 @@ export function ProjectOverviewPageContent({
   const [review, setReview] = useState<{ job: ApiJob; locale: string | null } | null>(null);
   const [languageRow, setLanguageRow] = useState<ProjectLocaleProgressRow | null>(null);
   const [translateRequest, setTranslateRequest] = useState<TranslateRequest | null>(null);
-  const [noCredits, setNoCredits] = useState<TranslateTarget[] | null>(null);
   const [reconnectOpen, setReconnectOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const downloaded = useDoneMark();
@@ -682,7 +679,6 @@ export function ProjectOverviewPageContent({
   const { status: aiAccess } = useAiFeaturesAccess(
     useProjectAiDisabledBy({ organizationSlug, projectId, enabled: isNative }),
   );
-  const creditMeter = useAiCreditMeter();
 
   const openJobsQuery = useProjectOverviewOpenJobsQuery(organizationSlug, projectId, {
     enabled: projectQuery.isSuccess,
@@ -765,10 +761,6 @@ export function ProjectOverviewPageContent({
     changes: ProjectSourceChanges | null,
   ) => {
     if (targets.length === 0) return;
-    if (creditMeter && !creditMeter.unlimited && creditMeter.remaining <= 0) {
-      setNoCredits(targets);
-      return;
-    }
     setTranslateRequest({ targets, fromSelection, changes });
   };
 
@@ -947,6 +939,11 @@ export function ProjectOverviewPageContent({
         targets={translateRequest?.targets ?? []}
         fromSelection={translateRequest?.fromSelection ?? false}
         changes={translateRequest?.changes ?? null}
+        editorHref={
+          translateRequest?.targets[0]
+            ? localeHref(translateRequest.targets[0].locale, "untranslated")
+            : null
+        }
         onBack={() => setTranslateRequest(null)}
         onStarted={(label) => {
           // Their rows say "Translating" now, so a flash points at them without another word.
@@ -957,14 +954,6 @@ export function ProjectOverviewPageContent({
           setTranslateRequest(null);
           setSelection(NO_SELECTION);
         }}
-      />
-      <NoCreditsDialog
-        open={noCredits !== null}
-        onOpenChange={(open) => !open && setNoCredits(null)}
-        organizationSlug={organizationSlug}
-        meter={creditMeter}
-        targets={noCredits ?? []}
-        editorHref={noCredits?.[0] ? localeHref(noCredits[0].locale, "untranslated") : stringsHref}
       />
       {project && tmsCta?.showConnectCta ? (
         <ReconnectTmsDialog

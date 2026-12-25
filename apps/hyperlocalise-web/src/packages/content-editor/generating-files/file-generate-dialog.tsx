@@ -17,6 +17,7 @@ import { ImageIcon, TextTIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import type { AiCost } from "@/components/ui/ai-cost";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Row } from "@/components/ui/layout/row";
@@ -42,6 +43,7 @@ export function ContentEditorFileGenerateDialog({
   onSubmit,
   imageContext,
   describeRefusal,
+  aiCost,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -52,6 +54,8 @@ export function ContentEditorFileGenerateDialog({
   onSubmit: (instructions: string) => void | Promise<void>;
   /** Why the app refused the work, such as a used up AI credit. */
   describeRefusal?: (cause: unknown) => string | null;
+  /** What it costs, and the AI credit left. */
+  aiCost?: AiCost | null;
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
@@ -118,6 +122,7 @@ export function ContentEditorFileGenerateDialog({
       }
       showDescription
       failure={failure.notice}
+      aiCost={aiCost}
       submitIcon={<UnicornIcon data-icon="inline-start" />}
       submitLabel={
         <FormattedMessage

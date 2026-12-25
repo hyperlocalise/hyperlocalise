@@ -14,10 +14,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCustomer } from "autumn-js/react";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { resolveAiCreditMeter } from "@/lib/billing/plan-usage";
 import { projectSourceReviewQueryKey } from "@/lib/projects/source-review/source-review-query";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
@@ -188,18 +186,6 @@ export function useProjectQaAttention(
     () => qaAttentionFromRow(query.data?.reports.find((row) => row.projectId === projectId)),
     [projectId, query.data],
   );
-}
-
-/** True when the workspace has a metered AI allowance and none of it is left. */
-export function useAiCreditsExhausted() {
-  const { data: customer } = useCustomer();
-  const meter = resolveAiCreditMeter(customer?.balances);
-  return Boolean(meter && !meter.unlimited && meter.remaining <= 0);
-}
-
-export function useAiCreditMeter() {
-  const { data: customer } = useCustomer();
-  return resolveAiCreditMeter(customer?.balances);
 }
 
 export function useProjectFiles(

@@ -29,6 +29,15 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
+import {
+  AiCostLine,
+  AiCostWarning,
+  ChangePlanButton,
+  isOutOfCredit,
+  isShortOfCredit,
+  StartAnyway,
+  type AiCost,
+} from "@/components/ui/ai-cost";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -71,6 +80,7 @@ export function FormDialog({
   warning,
   progress,
   note,
+  aiCost,
   otherAction,
   expanded,
   submitLabel,
@@ -117,6 +127,11 @@ export function FormDialog({
   progress?: ReactNode;
   /** What will happen, or what is still missing, beside the buttons: "About 1,284 entries". */
   note?: ReactNode;
+  /**
+   * For a dialog that starts AI work: what it costs and what is left, beside the buttons. It warns
+   * when the AI credit is too low, and offers to change the plan when there is none.
+   */
+  aiCost?: AiCost | null;
   /** A second thing to do, as a `Button` at the start of the footer, such as Print or Delete. */
   otherAction?: ReactNode;
   /**
@@ -141,13 +156,15 @@ export function FormDialog({
   children?: ReactNode;
 }) {
   const warningId = useId();
+  const outOfCredit = isOutOfCredit(aiCost);
+  const shortOfCredit = isShortOfCredit(aiCost);
   const shownErrors = errors.filter((error) => error !== undefined);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // A dialog opened from another one must not send that one too.
     event.stopPropagation();
-    if (!submitDisabled && !pending && !expanded && !closeOnly) onSubmit?.();
+    if (!submitDisabled && !outOfCredit && !pending && !expanded && !closeOnly) onSubmit?.();
   }
 
   function submitFromKeyboard(event: KeyboardEvent<HTMLFormElement>) {
@@ -227,12 +244,14 @@ export function FormDialog({
             </div>
           ) : null}
           {failure ? <div className="shrink-0 px-5 pb-3">{failure}</div> : null}
-          {warning && !expanded ? (
-            <div id={warningId} className="shrink-0 px-5 pb-3">
-              <Alert intent="warning" size="compact" announce="polite">
-                <WarningIcon weight="fill" />
-                <AlertDescription>{warning}</AlertDescription>
-              </Alert>
+          {(warning || shortOfCredit) && !expanded ? (
+            <div id={warningId} className="flex shrink-0 flex-col gap-2 px-5 pb-3">
+              {warning ? <DialogWarning>{warning}</DialogWarning> : null}
+              {aiCost && shortOfCredit ? (
+                <DialogWarning>
+                  <AiCostWarning cost={aiCost} />
+                </DialogWarning>
+              ) : null}
             </div>
           ) : null}
           {properties && !expanded ? (
@@ -248,6 +267,7 @@ export function FormDialog({
               className="me-auto min-w-0 text-sm text-foreground tabular-nums empty:hidden max-sm:basis-full sm:flex-1"
             >
               {expanded ? null : note}
+              {aiCost && !expanded ? <AiCostLine cost={aiCost} /> : null}
             </div>
             {expanded ? (
               <Button variant="outline" onClick={expanded.onBack}>
@@ -269,21 +289,34 @@ export function FormDialog({
                 >
                   <FormattedMessage {...messages.cancel} />
                 </Button>
-                <Button
-                  type="submit"
-                  aria-describedby={warning ? warningId : undefined}
-                  disabled={submitDisabled}
-                  pending={pending}
-                >
-                  {submitIcon}
-                  {submitLabel}
-                </Button>
+                {aiCost && outOfCredit && !pending ? (
+                  <ChangePlanButton cost={aiCost} />
+                ) : (
+                  <Button
+                    type="submit"
+                    aria-describedby={warning || shortOfCredit ? warningId : undefined}
+                    disabled={submitDisabled}
+                    pending={pending}
+                  >
+                    {submitIcon}
+                    {shortOfCredit ? <StartAnyway /> : submitLabel}
+                  </Button>
+                )}
               </>
             )}
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function DialogWarning({ children }: { children: ReactNode }) {
+  return (
+    <Alert intent="warning" size="compact" announce="polite">
+      <WarningIcon weight="fill" />
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
   );
 }
 

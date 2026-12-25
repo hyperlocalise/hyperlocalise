@@ -28,6 +28,7 @@ import {
   type FindFrameText,
 } from "@/packages/content-editor/editing-videos/video-workspace";
 import { projectAssetPath } from "./content-editor-project-asset-path";
+import { useAiActionCost } from "@/components/ai-cost/use-ai-action-cost";
 import { useAiRefusal } from "./use-ai-refusal";
 
 const frameResponseSchema = z.object({
@@ -81,16 +82,20 @@ function refinementRequestsFor(src: string | null, locale: string): VideoRefinem
 export function ContentEditorWorkspaceVideo(
   props: Omit<
     ComponentProps<typeof ContentEditorVideoWorkspace>,
-    "findFrameTextFor" | "refinementRequestsFor" | "describeRefusal"
+    "findFrameTextFor" | "refinementRequestsFor" | "describeRefusal" | "aiCost"
   >,
 ) {
   const describeRefusal = useAiRefusal();
+  const aiCost = useAiActionCost("video", {
+    enabled: props.canEdit && Boolean(props.onRegenerate),
+  });
   return (
     <ContentEditorVideoWorkspace
       {...props}
       findFrameTextFor={findFrameTextFor}
       refinementRequestsFor={refinementRequestsFor}
       describeRefusal={describeRefusal}
+      aiCost={aiCost}
     />
   );
 }
