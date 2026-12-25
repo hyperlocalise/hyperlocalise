@@ -21,7 +21,7 @@ import { ContentEditorTestProviders } from "@/components/content-editor/shared/c
 import {
   ContentEditorStaleFileError,
   type ContentEditorSaveFile,
-} from "@/components/content-editor/shared/content-editor-file-save";
+} from "@/packages/content-editor/working-together/file-save";
 
 import {
   emptyOfficeSnapshot,

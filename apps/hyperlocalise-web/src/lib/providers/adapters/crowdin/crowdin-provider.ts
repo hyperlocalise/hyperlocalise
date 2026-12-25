@@ -60,7 +60,7 @@ import {
   pixelRectToPercentMarkers,
   type ContentEditorVisualContext,
   type ContentEditorVisualContextScreenshot,
-} from "@/lib/translation/content-editor-visual-context";
+} from "@/packages/strings/describing-strings/visual-context";
 
 export {
   CROWDIN_OAUTH_SCOPE_GUIDE,

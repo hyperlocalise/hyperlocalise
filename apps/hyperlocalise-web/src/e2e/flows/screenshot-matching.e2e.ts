@@ -21,7 +21,7 @@ import { projectScreenshotEditModeMessages as editMessages } from "@/app/[lang]/
 import { projectScreenshotsPageContentMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.messages";
 import { failureNoticeMessages } from "@/components/ui/failure-notice.messages";
 import { db, schema } from "@/lib/database/client";
-import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
 import {

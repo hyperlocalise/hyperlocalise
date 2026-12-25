@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ContentEditorVisualContextAsset } from "@/lib/translation/content-editor-visual-context";
+import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
 import type { ProjectCaptureVideoCue } from "@/lib/visual-context/project-captures.types";
 
 import {

@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { MultilingualDrafts } from "@/components/content-editor/multilingual/store/content-editor-multilingual-drafts-store";
-import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorPanelLocaleStore } from "./content-editor-panel-locale-store";
 

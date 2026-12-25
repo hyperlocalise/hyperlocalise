@@ -18,10 +18,8 @@ import * as XLSX from "xlsx";
 import { projectFileImportSettingsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
 import { projectFileSegmentationDialogMessages as segmentationMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-segmentation-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import {
-  contentEditorIntelligencePanelMessages,
-  contentEditorTargetEditorMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
 import { srxEditorMessages } from "@/components/srx-editor/srx-editor.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -251,9 +249,7 @@ describe("import filters", () => {
       const row = editorRow(page, "Pay now");
       await typeTranslation(page, row, "Payer");
       await page
-        .getByLabel(
-          uiText(contentEditorTargetEditorMessages.characterCountAria, { count: 5, maxLength: 12 }),
-        )
+        .getByLabel(uiText(characterMeterMessages.characterCountAria, { count: 5, maxLength: 12 }))
         .first()
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await openPanel(page, "key");

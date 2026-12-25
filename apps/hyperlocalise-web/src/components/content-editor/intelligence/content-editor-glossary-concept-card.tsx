@@ -27,7 +27,7 @@ import { contentEditorIntelligencePanelMessages } from "@/components/content-edi
 import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { Text, Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";

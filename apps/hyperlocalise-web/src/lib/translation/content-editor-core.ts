@@ -16,7 +16,7 @@ import type {
   ContentEditorGlossaryTerm,
   ContentEditorTranslationMemoryFragment,
   ContentEditorTranslationMemoryMatch,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { inferTmMatchKind } from "@/components/content-editor/intelligence/tm-match-quality";
 import type { MemoryUnitContext } from "@/lib/translation/memory-entry-context";
 import { crowdinTmsProvider } from "@/lib/providers/adapters/crowdin/crowdin-provider";
@@ -79,9 +79,9 @@ export type {
   ContentEditorVisualContext,
   ContentEditorVisualContextMarker,
   ContentEditorVisualContextScreenshot,
-} from "@/lib/translation/content-editor-visual-context";
+} from "@/packages/strings/describing-strings/visual-context";
 
-export { pixelRectToPercentMarkers } from "@/lib/translation/content-editor-visual-context";
+export { pixelRectToPercentMarkers } from "@/packages/strings/describing-strings/visual-context";
 
 export type ContentEditorSegmentConcordance = {
   glossaryTerms: ContentEditorGlossaryTerm[];

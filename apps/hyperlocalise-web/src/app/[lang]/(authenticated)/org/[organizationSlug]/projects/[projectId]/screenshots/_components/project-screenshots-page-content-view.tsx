@@ -15,7 +15,7 @@
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ProjectFilesIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
-import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/packages/strings/describing-strings/visual-context";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";

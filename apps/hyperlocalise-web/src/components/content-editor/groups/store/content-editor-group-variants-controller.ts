@@ -17,7 +17,7 @@ import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryTerm,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 import { EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS } from "@/components/content-editor/project-file/content-editor-guideline-checks";
 
 import type { MultilingualDrafts } from "../../multilingual/store/content-editor-multilingual-drafts-store";

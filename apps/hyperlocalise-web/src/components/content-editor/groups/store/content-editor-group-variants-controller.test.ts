@@ -16,7 +16,7 @@ import { EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS } from "@/components/content-editor/
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorGroupVariantsRegistry } from "./content-editor-group-variants-registry";
 import {

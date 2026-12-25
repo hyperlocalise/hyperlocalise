@@ -36,7 +36,7 @@ import type {
   ContentEditorSegmentComment,
   ContentEditorSegmentIntelligence,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { contentEditorEditorPanelMessages } from "../shared/content-editor.messages";
 import { projectFileCatMapperMessages } from "./project-file-content-editor-mapper.messages";

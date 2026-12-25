@@ -16,7 +16,7 @@ import { useIntl, type MessageDescriptor } from "react-intl";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 
-import { useContentEditorFailures } from "./content-editor-failures";
+import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 
 /** Runs an action on one string, such as an upload or an AI request, and says under it if it fails. */
 export function useAttemptOnString() {

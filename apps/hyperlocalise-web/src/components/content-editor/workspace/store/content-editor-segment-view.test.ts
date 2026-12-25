@@ -15,7 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type {
   ContentEditorFileContext,
   ContentEditorSegmentComment,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 import {

@@ -19,7 +19,7 @@ import type {
   ContentEditorSegment,
   ContentEditorSegmentComment,
   ContentEditorSegmentIntelligence,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import type { ContentEditorSegmentDraft } from "./content-editor-segment-draft";
 
