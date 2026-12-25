@@ -97,8 +97,9 @@ export function Stat({
       data-featured={featured || undefined}
       data-chart={!featured && chart ? "below" : undefined}
       className={cn(
-        // Figures share a line at the bottom, or at the top when a neighbour has a chart below its own.
-        "flex min-w-0 flex-col justify-between gap-2 group-has-data-[chart=below]/stats:justify-start",
+        // Figures share a line at the bottom, or at the top when a neighbour has a chart or a source
+        // below its own.
+        "flex min-w-0 flex-col justify-between gap-2 group-has-data-[chart=below]/stats:justify-start group-has-data-[slot=number-source]/stats:justify-start",
         variant && FRAMES[variant],
       )}
     >
