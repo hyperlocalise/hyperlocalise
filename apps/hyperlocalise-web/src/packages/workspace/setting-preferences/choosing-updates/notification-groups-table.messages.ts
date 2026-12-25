@@ -36,6 +36,11 @@ export const notificationGroupsTableMessages = defineMessages({
     id: "+iYX68n1vK",
     description: "Column title: whether a group of updates comes by email",
   },
+  slack: {
+    defaultMessage: "Slack",
+    id: "2UI4jdcGRl",
+    description: "Column title: whether a group of updates comes as a Slack direct message",
+  },
   inChannel: {
     defaultMessage: "{group}: {channel}",
     id: "hGvRVWq2NL",

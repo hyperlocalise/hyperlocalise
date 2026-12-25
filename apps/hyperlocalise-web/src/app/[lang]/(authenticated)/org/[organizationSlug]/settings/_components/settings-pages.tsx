@@ -98,7 +98,10 @@ export async function AccountSettingsPageContent({
         <AccountProfileForm email={userEmail} firstName={firstName} lastName={lastName} />
         {/* Notification emails link here to change or stop them. */}
         <Box id="notifications">
-          <NotificationPreferencesSection organizationSlug={organizationSlug} />
+          <NotificationPreferencesSection
+            organizationSlug={organizationSlug}
+            userEmail={userEmail}
+          />
         </Box>
       </Rows>
     </SettingsPageBody>

@@ -135,3 +135,21 @@ func TestNotificationEmailsOnceADay(t *testing.T) {
 		`select email_format from user_notification_preferences where user_id = $1`, scope.UserID).Scan(&format))
 	require.Equal(t, "daily", format)
 }
+
+func TestSlackChoices(t *testing.T) {
+	api, scope := notificationsTestAPI(t, "admin")
+	slackOff := func() []string {
+		t.Helper()
+		var groups []string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(),
+			`select slack_off from user_notification_preferences where user_id = $1`, scope.UserID).Scan(&groups))
+		return groups
+	}
+	// A client that doesn't know Slack leaves it as everyone starts, and then as it is.
+	const older = `{"emailEnabled":true,"emailFormat":"digest"}`
+	putNotificationChoices(t, api, scope, "/notification-preferences", older)
+	require.ElementsMatch(t, defaultSlackOff, slackOff())
+	putNotificationChoices(t, api, scope, "/notification-preferences", `{"emailEnabled":true,"emailFormat":"digest","slackOff":["qa"]}`)
+	putNotificationChoices(t, api, scope, "/notification-preferences", older)
+	require.Equal(t, []string{"qa"}, slackOff())
+}

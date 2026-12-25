@@ -16,6 +16,7 @@ import { apiErrorResponse } from "@/api/response.schema";
 import { verifyCronRequest } from "@/api/routes/cron/cron-auth";
 import { createLogger } from "@/lib/log";
 import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
+import { issueNotificationSlackService } from "@/lib/projects/issue-sheet/issue-notification-slack-service";
 import { runApprovalReminderSweep } from "@/lib/visual-workflows/human-approval-notifications";
 import {
   runJobDueReminderSweep,
@@ -33,7 +34,7 @@ const logger = createLogger("cron-issue-notification-digest");
  * How long the digest waits for one sweep. All of them together stay a minute inside the 300 s
  * function limit (`maxDuration` in the API catch-all route), so the digest is always sent.
  */
-const SWEEP_TIMEOUT_MS = 26_000;
+const SWEEP_TIMEOUT_MS = 24_000;
 
 const SWEEPS = {
   dueReminders: () => runJobDueReminderSweep(),
@@ -44,8 +45,9 @@ const SWEEPS = {
   glossaryProposals: () => runGlossaryProposalSweep(),
   projectsDue: () => runProjectDueSweep(),
   stoppedConnections: () => runStoppedConnectionSweep(),
-  // Last, because it waits for the billing service.
+  // Last, because they wait for the billing service and for Slack.
   aiCredit: () => runAiCreditSweep(),
+  slackMessages: () => issueNotificationSlackService.runSweep(),
 };
 
 /** Rejects when the sweep fails or takes too long. A slow one goes on, for the next digest. */

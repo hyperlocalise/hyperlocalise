@@ -668,6 +668,8 @@ export const issueNotifications = pgTable(
       .default(sql`'{}'::jsonb`),
     readAt: timestamp("read_at", { withTimezone: true }),
     emailedAt: timestamp("emailed_at", { withTimezone: true }),
+    /** Sent to the reader in Slack, or not wanted there. */
+    slackedAt: timestamp("slacked_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -729,6 +731,15 @@ export const NOTIFICATION_GROUPS = [
 ] as const;
 export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number];
 
+/** Slack starts with the few things that can't wait: tasks, mentions and a workspace in trouble. */
+export const DEFAULT_SLACK_OFF: NotificationGroup[] = [
+  "claimable",
+  "queries",
+  "qa",
+  "glossaries",
+  "projects",
+];
+
 /** How much someone hears of one project. Without a row they hear of everything. */
 export type ProjectNotificationLevel = "mentions" | "muted";
 
@@ -752,6 +763,11 @@ export const userNotificationPreferences = pgTable("user_notification_preference
   // The notifications are still made, and hidden or not emailed.
   inboxOff: text("inbox_off").array().$type<NotificationGroup[]>().notNull().default([]),
   emailOff: text("email_off").array().$type<NotificationGroup[]>().notNull().default([]),
+  slackOff: text("slack_off")
+    .array()
+    .$type<NotificationGroup[]>()
+    .notNull()
+    .default(DEFAULT_SLACK_OFF),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()
@@ -778,5 +794,29 @@ export const userProjectNotificationLevels = pgTable(
     primaryKey({ columns: [table.userId, table.projectId] }),
     index("idx_user_project_notification_levels_project").on(table.projectId),
     check("user_project_notification_levels_level", sql`${table.level} in ('mentions', 'muted')`),
+  ],
+);
+
+/**
+ * People who get their notifications as Slack direct messages, for each workspace. The team is the
+ * Slack workspace they were found in: when an admin connects another one, this no longer counts.
+ */
+export const userSlackConnections = pgTable(
+  "user_slack_connections",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    slackTeamId: text("slack_team_id").notNull(),
+    slackUserId: text("slack_user_id").notNull(),
+    /** Only what happens after this is sent. */
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.organizationId] }),
+    index("idx_user_slack_connections_organization").on(table.organizationId),
   ],
 );
