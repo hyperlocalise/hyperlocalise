@@ -16,8 +16,40 @@ import { useMemo } from "react";
 
 import type { HyperlabGoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import type { HyperlabAudience } from "@/packages/hyperlab/building-audiences/audience";
+import type {
+  HyperlabFlag,
+  HyperlabFlagConfig,
+  HyperlabAssignment,
+} from "@/packages/hyperlab/editing-flags/flag";
+import type {
+  HyperlabExperiment,
+  HyperlabExperimentListItem,
+  HyperlabVariant,
+  HyperlabVariantOta,
+  HyperlabOtaDistribution,
+  HyperlabAllocation,
+  HyperlabIssueCode,
+  HyperlabIssue,
+  HyperlabReadiness,
+} from "@/packages/hyperlab/running-experiments/experiment";
 
 export type { HyperlabGoSvcClient };
+export type {
+  HyperlabAudience,
+  HyperlabFlag,
+  HyperlabFlagConfig,
+  HyperlabAssignment,
+  HyperlabExperiment,
+  HyperlabExperimentListItem,
+  HyperlabVariant,
+  HyperlabVariantOta,
+  HyperlabOtaDistribution,
+  HyperlabAllocation,
+  HyperlabIssueCode,
+  HyperlabIssue,
+  HyperlabReadiness,
+};
 
 export function useHyperlabClient(): HyperlabGoSvcClient {
   const { client } = useGoSvcClient();
@@ -75,15 +107,6 @@ export async function readHyperlabJson<T>(response: Response, fallbackMessage: s
   return body;
 }
 
-export type HyperlabFlag = {
-  id: string;
-  key: string;
-  description: string | null;
-  kind: "experiment" | "config";
-  createdAt: string;
-  updatedAt: string;
-};
-
 /** One variant that uses a shared audience or flag. */
 export type HyperlabUsageVariant = {
   id: string;
@@ -135,71 +158,6 @@ export type HyperlabFlagListItem = HyperlabFlag & {
   configPreview?: string | null;
 };
 
-export type HyperlabFlagConfig = {
-  flagId: string;
-  value: unknown;
-};
-
-export type HyperlabAudience = {
-  id: string;
-  name: string;
-  description: string | null;
-  criterion: unknown;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type HyperlabExperiment = {
-  id: string;
-  name: string;
-  status: "draft" | "active" | "archived";
-  kind: "toggle" | "ab";
-  audienceId: string | null;
-  rolloutPercentage: number;
-  startAt: string;
-  endAt: string;
-  timezone: string;
-  createdAt: string;
-  updatedAt: string;
-};
-
-/** What the list adds, so it can show and filter experiments without loading each one. */
-export type HyperlabExperimentListItem = HyperlabExperiment & {
-  /** Projects whose distributions the variants link. Empty for a flag-only experiment. */
-  projectIds: string[];
-  audienceName: string | null;
-  controlDistributionName: string | null;
-  variants: { key: string; isControl: boolean; rolloutPercentage: number }[];
-};
-
-export type HyperlabIssueCode =
-  | "no_control"
-  | "split_total"
-  | "ended_schedule"
-  | "no_enabled_flag"
-  | "variant_without_flag"
-  | "pack_without_flag"
-  | "pack_revoked"
-  | "pack_unpublished"
-  | "pack_format_mismatch"
-  | "pack_locale_limited"
-  | "flag_conflict";
-
-/** Something that stops an experiment from running (`blocking`) or that changes its results. */
-export type HyperlabIssue = {
-  code: HyperlabIssueCode;
-  blocking: boolean;
-  variantId?: string;
-  variantKey?: string;
-  distributionName?: string;
-  locales?: string[];
-  flagKey?: string;
-  experimentId?: string;
-  experimentName?: string;
-};
-
-export type HyperlabReadiness = { ready: boolean; issues: HyperlabIssue[] };
-
 export type HyperlabVisitorResult = {
   outcome: "matched" | "outside_audience" | "outside_traffic";
   delivery: "draft" | "archived" | "scheduled" | "running" | "ended";
@@ -221,57 +179,6 @@ export type HyperlabVisitorResult = {
     locale: string | null;
     locales: string[];
   } | null;
-};
-
-export type HyperlabVariantOta = {
-  distributionId: string;
-  hash: string;
-  branch: string;
-  format: string;
-  name: string;
-  projectId: string;
-  revoked: boolean;
-  /** Null until the distribution has a release. */
-  releaseSequence: number | null;
-  locales: string[];
-};
-
-export type HyperlabOtaDistribution = {
-  id: string;
-  name: string;
-  hash: string;
-  branch: string;
-  format: string;
-  projectId: string;
-  projectName: string;
-  destinationName: string | null;
-  releaseSequence: number | null;
-  locales: string[];
-};
-
-export type HyperlabVariant = {
-  id: string;
-  experimentId: string;
-  key: string;
-  audienceId: string | null;
-  rolloutPercentage: number;
-  isControl: boolean;
-  ota?: HyperlabVariantOta | null;
-};
-
-export type HyperlabAllocation = {
-  id: string;
-  variantId: string;
-  start: number;
-  end: number;
-};
-
-export type HyperlabAssignment = {
-  id: string;
-  flagId: string;
-  variantId: string;
-  enabled: boolean;
-  payload: unknown;
 };
 
 export type HyperlabClientKey = {

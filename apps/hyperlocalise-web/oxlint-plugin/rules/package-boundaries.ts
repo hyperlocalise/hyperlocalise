@@ -29,6 +29,8 @@ const FOUNDATION = [
   /^src\/components\/workspace-list-header(\.messages)?$/,
   // Logos of the products we connect to.
   /^src\/components\/(integration-logo\/simple-brand-icon|issue-tracker\/issue-tracker-icon)$/,
+  /^src\/components\/settings\/settings-(item|section)$/,
+  /^src\/components\/role-icons\/role-icons$/,
   /^src\/components\/locale-menu\//,
   /^src\/components\/projects-menu\//,
   /^src\/hooks\/use-(action|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,

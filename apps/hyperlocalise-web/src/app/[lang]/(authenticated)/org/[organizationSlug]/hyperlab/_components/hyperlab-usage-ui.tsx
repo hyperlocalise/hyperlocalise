@@ -44,7 +44,7 @@ import {
   type HyperlabUsageExperiment,
 } from "./hyperlab-api";
 import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
-import { HyperlabStatusBadge } from "./hyperlab-status-badge";
+import { HyperlabStatusBadge } from "@/packages/hyperlab/running-experiments/status-badge";
 import { HyperlabTable, HyperlabTableCell, HyperlabTableRow } from "./hyperlab-ui";
 import { usageFromError } from "./hyperlab-usage";
 

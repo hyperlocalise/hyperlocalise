@@ -14,6 +14,7 @@
  */
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { experimentStatusMessages } from "@/packages/hyperlab/running-experiments/status-badge.messages";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -37,9 +38,9 @@ const PART_MESSAGES: Record<string, MessageDescriptor> = {
 };
 
 const STATUS_MESSAGES: Record<string, MessageDescriptor> = {
-  draft: sharedMessages.statusDraft,
+  draft: experimentStatusMessages.statusDraft,
   active: sharedMessages.statusActive,
-  archived: sharedMessages.statusArchived,
+  archived: experimentStatusMessages.statusArchived,
 };
 
 function entryMessage(item: ActivityLogItem): MessageDescriptor {

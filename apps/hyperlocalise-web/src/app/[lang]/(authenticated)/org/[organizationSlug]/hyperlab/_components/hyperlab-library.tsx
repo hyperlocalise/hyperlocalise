@@ -41,11 +41,21 @@ import { ReleasesPagination } from "../../projects/[projectId]/releases/_compone
 import { hyperlabMessages } from "./hyperlab.messages";
 import type { HyperlabFlag, HyperlabUsage } from "./hyperlab-api";
 import { HyperlabCreateFlagDialog } from "./hyperlab-create-dialogs";
-import { countRules, criterionToRuleGroup, summarizeCriterion } from "./hyperlab-criterion";
-import { EXPERIMENT_STATES, experimentState } from "./hyperlab-experiment-state";
+import {
+  countRules,
+  criterionToRuleGroup,
+  summarizeCriterion,
+} from "@/packages/hyperlab/building-audiences/audience-criterion";
+import {
+  EXPERIMENT_STATES,
+  experimentState,
+} from "@/packages/hyperlab/running-experiments/experiment-state";
 import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
 import { useHyperlabAudiencesQuery, useHyperlabFlagsQuery } from "./hyperlab-queries";
-import { EXPERIMENT_STATE_MESSAGES, HyperlabStatusBadge } from "./hyperlab-status-badge";
+import {
+  EXPERIMENT_STATE_MESSAGES,
+  HyperlabStatusBadge,
+} from "@/packages/hyperlab/running-experiments/status-badge";
 import {
   HyperlabEmptyState,
   HyperlabLoadError,

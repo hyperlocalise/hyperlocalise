@@ -34,7 +34,10 @@ import { apiClient } from "@/lib/api-client-instance";
 
 import { hyperlabMessages as sharedMessages } from "./hyperlab.messages";
 import { hyperlabExperimentMessages as messages } from "./hyperlab-experiment.messages";
-import { localeCoverage, type PackSummary } from "./hyperlab-experiment-state";
+import {
+  localeCoverage,
+  type PackSummary,
+} from "@/packages/hyperlab/running-experiments/experiment-state";
 import { readHyperlabJson } from "./hyperlab-api";
 import {
   HyperlabLoadError,

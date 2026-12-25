@@ -41,7 +41,7 @@ import {
   type HyperlabAudience,
   type HyperlabVisitorResult,
 } from "./hyperlab-api";
-import { criterionAttributeNames } from "./hyperlab-criterion";
+import { criterionAttributeNames } from "@/packages/hyperlab/building-audiences/audience-criterion";
 import { hyperlabMessages as sharedMessages } from "./hyperlab.messages";
 import { hyperlabExperimentMessages as messages } from "./hyperlab-experiment.messages";
 import { useHyperlabAudiencesQuery } from "./hyperlab-queries";

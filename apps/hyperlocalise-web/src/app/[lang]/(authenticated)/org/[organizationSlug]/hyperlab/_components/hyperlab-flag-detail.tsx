@@ -46,7 +46,7 @@ import {
   type HyperlabUsage,
 } from "./hyperlab-api";
 import { HyperlabFlagAssignments } from "./hyperlab-flag-assignments";
-import { HyperlabJsonEditor } from "./hyperlab-json-editor";
+import { HyperlabJsonEditor } from "@/packages/hyperlab/editing-flags/json-editor";
 import { FLAG_KIND_BADGES } from "./hyperlab-library";
 import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
 import { HyperlabPageShell } from "./hyperlab-page-shell";

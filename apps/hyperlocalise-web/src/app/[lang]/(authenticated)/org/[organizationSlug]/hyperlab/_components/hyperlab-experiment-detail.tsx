@@ -44,7 +44,7 @@ import {
   HyperlabWorkspaceProvider,
   useHyperlabWorkspace,
 } from "../store/hyperlab-workspace-context";
-import { HyperlabAllocationBar } from "./hyperlab-allocation-bar";
+import { HyperlabAllocationBar } from "@/packages/hyperlab/splitting-traffic/allocation-bar";
 import {
   useHyperlabClient,
   hyperlabQueryKeys,
@@ -59,7 +59,7 @@ import {
 import { HyperlabExperimentActivity } from "./hyperlab-experiment-activity";
 import { hyperlabMessages as messages } from "./hyperlab.messages";
 import { hyperlabExperimentMessages as experimentMessages } from "./hyperlab-experiment.messages";
-import { experimentState } from "./hyperlab-experiment-state";
+import { experimentState } from "@/packages/hyperlab/running-experiments/experiment-state";
 import { HyperlabIssues, useHyperlabFailure } from "./hyperlab-issues";
 import { HyperlabLifecycleActions } from "./hyperlab-lifecycle-actions";
 import { HyperlabPackComparison } from "./hyperlab-pack-comparison";
@@ -69,8 +69,9 @@ import {
   useHyperlabFlagsQuery,
   useHyperlabReadinessQuery,
 } from "./hyperlab-queries";
-import { equalVariantRollouts, formatScheduleRange } from "./hyperlab-schedule";
-import { HyperlabStatusBadge } from "./hyperlab-status-badge";
+import { formatScheduleRange } from "@/packages/hyperlab/scheduling-experiments/experiment-schedule";
+import { equalVariantRollouts } from "@/packages/hyperlab/splitting-traffic/rollout";
+import { HyperlabStatusBadge } from "@/packages/hyperlab/running-experiments/status-badge";
 import { HyperlabTestVisitorDialog } from "./hyperlab-test-visitor-dialog";
 import { HyperlabTrafficTab } from "./hyperlab-traffic-tab";
 import { HyperlabLoadError, HyperlabLoadingRows } from "./hyperlab-ui";
