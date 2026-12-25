@@ -20,6 +20,7 @@ import {
 } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
+import { waitsForApproval, type SyncPush } from "@/lib/projects/content-sync/sync-push";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
 import {
@@ -169,6 +170,8 @@ export async function runPushBrazeTemplates(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   sourcePaths?: string[];
+  /** Set when a sync runs the push. */
+  sync?: SyncPush;
 }): Promise<PushBrazeTemplatesResult> {
   const braze = input.automation.toolConfig.braze;
   if (!braze?.enabled || !braze.workosUserId) {
@@ -212,6 +215,9 @@ export async function runPushBrazeTemplates(input: {
     projectTargetLocales,
     configuredSourceLocale: braze.sourceLocale,
   });
+  for (const locale of localeMapping.unmappedProjectTargets) {
+    input.sync?.onSkipped("locale_unmapped", locale);
+  }
 
   const mappings = selectBrazePushMappings(
     selectInScopeBrazeMappings(
@@ -228,6 +234,7 @@ export async function runPushBrazeTemplates(input: {
       {
         templateIds: braze.templateIds,
         contentBlockIds: braze.contentBlockIds,
+        onlyChosen: Boolean(input.sync),
       },
     ),
     input.sourcePaths,
@@ -277,7 +284,11 @@ export async function runPushBrazeTemplates(input: {
           approvedTranslationsOnly: true,
           readyTranslationsOnly: true,
         });
-        if (approved.translatedKeyCount === 0 || approved.loadedKeyCount === 0) {
+        if (
+          waitsForApproval(input.sync, approved, projectLocale) ||
+          approved.translatedKeyCount === 0 ||
+          approved.loadedKeyCount === 0
+        ) {
           result.skippedLocales += 1;
           continue;
         }
@@ -291,6 +302,7 @@ export async function runPushBrazeTemplates(input: {
           approved: approved.prefilled,
           overwriteWhenRemoteNewer,
           warn: (message) => warn(`${label} [${suffix}]: ${message}`),
+          onRemoteNewer: () => input.sync?.onSkipped("remote_newer", projectLocale),
         });
         if (isPushed) {
           result.pushedLocales += 1;
@@ -440,6 +452,7 @@ async function pushBrazeCopy(input: {
   approved: Record<string, string>;
   overwriteWhenRemoteNewer: boolean;
   warn: (message: string) => void;
+  onRemoteNewer: () => void;
 }): Promise<boolean> {
   const { client, mapping, suffix } = input;
   const kind = mapping.resourceKind;
@@ -504,6 +517,7 @@ async function pushBrazeCopy(input: {
     })
   ) {
     if (lastHash !== contentHash) {
+      input.onRemoteNewer();
       input.warn("left as it is, because the copy was changed in Braze after the last push.");
     }
     return false;

@@ -225,6 +225,8 @@ export async function runImportBrazeCampaigns(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   workflowRunId?: string;
+  /** Without anything chosen of a kind, brings in nothing of it, instead of all of it. */
+  onlyChosen?: boolean;
 }): Promise<ImportBrazeCampaignsResult> {
   const config = input.automation.toolConfig.brazeCampaigns;
   if (!config?.enabled) {
@@ -240,7 +242,7 @@ export async function runImportBrazeCampaigns(input: {
     workosUserId: config.workosUserId,
   });
   if (isErr(loaded)) {
-    throw new Error(loaded.error.message);
+    throw new Error(loaded.error.message, { cause: loaded.error.code });
   }
 
   const [project] = await db
@@ -301,7 +303,9 @@ export async function runImportBrazeCampaigns(input: {
   const warn = createBrazeRunWarnings(warnings);
 
   const campaignResults = await mapWithConcurrency(
-    await resolveBrazeCampaignImportTargets(loaded.value.client, campaignIds, warn),
+    input.onlyChosen && campaignIds.length === 0
+      ? []
+      : await resolveBrazeCampaignImportTargets(loaded.value.client, campaignIds, warn),
     BRAZE_CAMPAIGN_IMPORT_CONCURRENCY,
     async (target) => {
       if (!target) {
@@ -356,7 +360,9 @@ export async function runImportBrazeCampaigns(input: {
   );
 
   const canvasResults = await mapWithConcurrency(
-    await resolveBrazeCanvasImportTargets(loaded.value.client, canvasIds, warn),
+    input.onlyChosen && canvasIds.length === 0
+      ? []
+      : await resolveBrazeCanvasImportTargets(loaded.value.client, canvasIds, warn),
     BRAZE_CAMPAIGN_IMPORT_CONCURRENCY,
     async (target) => {
       if (!target) {

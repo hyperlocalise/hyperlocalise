@@ -1,9 +1,9 @@
 ---
 title: "Sync content into a project"
-description: "Bring source text into Platform from repositories, content systems, help centers, Notion or Google Drive, and return translations."
+description: "Bring source text into Platform from repositories, content systems, help centers, marketing tools, Notion or Google Drive, and return translations."
 ---
 
-Content sync moves files between a connected repository and a native project. Add syncs on a project's **Sync** page: one project can have several, each with its own repository, folder and branch, or its own content from [Contentful](#sync-with-contentful), [Zendesk](#sync-with-zendesk), [Intercom](#sync-with-intercom), [Sanity](#sync-with-sanity), [Webflow](#sync-with-webflow), [Storyblok](#sync-with-storyblok), [Notion](#sync-with-notion) or [Google Drive](#sync-with-google-drive). A GitHub repository can also sync from its **Automation** settings under **Integrations → GitHub**, and a visual workflow can run a **Content sync** step.
+Content sync moves files between a connected repository and a native project. Add syncs on a project's **Sync** page: one project can have several, each with its own repository, folder and branch, or its own content from [Contentful](#sync-with-contentful), [Zendesk](#sync-with-zendesk), [Intercom](#sync-with-intercom), [Sanity](#sync-with-sanity), [Webflow](#sync-with-webflow), [Storyblok](#sync-with-storyblok), [Braze](#sync-with-braze), [Iterable](#sync-with-iterable), [Customer.io](#sync-with-customerio), [Loops](#sync-with-loops), [HubSpot](#sync-with-hubspot), [Mailchimp](#sync-with-mailchimp), [Notion](#sync-with-notion) or [Google Drive](#sync-with-google-drive). A GitHub repository can also sync from its **Automation** settings under **Integrations → GitHub**, and a visual workflow can run a **Content sync** step.
 
 Connecting GitHub, GitLab or Bitbucket gives Platform access to repositories. It does not start a file sync or generate translations.
 
@@ -156,6 +156,72 @@ A Storyblok sync brings stories into the project, one file each. The plan of the
 
 Once every string of a story is approved for a language, that translation goes back to the story, and you publish it in Storyblok. Text that someone wrote or changed there is never replaced.
 
+## Sync with Braze
+
+A Braze sync brings email templates, Content Blocks, and draft campaigns and Canvases into the project, one file each.
+
+1. [Connect your Braze account](/platform/connections/braze) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Braze**.
+3. Choose what to bring in. Campaigns and Canvases are in the list when they are drafts and the API key may read them. They need translation tags and languages in Braze first, see [Braze Campaigns and Canvas](/platform/connections/braze#braze-campaigns-and-canvas).
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of a file is approved for a language, a template or Content Block gets a copy for that language, such as `Welcome_fr-FR`, and a campaign or Canvas gets the translation in its draft. Text that someone changed in Braze is never replaced.
+
+## Sync with Iterable
+
+An Iterable sync brings templates and snippets into the project, one file each.
+
+1. [Connect your Iterable account](/platform/connections/iterable) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Iterable**.
+3. Choose the templates and snippets. Add the project's languages under **Project Settings** in Iterable first.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of a file is approved for a language, that translation goes to the template, or to a snippet of its own. Iterable has no drafts, so it uses the text from the next send. Text that someone wrote or changed in Iterable is never replaced.
+
+## Sync with Customer.io
+
+A Customer.io sync brings the messages of campaigns, broadcasts, newsletters and transactional messages into the project, one file each.
+
+1. [Connect your Customer.io account](/platform/connections/customer-io) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Customer.io**.
+3. Choose what to bring in. Add the languages to each message in Customer.io first, so that its translations have a place.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of a message is approved for a language, that translation goes to the message. Design Studio emails get a draft. Customer.io uses the other messages from the next send. Text that someone changed in Customer.io is never replaced.
+
+## Sync with Loops
+
+A Loops sync brings the emails of campaigns and workflows, and transactional emails, into the project, one file each.
+
+1. [Connect your Loops account](/platform/connections/loops) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Loops**.
+3. With nothing chosen, every email comes in, also ones added later. Choose emails to bring in only those.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of an email is approved for a language, Loops gets an unpublished copy of it, such as `Welcome [fr-FR]`. A copy that someone changed in Loops is never replaced.
+
+## Sync with HubSpot
+
+A HubSpot sync brings marketing emails, blog posts and forms into the project, one file each.
+
+1. [Connect your HubSpot account](/platform/connections/hubspot) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **HubSpot**.
+3. Choose the emails, blog posts and forms. Add the languages to the blog in HubSpot first, so that its posts have a place.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of a file is approved for a language, an email or blog post gets a draft in that language, and a form gets a form of its own. Text that someone changed in HubSpot is never replaced.
+
+## Sync with Mailchimp
+
+A Mailchimp sync brings campaigns and HTML templates into the project, one file each.
+
+1. [Connect your Mailchimp account](/platform/connections/mailchimp) under **Integrations**.
+2. On the project's **Sync** page, select **Add content** → **Repository or connected service**, and choose **Mailchimp**.
+3. With nothing chosen, every campaign and template comes in. Choose some to bring in only those. For a template made with drag and drop, choose a campaign that uses it.
+4. Choose a schedule, then select **Add sync** and **Sync now**.
+
+Once every string of a file is approved for a language, Mailchimp gets a draft in that language, such as `Welcome [fr-FR]`. Nothing is sent, and a draft that someone changed is never replaced.
+
 ## Sync with Notion
 
 A Notion sync brings pages, and the rows of databases, into the project as one file each.
@@ -180,9 +246,9 @@ Approved translations go to a folder for each language, beside the original file
 
 ### Whose account a sync uses
 
-Contentful, Zendesk, Webflow and Storyblok syncs use a connection of the workspace. Intercom, Sanity, Notion and Google Drive syncs use the account of the person who chose the content, and the sync's page shows whose it is. A colleague can change the schedule without taking the sync over. When they choose other content, the sync runs with their account from then on.
+Contentful, Zendesk, Webflow and Storyblok syncs use a connection of the workspace. The other services use the account of the person who chose the content, and the sync's page shows whose it is. A colleague can change the schedule without taking the sync over. When they choose other content, the sync runs with their account from then on.
 
-A project can have several syncs of one service, each with its own content and schedule. Two of them can't bring in the same section, collection, document type, page or folder, and one sync holds at most 50 of them. If you also have an automation for the same service, don't use it for the same content and languages as a sync.
+A project can have several syncs of one service, each with its own content and schedule. Two of them can't bring in the same section, collection, document type, message, page or folder, and one sync holds at most 50 of them. If you also have an automation for the same service, don't use it for the same content and languages as a sync.
 
 ## Connect the translation step
 

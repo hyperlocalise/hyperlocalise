@@ -12,10 +12,11 @@
  */
 import { dirname } from "node:path/posix";
 
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, countDistinct, desc, eq, inArray } from "drizzle-orm";
 
 import {
   contentSyncConfigSchema,
+  isSameSyncItem,
   isServiceSyncProvider,
   SERVICE_SYNC_PROVIDERS,
   SERVICE_SYNC_SETUP,
@@ -30,7 +31,15 @@ import {
   type WorkspaceAutomationRecord,
   type WorkspaceAutomationToolConfig,
 } from "@/lib/agents/workspace-automation-types";
+import { BRAZE_PIPES_SLUG } from "@/lib/braze/constants";
+import { runImportBrazeCampaigns } from "@/lib/braze/import-braze-campaigns";
+import { runImportBrazeTemplates } from "@/lib/braze/import-braze-templates";
+import { runPushBrazeCampaigns } from "@/lib/braze/push-braze-campaigns";
+import { runPushBrazeTemplates } from "@/lib/braze/push-braze-templates";
 import { getProjectContentSyncAutomation } from "@/lib/agents/workspace-automations";
+import { CUSTOMER_IO_PIPES_SLUG } from "@/lib/customer-io/constants";
+import { runImportCustomerIoCampaigns } from "@/lib/customer-io/import-customer-io-campaigns";
+import { runPushCustomerIoCampaigns } from "@/lib/customer-io/push-customer-io-campaigns";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 import {
   GOOGLE_DRIVE_PIPES_SLUG,
@@ -39,7 +48,19 @@ import {
 import { GOOGLE_DRIVE_NEEDS_REAUTHORIZATION } from "@/lib/google-drive/drive-api";
 import { runImportGoogleDriveFiles } from "@/lib/google-drive/import-google-drive-files";
 import { runPushGoogleDriveTranslations } from "@/lib/google-drive/push-google-drive-translations";
+import { HUBSPOT_PIPES_SLUG } from "@/lib/hubspot/constants";
+import { runImportHubspotContent } from "@/lib/hubspot/import-hubspot-content";
+import { runPushHubspotContent } from "@/lib/hubspot/push-hubspot-content";
+import { ITERABLE_PIPES_SLUG } from "@/lib/iterable/constants";
+import { runImportIterableTemplates } from "@/lib/iterable/import-iterable-templates";
+import { runPushIterableTemplates } from "@/lib/iterable/push-iterable-templates";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
+import { LOOPS_PIPES_SLUG } from "@/lib/loops/constants";
+import { runImportLoopsEmails } from "@/lib/loops/import-loops-emails";
+import { runPushLoopsEmails } from "@/lib/loops/push-loops-emails";
+import { MAILCHIMP_PIPES_SLUG } from "@/lib/mailchimp/constants";
+import { runImportMailchimpContent } from "@/lib/mailchimp/import-mailchimp-content";
+import { runPushMailchimpContent } from "@/lib/mailchimp/push-mailchimp-content";
 import { buildIntercomArticleSourcePath } from "@/lib/intercom/article-markdown";
 import { INTERCOM_PIPES_SLUG } from "@/lib/intercom/constants";
 import { loadIntercomHelpCenter } from "@/lib/intercom/help-center";
@@ -54,6 +75,8 @@ import { runPushNotionTranslations } from "@/lib/notion/push-notion-translations
 import { getPipesAccountStatus } from "@/lib/pipes/accounts";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { loadSentTranslations } from "@/lib/projects/content-sync/sent-translations";
+import type { SyncPush, SyncPushSkipReason } from "@/lib/projects/content-sync/sync-push";
 import { createSanityClient } from "@/lib/sanity/client";
 import { SANITY_PIPES_SLUG } from "@/lib/sanity/constants";
 import { detectSanityDocumentTypes } from "@/lib/sanity/content-api";
@@ -101,7 +124,13 @@ export type ServiceSyncSummary = {
   };
 };
 
-type RunInput = { organizationId: string; automation: WorkspaceAutomationRecord };
+type RunInput = {
+  syncId: string;
+  organizationId: string;
+  automation: WorkspaceAutomationRecord;
+  /** The run of the sync. Every version of a file that the run stores keeps it. */
+  workflowRunId: string;
+};
 
 /** A connection of the workspace, and the project folder that its files come in to. */
 type WorkspaceConnection = { id: string; name: string; detail: string; folder: string };
@@ -111,6 +140,8 @@ type ServiceSync = {
   pipe?: PipesProviderSlug;
   /** For a service that is connected for the whole workspace. */
   connections?: (organizationId: string) => Promise<WorkspaceConnection[]>;
+  /** What a sync that brings in everything is called, when nothing else names it. */
+  name?: string;
   /** The project folder of a service without connections of the workspace. */
   folder?: (config: ContentSyncConfig) => string;
   itemKinds: readonly ContentSyncItem["kind"][];
@@ -172,12 +203,59 @@ function countSkipped(result: {
   };
 }
 
+/** Runs the pushes of a marketing service, and counts what became of each language of each file. */
+async function pushFinished(
+  ...pushes: ((sync: SyncPush) => Promise<{ pushedLocales: number; failedLocales: number }>)[]
+) {
+  const skipped: { reason: SyncPushSkipReason; locale: string }[] = [];
+  const total = { pushedLocales: 0, failedLocales: 0 };
+  for (const push of pushes) {
+    const result = await push({
+      onSkipped: (reason, locale) => skipped.push({ reason, locale }),
+    });
+    total.pushedLocales += result.pushedLocales;
+    total.failedLocales += result.failedLocales;
+  }
+  const unmapped = skipped.filter(({ reason }) => reason === "locale_unmapped");
+  return countSkipped({
+    ...total,
+    skipped,
+    unmappedLocales: [...new Set(unmapped.map(({ locale }) => locale))],
+  });
+}
+
 function countImported(result: { imported: number; skipped: number; failed: number }) {
   return {
     uploaded: result.imported,
     skipped: result.skipped,
     failed: result.failed,
     leftOut: 0,
+    limited: false,
+  };
+}
+
+/**
+ * The same for a marketing service. Its import counts every message that it checked as imported, also
+ * when the text hasn't changed, so the new versions of files tell the two apart. What it skipped is a
+ * copy in another language, or can't be translated.
+ */
+async function countChecked(
+  { workflowRunId, automation }: RunInput,
+  result: { imported: number; skipped: number; failed: number },
+) {
+  const versions = schema.repositorySourceFileVersions;
+  const [stored] = await db
+    .select({ files: countDistinct(versions.repositorySourceFileId) })
+    .from(versions)
+    .where(
+      and(eq(versions.projectId, automation.projectId!), eq(versions.workflowRunId, workflowRunId)),
+    );
+  const uploaded = Math.min(stored?.files ?? 0, result.imported);
+  return {
+    uploaded,
+    skipped: result.imported - uploaded,
+    failed: result.failed,
+    leftOut: result.skipped,
     limited: false,
   };
 }
@@ -190,6 +268,15 @@ function sanityDataset(config: ContentSyncConfig) {
 
 function idsOf(config: ContentSyncConfig, ...kinds: ContentSyncItem["kind"][]) {
   return (config.items ?? []).filter(({ kind }) => kinds.includes(kind)).map(({ id }) => id);
+}
+
+/** Braze: which of its two imports and pushes a sync needs. */
+function chosenInBraze({ automation }: RunInput) {
+  const { braze, brazeCampaigns } = automation.toolConfig;
+  return {
+    hasTemplates: Boolean(braze?.templateIds.length || braze?.contentBlockIds.length),
+    hasCampaigns: Boolean(brazeCampaigns?.campaignIds.length || brazeCampaigns?.canvasIds.length),
+  };
 }
 
 /** Every service runs with the settings that never replace what people wrote there. */
@@ -451,6 +538,155 @@ const SERVICE_SYNCS: Record<ServiceSyncProvider, ServiceSync> = {
     pull: async (input) => countImported(await runImportStoryblokStories(input)),
     push: async (input) => countOutcomes((await runPushStoryblokTranslations(input)).outcomes),
   },
+  braze: {
+    pipe: BRAZE_PIPES_SLUG,
+    folder: () => "braze",
+    itemKinds: ["template", "content_block", "campaign", "canvas"],
+    toolConfig: (config) => {
+      const account = {
+        enabled: true,
+        workosUserId: config.connectionId,
+        overwriteWhenRemoteNewer: false,
+      };
+      return {
+        braze: {
+          ...account,
+          templateIds: idsOf(config, "template"),
+          contentBlockIds: idsOf(config, "content_block"),
+        },
+        brazeCampaigns: {
+          ...account,
+          campaignIds: idsOf(config, "campaign"),
+          canvasIds: idsOf(config, "canvas"),
+        },
+      };
+    },
+    liveSettings: async ({ automation, sourceLocale }) => ({
+      braze: { ...automation.toolConfig.braze!, sourceLocale },
+      brazeCampaigns: { ...automation.toolConfig.brazeCampaigns!, sourceLocale },
+    }),
+    // Campaigns need more rights of the API key, so they are only read when somebody chose one.
+    pull: async (input) => {
+      const { hasTemplates, hasCampaigns } = chosenInBraze(input);
+      const none = { imported: 0, skipped: 0, failed: 0 };
+      const run = { ...input, onlyChosen: true };
+      const templates = hasTemplates ? await runImportBrazeTemplates(run) : none;
+      const campaigns = hasCampaigns ? await runImportBrazeCampaigns(run) : none;
+      return countChecked(input, {
+        imported: templates.imported + campaigns.imported,
+        skipped: templates.skipped + campaigns.skipped,
+        failed: templates.failed + campaigns.failed,
+      });
+    },
+    push: (input) => {
+      const { hasTemplates, hasCampaigns } = chosenInBraze(input);
+      return pushFinished(
+        ...(hasTemplates ? [(sync: SyncPush) => runPushBrazeTemplates({ ...input, sync })] : []),
+        ...(hasCampaigns ? [(sync: SyncPush) => runPushBrazeCampaigns({ ...input, sync })] : []),
+      );
+    },
+  },
+  iterable: {
+    pipe: ITERABLE_PIPES_SLUG,
+    folder: () => "iterable",
+    itemKinds: ["template", "snippet"],
+    toolConfig: (config) => ({
+      iterable: {
+        enabled: true,
+        workosUserId: config.connectionId,
+        templateIds: idsOf(config, "template"),
+        snippetIds: idsOf(config, "snippet"),
+      },
+    }),
+    liveSettings: async ({ automation, sourceLocale }) => ({
+      iterable: { ...automation.toolConfig.iterable!, sourceLocale },
+    }),
+    pull: async (input) =>
+      countChecked(input, await runImportIterableTemplates({ ...input, onlyChosen: true })),
+    push: (input) => pushFinished((sync) => runPushIterableTemplates({ ...input, sync })),
+  },
+  customer_io: {
+    pipe: CUSTOMER_IO_PIPES_SLUG,
+    folder: () => "customer-io",
+    itemKinds: ["campaign", "broadcast", "newsletter", "transactional"],
+    toolConfig: (config) => ({
+      customerIo: {
+        enabled: true,
+        workosUserId: config.connectionId,
+        campaignIds: idsOf(config, "campaign"),
+        broadcastIds: idsOf(config, "broadcast"),
+        newsletterIds: idsOf(config, "newsletter"),
+        transactionalMessageIds: idsOf(config, "transactional"),
+        overwriteWhenRemoteNewer: false,
+      },
+    }),
+    pull: async (input) => countChecked(input, await runImportCustomerIoCampaigns(input)),
+    push: async (input) => {
+      const { syncId, organizationId, automation } = input;
+      const projectId = automation.projectId!;
+      const sent = await loadSentTranslations({ syncId, organizationId, projectId });
+      return pushFinished((sync) =>
+        runPushCustomerIoCampaigns({ ...input, sync: { ...sync, sent } }),
+      );
+    },
+  },
+  loops: {
+    pipe: LOOPS_PIPES_SLUG,
+    name: "Loops",
+    folder: () => "loops",
+    itemKinds: ["transactional", "campaign", "workflow"],
+    toolConfig: (config) => ({
+      loops: {
+        enabled: true,
+        workosUserId: config.connectionId,
+        transactionalIds: idsOf(config, "transactional"),
+        campaignIds: idsOf(config, "campaign"),
+        workflowIds: idsOf(config, "workflow"),
+      },
+    }),
+    liveSettings: async ({ automation, sourceLocale }) => ({
+      loops: { ...automation.toolConfig.loops!, sourceLocale },
+    }),
+    pull: async (input) => countChecked(input, await runImportLoopsEmails(input)),
+    push: (input) => pushFinished((sync) => runPushLoopsEmails({ ...input, sync })),
+  },
+  hubspot: {
+    pipe: HUBSPOT_PIPES_SLUG,
+    folder: () => "hubspot",
+    itemKinds: ["email", "form", "blog_post"],
+    toolConfig: (config) => ({
+      hubspot: {
+        enabled: true,
+        workosUserId: config.connectionId,
+        emailIds: idsOf(config, "email"),
+        formIds: idsOf(config, "form"),
+        blogPostIds: idsOf(config, "blog_post"),
+        overwriteWhenRemoteNewer: false,
+      },
+    }),
+    liveSettings: async ({ automation, sourceLocale }) => ({
+      hubspot: { ...automation.toolConfig.hubspot!, sourceLocale },
+    }),
+    pull: async (input) => countChecked(input, await runImportHubspotContent(input)),
+    push: (input) => pushFinished((sync) => runPushHubspotContent({ ...input, sync })),
+  },
+  mailchimp: {
+    pipe: MAILCHIMP_PIPES_SLUG,
+    name: "Mailchimp",
+    folder: () => "mailchimp",
+    itemKinds: ["campaign", "template"],
+    toolConfig: (config) => ({
+      mailchimp: {
+        enabled: true,
+        workosUserId: config.connectionId,
+        campaignIds: idsOf(config, "campaign"),
+        templateIds: idsOf(config, "template"),
+        overwriteWhenRemoteNewer: false,
+      },
+    }),
+    pull: async (input) => countChecked(input, await runImportMailchimpContent(input)),
+    push: (input) => pushFinished((sync) => runPushMailchimpContent({ ...input, sync })),
+  },
 };
 
 const NEEDS_RECONNECT_ERROR: ContentSyncError = {
@@ -485,14 +721,28 @@ const RUN_ERRORS: Record<string, ContentSyncError> = {
   sanity_not_connected: NOT_CONNECTED_ERROR,
   webflow_not_connected: NOT_CONNECTED_ERROR,
   storyblok_not_connected: NOT_CONNECTED_ERROR,
+  braze_not_connected: NOT_CONNECTED_ERROR,
+  iterable_not_connected: NOT_CONNECTED_ERROR,
+  customer_io_not_connected: NOT_CONNECTED_ERROR,
+  loops_not_connected: NOT_CONNECTED_ERROR,
+  hubspot_not_connected: NOT_CONNECTED_ERROR,
+  mailchimp_not_connected: NOT_CONNECTED_ERROR,
   notion_needs_reauthorization: NEEDS_RECONNECT_ERROR,
   intercom_pipes_needs_reauthorization: NEEDS_RECONNECT_ERROR,
   sanity_pipes_needs_reauthorization: NEEDS_RECONNECT_ERROR,
+  braze_pipes_needs_reauthorization: NEEDS_RECONNECT_ERROR,
+  iterable_pipes_needs_reauthorization: NEEDS_RECONNECT_ERROR,
+  customer_io_pipes_needs_reauthorization: NEEDS_RECONNECT_ERROR,
+  loops_pipes_needs_reauthorization: NEEDS_RECONNECT_ERROR,
+  hubspot_pipes_needs_reauthorization: NEEDS_RECONNECT_ERROR,
+  mailchimp_pipes_needs_reauthorization: NEEDS_RECONNECT_ERROR,
   [GOOGLE_DRIVE_NEEDS_REAUTHORIZATION.message]: NEEDS_RECONNECT_ERROR,
   zendesk_source_locale_unavailable: SOURCE_LOCALE_MISSING_ERROR,
   intercom_source_locale_unmapped: SOURCE_LOCALE_MISSING_ERROR,
   sanity_source_locale_mismatch: SOURCE_LOCALE_MISSING_ERROR,
   webflow_source_locale_mismatch: SOURCE_LOCALE_MISSING_ERROR,
+  braze_source_locale_unmapped: SOURCE_LOCALE_MISSING_ERROR,
+  iterable_source_locale_unmapped: SOURCE_LOCALE_MISSING_ERROR,
   intercom_help_center_missing: ITEMS_MISSING_ERROR,
   storyblok_translation_export_unavailable: {
     code: "content_sync_storyblok_plan",
@@ -502,15 +752,24 @@ const RUN_ERRORS: Record<string, ContentSyncError> = {
 
 /** What to tell people about an import or a push that stopped, without showing its internals. */
 function runError(error: unknown): ContentSyncError {
-  const reason =
-    error instanceof NotionError ? error.code : error instanceof Error ? error.message : "";
-  if (RUN_ERRORS[reason]) {
-    return RUN_ERRORS[reason];
+  const reasons =
+    error instanceof NotionError
+      ? [error.code]
+      : error instanceof Error
+        ? [error.message, String(error.cause)]
+        : [];
+  const known = reasons.find((reason) => RUN_ERRORS[reason]);
+  if (known) {
+    return RUN_ERRORS[known];
   }
   // The service itself refused the account.
-  const isRefused =
-    typeof error === "object" && error && "statusCode" in error && error.statusCode === 401;
-  return isRefused ? NEEDS_RECONNECT_ERROR : UNAVAILABLE_ERROR;
+  const status =
+    typeof error === "object" && error
+      ? "statusCode" in error
+        ? error.statusCode
+        : "status" in error && error.status
+      : undefined;
+  return status === 401 ? NEEDS_RECONNECT_ERROR : UNAVAILABLE_ERROR;
 }
 
 /** Brings in what people chose in a connected service, then sends approved translations back. */
@@ -518,9 +777,10 @@ export async function executeServiceContentSync(input: {
   organizationId: string;
   projectId: string;
   syncId: string;
+  runId: string;
   provider: ServiceSyncProvider;
 }): Promise<Result<ServiceSyncSummary, ContentSyncError>> {
-  const { organizationId, projectId, syncId, provider } = input;
+  const { organizationId, projectId, syncId, runId: workflowRunId, provider } = input;
   const service = SERVICE_SYNCS[provider];
   const saved = await getProjectContentSyncAutomation({ organizationId, syncId });
   if (!saved) {
@@ -541,12 +801,14 @@ export async function executeServiceContentSync(input: {
   let pulled: ServiceSyncSummary["pulled"];
   try {
     const live = await service.liveSettings?.({
+      syncId,
       organizationId,
       automation,
+      workflowRunId,
       sourceLocale: project?.sourceLocale?.trim() || "en",
     });
     automation = { ...saved, toolConfig: { ...saved.toolConfig, ...live } };
-    pulled = await service.pull({ organizationId, automation });
+    pulled = await service.pull({ syncId, organizationId, automation, workflowRunId });
   } catch (error) {
     warn(error, "service content sync could not import");
     return err(runError(error));
@@ -570,7 +832,10 @@ export async function executeServiceContentSync(input: {
     return ok({ pulled, pushed: nothingSent });
   }
   try {
-    return ok({ pulled, pushed: await service.push({ organizationId, automation }) });
+    return ok({
+      pulled,
+      pushed: await service.push({ syncId, organizationId, automation, workflowRunId }),
+    });
   } catch (error) {
     warn(error, "service content sync could not send translations");
     return ok({ pulled, pushed: { ...nothingSent, error: runError(error) } });
@@ -615,7 +880,10 @@ export async function saveServiceSyncAutomation(
 }
 
 function hasSameItems(left: ContentSyncItem[] = [], right: ContentSyncItem[] = []) {
-  return left.length === right.length && left.every(({ id }) => right.some((it) => it.id === id));
+  return (
+    left.length === right.length &&
+    left.every((item) => right.some((other) => isSameSyncItem(item, other)))
+  );
 }
 
 /** The first thing chosen, and how many more there are: "Handbook +2". */
@@ -717,7 +985,7 @@ export async function resolveServiceSync(input: {
     resourceKey:
       connection?.name ||
       config.container?.title ||
-      nameOfItems(items, config.container?.id ?? provider),
+      nameOfItems(items, config.container?.id ?? service.name ?? provider),
     providerFolder: "",
     projectFolder: connection?.folder ?? service.folder!(config),
     container: SERVICE_SYNC_SETUP[provider].hasContainer ? config.container : undefined,

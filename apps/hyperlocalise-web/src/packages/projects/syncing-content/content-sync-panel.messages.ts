@@ -1318,6 +1318,216 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "rWTI4zMW1M",
     description: "Help under the service picker of a sync while Storyblok is chosen",
   },
+  brazeBehaviour: {
+    defaultMessage:
+      "Each template and Content Block gets a separate copy per language, and campaigns and Canvases get the translation in their draft. A language goes out once all its text is approved. Text that someone changed in Braze is never replaced.",
+    id: "ooE/yqIwYY",
+    description: "Help under the service picker of a sync while Braze is chosen",
+  },
+  iterableBehaviour: {
+    defaultMessage:
+      "A language goes out once all its text is approved, and Iterable uses it from the next send, because it has no drafts. Text that someone wrote in Iterable is never replaced, and translations it already has come in while the project has none.",
+    id: "atmZmWlluM",
+    description: "Help under the service picker of a sync while Iterable is chosen",
+  },
+  customerIoBehaviour: {
+    defaultMessage:
+      "A language goes out once all its text is approved. Design Studio emails get a draft, and Customer.io uses the other messages from the next send. Text that someone changed there is never replaced.",
+    id: "DXQUmwlXqx",
+    description: "Help under the service picker of a sync while Customer.io is chosen",
+  },
+  loopsBehaviour: {
+    defaultMessage:
+      "Each email gets a separate, unpublished copy per language, once all its text in that language is approved. Copies that someone changed in Loops are never replaced.",
+    id: "znox3lGJI3",
+    description: "Help under the service picker of a sync while Loops is chosen",
+  },
+  hubspotBehaviour: {
+    defaultMessage:
+      "Emails and blog posts get a draft per language, and each form gets a separate form per language, once all the text in that language is approved. Text that someone changed in HubSpot is never replaced.",
+    id: "addIaiKZfQ",
+    description: "Help under the service picker of a sync while HubSpot is chosen",
+  },
+  mailchimpBehaviour: {
+    defaultMessage:
+      "Each campaign and template gets a separate draft per language, once all its text in that language is approved. Mailchimp never sends them by itself, and drafts that someone changed are never replaced.",
+    id: "yI9MpQ5Gog",
+    description: "Help under the service picker of a sync while Mailchimp is chosen",
+  },
+  messagesLabel: {
+    defaultMessage: "Messages",
+    id: "N/NCLdSqh8",
+    description:
+      "Label of the picker of the marketing messages that a sync brings in, such as email templates and campaigns",
+  },
+  messagesPlaceholder: {
+    defaultMessage: "Choose messages",
+    id: "TzeizkJswn",
+    description: "Placeholder of the picker of marketing messages",
+  },
+  messagesSearch: {
+    defaultMessage: "Search by name…",
+    id: "nLkPjlhWXp",
+    description: "Search field of the picker of marketing messages",
+  },
+  brazeMessagesHelp: {
+    defaultMessage:
+      "Each one comes in as a file of its own. Campaigns and Canvases show when they are drafts and the API key may read them.",
+    id: "74aynj1ugm",
+    description: "Help under the picker of Braze templates, Content Blocks, campaigns and Canvases",
+  },
+  brazeMessagesNone: {
+    defaultMessage: "This Braze workspace has nothing to translate yet.",
+    id: "DNnhYdLCsy",
+    description:
+      "Shown when Braze has no templates, Content Blocks, campaigns or Canvases to choose from",
+  },
+  iterableMessagesHelp: {
+    defaultMessage: "Each template and snippet comes in as a file of its own.",
+    id: "a1T9UYsv/3",
+    description: "Help under the picker of Iterable templates and snippets",
+  },
+  iterableMessagesNone: {
+    defaultMessage: "This Iterable project has no templates or snippets yet.",
+    id: "cL9NKE+f22",
+    description: "Shown when Iterable has no templates or snippets to choose from",
+  },
+  customerIoMessagesHelp: {
+    defaultMessage:
+      "Each message in them comes in as a file of its own. Add the languages to the message in Customer.io first, so that its translations have a place.",
+    id: "I7AdZINSY6",
+    description:
+      "Help under the picker of Customer.io campaigns, broadcasts, newsletters and transactional messages",
+  },
+  customerIoMessagesNone: {
+    defaultMessage: "This Customer.io workspace has no messages yet.",
+    id: "conhREfNIH",
+    description: "Shown when Customer.io has no messages to choose from",
+  },
+  loopsMessagesAll: {
+    defaultMessage: "Every email",
+    id: "U/0qudoSWq",
+    description:
+      "Shown in the picker of Loops emails when nothing is chosen, so all of them come in",
+  },
+  loopsMessagesHelp: {
+    defaultMessage:
+      "Choose emails to bring in only those. Each email comes in as a file of its own, also new ones while nothing is chosen.",
+    id: "LxaUponXwj",
+    description: "Help under the picker of Loops emails",
+  },
+  loopsMessagesNone: {
+    defaultMessage: "This Loops team has no emails yet.",
+    id: "RAY2VodcLu",
+    description: "Shown when Loops has no emails to choose from",
+  },
+  hubspotContentLabel: {
+    defaultMessage: "Emails, blog posts and forms",
+    id: "30wmpwq0Mo",
+    description: "Label of the picker of the HubSpot content that a sync brings in",
+  },
+  hubspotContentPlaceholder: {
+    defaultMessage: "Choose emails, posts or forms",
+    id: "xr1cF2J4/C",
+    description: "Placeholder of the picker of HubSpot content",
+  },
+  hubspotContentHelp: {
+    defaultMessage:
+      "Each one comes in as a file of its own. Add the languages to the blog in HubSpot first, so that its posts have a place.",
+    id: "UQ7mFqA/lO",
+    description: "Help under the picker of HubSpot emails, blog posts and forms",
+  },
+  hubspotContentNone: {
+    defaultMessage: "This HubSpot account has no emails, blog posts or forms yet.",
+    id: "Ifio4j9UHm",
+    description: "Shown when HubSpot has nothing to choose from",
+  },
+  mailchimpMessagesLabel: {
+    defaultMessage: "Campaigns and templates",
+    id: "gjk3F+QuiS",
+    description:
+      "Label of the picker of the Mailchimp campaigns and templates that a sync brings in",
+  },
+  mailchimpMessagesAll: {
+    defaultMessage: "Every campaign and template",
+    id: "8HLEhmGXNg",
+    description:
+      "Shown in the picker of Mailchimp content when nothing is chosen, so all of it comes in",
+  },
+  mailchimpMessagesHelp: {
+    defaultMessage:
+      "Choose some to bring in only those. For a template made with drag and drop, choose a campaign that uses it.",
+    id: "JG9ub27tNB",
+    description: "Help under the picker of Mailchimp campaigns and templates",
+  },
+  mailchimpMessagesNone: {
+    defaultMessage: "This Mailchimp account has no campaigns or HTML templates yet.",
+    id: "AWyeKx6+QU",
+    description: "Shown when Mailchimp has nothing to choose from",
+  },
+  kindTemplates: {
+    defaultMessage: "Templates",
+    id: "vr7aE36BB2",
+    description: "Heading of the message templates in the picker of marketing messages",
+  },
+  kindContentBlocks: {
+    defaultMessage: "Content Blocks",
+    id: "1ptXNoByEP",
+    description:
+      "Heading of the Braze Content Blocks in the picker of marketing messages; the name Braze uses",
+  },
+  kindCampaigns: {
+    defaultMessage: "Campaigns",
+    id: "JIGmpAypdc",
+    description: "Heading of the campaigns in the picker of marketing messages",
+  },
+  kindCanvases: {
+    defaultMessage: "Canvases",
+    id: "E03QnRAa2E",
+    description:
+      "Heading of the Braze Canvases in the picker of marketing messages; the name Braze uses",
+  },
+  kindSnippets: {
+    defaultMessage: "Snippets",
+    id: "vbpbXyI3EO",
+    description: "Heading of the Iterable snippets in the picker of marketing messages",
+  },
+  kindBroadcasts: {
+    defaultMessage: "Broadcasts",
+    id: "+RQ+dOiSFP",
+    description: "Heading of the Customer.io broadcasts in the picker of marketing messages",
+  },
+  kindNewsletters: {
+    defaultMessage: "Newsletters",
+    id: "KoC/nSO7rC",
+    description: "Heading of the Customer.io newsletters in the picker of marketing messages",
+  },
+  kindTransactional: {
+    defaultMessage: "Transactional",
+    id: "fvEDLRRL4l",
+    description:
+      "Heading of messages such as receipts and password resets in the picker of marketing messages",
+  },
+  kindWorkflows: {
+    defaultMessage: "Workflows",
+    id: "uZFcqJWOJj",
+    description: "Heading of the Loops workflows in the picker of marketing messages",
+  },
+  kindEmails: {
+    defaultMessage: "Emails",
+    id: "aCdPVM1WLr",
+    description: "Heading of the HubSpot marketing emails in the picker of HubSpot content",
+  },
+  kindForms: {
+    defaultMessage: "Forms",
+    id: "RmedwB/C6I",
+    description: "Heading of the HubSpot forms in the picker of HubSpot content",
+  },
+  kindBlogPosts: {
+    defaultMessage: "Blog posts",
+    id: "Fp0+0RhXyp",
+    description: "Heading of the HubSpot blog posts in the picker of HubSpot content",
+  },
   helpCenterLabel: {
     defaultMessage: "Help Center",
     id: "dJ0LG01ASk",

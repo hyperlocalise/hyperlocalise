@@ -29,6 +29,12 @@ export const contentSyncProviderSchema = z.enum([
   "sanity",
   "webflow",
   "storyblok",
+  "braze",
+  "iterable",
+  "customer_io",
+  "loops",
+  "hubspot",
+  "mailchimp",
 ]);
 export type ContentSyncProvider = z.infer<typeof contentSyncProviderSchema>;
 
@@ -44,6 +50,12 @@ export const SERVICE_SYNC_PROVIDERS = [
   "sanity",
   "webflow",
   "storyblok",
+  "braze",
+  "iterable",
+  "customer_io",
+  "loops",
+  "hubspot",
+  "mailchimp",
 ] as const satisfies readonly ContentSyncProvider[];
 export type ServiceSyncProvider = (typeof SERVICE_SYNC_PROVIDERS)[number];
 
@@ -76,6 +88,12 @@ export const SERVICE_SYNC_SETUP: Record<
   sanity: { account: "own", hasContainer: true, needsItems: true },
   webflow: { account: "workspace", hasContainer: false, needsItems: true },
   storyblok: { account: "workspace", hasContainer: false, needsItems: false },
+  braze: { account: "own", hasContainer: false, needsItems: true },
+  iterable: { account: "own", hasContainer: false, needsItems: true },
+  customer_io: { account: "own", hasContainer: false, needsItems: true },
+  loops: { account: "own", hasContainer: false, needsItems: false },
+  hubspot: { account: "own", hasContainer: false, needsItems: true },
+  mailchimp: { account: "own", hasContainer: false, needsItems: false },
 };
 
 export function isServiceSyncProvider(value: unknown): value is ServiceSyncProvider {
@@ -124,13 +142,38 @@ export const CONTENT_SYNC_MAX_ITEMS = 50;
 
 /** Something people choose in a connected service: a Zendesk section, a Notion page. */
 export const contentSyncItemSchema = z.object({
-  kind: z.enum(["section", "page", "database", "folder", "file", "collection", "document_type"]),
+  kind: z.enum([
+    "section",
+    "page",
+    "database",
+    "folder",
+    "file",
+    "collection",
+    "document_type",
+    "template",
+    "content_block",
+    "campaign",
+    "canvas",
+    "snippet",
+    "broadcast",
+    "newsletter",
+    "transactional",
+    "workflow",
+    "email",
+    "form",
+    "blog_post",
+  ]),
   // The folders of Storyblok have their whole path as an id.
   id: z.string().trim().min(1).max(512),
   /** As it was when it was chosen, to name it when the service doesn't answer. */
   title: z.string().trim().max(500).default(""),
 });
 export type ContentSyncItem = z.infer<typeof contentSyncItemSchema>;
+
+/** Some services number each kind of message on its own, so an id alone isn't enough. */
+export function isSameSyncItem(left: ContentSyncItem, right: ContentSyncItem): boolean {
+  return left.kind === right.kind && left.id === right.id;
+}
 
 export const contentSyncConfigSchema = z.object({
   provider: contentSyncProviderSchema,

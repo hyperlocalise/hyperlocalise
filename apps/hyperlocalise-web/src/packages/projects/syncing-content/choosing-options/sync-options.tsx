@@ -71,6 +71,12 @@ const BEHAVIOUR = {
   sanity: messages.sanityBehaviour,
   webflow: messages.webflowBehaviour,
   storyblok: messages.storyblokBehaviour,
+  braze: messages.brazeBehaviour,
+  iterable: messages.iterableBehaviour,
+  customer_io: messages.customerIoBehaviour,
+  loops: messages.loopsBehaviour,
+  hubspot: messages.hubspotBehaviour,
+  mailchimp: messages.mailchimpBehaviour,
 } satisfies Record<SyncProvider, unknown>;
 
 /** The checkbox that runs a sync at each change in its service, and what the connection needs. */
