@@ -14,16 +14,15 @@
  */
 import { Column } from "@/components/ui/layout/column";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
-import Link from "next/link";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/ui/copy-button";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 
-import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { glossaryConceptCardMessages } from "./glossary-concept-card.messages";
 import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
@@ -36,7 +35,7 @@ import { Row } from "@/components/ui/layout/row";
 import {
   normalizedCatGlossaryTermStatus,
   type ContentEditorGlossaryTermStatus,
-} from "./content-editor-glossary-term-status";
+} from "./glossary-term-status";
 
 function readableLabel(value: string | null | undefined) {
   if (!value) return null;
@@ -46,15 +45,12 @@ function readableLabel(value: string | null | undefined) {
 function termStatus(term: ContentEditorGlossaryConceptTerm, intl: ReturnType<typeof useIntl>) {
   const status = normalizedCatGlossaryTermStatus(term);
   const labels = {
-    preferred: contentEditorIntelligencePanelMessages.glossaryPreferred,
-    admitted: contentEditorIntelligencePanelMessages.glossaryAdmitted,
-    draft: contentEditorIntelligencePanelMessages.glossaryDraft,
-    not_recommended: contentEditorIntelligencePanelMessages.glossaryNotRecommended,
-    obsolete: contentEditorIntelligencePanelMessages.glossaryObsolete,
-  } satisfies Record<
-    ContentEditorGlossaryTermStatus,
-    (typeof contentEditorIntelligencePanelMessages)[keyof typeof contentEditorIntelligencePanelMessages]
-  >;
+    preferred: glossaryConceptCardMessages.glossaryPreferred,
+    admitted: glossaryConceptCardMessages.glossaryAdmitted,
+    draft: glossaryConceptCardMessages.glossaryDraft,
+    not_recommended: glossaryConceptCardMessages.glossaryNotRecommended,
+    obsolete: glossaryConceptCardMessages.glossaryObsolete,
+  } satisfies Record<ContentEditorGlossaryTermStatus, MessageDescriptor>;
   const intents = {
     preferred: "success",
     admitted: "info",
@@ -120,7 +116,7 @@ function TermStatusIcon({ status }: { status: ContentEditorGlossaryTermStatus })
 function UntranslatableBadge({ intl }: { intl: ReturnType<typeof useIntl> }) {
   return (
     <Badge intent="neutral" appearance="outline">
-      {intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryUntranslatable)}
+      {intl.formatMessage(glossaryConceptCardMessages.glossaryUntranslatable)}
     </Badge>
   );
 }
@@ -169,7 +165,7 @@ function ConceptTermRow({
       </Box>
       <CopyButton
         value={term.text}
-        label={intl.formatMessage(contentEditorIntelligencePanelMessages.copyGlossaryTerm)}
+        label={intl.formatMessage(glossaryConceptCardMessages.copyGlossaryTerm)}
         variant="quiet"
         size="icon-xs"
         disabled={!term.text.trim()}
@@ -245,14 +241,26 @@ function resolveConceptDisplayTerms(concept: ContentEditorGlossaryConcept) {
   };
 }
 
+/** Renders the app's link to a page of the glossary. */
+export type GlossaryLinkRenderer = (props: {
+  href: string;
+  className: string;
+  children: ReactNode;
+}) => ReactNode;
+
+const LINK_CLASS_NAME =
+  "inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground";
+
 export function ContentEditorGlossaryConceptCard({
   concept,
   expanded,
   onToggle,
+  renderLink,
 }: {
   concept: ContentEditorGlossaryConcept;
   expanded: boolean;
   onToggle: () => void;
+  renderLink: GlossaryLinkRenderer;
 }) {
   const contentId = `glossary-concept-${concept.id.replaceAll(/[^a-zA-Z0-9_-]/g, "-")}`;
   const { isUntranslatable, sourceTerms, targetTerms, collapsedTerms } =
@@ -339,22 +347,20 @@ export function ContentEditorGlossaryConceptCard({
 
       <Box paddingTop="0.5u">
         <Row spacing="1.5u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
-          {concept.glossaryUrl?.startsWith("/org/") ? (
-            <Link
-              href={concept.glossaryUrl}
-              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.openGlossary} />
-            </Link>
-          ) : null}
-          {concept.conceptUrl?.startsWith("/org/") ? (
-            <Link
-              href={concept.conceptUrl}
-              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.openConcept} />
-            </Link>
-          ) : null}
+          {concept.glossaryUrl?.startsWith("/org/")
+            ? renderLink({
+                href: concept.glossaryUrl,
+                className: LINK_CLASS_NAME,
+                children: <FormattedMessage {...glossaryConceptCardMessages.openGlossary} />,
+              })
+            : null}
+          {concept.conceptUrl?.startsWith("/org/")
+            ? renderLink({
+                href: concept.conceptUrl,
+                className: LINK_CLASS_NAME,
+                children: <FormattedMessage {...glossaryConceptCardMessages.openConcept} />,
+              })
+            : null}
         </Row>
       </Box>
     </Box>

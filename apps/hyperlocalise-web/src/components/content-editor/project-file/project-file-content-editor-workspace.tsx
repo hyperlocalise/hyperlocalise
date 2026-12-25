@@ -147,7 +147,7 @@ import {
   type ContentEditorFindReplaceInput,
 } from "@/components/content-editor/queue/content-editor-find-replace";
 import type { MessageFormat } from "@/lib/i18n/message-format";
-import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
+import { glossaryFormatChecksForSegment } from "@/packages/content-editor/using-glossaries/glossary-checks";
 import { buildCatSegmentShareUrl } from "@/packages/strings/describing-strings/share-link";
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
 import type {

@@ -12,15 +12,12 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { getIntlShape } from "@/lib/app-i18n/intl";
+import { createIntl } from "react-intl";
 
-import {
-  glossaryFormatChecksForSegment,
-  glossarySourceTermsToHighlight,
-} from "./content-editor-glossary-checks";
+import { glossaryFormatChecksForSegment, glossarySourceTermsToHighlight } from "./glossary-checks";
 import type { ContentEditorGlossaryTerm } from "@/packages/strings/describing-strings/string-types";
 
-const testIntl = getIntlShape("en");
+const testIntl = createIntl({ locale: "en", messages: {} });
 
 const glossaryTerms: ContentEditorGlossaryTerm[] = [
   {

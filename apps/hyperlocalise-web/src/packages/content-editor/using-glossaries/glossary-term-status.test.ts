@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { normalizedCatGlossaryTermStatus } from "./content-editor-glossary-term-status";
+import { normalizedCatGlossaryTermStatus } from "./glossary-term-status";
 
 describe("normalizedCatGlossaryTermStatus", () => {
   it("maps explicit forbidden flags for status-less flat terms", () => {

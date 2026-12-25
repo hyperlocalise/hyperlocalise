@@ -11,11 +11,18 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { ContentEditorAddToGlossary } from "./content-editor-add-to-glossary";
+import {
+  ContentEditorAddToGlossary,
+  type ContentEditorAddToGlossaryRequests,
+} from "./add-to-glossary";
+
+const requests = {
+  createGlossary: async ({ name }: { name: string }) => ({ id: "glossary-new", name }),
+  createConcept: async () => undefined,
+} satisfies ContentEditorAddToGlossaryRequests;
 
 const teamProductId = "team-product";
 const teamMarketingId = "team-marketing";
@@ -34,8 +41,7 @@ const meta = {
     ),
   ],
   args: {
-    organizationSlug: "acme",
-    projectId: "project_1",
+    requests,
     teamId: teamProductId,
     teamName: "Product",
     sourceLocale: "en",
@@ -174,8 +180,7 @@ function SegmentRemountDemo({
       </button>
       <ContentEditorAddToGlossary
         key={segmentId}
-        organizationSlug="acme"
-        projectId="project_1"
+        requests={requests}
         teamId={teamProductId}
         teamName="Product"
         sourceLocale="en"
@@ -213,21 +218,19 @@ export const ResetsDraftsOnSegmentChange: Story = {
 
 /** What was typed stays, and the reason shows under the button. */
 export const NotAdded: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        http.post("*/v1/orgs/:organizationSlug/*", () =>
-          HttpResponse.json(
-            { error: "glossary_locked", message: "Someone locked this glossary. Ask its owner." },
-            { status: 409 },
-          ),
-        ),
-      ],
+  args: {
+    requests: {
+      ...requests,
+      createConcept: async () => {
+        throw new Error("Someone locked this glossary. Ask its owner.");
+      },
     },
   },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Add concept" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't");
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Someone locked this glossary",
+    );
     await expect(canvas.getByRole("textbox", { name: "Primary term" })).toHaveValue("Dashboard");
   },
 };

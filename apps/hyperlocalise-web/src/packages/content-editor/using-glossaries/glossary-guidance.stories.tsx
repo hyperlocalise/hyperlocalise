@@ -13,15 +13,16 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import {
-  contentEditorSegmentsFixture,
-  contentEditorIntelligenceFixture,
-} from "@/components/content-editor/shared/content-editor.fixture";
 import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
 
-import { ContentEditorGlossaryGuidance } from "./content-editor-glossary-guidance";
-import { requestCatGlossaryGuidance } from "./content-editor-glossary-guidance-event";
+import {
+  ContentEditorAddToGlossary,
+  type ContentEditorAddToGlossaryRequests,
+} from "./add-to-glossary";
+import type { GlossaryLinkRenderer } from "./glossary-concept-card";
+import { ContentEditorGlossaryGuidance } from "./glossary-guidance";
+import { requestCatGlossaryGuidance } from "./glossary-guidance-event";
 import {
   matchedGlossaryConceptFixture,
   primaryTermFallbackGlossaryConceptFixture,
@@ -29,22 +30,29 @@ import {
   untranslatableGlossaryConceptFixture,
   amountSourceOnlyFixture,
   amountWithViTargetFixture,
-} from "./content-editor-glossary-concept-card.fixture";
+} from "./glossary-concept-card.fixture";
+
+const renderGlossaryLink: GlossaryLinkRenderer = ({ children, ...link }) => (
+  <a {...link}>{children}</a>
+);
+
+const requests = {
+  createGlossary: async ({ name }: { name: string }) => ({ id: "glossary-new", name }),
+  createConcept: async () => undefined,
+} satisfies ContentEditorAddToGlossaryRequests;
 
 const teamProductId = "team-product";
 const teamMarketingId = "team-marketing";
 const teamLinguistsId = "team-linguists";
 const teamDefaultId = "team-default";
 
-const defaultTargetText = contentEditorSegmentsFixture[1]?.targetText ?? "";
-const emptyGlossarySource =
-  contentEditorSegmentsFixture[1]?.sourceText ??
-  "Dashboard card showing how many reviews still need approval.";
+const defaultTargetText = "Thẻ bảng điều khiển hiển thị số bản đánh giá còn cần duyệt.";
+const emptyGlossarySource = "Dashboard card showing how many reviews still need approval.";
 const glossaryEmptyTitle = `No glossary matches for "${emptyGlossarySource}"`;
 const glossaryEmptyDescription = `No project glossary concepts match "${emptyGlossarySource}".`;
 
 const conceptIntelligence: ContentEditorSegmentIntelligence = {
-  ...contentEditorIntelligenceFixture,
+  glossaryTerms: [],
   glossaryConcepts: [
     matchedGlossaryConceptFixture,
     {
@@ -81,6 +89,8 @@ const meta = {
     isLoading: false,
     canEditTranslations: true,
     teamName: "Product",
+    renderAddToGlossary: (form) => <ContentEditorAddToGlossary {...form} requests={requests} />,
+    renderGlossaryLink,
   },
 } satisfies Meta<typeof ContentEditorGlossaryGuidance>;
 
@@ -144,7 +154,6 @@ export const Loading: Story = {
 export const Empty: Story = {
   args: {
     intelligence: {
-      ...contentEditorIntelligenceFixture,
       glossaryTerms: [],
       glossaryConcepts: [],
       translationMemoryMatches: [],
@@ -161,7 +170,7 @@ export const Empty: Story = {
 };
 
 const untranslatableConceptIntelligence: ContentEditorSegmentIntelligence = {
-  ...contentEditorIntelligenceFixture,
+  glossaryTerms: [],
   glossaryConcepts: [untranslatableGlossaryConceptFixture],
 };
 
@@ -185,7 +194,7 @@ export const UntranslatableConcept: Story = {
 };
 
 const sourceOnlyConceptIntelligence: ContentEditorSegmentIntelligence = {
-  ...contentEditorIntelligenceFixture,
+  glossaryTerms: [],
   glossaryConcepts: [sourceOnlyGlossaryConceptFixture],
 };
 
@@ -208,7 +217,7 @@ export const SourceOnlyConcept: Story = {
 export const PrimaryTermFallback: Story = {
   args: {
     intelligence: {
-      ...contentEditorIntelligenceFixture,
+      glossaryTerms: [],
       glossaryConcepts: [primaryTermFallbackGlossaryConceptFixture],
     },
     targetLocale: "vi-VN",
@@ -227,7 +236,7 @@ export const PrimaryTermFallback: Story = {
 export const ConceptOnlyEmpty: Story = {
   args: {
     intelligence: {
-      ...contentEditorIntelligenceFixture,
+      glossaryTerms: [],
       glossaryConcepts: undefined,
     },
   },
@@ -248,8 +257,6 @@ export const AddToTeamGlossary: Story = {
     targetText: "Bảng điều khiển",
     sourceLocale: "en",
     targetLocale: "vi",
-    organizationSlug: "acme",
-    projectId: "project_1",
     canContributeTeamGlossary: true,
     teamName: "Product",
     projectTeamId: teamProductId,
@@ -297,8 +304,6 @@ export const AddToSingleTeamGlossary: Story = {
     targetText: "Bảng điều khiển",
     sourceLocale: "en",
     targetLocale: "vi",
-    organizationSlug: "acme",
-    projectId: "project_1",
     canContributeTeamGlossary: true,
     teamName: "Product",
     projectTeamId: teamProductId,
@@ -374,15 +379,13 @@ export const AddToTeamGlossaryEmpty: Story = {
     targetText: "Bảng điều khiển",
     sourceLocale: "en",
     targetLocale: "vi",
-    organizationSlug: "acme",
-    projectId: "project_1",
     canContributeTeamGlossary: true,
     teamName: "Product",
     projectTeamId: teamProductId,
     contributorTeams: [{ id: teamProductId, name: "Product" }],
     teamGlossaries: [],
     intelligence: {
-      ...contentEditorIntelligenceFixture,
+      glossaryTerms: [],
       glossaryConcepts: [],
       translationMemoryMatches: [],
     },
@@ -411,8 +414,6 @@ export const NamedTeamWithoutDefaultSection: Story = {
     targetText: "Số tiền",
     sourceLocale: "en-US",
     targetLocale: "vi-VN",
-    organizationSlug: "acme",
-    projectId: "project_1",
     projectTeamId: teamDefaultId,
     projectTeamSlug: DEFAULT_WORKSPACE_TEAM_SLUG,
     contributorTeams: [{ id: teamLinguistsId, name: "Linguists" }],
@@ -420,7 +421,7 @@ export const NamedTeamWithoutDefaultSection: Story = {
       { id: "glossary-linguists", name: "Internal Linguists", teamId: teamLinguistsId },
     ],
     intelligence: {
-      ...contentEditorIntelligenceFixture,
+      glossaryTerms: [],
       glossaryConcepts: [],
       translationMemoryMatches: [],
     },
@@ -444,14 +445,12 @@ export const FiltersSourceOnlyDuplicateConcepts: Story = {
     targetText: "Số tiền",
     sourceLocale: "en-US",
     targetLocale: "vi-VN",
-    organizationSlug: "acme",
-    projectId: "project_1",
     contributorTeams: [{ id: teamLinguistsId, name: "Linguists" }],
     teamGlossaries: [
       { id: "glossary-linguists", name: "Internal Linguists", teamId: teamLinguistsId },
     ],
     intelligence: {
-      ...contentEditorIntelligenceFixture,
+      glossaryTerms: [],
       glossaryConcepts: [amountWithViTargetFixture, amountSourceOnlyFixture],
       translationMemoryMatches: [],
     },
@@ -473,8 +472,6 @@ export const LockedStringAddConcept: Story = {
     targetText: "Bảng điều khiển",
     sourceLocale: "en",
     targetLocale: "vi",
-    organizationSlug: "acme",
-    projectId: "project_1",
     canContributeTeamGlossary: true,
     isTranslationLocked: true,
     teamName: "Product",

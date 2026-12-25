@@ -16,13 +16,20 @@ import { expect, userEvent, waitFor } from "storybook/test";
 
 import type { ContentEditorGlossaryConcept } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorGlossaryConceptCard } from "./content-editor-glossary-concept-card";
+import {
+  ContentEditorGlossaryConceptCard,
+  type GlossaryLinkRenderer,
+} from "./glossary-concept-card";
 import {
   matchedGlossaryConceptFixture,
   primaryTermFallbackGlossaryConceptFixture,
   sourceOnlyGlossaryConceptFixture,
   untranslatableGlossaryConceptFixture,
-} from "./content-editor-glossary-concept-card.fixture";
+} from "./glossary-concept-card.fixture";
+
+const renderGlossaryLink: GlossaryLinkRenderer = ({ children, ...link }) => (
+  <a {...link}>{children}</a>
+);
 
 function ConceptCardStoryHost({ concept }: { concept: ContentEditorGlossaryConcept }) {
   const [expanded, setExpanded] = useState(false);
@@ -32,6 +39,7 @@ function ConceptCardStoryHost({ concept }: { concept: ContentEditorGlossaryConce
       concept={concept}
       expanded={expanded}
       onToggle={() => setExpanded((current) => !current)}
+      renderLink={renderGlossaryLink}
     />
   );
 }

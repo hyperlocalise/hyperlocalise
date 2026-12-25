@@ -17,7 +17,7 @@ import type { ContentEditorGlossaryConcept } from "@/packages/strings/describing
 import {
   contentEditorGlossaryConceptHasTargetLocaleTerm,
   isCatGlossaryConceptVisibleForTargetLocale,
-} from "./content-editor-glossary-utils";
+} from "./glossary-concepts";
 
 const translatableWithVi: Pick<ContentEditorGlossaryConcept, "translatable" | "targetTerms"> = {
   translatable: true,

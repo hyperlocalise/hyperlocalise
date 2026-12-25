@@ -12,7 +12,7 @@
  */
 import type { IntlShape } from "react-intl";
 
-import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { addToGlossaryMessages } from "./add-to-glossary.messages";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
 
 export type ContentEditorContributorTeam = {
@@ -33,10 +33,10 @@ export function isHiddenDefaultContributorTeam(team: { slug?: string }) {
 
 export function formatCatSharedWithTeamGlossaryName(intl: IntlShape, teamName: string) {
   if (!teamName.trim()) {
-    return intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossaryNoteFallback);
+    return intl.formatMessage(addToGlossaryMessages.addToGlossaryNoteFallback);
   }
 
-  return intl.formatMessage(contentEditorIntelligencePanelMessages.addToGlossarySharedWithTeam, {
+  return intl.formatMessage(addToGlossaryMessages.addToGlossarySharedWithTeam, {
     teamName,
   });
 }
