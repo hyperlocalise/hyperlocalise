@@ -7,6 +7,7 @@ and urgency look.
 - `job-board.tsx`: `JobBoard`, one column for each status
 - `my-jobs.tsx`: `MyJobs`, the reader's own jobs by what they ask for. The sorting is in `my-jobs-sections.ts`
 - `job-toolbar.tsx`: `JobToolbar`, the search, filters and saved views above a list
+- `job-selection-bar.tsx`: `JobSelectionBar`, what to do with the selected jobs: assign, due date, urgent, cancel or delete
 - `urgent-badge.tsx`: `JobUrgentBadge` for a job, `UrgentBadge` for a file in one
 - `job-status.ts`: the statuses, and each one's icon and colour. The words are in `job-status.messages.ts`
 - `job-order.ts`: urgent first, due soonest first and most recent first
@@ -24,4 +25,4 @@ and urgency look.
 
 The package doesn't load jobs or know the app's addresses. The app turns its own jobs into
 `TrackedJob`s with `useTrackedJobs`, which works out the names, labels and links. `WorkspaceMyJobs` does
-the same for `MyJobs`.
+the same for `MyJobs`, and `WorkspaceJobSelectionBar` makes the changes `JobSelectionBar` asks for.

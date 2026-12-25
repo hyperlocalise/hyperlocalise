@@ -14,8 +14,8 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { summarizeBulkJobResults } from "./jobs-bulk-action-bar";
-import { jobsBulkActionBarMessages as messages } from "./jobs-bulk-action-bar.messages";
+import { summarizeBulkJobResults } from "./workspace-job-selection-bar";
+import { workspaceJobSelectionBarMessages as messages } from "./workspace-job-selection-bar.messages";
 
 describe("summarizeBulkJobResults", () => {
   it("gives each reason a job failed its own message", () => {

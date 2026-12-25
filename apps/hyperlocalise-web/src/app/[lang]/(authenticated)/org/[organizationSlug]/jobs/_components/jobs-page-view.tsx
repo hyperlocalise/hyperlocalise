@@ -34,7 +34,7 @@ import {
   type JobsStatusFilter,
   jobMatchesFilters,
 } from "./job-row";
-import { JobsBulkActionBar } from "./jobs-bulk-action-bar";
+import { WorkspaceJobSelectionBar } from "./workspace-job-selection-bar";
 import { JobBoard } from "@/packages/tracking-jobs/job-board";
 import { JobList, type JobListSelection } from "@/packages/tracking-jobs/job-list";
 import type { JobLinkRenderer } from "@/packages/tracking-jobs/tracked-job";
@@ -612,7 +612,7 @@ export const JobsPageView = observer(function JobsPageView({
       title={nativeJobsTitle}
       selectionBar={
         nativeSelection && pageStore ? (
-          <JobsBulkActionBar
+          <WorkspaceJobSelectionBar
             organizationSlug={organizationSlug}
             selectedJobIds={pageStore.selectedJobIds}
             jobs={visibleNativeJobs}

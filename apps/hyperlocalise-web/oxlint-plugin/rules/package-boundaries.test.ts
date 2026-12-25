@@ -38,7 +38,8 @@ describe("hyperlocalise/package-boundaries", () => {
          import { g } from "react";
          import { h } from "@/hooks/use-range-selection";
          import { i } from "@/lib/i18n/locale-display-names.messages";
-         import { j } from "@/lib/time-zone/format-timestamp";`,
+         import { j } from "@/lib/time-zone/format-timestamp";
+         import { k } from "@/lib/time-zone/calendar-day";`,
         inPackage,
       ),
     ).toEqual([]);

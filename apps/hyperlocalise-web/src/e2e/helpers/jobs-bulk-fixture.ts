@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 
-import { jobsBulkActionBarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-bulk-action-bar.messages";
+import { jobSelectionBarMessages } from "@/packages/tracking-jobs/job-selection-bar.messages";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
@@ -178,9 +178,9 @@ export function bulkBar(page: Page): Locator {
   return selectionBar(page);
 }
 
-export function bulkButton(page: Page, label: keyof typeof jobsBulkActionBarMessages) {
+export function bulkButton(page: Page, label: keyof typeof jobSelectionBarMessages) {
   return bulkBar(page).getByRole("button", {
-    name: uiText(jobsBulkActionBarMessages[label]),
+    name: uiText(jobSelectionBarMessages[label]),
     exact: true,
   });
 }
