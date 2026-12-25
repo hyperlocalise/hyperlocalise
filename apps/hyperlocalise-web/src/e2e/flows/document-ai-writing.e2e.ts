@@ -19,7 +19,7 @@ import type { MessageDescriptor } from "react-intl";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorConflictNoticeMessages as conflictMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
+import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
 import { contentEditorDocumentPaneMessages as paneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
 import { contentEditorFileViewMessages as fileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { documentEditorMessages as editorMessages } from "@/packages/documents/editing-documents/document-editor.messages";

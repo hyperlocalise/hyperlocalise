@@ -20,22 +20,22 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { FileViewPaneState } from "@/components/content-editor/file-view/content-editor-file-view-layout";
-import { ContentEditorStaleFileNotice } from "@/components/content-editor/conflicts/content-editor-stale-file-notice";
+import { ContentEditorStaleFileNotice } from "@/packages/content-editor/working-together/stale-file-notice";
 import type {
   ContentEditorSaveFile,
   ContentEditorStaleFile,
-} from "@/components/content-editor/shared/content-editor-file-save";
+} from "@/packages/content-editor/working-together/file-save";
 import { useContentEditorDocumentSave } from "@/components/content-editor/file-view/use-content-editor-document-save";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import {
   readPreviewBlockClick,
   type PreviewBlockClick,
-} from "@/components/content-editor/file-view/content-editor-preview-segment-link";
+} from "@/packages/strings/describing-strings/string-in-page";
 import {
   ContentEditorPresenceBlocks,
   type PresenceBlocksDocument,
-} from "@/components/content-editor/presence/content-editor-presence-blocks";
-import { useReportPresenceEdited } from "@/components/content-editor/presence/content-editor-presence-edited";
+} from "@/packages/content-editor/working-together/presence-blocks";
+import { useReportPresenceEdited } from "@/packages/content-editor/working-together/presence-edited";
 import { hubspotEmailPreviewSrcDoc } from "@/components/content-editor/file-view/content-editor-hubspot-email-preview";
 import {
   isFullHtmlDocument,

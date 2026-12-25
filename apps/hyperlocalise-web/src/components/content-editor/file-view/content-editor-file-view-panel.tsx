@@ -13,8 +13,8 @@
  * Version 2.0 or later.
  */
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
-import { ContentEditorSourceReviewBadge } from "@/components/content-editor/segment/content-editor-source-review";
+import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/packages/strings/describing-strings/source-review";
 import { ContentEditorVideoWorkspace } from "./content-editor-video-workspace";
 import { imageViewerMessages } from "./content-editor-image-viewer.messages";
 import { ContentEditorImageWorkspace } from "./content-editor-image-workspace";
@@ -34,21 +34,21 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
-import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
-import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
+import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
+import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
+import { ContentEditorSourceChangedBadge } from "@/packages/strings/describing-strings/source-changed-badge";
 import {
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
-} from "@/components/content-editor/segment/content-editor-segment-status";
+} from "@/packages/strings/describing-strings/string-status";
 import {
   ContentEditorStaleFileError,
   type ContentEditorFileSaveOptions,
   type ContentEditorSaveFile,
   type ContentEditorStaleFile,
-} from "@/components/content-editor/shared/content-editor-file-save";
-import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+} from "@/packages/content-editor/working-together/file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 import type { ContentEditorImageEditInput } from "@/components/content-editor/shared/dependencies";
 import { Button } from "@/components/ui/button";
@@ -72,7 +72,7 @@ import { cn } from "@/lib/primitives/cn";
 import {
   ContentEditorPresenceDocumentAvatars,
   ContentEditorPresenceRowAvatars,
-} from "@/components/content-editor/presence/content-editor-presence-avatars";
+} from "@/packages/content-editor/working-together/presence-avatars";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorWorkspaceUiStore } from "@/components/content-editor/workspace/store/content-editor-workspace-ui-store";
@@ -113,7 +113,7 @@ import type { ContentEditorOfficeKind } from "./content-editor-office-convert";
 import type {
   PreviewBlockClick,
   PreviewSegmentCandidate,
-} from "./content-editor-preview-segment-link";
+} from "@/packages/strings/describing-strings/string-in-page";
 
 const ContentEditorOfficeFileViewerPane = dynamic(
   () =>

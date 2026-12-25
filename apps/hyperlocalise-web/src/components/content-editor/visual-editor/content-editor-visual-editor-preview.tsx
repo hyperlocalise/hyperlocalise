@@ -16,7 +16,7 @@
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { SegmentStatusMark } from "@/components/content-editor/segment/content-editor-segment-status";
+import { SegmentStatusMark } from "@/packages/strings/describing-strings/string-status";
 import { cn } from "@/lib/primitives/cn";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";

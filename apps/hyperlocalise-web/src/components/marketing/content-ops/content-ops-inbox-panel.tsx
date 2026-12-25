@@ -22,7 +22,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
+import { IssueStatusIcon } from "@/packages/queries/tracking-queries/issue-status-icon";
 import { conversationPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages";
 import {
   getConversationListItemVisual,

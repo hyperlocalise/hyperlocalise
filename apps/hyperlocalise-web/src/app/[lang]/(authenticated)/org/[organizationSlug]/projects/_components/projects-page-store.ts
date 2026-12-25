@@ -33,8 +33,6 @@ export class ProjectsPageStore {
   nativeVisibleCount = PROJECTS_PAGE_SIZE;
   tmsVisibleCount = PROJECTS_PAGE_SIZE;
   recentProjects: Array<{ id: string; name: string }> = [];
-  /** The project just created here; its row flashes once so the user can find it. */
-  createdProjectId: string | null = null;
 
   constructor(organizationSlug: string) {
     this.organizationSlug = organizationSlug;
@@ -109,12 +107,14 @@ export class ProjectsPageStore {
     this.templateSourceProject = project;
   }
 
-  markProjectCreated(projectId: string) {
-    this.createdProjectId = projectId;
-  }
-
-  clearCreatedProject() {
-    this.createdProjectId = null;
+  /** Whether people see the row of this native project now. */
+  showsNativeProject(projectId: string, nativeProjects: readonly ProjectListRow[]) {
+    return (
+      this.sourceFilter !== "tms" &&
+      this.filterProjects(nativeProjects)
+        .slice(0, this.nativeVisibleCount)
+        .some((project) => project.id === projectId)
+    );
   }
 
   setDeleteProject(project: ProjectListRow | null) {

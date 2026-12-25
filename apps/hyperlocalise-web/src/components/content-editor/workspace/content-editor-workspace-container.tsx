@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ContentEditorPageFailure } from "@/components/content-editor/failures/content-editor-failure-notices";
+import { ContentEditorWorkspacePageFailure } from "@/components/content-editor/failures/content-editor-workspace-page-failure";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   ContentEditorRowMenuProvider,
@@ -46,7 +46,7 @@ import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-ed
 import type {
   ContentEditorSegment,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import { ContentEditorQueryBridge } from "./bridge/content-editor-query-bridge";
 import { ContentEditorChatDockPageContextBridge } from "./content-editor-chat-dock-page-context-bridge";
@@ -403,7 +403,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
             findReplace={findReplace}
           />
         </ContentEditorPanelErrorBoundary>
-        <ContentEditorPageFailure />
+        <ContentEditorWorkspacePageFailure />
 
         <ContentEditorPanelErrorBoundary
           scope="workspace"

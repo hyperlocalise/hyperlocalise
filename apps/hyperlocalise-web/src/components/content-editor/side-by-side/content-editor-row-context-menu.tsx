@@ -27,7 +27,7 @@ import {
 } from "@phosphor-icons/react";
 import { JobsIcon, QueriesIcon } from "@/components/ui/app-icons";
 import { useCopy } from "@/components/ui/use-copy";
-import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
+import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
 import { observer } from "mobx-react-lite";
 import {
   createContext,
@@ -40,11 +40,9 @@ import { useIntl } from "react-intl";
 
 import { useSegmentActivityOpener } from "@/components/content-editor/activity-log/content-editor-segment-activity";
 import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import {
-  contentEditorEditorPanelMessages,
-  contentEditorSourceReviewMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSourceReviewMessages } from "@/packages/strings/describing-strings/source-review.messages";
+import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import {
   DropdownMenu,
   DropdownMenuContent,

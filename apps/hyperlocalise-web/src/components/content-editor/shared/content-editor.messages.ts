@@ -380,11 +380,6 @@ export const contentEditorQueuePanelMessages = defineMessages({
     id: "uZnk0UoDEu",
     description: "Summary of how many CAT queue segments are selected for bulk actions",
   },
-  selectSegmentAria: {
-    defaultMessage: "Select {key}",
-    id: "Ygi+pnLdm5",
-    description: "Accessible label for selecting a CAT queue segment for bulk actions",
-  },
   showSelection: {
     defaultMessage: "Select",
     id: "LAx6QaaPwX",
@@ -394,171 +389,6 @@ export const contentEditorQueuePanelMessages = defineMessages({
     defaultMessage: "Show bulk selection checkboxes",
     id: "oCFslUs6eA",
     description: "Accessible label for the CAT queue bulk selection mode toggle",
-  },
-});
-
-export const contentEditorSegmentStatusMessages = defineMessages({
-  pending: {
-    defaultMessage: "Untranslated",
-    id: "pmgrWye2G2",
-    description: "CAT segment status label for segments without a target translation",
-  },
-  needsReview: {
-    defaultMessage: "Needs review",
-    id: "18VKZNqtbO",
-    description: "CAT segment status label for translated segments awaiting review",
-  },
-  reviewed: {
-    defaultMessage: "Approved",
-    id: "kGM2czQvBa",
-    description: "CAT segment status label for approved segments",
-  },
-  skipped: {
-    defaultMessage: "Skipped",
-    id: "9Pt2hFyO/v",
-    description: "CAT segment status label for skipped segments",
-  },
-  statusDotAria: {
-    defaultMessage: "Status: {status}",
-    id: "ecBrADENW6",
-    description: "Accessible label for segment status indicator dot in the CAT queue",
-  },
-});
-
-export const contentEditorHiddenStringMessages = defineMessages({
-  hidden: {
-    defaultMessage: "Hidden",
-    id: "/d/gbp0E4g",
-    description: "Badge shown when a TMS source string is hidden from translators",
-  },
-});
-
-export const contentEditorSourceChangedMessages = defineMessages({
-  badge: {
-    defaultMessage: "Source changed",
-    id: "L7+Dj9jnqz",
-    description:
-      "Badge on a CAT segment whose source text changed after its translation was written or approved",
-  },
-  tooltip: {
-    defaultMessage:
-      "The source text changed after this translation was written. Check it, then save or approve it again.",
-    id: "YaLYVZm1d5",
-    description: "Tooltip on the CAT segment badge for a translation whose source text changed",
-  },
-  fileTooltip: {
-    defaultMessage:
-      "The source file changed after this translation was made. Check it, then replace it or approve it again.",
-    id: "40w0XWIx8F",
-    description:
-      "Tooltip on the badge of a translated image or video whose source image or video changed",
-  },
-});
-
-export const contentEditorLockedStringMessages = defineMessages({
-  locked: {
-    defaultMessage: "Locked",
-    id: "jZwDGjK7RL",
-    description: "Badge shown when a CAT segment is locked against edits",
-  },
-  lock: {
-    defaultMessage: "Lock",
-    id: "fQ1jKCCGwH",
-    description: "Button to lock the current CAT segment against edits",
-  },
-  unlock: {
-    defaultMessage: "Unlock",
-    id: "uG9evF+2Fa",
-    description: "Button to unlock the current CAT segment so it can be edited",
-  },
-  lockedBanner: {
-    defaultMessage: "This string is locked. Unlock it to edit.",
-    id: "BLCf0utxhq",
-    description: "Banner shown in the CAT editor when the current string is locked",
-  },
-  lockTooltip: {
-    defaultMessage: "Lock string to prevent edits",
-    id: "IpKvraNyFr",
-    description: "Tooltip and accessible label for the button that locks the current string",
-  },
-  unlockTooltip: {
-    defaultMessage: "Unlock string to allow edits",
-    id: "EyL7n26FZN",
-    description: "Tooltip and accessible label for the button that unlocks the current string",
-  },
-  lockFailed: {
-    defaultMessage: "Couldn't lock this string. Try again.",
-    id: "RE4JE9tfGh",
-    description: "Toast shown when locking a string fails",
-  },
-  unlockFailed: {
-    defaultMessage: "Couldn't unlock this string. Try again.",
-    id: "+LIrBrTL+B",
-    description: "Toast shown when unlocking a string fails",
-  },
-});
-
-export const contentEditorOutsideTaskMessages = defineMessages({
-  badge: {
-    defaultMessage: "Not in your task",
-    id: "mcIQi7Jypl",
-    description:
-      "Badge on a string a translator can read but not edit, because no open task of theirs covers it in this language",
-  },
-  banner: {
-    defaultMessage: "This string isn't in your task for this language, so you can only read it.",
-    id: "IdbuHCnHFl",
-    description:
-      "Note under a read-only string in the CAT editor, shown to a translator whose open tasks do not cover it in this language",
-  },
-});
-
-export const contentEditorSourceReviewMessages = defineMessages({
-  badge: {
-    defaultMessage: "Source to review",
-    id: "bgsIIKUnk2",
-    description: "Badge on a string whose source text waits for approval before translation",
-  },
-  banner: {
-    defaultMessage: "The source text waits for review. You can translate it once it's approved.",
-    id: "jlLX7ZZ7vD",
-    description:
-      "Note under a string that cannot be translated yet because its source text is not approved",
-  },
-  approve: {
-    defaultMessage: "Approve source",
-    id: "1EkxWPlE00",
-    description: "Button that approves a string's source text, so the string can be translated",
-  },
-  approved: {
-    defaultMessage:
-      "{count, plural, =0 {Nothing changed. The source text was already approved.} one {Source text of # string approved.} other {Source text of # strings approved.}}",
-    id: "xrA8PTouLB",
-    description:
-      "Confirmation after approving source text. The count leaves out strings that were already approved",
-  },
-  incomplete: {
-    defaultMessage: "Couldn't approve every source text",
-    id: "j56GdKCx/q",
-    description:
-      "After approving source text, when some of it had just changed and still waits. How many follows",
-  },
-  changedMeanwhile: {
-    defaultMessage:
-      "{count, plural, one {# string wasn't approved, because its source text just changed. Read it again.} other {# strings weren't approved, because their source text just changed. Read them again.}}",
-    id: "FK+k4AqZ2v",
-    description:
-      "Warning after approving source text when someone changed it before the approval arrived, so those strings still wait",
-  },
-  undo: {
-    defaultMessage: "Undo",
-    id: "el0hWjLI/0",
-    description: "Button in the confirmation that takes back the approval of source text",
-  },
-  failed: {
-    defaultMessage: "Couldn't save the source review. Try again.",
-    id: "Of7ZJJo6iI",
-    description: "Error when approving source text, or taking the approval back, fails",
   },
 });
 
@@ -660,11 +490,6 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
     id: "orq/QuS79V",
     description: "Fallback error when TMS visual context preview fails to load",
   },
-  saveTranslationFailed: {
-    defaultMessage: "Couldn't save the translation.",
-    id: "V50ircXRip",
-    description: "Fallback error when approving or saving a CAT translation fails",
-  },
   unsavedPageNavigationTitle: {
     defaultMessage: "Leave page with unsaved changes?",
     id: "mctwKXU94p",
@@ -708,54 +533,6 @@ export const contentEditorTargetEditorMessages = defineMessages({
     id: "zVk2EFJa3O",
     description: "Label for required ICU and placeholder tokens below the CAT target editor",
   },
-  characterCountShort: {
-    defaultMessage: "{count, number} / {maxLength, number}",
-    id: "9/PFqe5ska",
-    description:
-      "Characters used out of the most allowed, beside a label that says it is a character limit",
-  },
-  characterCount: {
-    defaultMessage: "{count} / {maxLength} characters",
-    id: "m6jiE/qhjy",
-    description: "Live character count for the CAT target translation against a max length limit",
-  },
-  characterMeterWithinLimit: {
-    defaultMessage: "Within limit",
-    id: "UoGzrmcHW5",
-    description: "Character meter status when the CAT target translation fits its character limit",
-  },
-  characterMeterNearLimit: {
-    defaultMessage: "Near limit",
-    id: "QsoKChySj6",
-    description:
-      "Character meter status when the CAT target translation is close to its character limit",
-  },
-  characterMeterOverLimit: {
-    defaultMessage: "{count} over limit",
-    id: "UiifS496oN",
-    description:
-      "Character meter status when the CAT target translation exceeds its character limit by count characters",
-  },
-  characterMeterNoLimit: {
-    defaultMessage: "No limit",
-    id: "bD+BiR3Yjm",
-    description: "Character meter status when the CAT segment has no character limit",
-  },
-  characterCountOnly: {
-    defaultMessage: "{count, plural, one {# character} other {# characters}}",
-    id: "ugnDWUHM3a",
-    description: "Live character count for the CAT target translation when no max length is set",
-  },
-  characterCountAria: {
-    defaultMessage: "{count} of {maxLength} characters used",
-    id: "+jUwPCSypy",
-    description: "Accessible label for the CAT target translation character counter",
-  },
-  characterCountOnlyAria: {
-    defaultMessage: "{count, plural, one {# character used} other {# characters used}}",
-    id: "m+/kpHLIY7",
-    description: "Accessible label for the CAT target character counter without a max length",
-  },
   icuBlockSummary: {
     defaultMessage: "{arg} · {type}",
     id: "iXddAxYfyx",
@@ -773,71 +550,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     defaultMessage: "Context and terminology for this string.",
     id: "bzdmXkD3a+",
     description: "Supporting copy below the CAT translation intelligence panel heading",
-  },
-  maxLengthTitle: {
-    defaultMessage: "Character limit",
-    id: "RS4pbTA1Mq",
-    description: "Section heading for the native segment max length constraint",
-  },
-  maxLengthDescription: {
-    defaultMessage: "Set the maximum number of characters allowed in the translation.",
-    id: "+tsNE73Ud/",
-    description: "Helper text for the native segment max length editor",
-  },
-  maxLengthPlaceholder: {
-    defaultMessage: "No limit",
-    id: "hZ7gIyvYMF",
-    description: "Placeholder when a native segment has no max length set",
-  },
-  maxLengthInputPlaceholder: {
-    defaultMessage: "e.g. 32",
-    id: "FF6zP5y7+0",
-    description: "Placeholder inside the native segment max length input",
-  },
-  maxLengthUnit: {
-    defaultMessage: "characters",
-    id: "Dli/TBmkEI",
-    description: "Unit label beside the native segment max length input",
-  },
-  maxLengthUsed: {
-    defaultMessage: "{count} used",
-    id: "0wuiRIf04R",
-    description: "Current translation character count beside the max length input",
-  },
-  maxLengthSave: {
-    defaultMessage: "Save",
-    id: "+qqz/QE1GR",
-    description: "Button label to save a native segment max length",
-  },
-  maxLengthHint: {
-    defaultMessage: "Enter to save, Esc to cancel.",
-    id: "iP/dpEyskF",
-    description: "Keyboard hint under the inline field for a string's character limit",
-  },
-  maxLengthClear: {
-    defaultMessage: "Clear",
-    id: "DbdjwrPI01",
-    description: "Button label to clear a native segment max length",
-  },
-  maxLengthInvalid: {
-    defaultMessage: "Enter a whole number from 1 to 100,000.",
-    id: "AWCVIFfr/k",
-    description: "Validation error when the max length input is not a positive integer",
-  },
-  maxLengthSaveFailed: {
-    defaultMessage: "Couldn't save the character limit. Try again.",
-    id: "3+Rqf3cCW7",
-    description: "Error shown when saving a native segment max length fails",
-  },
-  maxLengthCurrent: {
-    defaultMessage: "Limit: {maxLength} characters",
-    id: "k5etBkEqlB",
-    description: "Read-only summary of the current native segment max length",
-  },
-  maxLengthEdit: {
-    defaultMessage: "Set character limit",
-    id: "OVfiZrnuvM",
-    description: "Icon button that opens the native segment character limit editor",
   },
   fileContextTitle: {
     defaultMessage: "Context attached in the file",

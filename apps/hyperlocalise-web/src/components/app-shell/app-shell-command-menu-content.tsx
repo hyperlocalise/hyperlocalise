@@ -18,11 +18,11 @@ import { useIntl, type IntlShape } from "react-intl";
 
 import type { OrganizationCapability } from "@/api/auth/policy";
 import { buildIssueDetailHref } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils";
-import { getIssueStatusFilterMessage } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-filters-bar.messages";
+import { getIssueStatusFilterMessage } from "@/packages/queries/tracking-queries/issue-list-filters-bar.messages";
 import {
   ISSUE_STATUS_FILTERS,
   type IssueStatusFilter,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-url-state";
+} from "@/packages/queries/tracking-queries/issue-list-state";
 import { createAutomationsApi } from "@/lib/agents/automations-api";
 import { createVisualWorkflowsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflows-api";
 import { getJobName } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/job-row";

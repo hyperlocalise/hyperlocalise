@@ -11,8 +11,6 @@
   ],
   "src/components/app-shell/app-shell-command-menu-content.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-filters-bar.messages",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-url-state",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflows-api",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/job-row",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-view-helpers",
@@ -71,9 +69,6 @@
   "src/components/content-editor/activity-log/content-editor-segment-activity-model.ts": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list"
   ],
-  "src/components/content-editor/editor/content-editor-editor-comments-section.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-type-picker"
-  ],
   "src/components/content-editor/files/content-editor-files-sidebar.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages",
@@ -87,7 +82,7 @@
   ],
   "src/components/content-editor/issues/content-editor-editor-issues-section.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-grouped-list",
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-issue-grouped-list",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog"
   ],
   "src/components/content-editor/issues/content-editor-linked-issues-dialog.tsx": [

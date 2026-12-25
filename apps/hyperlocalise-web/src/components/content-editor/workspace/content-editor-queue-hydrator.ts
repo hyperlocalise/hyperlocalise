@@ -21,7 +21,7 @@ import type {
   ContentEditorSegmentIntelligence,
   ContentEditorWorkspaceShell,
   ContentEditorWorkspaceState,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 import type { ContentEditorIntelligenceStore } from "./store/content-editor-intelligence-store";
 import type { ContentEditorQueueStore } from "./store/content-editor-queue-store";

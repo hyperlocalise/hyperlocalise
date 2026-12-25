@@ -17,7 +17,7 @@ import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryTerm,
-} from "@/components/content-editor/shared/types";
+} from "@/packages/strings/describing-strings/string-types";
 
 export function glossaryFormatChecksForSegment(
   sourceText: string,

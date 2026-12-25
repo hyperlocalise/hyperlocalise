@@ -23,9 +23,12 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
 
 import { issueAssigneeMenuMessages as messages } from "./issue-assignee-menu.messages";
-import { AssigneeAvatar, memberPrimaryLabel } from "./issue-assignee-picker";
-import { issueAssigneePickerMessages as pickerMessages } from "./issue-assignee-picker.messages";
-import type { AssignableIssueMember } from "./use-assignable-issue-members";
+import {
+  AssigneeAvatar,
+  memberPrimaryLabel,
+} from "@/packages/queries/tracking-queries/issue-assignee-picker";
+import { issueAssigneePickerMessages as pickerMessages } from "@/packages/queries/tracking-queries/issue-assignee-picker.messages";
+import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 
 /** Who has a query or a job, as a field of a side panel: people, the agent and vendor teams. */
 export function IssueAssigneeMenu({
