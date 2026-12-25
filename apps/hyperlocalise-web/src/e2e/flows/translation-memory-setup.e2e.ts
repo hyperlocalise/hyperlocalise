@@ -17,13 +17,13 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
-import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
-import { tmProjectsDialogMessages as projectsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-projects-dialog.messages";
-import { translationMemoryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
-import { createMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/create-memory-dialog.messages";
+import { memoryEntriesViewMessages } from "@/packages/memories/browsing-entries/memory-entries-view.messages";
+import { memoryProjectsDialogMessages as projectsMessages } from "@/packages/memories/assigning-memories/memory-projects-dialog.messages";
+import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
+import { createMemoryDialogMessages } from "@/packages/memories/browsing-memories/create-memory-dialog.messages";
 import { translationMemoriesPageContentMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-content.messages";
-import { translationMemoriesPageViewMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
-import { translationMemoriesTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-table.messages";
+import { translationMemoriesPageViewMessages as listMessages } from "@/packages/memories/browsing-memories/translation-memories-page-view.messages";
+import { translationMemoriesTableMessages } from "@/packages/memories/browsing-memories/listing-memories/translation-memories-table.messages";
 import {
   contentEditorEditorPanelMessages,
   contentEditorSideBySidePanelMessages,
@@ -334,10 +334,10 @@ describe("setting up a translation memory", () => {
       await memoryPage.getByRole("heading", { name, exact: true }).waitFor({ state: "visible" });
       await memoryPage.getByText(description, { exact: true }).waitFor({ state: "visible" });
       await memoryPage
-        .getByText(uiText(tmEntryExplorerMessages.emptyNoFilters), { exact: true })
+        .getByText(uiText(memoryEntriesViewMessages.emptyNoFilters), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await memoryPage
-        .getByRole("button", { name: uiText(detailMessages.projectUsageCount, { count: 0 }) })
+        .getByRole("button", { name: uiText(memoryHeaderMessages.projectUsageCount, { count: 0 }) })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       expect(await readMemories(world.organizationId)).toEqual([

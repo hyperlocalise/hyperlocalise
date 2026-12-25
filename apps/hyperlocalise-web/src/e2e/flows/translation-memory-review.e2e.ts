@@ -15,6 +15,16 @@
  * reused, and a bulk action changes exactly the entries it names, so each test compares the entries
  * in the database before and after.
  */
+import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
+import { memoryEntryToolbarMessages } from "@/packages/memories/browsing-entries/memory-entry-toolbar.messages";
+import { memoryEntriesViewMessages } from "@/packages/memories/browsing-entries/memory-entries-view.messages";
+import { memoryCleanupSubmenuMessages } from "@/packages/memories/deleting-entries/memory-cleanup-submenu.messages";
+import { deleteMemoryEntriesDialogMessages } from "@/packages/memories/deleting-entries/delete-memory-entries-dialog.messages";
+import { memoryEntryReviewMessages } from "@/packages/memories/describing-entries/memory-entry-review.messages";
+import { workspaceMemoryEntriesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/workspace-memory-entries.messages";
+import { memoryEntrySheetMessages } from "@/packages/memories/editing-entries/memory-entry-sheet.messages";
+import { replaceInMemoryDialogMessages } from "@/packages/memories/replacing-text/replace-in-memory-dialog.messages";
+import { placeholderCheckMessages } from "@/packages/memories/editing-entries/checking-placeholders/placeholder-check.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
@@ -25,14 +35,8 @@ import { eq, inArray, sql } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { tmAddEntryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-add-entry-dialog.messages";
-import { tmEntryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-detail.messages";
-import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
-import { tmEntryPlaceholderCheckMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-placeholder-check.messages";
-import { tmEntryReviewStateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-review-state.messages";
-import { tmFindReplaceMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-find-replace.messages";
-import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
-import { deleteMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/delete-memory-dialog.messages";
+import { addMemoryEntryDialogMessages } from "@/packages/memories/editing-entries/add-memory-entry-dialog.messages";
+import { deleteMemoryDialogMessages } from "@/packages/memories/editing-memories/delete-memory-dialog.messages";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
@@ -95,12 +99,22 @@ import { deleteDialog } from "../helpers/delete-dialog";
 import { uiText } from "../helpers/ui-text";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
-const pageMessages = translationMemoryDetailPageContentMessages;
-const listMessages = tmEntryExplorerMessages;
-const detailMessages = tmEntryDetailMessages;
-const replaceMessages = tmFindReplaceMessages;
-const placeholderMessages = tmEntryPlaceholderCheckMessages;
-const stateMessages = tmEntryReviewStateMessages;
+const pageMessages = {
+  ...memoryHeaderMessages,
+  ...addMemoryEntryDialogMessages,
+};
+const listMessages = {
+  ...memoryEntryToolbarMessages,
+  ...memoryEntriesViewMessages,
+  ...memoryCleanupSubmenuMessages,
+  ...deleteMemoryEntriesDialogMessages,
+  ...memoryEntryReviewMessages,
+  ...workspaceMemoryEntriesMessages,
+};
+const detailMessages = memoryEntrySheetMessages;
+const replaceMessages = replaceInMemoryDialogMessages;
+const placeholderMessages = placeholderCheckMessages;
+const stateMessages = memoryEntryReviewMessages;
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -295,7 +309,7 @@ describe("translation memory entries", () => {
         uiText(pageMessages.addEntryDialogTitle),
       );
       await dialog
-        .getByText(uiText(tmAddEntryDialogMessages.sourceLocaleHint), { exact: true })
+        .getByText(uiText(addMemoryEntryDialogMessages.sourceLocaleHint), { exact: true })
         .waitFor({ state: "visible" });
       await textField(dialog, uiText(pageMessages.sourceTextLabel)).fill("Hallo {name}");
       const target = textField(dialog, uiText(pageMessages.targetTextLabel));
@@ -310,7 +324,7 @@ describe("translation memory entries", () => {
       await dialog
         .getByText(uiText(placeholderMessages.allMatch, { count: 1 }), { exact: true })
         .waitFor({ state: "visible" });
-      await textField(dialog, uiText(tmAddEntryDialogMessages.keyLabel)).fill("home.greeting");
+      await textField(dialog, uiText(addMemoryEntryDialogMessages.keyLabel)).fill("home.greeting");
       await dialog.getByRole("combobox", { name: uiText(stateMessages.label) }).click();
       await page
         .getByRole("option", { name: uiText(listMessages.reviewPending), exact: true })

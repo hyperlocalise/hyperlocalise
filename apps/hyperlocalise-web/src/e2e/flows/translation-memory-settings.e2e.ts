@@ -18,9 +18,9 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { translationMemoryDetailPageContentMessages as memoryPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
-import { translationMemoriesPageViewMessages as memoriesPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
-import { tmSettingsPageMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/settings/_components/tm-settings-page.messages";
+import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
+import { translationMemoriesPageViewMessages as memoriesPageMessages } from "@/packages/memories/browsing-memories/translation-memories-page-view.messages";
+import { memorySettingsMessages as messages } from "@/packages/memories/setting-suggestions/memory-settings.messages";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";
 import { db, schema } from "@/lib/database/client";
@@ -108,7 +108,7 @@ const STARTING_SETTINGS = {
 /** Opens the settings from the memory's menu. */
 async function openSettings(page: Page, slug: string, memoryId: string) {
   const auth = await openMemoryPage(page, slug, memoryId);
-  await chooseMenuItem(page, memoryMenuButton(page), uiText(memoryPageMessages.settingsAction));
+  await chooseMenuItem(page, memoryMenuButton(page), uiText(memoryHeaderMessages.settingsAction));
   const settings = page.getByTestId("page-translation-memory-settings");
   await minScoreBox(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return { auth, settings };
@@ -368,11 +368,11 @@ describe("translation memory settings", () => {
       const auth = await openMemoryPage(page, slug, memory.id);
       await memoryMenuButton(page).click();
       await page
-        .getByRole("menuitem", { name: uiText(memoryPageMessages.exportAction) })
+        .getByRole("menuitem", { name: uiText(memoryHeaderMessages.exportAction) })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(
         await page
-          .getByRole("menuitem", { name: uiText(memoryPageMessages.settingsAction) })
+          .getByRole("menuitem", { name: uiText(memoryHeaderMessages.settingsAction) })
           .count(),
       ).toBe(0);
 

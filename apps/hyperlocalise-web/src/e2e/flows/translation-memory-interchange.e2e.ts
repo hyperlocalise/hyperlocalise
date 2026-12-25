@@ -22,11 +22,11 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
-import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
-import { tmAlignPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/align/_components/tm-align-page.messages";
-import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
-import { tmImportReviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-review.messages";
+import { memoryHeaderMessages } from "@/packages/memories/viewing-memories/memory-header.messages";
+import { exportMemoryDialogMessages } from "@/packages/memories/exporting-entries/export-memory-dialog.messages";
+import { alignFilesPageMessages } from "@/packages/memories/aligning-files/align-files-page.messages";
+import { memoryImportReportMessages } from "@/packages/memories/reviewing-imports/memory-import-report.messages";
+import { memoryImportReviewMessages } from "@/packages/memories/reviewing-imports/memory-import-review.messages";
 
 import {
   getE2ePage,
@@ -75,9 +75,8 @@ import {
 } from "../helpers/translation-memory-fixture";
 import { uiText } from "../helpers/ui-text";
 
-const pageMessages = translationMemoryDetailPageContentMessages;
-const panelMessages = tmImportExportPanelMessages;
-const reportMessages = tmImportAttemptDetailMessages;
+const pageMessages = memoryHeaderMessages;
+const reportMessages = memoryImportReportMessages;
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -277,12 +276,12 @@ describe("translation memory import and export", () => {
       const memoryId = memories[0]!.id;
       const target = (number: number) =>
         page.getByRole("textbox", {
-          name: uiText(tmAlignPageMessages.targetText, { number }),
+          name: uiText(alignFilesPageMessages.targetText, { number }),
           exact: true,
         });
       const checkbox = (number: number) =>
         page.getByRole("checkbox", {
-          name: uiText(tmAlignPageMessages.selectPair, { number }),
+          name: uiText(alignFilesPageMessages.selectPair, { number }),
           exact: true,
         });
 
@@ -532,21 +531,21 @@ describe("translation memory import and export", () => {
 
       const auth = await openMemoryPage(page, slug, memoryId);
       const download = page.getByRole("button", {
-        name: uiText(panelMessages.exportDownload),
+        name: uiText(exportMemoryDialogMessages.exportDownload),
         exact: true,
       });
       const allLocales = page.getByRole("option", {
-        name: uiText(panelMessages.exportLocalesAll),
+        name: uiText(exportMemoryDialogMessages.exportLocalesAll),
       });
       const xliff = await openExportDialog(page, slug, memoryId, "xliff");
       expect(await download.isEnabled()).toBe(true);
-      await exportField(xliff, uiText(panelMessages.targetLocaleLabel)).waitFor();
-      await exportField(xliff, uiText(panelMessages.sourceLocaleLabel)).click();
+      await exportField(xliff, uiText(exportMemoryDialogMessages.targetLocaleLabel)).waitFor();
+      await exportField(xliff, uiText(exportMemoryDialogMessages.sourceLocaleLabel)).click();
       await page.getByRole("option").first().waitFor({ state: "visible" });
       expect(await allLocales.count()).toBe(0);
       // The other formats can hold every language.
       const tmx = await openExportDialog(page, slug, memoryId, "tmx");
-      await exportField(tmx, uiText(panelMessages.sourceLocaleLabel)).click();
+      await exportField(tmx, uiText(exportMemoryDialogMessages.sourceLocaleLabel)).click();
       await allLocales.waitFor({ state: "visible" });
 
       const url = goSvcOrgUrl(auth, slug, "translation-memories", memoryId, "entries", "export");
@@ -640,7 +639,7 @@ describe("translation memory import and export", () => {
       expect(await importEntriesButton(page).count()).toBe(0);
       expect(
         await page
-          .getByRole("button", { name: uiText(tmImportReviewMessages.cancel), exact: true })
+          .getByRole("button", { name: uiText(memoryImportReviewMessages.cancel), exact: true })
           .count(),
       ).toBe(0);
 
