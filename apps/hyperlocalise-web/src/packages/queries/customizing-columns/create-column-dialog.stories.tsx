@@ -11,23 +11,19 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { http, HttpResponse } from "msw";
-import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
-import { IssueSheetCreateColumnDialog } from "./issue-sheet-create-column-dialog";
+import { CreateColumnDialog } from "./create-column-dialog";
 
 const meta = {
-  title: "App/Queries/Add column dialog",
-  component: IssueSheetCreateColumnDialog,
+  title: "Packages/Queries/Customizing columns/Create Column Dialog",
+  component: CreateColumnDialog,
   args: {
     open: true,
     onOpenChange: () => undefined,
-    organizationSlug: "acme",
-    projectId: "project_website",
-    existingKeys: ["sprint"],
-    onCreated: async () => undefined,
+    onCreate: fn(async () => {}),
   },
-} satisfies Meta<typeof IssueSheetCreateColumnDialog>;
+} satisfies Meta<typeof CreateColumnDialog>;
 
 export default meta;
 
@@ -57,17 +53,10 @@ export const ChoicesMissing: Story = {
 };
 
 export const Failed: Story = {
-  parameters: {
-    msw: {
-      handlers: [
-        http.post("*/issue-sheet/columns", () =>
-          HttpResponse.json(
-            { error: "forbidden", message: "Only project managers can add columns." },
-            { status: 403 },
-          ),
-        ),
-      ],
-    },
+  args: {
+    onCreate: fn(async () => {
+      throw new Error("Only project managers can add columns.");
+    }),
   },
   play: async () => {
     await chooseSelect();
@@ -77,5 +66,20 @@ export const Failed: Story = {
     );
     await userEvent.click(screen.getByRole("button", { name: "Add column" }));
     await waitFor(() => expect(screen.getByText("Couldn't add the column")).toBeVisible());
+  },
+};
+
+export const Added: Story = {
+  play: async ({ args }) => {
+    await userEvent.type(await screen.findByRole("textbox", { name: "Column name" }), "Sprint");
+    await userEvent.click(screen.getByRole("button", { name: "Add column" }));
+    await waitFor(() =>
+      expect(args.onCreate).toHaveBeenCalledWith({
+        label: "Sprint",
+        type: "text",
+        icon: null,
+        config: {},
+      }),
+    );
   },
 };

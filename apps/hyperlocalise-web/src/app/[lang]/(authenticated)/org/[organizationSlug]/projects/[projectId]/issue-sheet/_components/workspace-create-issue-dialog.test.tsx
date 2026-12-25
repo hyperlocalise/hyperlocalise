@@ -20,10 +20,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
-import {
-  IssueSheetCreateIssueDialog,
-  type IssueSheetCreateStringLink,
-} from "./issue-sheet-create-issue-dialog";
+import { WorkspaceCreateIssueDialog } from "./workspace-create-issue-dialog";
+import type { NewIssueStringLink } from "@/packages/queries/creating-queries/create-issue-dialog";
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
@@ -73,7 +71,7 @@ vi.mock("../../_components/project-page-shell", () => ({
   }),
 }));
 
-function stringLinkFor(segmentId: string): IssueSheetCreateStringLink {
+function stringLinkFor(segmentId: string): NewIssueStringLink {
   return {
     translationKeyId: segmentId,
     segmentId,
@@ -126,7 +124,7 @@ function dialogTree(queryClient: QueryClient, options: DialogOptions = {}) {
   return (
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" messages={{}}>
-        <IssueSheetCreateIssueDialog
+        <WorkspaceCreateIssueDialog
           open
           onOpenChange={onOpenChange}
           organizationSlug={issueSheetOrganizationSlug}
@@ -169,7 +167,7 @@ async function openSubmenuItem(
   await user.keyboard("{ArrowRight}");
 }
 
-describe("IssueSheetCreateIssueDialog", () => {
+describe("WorkspaceCreateIssueDialog", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", mockFetch());
   });

@@ -41,11 +41,6 @@ export const issueSheetCreateIssueDialogMessages = defineMessages({
     id: "1wPEKChqz/",
     description: "Label for the issue title input",
   },
-  titleRequired: {
-    defaultMessage: "Title is required",
-    id: "sKaaLQUNWs",
-    description: "Validation error when creating an issue without a title",
-  },
   titlePlaceholder: {
     defaultMessage: "Query title",
     id: "Lp4blMeLEV",
@@ -196,11 +191,6 @@ export const issueSheetCreateIssueDialogMessages = defineMessages({
     defaultMessage: "Create query",
     id: "r2n0N/lMX6",
     description: "Submit button in the create query dialog",
-  },
-  selectProject: {
-    defaultMessage: "Select a project",
-    id: "2/yYwzb8qH",
-    description: "Validation error when creating an issue without a selected project",
   },
   issueAdded: {
     defaultMessage: "Query created",

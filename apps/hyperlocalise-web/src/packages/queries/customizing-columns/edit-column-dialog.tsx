@@ -13,7 +13,7 @@
 import { useState } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { FloppyDiskIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
-import { useMutation } from "@tanstack/react-query";
+import { useAction } from "@/hooks/use-action";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { IssueColumnIconPicker } from "@/packages/queries/customizing-columns/issue-column-icon-picker";
@@ -23,42 +23,41 @@ import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { OptionInput, OptionRow } from "@/components/ui/option-row";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { canDeleteIssueSheetColumn } from "@/lib/projects/issue-sheet/issue-sheet-column-guards";
 
 import type { IssueSheetColumn } from "@/packages/queries/answering-queries/issue-sheet-column-types";
-import { projectIssueColumnEditDialogMessages as messages } from "./project-issue-column-edit-dialog.messages";
+import { projectIssueColumnEditDialogMessages as messages } from "./edit-column-dialog.messages";
 import {
   type ChoiceDraft,
   choiceDrafts,
   choiceProblems,
   optionsFromDrafts,
-} from "./project-issue-columns-options";
+} from "./column-choices";
 
 /**
  * The name of a column, and the icon and choices of one that the project added. Give it a new `key`
  * each time it opens.
  */
-export function ProjectIssueColumnEditDialog({
+export function EditColumnDialog({
   open,
   onOpenChange,
-  organizationSlug,
-  projectId,
   column,
-  onSaved,
+  custom,
+  onSave,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  organizationSlug: string;
-  projectId: string;
   column: IssueSheetColumn;
-  onSaved: () => Promise<void>;
+  /** The project added it itself, so its icon and choices can change too. */
+  custom: boolean;
+  /** An error says why it was not saved, or nothing. */
+  onSave: (changes: {
+    label: string;
+    icon?: string | null;
+    config?: { options: { id: string; label: string }[] };
+  }) => Promise<void>;
 }) {
   const intl = useIntl();
-  const { client: goSvcClient } = useGoSvcClient();
   const failure = useFailureNotice();
-  const custom = canDeleteIssueSheetColumn(column);
   const hasChoices = custom && column.type === "select";
   const savedChoices = column.config.options ?? [];
 
@@ -90,24 +89,17 @@ export function ProjectIssueColumnEditDialog({
     setChoices(choices.toSpliced(index, 0, added));
   }
 
-  const save = useMutation({
-    mutationFn: async () => {
-      try {
-        return await goSvcClient.issueSheet.columns.update(organizationSlug, projectId, column.id, {
-          label,
-          ...(custom ? { icon } : {}),
-          ...(hasChoices ? { config: { options } } : {}),
-        });
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, ""), { cause: error });
-      }
-    },
-    onMutate: failure.clear,
-    onSuccess: async () => {
-      await onSaved();
-      onOpenChange(false);
-    },
-    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error.message),
+  const save = useAction({
+    onStart: failure.clear,
+    run: () =>
+      onSave({
+        label,
+        ...(custom ? { icon } : {}),
+        ...(hasChoices ? { config: { options } } : {}),
+      }),
+    onDone: () => onOpenChange(false),
+    onFail: (_, error) =>
+      failure.show(intl.formatMessage(messages.saveFailed), (error as Error).message),
   });
 
   return (
@@ -130,7 +122,7 @@ export function ProjectIssueColumnEditDialog({
       pending={save.isPending}
       onSubmit={() => {
         setAttempted(true);
-        if (!nameError && !choicesError) save.mutate();
+        if (!nameError && !choicesError) save.start(undefined);
       }}
     >
       <FormDialogName

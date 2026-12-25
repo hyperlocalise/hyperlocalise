@@ -16,7 +16,7 @@ import type { ComponentProps } from "react";
 import { useIntl } from "react-intl";
 
 import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
-import { issueSheetTemplateLabel } from "@/lib/projects/issue-sheet/issue-sheet-templates";
+import { issueSheetTemplateLabel } from "@/packages/queries/creating-queries/issue-sheet-templates";
 import { IssueStatusPanel } from "@/packages/queries/answering-queries/issue-status-panel";
 
 import { IssueJiraRow } from "./issue-jira-row";

@@ -13,16 +13,16 @@
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
 import type {
-  IssueSheetIssueType,
-  IssueSheetPriority,
-  IssueSheetTemplateKey,
-} from "@/api/routes/project/issue-sheet.schema";
+  IssuePriorityValue,
+  IssueTypeValue,
+} from "@/packages/queries/tracking-queries/issue-labels";
 
+import type { IssueSheetTemplateKey } from "./issue-sheet-template-keys";
 import { issueSheetTemplateMessages as messages } from "./issue-sheet-templates.messages";
 
 type IssueSheetTemplateCatalogEntry = {
-  issueType: IssueSheetIssueType | null;
-  defaultPriority: IssueSheetPriority;
+  issueType: IssueTypeValue | null;
+  defaultPriority: IssuePriorityValue;
   label: MessageDescriptor;
   headings: readonly MessageDescriptor[];
 };
@@ -97,8 +97,8 @@ const issueSheetTemplateCatalog: Record<IssueSheetTemplateKey, IssueSheetTemplat
 
 export type IssueSheetTemplateDefinition = {
   key: IssueSheetTemplateKey;
-  issueType: IssueSheetIssueType | null;
-  defaultPriority: IssueSheetPriority;
+  issueType: IssueTypeValue | null;
+  defaultPriority: IssuePriorityValue;
 };
 
 // Derived once from the catalog above, in catalog (insertion) order, for call sites that want a

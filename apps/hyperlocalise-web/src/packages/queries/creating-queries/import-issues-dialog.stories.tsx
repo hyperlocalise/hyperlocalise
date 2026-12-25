@@ -11,14 +11,13 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { http, HttpResponse } from "msw";
-import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { OptionRow } from "@/components/ui/option-row";
 import { ProjectsIcon } from "@/components/ui/app-icons";
 import { PropertyPill } from "@/components/ui/property-menu";
 
-import { IssueSheetImportDialog } from "./issue-sheet-import-dialog";
+import { ImportIssuesDialog } from "./import-issues-dialog";
 
 const CSV = [
   "Summary,Status,External ID,Where it happens,Area,Assignee,Internal tracking reference (legacy system)",
@@ -28,49 +27,29 @@ const CSV = [
 ].join("\n");
 
 const meta = {
-  title: "App/Queries/Import dialog",
-  component: IssueSheetImportDialog,
+  title: "Packages/Queries/Creating queries/Import Issues Dialog",
+  component: ImportIssuesDialog,
   args: {
     open: true,
     onOpenChange: () => undefined,
-    organizationSlug: "acme",
-    projectId: "project_website",
     columns: [
       { id: "column_1", key: "sprint", label: "Sprint", type: "select", icon: "calendar" },
       { id: "column_2", key: "product_area", label: "Product area", type: "text" },
     ],
+    onImport: fn(async () => ({
+      created: 2,
+      skippedDuplicates: 1,
+      skippedInvalid: 2,
+      columnsCreated: [{ label: "Area" }],
+      warnings: [{ row: 6, message: 'Unknown issue type "Riddle", defaulted to general question' }],
+      errors: [
+        { row: 3, message: "Title is required" },
+        { row: 5, message: "Unknown status: Parked" },
+      ],
+    })),
     onImported: async () => undefined,
   },
-  parameters: {
-    msw: {
-      handlers: [
-        http.post("*/issue-sheet/import", async ({ request }) => {
-          const { dryRun } = (await request.json()) as { dryRun: boolean };
-          return HttpResponse.json(
-            {
-              import: {
-                dryRun,
-                totalRows: 5,
-                created: 2,
-                skippedDuplicates: 1,
-                skippedInvalid: 2,
-                columnsCreated: [{ id: "c", key: "area", label: "Area", type: "select" }],
-                warnings: [
-                  { row: 6, message: 'Unknown issue type "Riddle", defaulted to general question' },
-                ],
-                errors: [
-                  { row: 3, message: "Title is required" },
-                  { row: 5, message: "Unknown status: Parked" },
-                ],
-              },
-            },
-            { status: dryRun ? 200 : 201 },
-          );
-        }),
-      ],
-    },
-  },
-} satisfies Meta<typeof IssueSheetImportDialog>;
+} satisfies Meta<typeof ImportIssuesDialog>;
 
 export default meta;
 
@@ -88,7 +67,6 @@ export const ChooseFile: Story = {};
 /** From the Queries of the workspace, it asks for the project first. */
 export const ChooseProject: Story = {
   args: {
-    projectId: "",
     fileDisabled: true,
     projectPicker: (
       <OptionRow label="Project">
@@ -131,9 +109,10 @@ export const UnreadableFile: Story = {
 };
 
 export const Preview: Story = {
-  play: async () => {
+  play: async ({ args }) => {
     await chooseFile();
     await userEvent.click(await screen.findByRole("button", { name: "Preview import" }));
+    await expect(args.onImport).toHaveBeenCalledWith(expect.objectContaining({ dryRun: true }));
     await waitFor(() => expect(screen.getByText("2 queries to import")).toBeVisible());
   },
 };
@@ -144,5 +123,18 @@ export const Imported: Story = {
     await userEvent.click(await screen.findByRole("button", { name: "Preview import" }));
     await userEvent.click(await screen.findByRole("button", { name: "Import 2 queries" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Done" })).toBeVisible());
+  },
+};
+
+export const Failed: Story = {
+  args: {
+    onImport: fn(async () => {
+      throw new Error("Only project managers can import queries.");
+    }),
+  },
+  play: async () => {
+    await chooseFile();
+    await userEvent.click(await screen.findByRole("button", { name: "Preview import" }));
+    await waitFor(() => expect(screen.getByText("Couldn't import the queries")).toBeVisible());
   },
 };

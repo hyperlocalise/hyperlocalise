@@ -36,6 +36,8 @@ const FOUNDATION = [
   /^src\/hooks\/use-(action|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row)$/,
   /^src\/lib\/primitives\//,
   /^src\/lib\/markdown\/strip-markdown$/,
+  // Reads and writes the rows of a CSV file.
+  /^src\/lib\/csv\/(parse|serialize)-csv-rows$/,
   // The agent's name in comments, and the icons that a field of a query can have.
   /^src\/lib\/projects\/issue-sheet\/(issue-comment-agent|issue-sheet-column-icons)$/,
   // Whether the text of an uploaded file has been read, which imports no app code.

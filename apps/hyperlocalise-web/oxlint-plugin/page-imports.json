@@ -80,10 +80,10 @@
   "src/components/content-editor/issues/content-editor-editor-issues-section.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-utils",
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-issue-grouped-list",
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog"
   ],
   "src/components/content-editor/issues/content-editor-linked-issues-dialog.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog"
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog"
   ],
   "src/components/content-editor/page/content-editor-braze-push-queries.ts": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"

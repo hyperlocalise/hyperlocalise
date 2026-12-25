@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, within, screen } from "storybook/test";
 
-import { IssueSheetCreateIssueDialog } from "./issue-sheet-create-issue-dialog";
+import { WorkspaceCreateIssueDialog } from "./workspace-create-issue-dialog";
 import { issueSheetMswHandlers } from "./issue-sheet-msw-handlers";
 import {
   issueSheetOrganizationSlug,
@@ -36,7 +36,7 @@ const projects = [
 
 const meta = {
   title: "App/Queries/Create Dialog",
-  component: IssueSheetCreateIssueDialog,
+  component: WorkspaceCreateIssueDialog,
   parameters: {
     layout: "centered",
     msw: {
@@ -51,7 +51,7 @@ const meta = {
     onOpenChange: fn(),
     onCreated: fn(async () => {}),
   },
-} satisfies Meta<typeof IssueSheetCreateIssueDialog>;
+} satisfies Meta<typeof WorkspaceCreateIssueDialog>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

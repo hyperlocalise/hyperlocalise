@@ -32,7 +32,7 @@ import { issueGroupedListMessages } from "@/packages/queries/tracking-queries/is
 import { issueListFiltersBarMessages as filters } from "@/packages/queries/tracking-queries/issue-list-filters-bar.messages";
 import { issuesActionsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/issues/_components/issues-actions.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
-import { issueSheetImportMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu.messages";
+import { issueSheetImportMenuMessages } from "@/packages/queries/creating-queries/import-issues-menu.messages";
 import { issueLabelMessages as shared } from "@/packages/queries/tracking-queries/issue-labels.messages";
 
 import { savedViewsMessages } from "@/components/saved-views/saved-views.messages";
