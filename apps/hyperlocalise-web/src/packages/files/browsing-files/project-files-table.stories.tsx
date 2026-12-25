@@ -59,11 +59,23 @@ export const Default: Story = {
     await expect(await canvas.findByText("Translated")).toBeVisible();
     await waitFor(() => {
       void expect(row(canvasElement, "marketing/pricing.json")).toHaveTextContent(
-        /10 left.*72%.*36.*2 hours ago/,
+        /10 left.*72%.*36.*252.*2 hours ago/,
       );
     });
     // Its strings have a column, so the status says that work is going on.
     await expect(row(canvasElement, "app/mobile/en.xcstrings")).toHaveTextContent("Running");
+  },
+};
+
+/** The status adds up five languages, and the sizes stay those of the file. */
+export const AllLanguages: Story = {
+  args: projectFilesSample(TYPICAL_FILES, {}, 5),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      void expect(row(canvasElement, "marketing/pricing.json")).toHaveTextContent(
+        /50 left.*72%.*36.*252/,
+      );
+    });
   },
 };
 

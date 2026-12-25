@@ -16,7 +16,7 @@ import JSZip from "jszip";
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { downloadTranslationsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/download-translations-dialog.messages";
+import { downloadTranslationsDialogMessages } from "@/packages/files/downloading-files/download-translations-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 

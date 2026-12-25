@@ -253,7 +253,7 @@ export function ProjectTargetLocalesPicker({
                 }
               >
                 <Language locale={locale} show="name" />
-<VisuallyHidden>{`(${locale})`}</VisuallyHidden>
+                <VisuallyHidden>{`(${locale})`}</VisuallyHidden>
               </TooltipTrigger>
               <TooltipContent>
                 <Language locale={locale} />
@@ -278,7 +278,7 @@ export function ProjectTargetLocalesPicker({
                 }
               >
                 <Language locale={locale} show="name" />
-<VisuallyHidden>{`(${locale})`}</VisuallyHidden>
+                <VisuallyHidden>{`(${locale})`}</VisuallyHidden>
               </TooltipTrigger>
               <TooltipContent>
                 <Language locale={locale} />

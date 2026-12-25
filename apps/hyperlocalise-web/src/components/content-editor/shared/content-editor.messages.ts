@@ -767,18 +767,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "7IPdyrPeiO",
     description: "Badge on the Translation Memory section showing how many matches were found",
   },
-  translationMemoryShowMore: {
-    defaultMessage: "Show {count, plural, one {# more match} other {# more matches}}",
-    id: "ycOxkP3sSp",
-    description:
-      "Button under the collapsed Translation Memory list that reveals the remaining matches",
-  },
-  translationMemoryShowLess: {
-    defaultMessage: "Show fewer matches",
-    id: "U9SOHsLtV2",
-    description:
-      "Button under the expanded Translation Memory list that collapses it back to the top matches",
-  },
   approvedAria: {
     defaultMessage: "Approved",
     id: "jGuaDovXli",
@@ -794,53 +782,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "c8ULJQ9Qs8",
     description: "Translation memory match quality badge",
   },
-  matchPenalty: {
-    defaultMessage: "{penalty}% penalty",
-    id: "1KwlJj3f8R",
-    description:
-      "Beside a translation memory match's score, when the project's match penalty for the memory lowered it; {penalty} is the percentage points taken off",
-  },
-  matchLocale: {
-    defaultMessage: "From {language}",
-    id: "quD58Iw1Ow",
-    description:
-      "Beside a translation memory match borrowed from a related language, because the string's own language has none; {language} is a language name such as French (France)",
-  },
-  tmMatchAdapted: {
-    defaultMessage: "Numbers and tags updated",
-    id: "BfOJqrQyOV",
-    description:
-      "Beside a translation memory match's score, when the match differs from the string only in numbers, tags, placeholders or links and the string's own were put into the translation",
-  },
-  tmFragmentsTitle: {
-    defaultMessage: "Parts of this string",
-    id: "LRQeUfmsPg",
-    description:
-      "Heading above translation memory entries that translate only a part of the string, in the Translation memory section",
-  },
-  tmFragmentInsert: {
-    defaultMessage: "Insert",
-    id: "FvGvoU92B/",
-    description:
-      "Button that puts the translation of a part of the string at the cursor in the target field",
-  },
-  tmFragmentInsertAria: {
-    defaultMessage: "Insert the translation of “{part}”",
-    id: "/TjIrYyXBw",
-    description:
-      "Accessible name of the Insert button for the translation of a part of the string; {part} is that part of the source text",
-  },
-  tmMatchShowMore: {
-    defaultMessage: "Show more",
-    id: "MO6eEwVkO9",
-    description: "Link under a long translation memory match that shows its full text",
-  },
-  tmMatchShowLess: {
-    defaultMessage: "Show less",
-    id: "ekybrC8wWu",
-    description:
-      "Link under an expanded translation memory match that clamps it to two lines again",
-  },
   bestTmMatchLabel: {
     defaultMessage: "Translation memory",
     id: "t+oFsbXP9M",
@@ -851,92 +792,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     defaultMessage: "100% match",
     id: "hhrYYWvHkj",
     description: "Badge label for an exact translation memory match",
-  },
-  matchKindContext: {
-    defaultMessage: "Context match",
-    id: "5H+UdOBSV9",
-    description: "Badge label for a context translation memory match",
-  },
-  matchKindFuzzy: {
-    defaultMessage: "Fuzzy match",
-    id: "ReZgZHvqUS",
-    description: "Badge label for a fuzzy translation memory match",
-  },
-  useTmMatch: {
-    defaultMessage: "Use",
-    id: "rHDcSl4Kt4",
-    description: "Button to apply a translation memory match to the target field",
-  },
-  editTmSegment: {
-    defaultMessage: "Edit TM segment",
-    id: "jEjjYeEzuW",
-    description: "Button and dialog title for editing a translation memory unit",
-  },
-  editTmSegmentSave: {
-    defaultMessage: "Save",
-    id: "33oBuvwkTx",
-    description: "Save button on the edit TM segment dialog",
-  },
-  editTmSegmentCancel: {
-    defaultMessage: "Cancel",
-    id: "ltNQ+N6Q+g",
-    description: "Cancel button on the edit TM segment dialog",
-  },
-  editTmSegmentSaved: {
-    defaultMessage: "TM segment saved",
-    id: "cqINPDvh7d",
-    description: "Toast after a TM segment is saved from the content editor",
-  },
-  editTmSegmentSaveFailed: {
-    defaultMessage: "Couldn't save the TM segment",
-    id: "agYsALmWri",
-    description: "Fallback error when saving a TM segment from the content editor fails",
-  },
-  editTmSegmentLoadFailed: {
-    defaultMessage: "Couldn't load the TM segment",
-    id: "2IbtZFOGsC",
-    description: "Error when the edit TM segment dialog cannot load locale variants",
-  },
-  editTmSegmentSourceRequired: {
-    defaultMessage: "Source text is required",
-    id: "Ctyr+N+gMR",
-    description: "Validation error when the TM source locale field is empty",
-  },
-  editTmSegmentTargetLocale: {
-    defaultMessage: "Language",
-    id: "dNHH1fTCnU",
-    description: "Label for the language picker on the edit TM segment dialog",
-  },
-  deleteTmLocale: {
-    defaultMessage: "Delete locale",
-    id: "BtlJ9IYjPk",
-    description: "Accessible label for deleting one locale from a TM segment",
-  },
-  deleteTmLocaleTitle: {
-    defaultMessage: "Delete the {locale} translation from the memory?",
-    id: "ca9QWNB7Bn",
-    description: "Confirmation title before deleting one locale from a TM segment",
-  },
-  deleteTmLocaleDescription: {
-    defaultMessage:
-      "The other languages of this entry stay, and the string you are working on doesn't change.",
-    id: "ZXpBkwMwU1",
-    description: "Confirmation body before deleting one locale from a TM segment",
-  },
-  deleteTmLocaleConfirm: {
-    defaultMessage: "Delete translation",
-    id: "yJkAgKLQtK",
-    description: "Confirm button for deleting one locale from a TM segment",
-  },
-  deleteTmLocaleDeleted: {
-    defaultMessage: "Locale removed from the TM",
-    id: "ocmWKpLcUN",
-    description: "Toast after a TM locale is deleted from the content editor",
-  },
-  deleteTmLocaleFailed: {
-    defaultMessage: "Couldn't delete this locale from the TM",
-    id: "dp+pz60G2T",
-    description: "Fallback error when deleting a TM locale from the content editor fails",
   },
   copyGlossaryTerm: {
     defaultMessage: "Copy",
@@ -997,27 +852,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     defaultMessage: "Open concept",
     id: "6Lm9EGksM9",
     description: "Link to the in-app glossary concept detail page from glossary guidance",
-  },
-  lowMatchConfirmTitle: {
-    defaultMessage: "Apply low-quality TM match?",
-    id: "nojhrDNSfO",
-    description: "Title for confirmation dialog when applying a TM match below 70%",
-  },
-  lowMatchConfirmDescription: {
-    defaultMessage:
-      "This match is only {matchPercent}% similar. Applying it may introduce errors. Continue?",
-    id: "R+eufhiwar",
-    description: "Body for confirmation dialog when applying a low-quality TM match",
-  },
-  lowMatchConfirmAction: {
-    defaultMessage: "Apply anyway",
-    id: "y/0rjxqRwk",
-    description: "Confirm button for applying a low-quality TM match",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "Eecec2KI1k",
-    description: "Cancel button for low-quality TM match confirmation",
   },
 });
 
@@ -1479,39 +1313,6 @@ export const contentEditorVisualContextPanelMessages = defineMessages({
     defaultMessage: "PNG, JPEG, or WebP · up to 10 MB",
     id: "JgOQxBC9to",
     description: "Accepted types and size limit under the visual context dropzone",
-  },
-});
-
-export const contentEditorUnicodePanelMessages = defineMessages({
-  title: {
-    defaultMessage: "Unicode table",
-    id: "PpU1kY1S8O",
-    description: "Section heading for the CAT unicode character table",
-  },
-  category: {
-    defaultMessage: "Commonly used",
-    id: "MFyr6tzoKS",
-    description: "Category label for translator-essential unicode characters",
-  },
-  searchPlaceholder: {
-    defaultMessage: "Search symbols",
-    id: "JXQ6OP7JfI",
-    description: "Placeholder for filtering the CAT unicode character table",
-  },
-  searchAria: {
-    defaultMessage: "Search unicode symbols",
-    id: "aQyJu30/D6",
-    description: "Accessible label for the CAT unicode character search field",
-  },
-  emptySearch: {
-    defaultMessage: "No symbols match “{query}”.",
-    id: "fzFR5CZA1L",
-    description: "Empty state when unicode character search has no matches",
-  },
-  insertAria: {
-    defaultMessage: "Insert {name}, {code}",
-    id: "bHNXIi2X6c",
-    description: "Accessible label for a unicode character button in the CAT table",
   },
 });
 

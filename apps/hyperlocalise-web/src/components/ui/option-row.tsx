@@ -349,6 +349,7 @@ export function OptionInput({
   | "placeholder"
   | "disabled"
   | "maxLength"
+  | "dir"
   | "inputMode"
   | "autoFocus"
   | "spellCheck"

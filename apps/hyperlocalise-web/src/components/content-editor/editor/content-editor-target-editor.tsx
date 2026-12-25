@@ -72,7 +72,7 @@ import { ContentEditorCharacterMeter } from "@/packages/strings/describing-strin
 import {
   markContentEditorTargetInsertFocused,
   registerContentEditorTargetInsert,
-} from "@/components/content-editor/editor/content-editor-target-insert";
+} from "@/packages/content-editor/inserting-characters/target-insert";
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { createWordCompletionExtension } from "@/components/content-editor/editor/word-completion/word-completion-extension";
 import { WordCompletionList } from "@/components/content-editor/editor/word-completion/word-completion-list";

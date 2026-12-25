@@ -14,7 +14,7 @@ import { inArray } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectFileDeleteDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-delete-dialog.messages";
+import { fileDeleteDialogMessages } from "@/packages/files/changing-files/file-delete-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { deleteProjectDialogMessages } from "@/packages/projects/editing-projects/delete-project-dialog.messages";
 import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";

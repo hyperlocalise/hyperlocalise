@@ -10,12 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { editTmSegmentMessages } from "../../packages/content-editor/reusing-translations/edit-tm-segment.messages";
+import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";
 import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
+import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
 import { wordCompletionMessages } from "@/components/content-editor/editor/word-completion/word-completion.messages";
 import {
   contentEditorGlossaryChecksMessages,
@@ -264,7 +266,7 @@ describe("glossary and translation memory help in the editor", () => {
           state: "visible",
           timeout: UI_TIMEOUT_MS,
         });
-        const fuzzyLabel = uiText(panel.matchKindFuzzy);
+        const fuzzyLabel = uiText(tmMatchesMessages.matchKindFuzzy);
         expect(await fuzzy.getByText(fuzzyLabel, { exact: true }).count()).toBe(1);
         expect(await exact.getByText(fuzzyLabel, { exact: true }).count()).toBe(0);
         const listed = await tmMatchTexts(page);
@@ -332,7 +334,7 @@ describe("glossary and translation memory help in the editor", () => {
         await openRow(row);
         await openEditorTool(page, "tm");
         const parts = page.getByRole("region", {
-          name: uiText(panel.tmFragmentsTitle),
+          name: uiText(tmMatchesMessages.tmFragmentsTitle),
           exact: true,
         });
         await parts.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -344,7 +346,7 @@ describe("glossary and translation memory help in the editor", () => {
         const insert = (part: string) =>
           parts
             .getByRole("button", {
-              name: uiText(panel.tmFragmentInsertAria, { part }),
+              name: uiText(tmMatchesMessages.tmFragmentInsertAria, { part }),
               exact: true,
             })
             .click();
@@ -583,8 +585,12 @@ describe("glossary and translation memory help in the editor", () => {
         await openRow(editorRow(page, GO_TO_CHECKOUT));
         await openEditorTool(page, "tm");
         const match = await waitForTmMatch(page, CHECKOUT_IN_FRENCH);
-        await match.getByRole("button", { name: uiText(panel.editTmSegment), exact: true }).click();
-        const dialog = page.getByRole("dialog", { name: uiText(panel.editTmSegment) });
+        await match
+          .getByRole("button", { name: uiText(editTmSegmentMessages.editTmSegment), exact: true })
+          .click();
+        const dialog = page.getByRole("dialog", {
+          name: uiText(editTmSegmentMessages.editTmSegment),
+        });
         const french = dialog.getByLabel(
           formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, "fr-FR"),
           { exact: true },
@@ -592,7 +598,10 @@ describe("glossary and translation memory help in the editor", () => {
         await french.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await french.fill(EDITED);
         await dialog
-          .getByRole("button", { name: uiText(panel.editTmSegmentSave), exact: true })
+          .getByRole("button", {
+            name: uiText(editTmSegmentMessages.editTmSegmentSave),
+            exact: true,
+          })
           .click();
         await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
         await vi.waitFor(async () => {

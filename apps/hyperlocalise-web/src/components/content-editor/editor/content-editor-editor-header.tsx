@@ -36,8 +36,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { getCatShortcutLabel } from "./content-editor-keyboard-shortcuts";
-import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
+import { getCatShortcutLabel } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 
 export const ContentEditorEditorHeader = observer(function ContentEditorEditorHeader({
   segment,

@@ -66,8 +66,8 @@ import {
   ContentEditorEditorVideoSourceSection,
   ContentEditorEditorVideoTargetSection,
 } from "@/components/content-editor/editor/content-editor-editor-video-sections";
-import { isCommentInputFocused } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
-import { ContentEditorEditorShortcutKbd } from "@/components/content-editor/editor/content-editor-editor-shortcut-kbd";
+import { isCommentInputFocused } from "@/packages/content-editor/using-shortcuts/comment-input-focus";
+import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
 import { ContentEditorImagePreview } from "@/packages/content-editor/showing-files/image-preview";
 import { ContentEditorVideoPreview } from "@/packages/content-editor/showing-files/video-preview";
 import {
@@ -113,7 +113,7 @@ import { ContentEditorSegmentTags } from "@/packages/strings/describing-strings/
 import { ContentEditorSegmentActionsMenu } from "@/components/content-editor/segment/content-editor-segment-actions-menu";
 import { useContentEditorSegmentEditing } from "@/components/content-editor/segment/content-editor-segment-edits";
 import { useContentEditorSegmentEditHotkeys } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
-import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { ContentEditorSegmentLockToggle } from "@/packages/content-editor/changing-strings/lock-toggle";
 import {
   contentEditorEditorPanelMessages,
@@ -138,7 +138,7 @@ import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-si
 import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
 import { glossarySourceTermsToHighlight } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
 import { MatchScore } from "@/components/ui/match-score";
-import { bestInlineTmMatch } from "@/components/content-editor/intelligence/tm-match-quality";
+import { bestInlineTmMatch } from "@/packages/content-editor/reusing-translations/tm-match-quality";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
   SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,

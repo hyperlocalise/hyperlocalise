@@ -15,9 +15,9 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect } from "vite-plus/test";
 
-import { projectFileImportSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
-import { projectFileMessageFormatDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-message-format-dialog.messages";
-import { projectFileSegmentationDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-segmentation-dialog.messages";
+import { importFiltersDialogMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
+import { placeholderFormatDialogMessages } from "@/packages/files/changing-files/placeholder-format-dialog.messages";
+import { segmentationDialogMessages } from "@/packages/files/changing-files/segmentation-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -37,15 +37,15 @@ type SettingMessages = Record<"title" | "save", MessageDescriptor>;
 const FILE_SETTINGS = {
   importFilters: {
     menuItem: projectFileTreeContextMenuMessages.importSettings,
-    messages: projectFileImportSettingsDialogMessages,
+    messages: importFiltersDialogMessages,
   },
   segmentation: {
     menuItem: projectFileTreeContextMenuMessages.segmentationSettings,
-    messages: projectFileSegmentationDialogMessages,
+    messages: segmentationDialogMessages,
   },
   placeholderFormat: {
     menuItem: projectFileTreeContextMenuMessages.messageFormatSettings,
-    messages: projectFileMessageFormatDialogMessages,
+    messages: placeholderFormatDialogMessages,
   },
 } satisfies Record<string, { menuItem: MessageDescriptor; messages: SettingMessages }>;
 
@@ -88,7 +88,7 @@ export function saveSettingButton(dialog: Locator, setting: FileSetting) {
 /** Chooses how long strings are split in the open segmentation dialog. */
 export async function chooseSplit(dialog: Locator, option: MessageDescriptor) {
   await dialog
-    .getByRole("combobox", { name: uiText(projectFileSegmentationDialogMessages.rulesLabel) })
+    .getByRole("combobox", { name: uiText(segmentationDialogMessages.rulesLabel) })
     .click();
   // The row goes on with a line that explains it.
   await dialog
@@ -99,14 +99,10 @@ export async function chooseSplit(dialog: Locator, option: MessageDescriptor) {
 
 /** Adds the column of a target language, such as D, in the open import filters of a spreadsheet. */
 export async function addTargetColumn(dialog: Locator, locale: string, column: string) {
-  await chooseProperty(
-    dialog,
-    uiText(projectFileImportSettingsDialogMessages.excelTargetsLabel),
-    locale,
-  );
+  await chooseProperty(dialog, uiText(importFiltersDialogMessages.excelTargetsLabel), locale);
   await dialog
     .getByRole("textbox", {
-      name: uiText(projectFileImportSettingsDialogMessages.targetColumn, {
+      name: uiText(importFiltersDialogMessages.targetColumn, {
         language: languageNameText(locale),
       }),
       exact: true,

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fireEvent, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { ContentEditorDocumentEditorPane } from "./document-editor-pane";
 import {
@@ -23,6 +23,7 @@ import {
 } from "./document-story-assets";
 import { ContentEditorHtmlEditorPane } from "./html-editor-pane";
 
+const markdown = (text: string) => `data:text/markdown,${encodeURIComponent(text)}`;
 const html = (text: string) => `data:text/html,${encodeURIComponent(`<h1>${text}</h1>`)}`;
 
 const meta = {
@@ -53,6 +54,45 @@ export const Markdown: Story = {};
 export const MarkdownSideBySide: Story = { args: { splitView: true } };
 
 export const MarkdownReadOnly: Story = { args: { canEdit: false } };
+
+/** A note the translator added has no source text, so its menu says so before the click. */
+export const MarkdownNothingToTranslate: Story = {
+  args: {
+    sourceSrc: markdown("# Welcome\n\nInvite your team first."),
+    targetSrc: markdown(
+      "# Bienvenue\n\nInvitez d'abord votre équipe.\n\n> Pour nous joindre, écrivez à l'équipe France.",
+    ),
+    splitView: true,
+    assistant: {
+      sourceLocale: "en",
+      targetLocale: "fr",
+      lookupConcordance: async () => ({ glossaryTerms: [], translationMemoryMatches: [] }),
+      translateBlock: async () => ({ suggestion: "Invitez votre équipe en premier." }),
+    },
+  },
+  play: async ({ canvas }) => {
+    const document = within(await canvas.findByRole("textbox", { name: "Translated document" }));
+    const openMenu = async (text: RegExp) => {
+      const block = await document.findByText(text);
+      const { x, y } = block.getBoundingClientRect();
+      await fireEvent.mouseMove(block, { clientX: x + 4, clientY: y + 4 });
+      // `userEvent` would first move the pointer to 0, 0, away from the block.
+      await fireEvent.click(
+        await canvas.findByRole("button", { name: "Drag to move, or click for options" }),
+      );
+      return screen.findByRole("menuitem", { name: /^Translate block/ });
+    };
+
+    const translate = await openMenu(/^Invitez/);
+    await waitFor(() => expect(translate).not.toHaveAttribute("aria-disabled", "true"));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+
+    const item = await openMenu(/^Pour nous joindre/);
+    await waitFor(() => expect(item).toHaveAttribute("aria-disabled", "true"));
+    await expect(item).toHaveTextContent("Nothing to translate");
+  },
+};
 
 export const CouldNotLoad: Story = { args: { targetSrc: CAT_STORY_DOCUMENT_ERROR_TARGET_URL } };
 

@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, screen, within } from "storybook/test";
+import { expect, screen, within, userEvent } from "storybook/test";
 
 import type { ProjectGrant } from "@/lib/go-svc/go-svc-project-grant-api";
 
@@ -64,7 +64,11 @@ function handlers() {
     http.get("*/v1/orgs/acme/teams", () =>
       HttpResponse.json({ teams: [{ id: "team_3", name: "Agency reviewers", isVendor: false }] }),
     ),
-    http.get("*/v1/orgs/acme/teams/member-directory", () => HttpResponse.json({ members: [] })),
+    http.get("*/v1/orgs/acme/teams/member-directory", () =>
+      HttpResponse.json({
+        members: [{ workosUserId: "user_9", email: "noor.haddad@example.com" }],
+      }),
+    ),
     http.put(`${PATH}/owning-team-locales`, async ({ request }) => {
       owningTeamLocales = ((await request.json()) as { locales: string[] }).locales;
       return HttpResponse.json({ owningTeamLocales });
@@ -168,5 +172,73 @@ export const OwnAccess: Story = {
     );
     await userEvent.click(dialog.getByRole("button", { name: "Remove my access" }));
     await expect(await dialog.findByText(/^Couldn't remove access/)).toBeInTheDocument();
+  },
+};
+
+/** A team or a person, from one list. Nobody is chosen for people. */
+export const ShareProject: Story = {
+  parameters: { msw: { handlers: handlers() } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Share project" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Share project" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Share project" }));
+    await expect(
+      await dialog.findByText("Choose who to share the project with."),
+    ).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: /^Share with/ }));
+    await expect(
+      await screen.findByRole("option", { name: /noor.haddad@example.com/ }),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("option", { name: /Agency reviewers/ }));
+    await expect(
+      dialog.queryByText("Choose who to share the project with."),
+    ).not.toBeInTheDocument();
+    await expect(
+      dialog.getByRole("button", { name: "Share with: Agency reviewers" }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const EditAccess: Story = {
+  parameters: { msw: { handlers: handlers() } },
+  play: async ({ canvas }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: /^Edit/ }))[1]!);
+    const dialog = within(await screen.findByRole("dialog", { name: "Edit access" }));
+    await expect(dialog.getByText(/^Inês Vasconcelos/)).toBeInTheDocument();
+  },
+};
+
+export const OwningTeamLanguages: Story = {
+  parameters: { msw: { handlers: handlers() } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Change" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Owning team languages" }));
+    await userEvent.click(dialog.getByRole("checkbox", { name: /French/ }));
+    await expect(dialog.getByText("All languages, including ones added later")).toBeInTheDocument();
+  },
+};
+
+/** The dialog stays, with what was chosen, and says why. */
+export const ShareFailed: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.patch(`${PATH}/access-grants/:grantId`, () =>
+          HttpResponse.json(
+            { error: "forbidden", message: "Only a manager can change who has access." },
+            { status: 403 },
+          ),
+        ),
+        ...handlers(),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: /^Edit/ }))[0]!);
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "Only a manager can change who has access.",
+    );
   },
 };
