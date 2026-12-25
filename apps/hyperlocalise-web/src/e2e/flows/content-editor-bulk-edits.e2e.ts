@@ -203,7 +203,7 @@ describe("editor changes that reach many strings", () => {
         })
         .click();
       const undo = page
-        .locator("[data-sonner-toast]")
+        .locator('[data-slot="selection-result"]')
         .getByRole("button", { name: uiText(contentEditorFindReplaceMessages.undo) });
       await undo.waitFor({ state: "visible" });
       expect(await readTranslations(project.projectId)).toEqual({

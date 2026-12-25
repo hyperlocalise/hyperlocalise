@@ -25,10 +25,16 @@ import {
   TextTIcon,
   TranslateIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
 import { DoneIcon, NeedsReviewIcon, QaIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +50,16 @@ import { Rows } from "@/components/ui/layout/rows";
 import { OptionCheckbox, OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { ResultList } from "@/components/ui/result-list";
 import { Text } from "@/components/ui/typography";
+import {
+  SelectionResultNotice,
+  useSelectionResult,
+  type SelectionResult,
+} from "@/components/ui/selection-result";
+import {
+  failureReason,
+  useContentEditorFailures,
+} from "@/packages/content-editor/showing-failures/failures";
+import { useContentEditorResults } from "@/packages/content-editor/showing-results/use-results";
 import type {
   ContentEditorFindIn,
   ContentEditorReplaceMatch,
@@ -124,11 +140,22 @@ export function ContentEditorFindReplaceDialog({
   const [index, setIndex] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
+  const done = useSelectionResult();
+  const results = useContentEditorResults();
+  const failures = useContentEditorFailures();
   const [failure, setFailure] = useState<MessageDescriptor | null>(null);
   const [invalidPattern, setInvalidPattern] = useState(false);
 
+  const isOpen = useRef(open);
+  const onClosed = useEffectEvent(() => {
+    // A replace can still be undone once the dialog is closed, so the list says it from then on.
+    if (done.shown) results.showOnPage(done.shown);
+    done.clear();
+  });
   useEffect(() => {
+    isOpen.current = open;
     if (!open) {
+      onClosed();
       setPreview(null);
       setPreviewInput(null);
       setConfirming(false);
@@ -148,6 +175,7 @@ export function ContentEditorFindReplaceDialog({
     setConfirming(false);
     clearProblems();
     setIndex(0);
+    done.clear();
   };
 
   const clearProblems = () => {
@@ -182,28 +210,40 @@ export function ContentEditorFindReplaceDialog({
   };
 
   const undo = handlers.undo;
-  const announceReplace = (replacedCount: number, skipped: number, operationId?: string) => {
-    const parts = [intl.formatMessage(messages.replaced, { count: replacedCount })];
-    if (skipped > 0) {
-      parts.push(intl.formatMessage(messages.replacedSkipped, { count: skipped }));
-    }
-    const action =
-      operationId && undo
-        ? {
-            label: intl.formatMessage(messages.undo),
-            onClick: () => {
-              undo(operationId)
-                .then(() => toast.success(intl.formatMessage(messages.undone)))
-                .catch(() => toast.error(intl.formatMessage(messages.undoFailed)));
-            },
-          }
-        : undefined;
-    if (skipped > 0) {
-      toast.warning(parts.join(" "), action ? { action } : undefined);
-    } else {
-      toast.success(parts.join(" "), action ? { action } : undefined);
+  /** From this dialog or, once it is closed, from the list. */
+  const undoReplace = async (operationId: string) => {
+    if (!undo) return;
+    const say = (result: SelectionResult) =>
+      isOpen.current ? done.show(result) : results.showOnPage(result);
+    done.clear();
+    results.clear();
+    clearProblems();
+    try {
+      await undo(operationId);
+      say({ title: intl.formatMessage(messages.undone) });
+      // The strings match again.
+      if (isOpen.current && previewInput) await runFind(previewInput);
+    } catch (caught) {
+      const title = intl.formatMessage(messages.undoFailed);
+      if (isOpen.current) setFailure(messages.undoFailed);
+      else failures.showOnPage({ title, reason: failureReason(caught) });
     }
   };
+  const showReplaced = (replacedCount: number, skipped: number, operationId?: string) =>
+    done.show({
+      title: intl.formatMessage(messages.replaced, { count: replacedCount }),
+      reasons:
+        skipped > 0
+          ? [intl.formatMessage(messages.replacedSkipped, { count: skipped })]
+          : undefined,
+      action:
+        operationId && undo
+          ? {
+              label: intl.formatMessage(messages.undo),
+              onClick: () => void undoReplace(operationId),
+            }
+          : undefined,
+    });
 
   const replaceIds = async (ids: string[]) => {
     if (!previewInput || ids.length === 0 || busy) {
@@ -213,7 +253,7 @@ export function ContentEditorFindReplaceDialog({
     clearProblems();
     try {
       const result = await handlers.apply(previewInput, ids);
-      announceReplace(
+      showReplaced(
         result.replacedCount,
         countContentEditorReplaceSkipped(result.skipped),
         result.operationId,
@@ -277,7 +317,10 @@ export function ContentEditorFindReplaceDialog({
 
   const skippedCount = preview?.canReplace ? countContentEditorReplaceSkipped(preview.skipped) : 0;
   const canReplaceAll = replaceableIds.length > 0;
-  const find = () => void runFind({ ...input, scope });
+  const find = () => {
+    done.clear();
+    void runFind({ ...input, scope });
+  };
   /** Enter only looks again, because a replace changes many strings. */
   const findOnEnter = (event: KeyboardEvent) => {
     if (event.key !== "Enter" || event.metaKey || event.ctrlKey || isComposing(event)) return;
@@ -301,6 +344,8 @@ export function ContentEditorFindReplaceDialog({
         failure={
           failure ? (
             <FailureNotice title={intl.formatMessage(failure)} onDismiss={() => setFailure(null)} />
+          ) : done.shown ? (
+            <SelectionResultNotice result={done.shown} onDismiss={done.clear} />
           ) : null
         }
         warning={preview?.truncated ? <FormattedMessage {...messages.truncated} /> : null}

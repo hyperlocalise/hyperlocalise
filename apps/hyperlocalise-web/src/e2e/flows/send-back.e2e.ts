@@ -22,6 +22,7 @@ import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/pack
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
+import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
 import { openSecondBrowser, shareProjectWithPerson } from "../helpers/access-fixture";
 import {
@@ -49,7 +50,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { expectToast, readJob, uploadSources } from "../helpers/job-page-fixture";
+import { readJob, uploadSources } from "../helpers/job-page-fixture";
 import { addTeammate, switchTo, type Teammate } from "../helpers/job-template-fixture";
 import { createTeam, setProjectTeam } from "../helpers/library-fixture";
 import { seedMyJobs } from "../helpers/my-jobs-fixture";
@@ -197,7 +198,7 @@ describe("a string sent back", () => {
       const reason = "Say “maintenant”, as on the button.";
       await openRow(editorRow(page, PAY.sourceText));
       await sendBackString(page, editorRow(page, PAY.sourceText), reason);
-      await expectToast(page, uiText(sendBackMessages.sentBackTaskReopened));
+      await waitForDone(page, sendBackMessages.sentBackTaskReopened);
       await expectTranslation(project, PAY.key, { text: "Payer", status: "rejected" });
       expect(await readComments(project.projectId)).toEqual([
         { authorUserId: pia.userId, text: reason, targetLocale: FRENCH },
@@ -425,7 +426,7 @@ describe("a string sent back", () => {
         const row = editorRow(page, sourceText);
         await openRow(row);
         await sendBackString(page, row, `About ${key}`);
-        await expectToast(page, uiText(sendBackMessages.sentBackNobodyNotified));
+        await waitForDone(page, sendBackMessages.sentBackNobodyNotified);
         await expectTranslation(project, key, { text, status: "rejected" });
       }
       expect((await readComments(project.projectId)).map(({ text }) => text).sort()).toEqual(

@@ -32,7 +32,7 @@ import {
 import { contentEditorSegmentActionsMessages as messages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
 import { Button } from "@/components/ui/button";
-import { useCopy } from "@/components/ui/use-copy";
+import { useCopyStringLink } from "@/packages/content-editor/showing-results/use-copy-string-link";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -80,7 +80,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
   onSelectString?: (segmentId: string) => void;
 }) {
   const intl = useIntl();
-  const { copy: copyLink } = useCopy({ successToast: intl.formatMessage(messages.linkCopied) });
+  const copyLink = useCopyStringLink();
   const segmentEditing = useContentEditorSegmentEditing();
   const canEditSegment = Boolean(segment && segmentEditing?.canEdit(segment));
   const sendBack = useContentEditorSegmentSendBack();
@@ -164,7 +164,9 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
         {hasShareOrIssue ? (
           <DropdownMenuGroup>
             {segmentShareUrl ? (
-              <DropdownMenuItem onClick={() => void copyLink(segmentShareUrl)}>
+              <DropdownMenuItem
+                onClick={() => void copyLink(segment?.id ?? activity?.segmentId, segmentShareUrl)}
+              >
                 <LinkIcon className="size-4" aria-hidden />
                 <FormattedMessage {...messages.copyLink} />
               </DropdownMenuItem>

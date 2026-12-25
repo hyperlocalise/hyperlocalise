@@ -28,12 +28,12 @@ import {
 } from "react";
 import { ScissorsIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { cn } from "@/lib/primitives/cn";
+import { useContentEditorResults } from "@/packages/content-editor/showing-results/use-results";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
 
@@ -99,6 +99,7 @@ export function ContentEditorSegmentEditsProvider({
   const intl = useIntl();
   const [splitTarget, setSplitTarget] = useState<SplitTarget | null>(null);
   const failures = useContentEditorFailures();
+  const results = useContentEditorResults();
   const {
     show: showSplitFailure,
     clear: clearSplitFailure,
@@ -117,13 +118,15 @@ export function ContentEditorSegmentEditsProvider({
       try {
         const response = await onEdit(input);
         setSplitTarget(null);
-        toast.success(
-          intl.formatMessage(input.kind === "split" ? messages.splitDone : messages.joinDone),
-        );
         const first = response.segments[0]?.externalStringId;
         if (first) {
           onEdited?.(first);
         }
+        results.showOnString(first, {
+          title: intl.formatMessage(
+            input.kind === "split" ? messages.splitDone : messages.joinDone,
+          ),
+        });
       } catch (error) {
         if (input.kind === "split") {
           showSplitFailure(intl.formatMessage(messages.splitFailed), error);
@@ -137,7 +140,7 @@ export function ContentEditorSegmentEditsProvider({
         running.current = false;
       }
     },
-    [clearSplitFailure, failures, intl, onEdit, showSplitFailure],
+    [clearSplitFailure, failures, intl, onEdit, results, showSplitFailure],
   );
 
   const canEdit = useCallback(

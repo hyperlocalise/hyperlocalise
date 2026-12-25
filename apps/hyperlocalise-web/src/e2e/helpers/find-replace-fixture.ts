@@ -243,7 +243,9 @@ export async function replaceAll(page: Page, dialog: Locator, count: number) {
   return again;
 }
 
-/** The Undo button of the toast a replace of several strings shows. */
+/** The Undo button of the result, in the dialog or, once it is closed, above the list. */
 export function replaceUndoButton(page: Page) {
-  return page.locator("[data-sonner-toast]").getByRole("button", { name: uiText(messages.undo) });
+  return page
+    .locator('[data-slot="selection-result"]')
+    .getByRole("button", { name: uiText(messages.undo) });
 }

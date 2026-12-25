@@ -86,6 +86,9 @@ export const SaveCompact: Story = {
     const canvas = within(canvasElement);
     await waitFor(() => expect(rows(canvasElement).length).toBeGreaterThan(2));
     const tops = () => rows(canvasElement).map((row) => row.getBoundingClientRect().top);
+    // Text wraps differently once its font has loaded, and then the rows after it move.
+    await document.fonts.ready;
+    await new Promise((resolve) => setTimeout(resolve, 100));
     const before = tops();
     const approve = (await canvas.findAllByRole("button", { name: /^(Approve|Save)/ }))[0];
     await userEvent.click(approve);

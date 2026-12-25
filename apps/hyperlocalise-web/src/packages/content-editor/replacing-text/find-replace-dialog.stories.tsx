@@ -76,6 +76,27 @@ export const WithMatches: Story = {
   },
 };
 
+/** The dialog stays open, so it says what it did and offers Undo. */
+export const Replaced: Story = {
+  args: {
+    handlers: {
+      ...meta.args.handlers,
+      apply: async () => ({
+        replacedCount: 1,
+        skipped: { ...NONE_SKIPPED, approved: 1 },
+        operationId: "replace-1",
+      }),
+      undo: async () => undefined,
+    },
+  },
+  play: async () => {
+    await userEvent.type(await screen.findByRole("textbox", { name: "Find" }), "Acme{Enter}");
+    await userEvent.click(await screen.findByRole("button", { name: "Replace" }));
+    await expect(await screen.findByText("Replaced in 1 string.")).toBeVisible();
+    await expect(screen.getByRole("button", { name: "Undo" })).toBeVisible();
+  },
+};
+
 export const InvalidPattern: Story = {
   args: {
     handlers: {

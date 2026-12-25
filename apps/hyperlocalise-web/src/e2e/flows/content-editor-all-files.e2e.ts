@@ -20,6 +20,7 @@ import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/f
 import { languagePickerMessages } from "../../packages/content-editor/opening-files/language-picker.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
+import { selectionResult } from "../helpers/done-mark";
 import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
 import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { sideBySideMessages } from "../../packages/content-editor/editing-side-by-side/side-by-side.messages";
@@ -38,7 +39,7 @@ import {
   type AllFilesPage,
   type FileTranslations,
 } from "../helpers/all-files-editor";
-import { editTargets, exportXliff, importXliff, toast } from "../helpers/bilingual-files";
+import { editTargets, exportXliff, importXliff } from "../helpers/bilingual-files";
 import {
   approveButton,
   approveTranslation,
@@ -420,7 +421,10 @@ describe("the editor on every file of a project", () => {
 
       // The key is `title` in all three files, so only the file's path says which one is meant.
       await importXliff(page, editTargets(xliff, { "Bottes chaudes": "Bottes de neige" }));
-      await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }))
+      await selectionResult(
+        page,
+        uiPattern(contentEditorImportDialogMessages.importSuccess, { imported: 1 }),
+      )
         .first()
         .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       await expectTranslations(

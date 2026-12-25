@@ -26,7 +26,7 @@ import { ContentEditorSegmentActionsMenu } from "@/packages/content-editor/chang
 import {
   ContentEditorSegmentSendBackProvider,
   isSendBackTarget,
-  sentBackToastMessage,
+  sentBackMessage,
 } from "@/packages/content-editor/changing-strings/send-back";
 import { contentEditorSegmentSendBackMessages as messages } from "@/packages/content-editor/changing-strings/send-back.messages";
 
@@ -94,14 +94,14 @@ describe("isSendBackTarget", () => {
   });
 });
 
-describe("sentBackToastMessage", () => {
+describe("sentBackMessage", () => {
   it("says whether the translator was told and their task opened again", () => {
-    expect(sentBackToastMessage(sentBack)).toBe(messages.sentBack);
-    expect(sentBackToastMessage({ notifiedUserIds: ["translator-1"] })).toBe(messages.sentBack);
-    expect(sentBackToastMessage({ ...sentBack, reopenedJobId: "job_1" })).toBe(
+    expect(sentBackMessage(sentBack)).toBe(messages.sentBack);
+    expect(sentBackMessage({ notifiedUserIds: ["translator-1"] })).toBe(messages.sentBack);
+    expect(sentBackMessage({ ...sentBack, reopenedJobId: "job_1" })).toBe(
       messages.sentBackTaskReopened,
     );
-    expect(sentBackToastMessage({ notifiedUserIds: [], reopenedJobId: null })).toBe(
+    expect(sentBackMessage({ notifiedUserIds: [], reopenedJobId: null })).toBe(
       messages.sentBackNobodyNotified,
     );
   });
@@ -172,6 +172,7 @@ describe("Send back when the translator's task opens again", () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
         "Sent back to the translator, and their task is open again",
+        expect.anything(),
       ),
     );
   });

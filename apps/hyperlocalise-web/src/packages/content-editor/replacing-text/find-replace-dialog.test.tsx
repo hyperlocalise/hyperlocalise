@@ -14,8 +14,14 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import {
+  ContentEditorFailures,
+  ContentEditorFailuresContext,
+} from "@/packages/content-editor/showing-failures/failures";
+import { ContentEditorPageResult } from "@/packages/content-editor/showing-results/result-notices";
 import { renderWithIntl } from "@/packages/render-with-intl";
 import type { ContentEditorReplaceResult, ContentEditorReplacePreview } from "./find-replace";
 
@@ -152,5 +158,58 @@ describe("ContentEditorFindReplaceDialog", () => {
 
     expect(await screen.findByText(/only searched/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Replace all/ })).not.toBeInTheDocument();
+  });
+
+  it("says in the dialog what it replaced, and undoes it there", async () => {
+    const user = userEvent.setup();
+    const undo = vi.fn(async () => undefined);
+    const handlers = renderDialog({
+      apply: vi.fn(async () => ({ ...applied(1), operationId: "op-1" })),
+      undo,
+    });
+    await find(user);
+    await user.click(await screen.findByRole("button", { name: "Replace" }));
+
+    expect(await screen.findByText("Replaced in 1 string.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(undo).toHaveBeenCalledWith("op-1");
+    expect(await screen.findByText("Replace undone.")).toBeInTheDocument();
+    // The string matches again.
+    await waitFor(() => expect(handlers.preview).toHaveBeenCalledTimes(2));
+  });
+
+  it("hands Undo to the list when it closes", async () => {
+    const user = userEvent.setup();
+    const failures = new ContentEditorFailures();
+    const handlers: ContentEditorFindReplaceHandlers = {
+      scopes: ["file"],
+      preview: vi.fn(async () => preview()),
+      apply: vi.fn(async () => ({ ...applied(1), operationId: "op-1" })),
+      undo: vi.fn(async () => undefined),
+    };
+    function Page() {
+      const [open, setOpen] = useState(true);
+      return (
+        <ContentEditorFailuresContext.Provider value={failures}>
+          <ContentEditorPageResult />
+          <ContentEditorFindReplaceDialog
+            open={open}
+            onOpenChange={setOpen}
+            locale="fr"
+            handlers={handlers}
+          />
+        </ContentEditorFailuresContext.Provider>
+      );
+    }
+    renderWithIntl(<Page />);
+    await find(user);
+    await user.click(await screen.findByRole("button", { name: "Replace" }));
+    await screen.findByText("Replaced in 1 string.");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(failures.results.onPage?.title).toBe("Replaced in 1 string."));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(handlers.undo).toHaveBeenCalledWith("op-1");
+    expect(await screen.findByText("Replace undone.")).toBeInTheDocument();
   });
 });

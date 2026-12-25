@@ -15,6 +15,7 @@ import JSZip from "jszip";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { selectionResult } from "../helpers/done-mark";
 import { contentEditorImportDialogMessages } from "../../packages/content-editor/importing-and-exporting/import-dialog.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { db, schema } from "@/lib/database/client";
@@ -27,7 +28,6 @@ import {
   exportXliff,
   importXliff,
   importResult,
-  toast,
 } from "../helpers/bilingual-files";
 import {
   approveAllTranslations,
@@ -143,7 +143,10 @@ const downloadFrenchText = async (document: OpenedDocument) =>
   (await downloadFrench(document)).toString("utf8");
 
 async function waitForImport(page: Page, imported: number) {
-  await toast(page, uiPattern(contentEditorImportDialogMessages.importSuccess, { imported }))
+  await selectionResult(
+    page,
+    uiPattern(contentEditorImportDialogMessages.importSuccess, { imported }),
+  )
     .first()
     .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
 }

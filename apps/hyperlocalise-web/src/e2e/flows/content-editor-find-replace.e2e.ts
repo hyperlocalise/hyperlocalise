@@ -18,6 +18,7 @@ import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor
 import { contentEditorFindReplaceMessages as messages } from "@/packages/content-editor/replacing-text/find-replace-dialog.messages";
 import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { contentEditorOverflowMenuMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { selectionResult } from "../helpers/done-mark";
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -47,7 +48,7 @@ import {
   type MultiFileSpec,
 } from "../helpers/find-replace-fixture";
 import { captureGoSvcAuth, callGoSvc, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 180_000;
 const OVER_THE_LIMIT_TIMEOUT_MS = 420_000;
@@ -371,7 +372,7 @@ describe("find and replace in the editor", () => {
       await page.reload({ waitUntil: "domcontentloaded" });
       const row = editorRow(page, "Open the cart");
       await row.waitFor({ state: "visible", timeout: 60_000 });
-      // The toast does not survive the reload; the string's activity still offers the undo.
+      // The result does not survive the reload; the string's activity still offers the undo.
       expect(await replaceUndoButton(page).count()).toBe(0);
 
       await chooseStringAction(page, row, contentEditorSegmentActionsMessages.activity);
@@ -436,10 +437,9 @@ describe("find and replace in the editor", () => {
       // The preview counts it, but the replace finds nothing to change.
       await runFind(page, dialog, { find: "panier", replace: "panier" });
       await replaceAll(page, dialog, 1);
-      await page
-        .locator("[data-sonner-toast]")
-        .getByText(uiText(messages.replaced, { count: 0 }))
-        .waitFor({ state: "visible" });
+      await selectionResult(dialog, uiPattern(messages.replaced, { count: 0 })).waitFor({
+        state: "visible",
+      });
       expect(await readTranslations(project.projectId)).toEqual(before);
       expect(await revisionCounts(file.keyIds)).toEqual(revisionsBefore);
     },
