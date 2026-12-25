@@ -28,6 +28,8 @@ type vendorTeamMember struct {
 	IsCurrentUser bool    `json:"isCurrentUser"`
 	CanRemove     bool    `json:"canRemove"`
 	CreatedAt     string  `json:"createdAt"`
+	// Availability is when they are away or have time, now or soon.
+	Availability []availabilityPeriod `json:"availability"`
 }
 
 func (api *memberAPI) registerVendorTeam(routeAllowingVendor func(string, func(*http.Request, memberActor) (any, int, error))) {
@@ -65,7 +67,7 @@ func (api *memberAPI) listVendorTeamMembersHandler(r *http.Request, actor member
 		return nil, 0, err
 	}
 	rows, err := api.pool.Query(ctx, `
-        select u.workos_user_id, u.email, u.first_name, u.last_name, m.role, tm.role, m.workos_membership_id, m.created_at
+        select u.id::text, u.workos_user_id, u.email, u.first_name, u.last_name, m.role, tm.role, m.workos_membership_id, m.created_at
         from team_memberships tm
         join users u on u.id = tm.user_id
         join organization_memberships m on m.user_id = u.id and m.organization_id = $2
@@ -76,11 +78,13 @@ func (api *memberAPI) listVendorTeamMembersHandler(r *http.Request, actor member
 	}
 	defer rows.Close()
 	members := []vendorTeamMember{}
+	userIDs := []string{}
 	for rows.Next() {
 		var member vendorTeamMember
+		var userID string
 		var workosMembershipID *string
 		var createdAt time.Time
-		if err := rows.Scan(&member.WorkosUserID, &member.Email, &member.FirstName, &member.LastName,
+		if err := rows.Scan(&userID, &member.WorkosUserID, &member.Email, &member.FirstName, &member.LastName,
 			&member.Role, &member.TeamRole, &workosMembershipID, &createdAt); err != nil {
 			return nil, 0, err
 		}
@@ -90,9 +94,18 @@ func (api *memberAPI) listVendorTeamMembersHandler(r *http.Request, actor member
 		member.CanRemove = !member.IsCurrentUser && member.TeamRole != "manager" && vendorTeamManagerMayRemoveRole(member.Role)
 		member.CreatedAt = formatMemberTime(createdAt)
 		members = append(members, member)
+		userIDs = append(userIDs, userID)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
+	}
+	rows.Close()
+	availability, err := loadShownAvailability(ctx, api.pool, userIDs)
+	if err != nil {
+		return nil, 0, err
+	}
+	for i, userID := range userIDs {
+		members[i].Availability = availabilityOf(availability, userID)
 	}
 	return map[string]any{
 		"team":    map[string]string{"id": team.id, "name": team.name},

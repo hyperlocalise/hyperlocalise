@@ -28,6 +28,8 @@ export type PeopleMenuChoice = {
   name: string;
   /** A second line, such as an email address. */
   description?: string;
+  /** Below both, such as a badge that says they are away. */
+  note?: ReactNode;
   /** Gives the person the same color as everywhere else. */
   userId?: string | null;
   avatarUrl?: string | null;
@@ -100,6 +102,7 @@ export function PeopleMenu({
               value: choice.id,
               label: choice.name,
               description: choice.description,
+              note: choice.note,
               keywords: choice.description ? [choice.description] : undefined,
               icon: choiceIcon(choice),
               checked,

@@ -33,6 +33,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
+import type { AvailabilityPeriod } from "@/packages/workspace/sharing-availability/availability";
+
 import { issueAssigneePickerMessages as messages } from "./issue-assignee-picker.messages";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
@@ -46,6 +48,8 @@ export type AssignableIssueMember = {
   displayName: string;
   avatarUrl: string | null;
   isCurrentUser: boolean;
+  /** When they are away or have time, now or soon. Only lists for giving out jobs have it. */
+  availability?: readonly AvailabilityPeriod[];
 };
 
 const UNASSIGNED_VALUE = "__unassigned__";

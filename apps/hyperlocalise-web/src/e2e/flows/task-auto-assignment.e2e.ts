@@ -32,7 +32,14 @@ import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";
-import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
+import {
+  getE2ePage,
+  loginAsAdmin,
+  loginAsIdentity,
+  openDialog,
+  useE2eBrowser,
+} from "../fixtures/browser";
+import { sayAvailability } from "../helpers/availability";
 import { shareProjectWithPerson } from "../helpers/access-fixture";
 import {
   provisionNativeProjectFixture,
@@ -259,6 +266,66 @@ describe("a task given out automatically", () => {
       for (const [index, [, proofread]] of chains.entries()) {
         await expectNotices(project, proofread, [["job_assigned", owners[index]!]], "job_assigned");
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey assign.away
+  // @journey assign.away.shown
+  it(
+    "skips someone who said they are away, and shows it to the manager",
+    async () => {
+      const { page, project, admin, add } = await signIn();
+      const slug = project.organizationSlug;
+      const ana = await add("Ana", "reviewer");
+      const ben = await add("Ben", "reviewer");
+      await switchTo(page, ana);
+      await sayAvailability(page, slug, ana, "away");
+
+      // Ana is first in the list, and gets neither.
+      const people = [ana, ben];
+      const tasks: PersonTask[] = [];
+      for (const strategy of ["first", "least_busy"] as const) {
+        const task = await seedOne(project, admin, {
+          title: `Proofread by ${strategy}`,
+          autoAssign: { strategy, people },
+        });
+        await announceChanges([task]);
+        await expectOwner(task, ben);
+        await expectNotices(project, task, [assigned(ben)]);
+        tasks.push(task);
+      }
+
+      // The manager sees it before giving the task to Ana anyway.
+      await page.context().clearCookies();
+      await loginAsIdentity(page, admin.identity);
+      await openTask(page, project, tasks[0]!);
+      const option = await openAssigneeField(page);
+      await option(ana)
+        .getByText(/^Away until /)
+        .waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await option(ben).getByText(/^Away/).count()).toBe(0);
+      await option(ana).click();
+      await expectOwner(tasks[0]!, ana);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey assign.away.time
+  it(
+    "prefers someone who said they have time when two people are equally busy",
+    async () => {
+      const { page, project, admin, add } = await signIn();
+      const ana = await add("Ana", "reviewer");
+      const ben = await add("Ben", "reviewer");
+      await switchTo(page, ben);
+      await sayAvailability(page, project.organizationSlug, ben, "has_time");
+      const task = await seedOne(project, admin, {
+        title: "Proofread the invoice",
+        autoAssign: { strategy: "least_busy", people: [ana, ben] },
+      });
+      await announceChanges([task]);
+      await expectOwner(task, ben);
     },
     TEST_TIMEOUT_MS,
   );
