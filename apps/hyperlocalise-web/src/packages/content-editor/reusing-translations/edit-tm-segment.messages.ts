@@ -25,10 +25,10 @@ export const editTmSegmentMessages = defineMessages({
     id: "33oBuvwkTx",
     description: "Save button on the edit TM segment dialog",
   },
-  editTmSegmentCancel: {
-    defaultMessage: "Cancel",
-    id: "ltNQ+N6Q+g",
-    description: "Cancel button on the edit TM segment dialog",
+  editTmSegmentDescription: {
+    defaultMessage: "Your changes apply wherever this translation memory is used.",
+    id: "RNxFk1Zc1a",
+    description: "Line under the title of the dialog that edits a translation memory entry",
   },
   editTmSegmentSaveFailed: {
     defaultMessage: "Couldn't save the TM segment",
@@ -45,15 +45,20 @@ export const editTmSegmentMessages = defineMessages({
     id: "Ctyr+N+gMR",
     description: "Validation error when the TM source locale field is empty",
   },
+  editTmSegmentSource: {
+    defaultMessage: "Source text",
+    id: "oe0rM76Kq5",
+    description: "Placeholder of the empty source text on the edit TM segment dialog",
+  },
+  editTmSegmentTranslation: {
+    defaultMessage: "Translation",
+    id: "ZB6xYWVgwU",
+    description: "Placeholder of the empty translation on the edit TM segment dialog",
+  },
   editTmSegmentTargetLocale: {
     defaultMessage: "Language",
     id: "dNHH1fTCnU",
     description: "Label for the language picker on the edit TM segment dialog",
-  },
-  deleteTmLocale: {
-    defaultMessage: "Delete locale",
-    id: "BtlJ9IYjPk",
-    description: "Accessible label for deleting one locale from a TM segment",
   },
   deleteTmLocaleTitle: {
     defaultMessage: "Delete the {locale} translation from the memory?",

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import { FailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { useEffect, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { FloppyDiskIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
@@ -25,28 +25,14 @@ import type {
   ContentEditorTranslationMemoryMatch,
 } from "@/packages/strings/describing-strings/string-types";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { FormDialog, FormDialogTextFrame } from "@/components/ui/form-dialog";
+import { LoadError } from "@/components/ui/load-error";
+import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Grid } from "@/components/ui/layout/grid";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import { Language } from "@/components/ui/language";
+import { localeDirection } from "@/lib/i18n/locales";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type {
   ContentEditorTmSegment,
@@ -145,11 +131,13 @@ export const ContentEditorEditTmSegmentDialog = observer(function ContentEditorE
 }: ContentEditorEditTmSegmentDialogProps & { requests: ContentEditorTmSegmentRequests }) {
   const intl = useIntl();
   const activeTargetLocale = requests.targetLocale();
-  const [pickedRecordKey, setPickedRecordKey] = useState<string | null>(null);
+  const [pickedLocale, setPickedLocale] = useState<string | null>(null);
   const [segment, setSegment] = useState<ContentEditorTmSegment | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [loadCount, setLoadCount] = useState(0);
+  const [triedToSave, setTriedToSave] = useState(false);
+  const saveFailure = useFailureNotice();
   const [isSaving, setIsSaving] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<
@@ -172,11 +160,7 @@ export const ContentEditorEditTmSegmentDialog = observer(function ContentEditorE
         if (cancelled) {
           return;
         }
-        setLoadError(
-          error instanceof Error
-            ? error.message
-            : intl.formatMessage(editTmSegmentMessages.editTmSegmentLoadFailed),
-        );
+        setLoadError(error instanceof Error ? error.message : "");
       }
     }
 
@@ -184,27 +168,29 @@ export const ContentEditorEditTmSegmentDialog = observer(function ContentEditorE
     return () => {
       cancelled = true;
     };
-  }, [requests, intl, segmentRef]);
+  }, [requests, segmentRef, loadCount]);
 
   const sourceText = segment ? (drafts[draftKey(segment.source)] ?? segment.source.text) : "";
   const targetRecords = segment?.records.filter((record) => !record.isSource) ?? [];
   const activeLocaleRecord = findTmRecordForLocale(targetRecords, activeTargetLocale);
   const pickedRecord =
     activeLocaleRecord ??
-    targetRecords.find((record) => draftKey(record) === pickedRecordKey) ??
+    targetRecords.find((record) => record.locale === pickedLocale) ??
     targetRecords[0];
+
+  function changeDraft(record: ContentEditorTmSegmentRecord, value: string) {
+    setDrafts((current) => ({ ...current, [draftKey(record)]: value }));
+  }
 
   async function handleSave() {
     if (!segment) {
       return;
     }
-    if (!sourceText.trim()) {
-      setFormError(intl.formatMessage(editTmSegmentMessages.editTmSegmentSourceRequired));
-      return;
-    }
+    setTriedToSave(true);
+    if (!sourceText.trim()) return;
 
     setIsSaving(true);
-    setFormError(null);
+    saveFailure.clear();
     try {
       await requests.save(segmentRef, {
         sourceText,
@@ -219,10 +205,9 @@ export const ContentEditorEditTmSegmentDialog = observer(function ContentEditorE
       onOpenChange(false);
       onMutated?.("saved");
     } catch (error) {
-      setFormError(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(editTmSegmentMessages.editTmSegmentSaveFailed),
+      saveFailure.show(
+        intl.formatMessage(editTmSegmentMessages.editTmSegmentSaveFailed),
+        error instanceof Error ? error.message : undefined,
       );
     } finally {
       setIsSaving(false);
@@ -249,94 +234,97 @@ export const ContentEditorEditTmSegmentDialog = observer(function ContentEditorE
 
   return (
     <>
-      <Dialog open onOpenChange={onOpenChange}>
-        <DialogContent size="lg" scroll="body">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...editTmSegmentMessages.editTmSegment} />
-            </DialogTitle>
-          </DialogHeader>
-          {loadError ? (
-            <Text size="small" tone="critical">
-              {loadError}
-            </Text>
-          ) : !segment ? (
-            <Box display="flex" alignX="center" paddingY="4u">
-              <Spinner size="lg" />
-            </Box>
-          ) : (
-            <DialogBody>
-              <FieldGroup>
-                <TmSegmentRecordField
-                  record={segment.source}
-                  value={sourceText}
-                  onChange={(value) =>
-                    setDrafts((current) => ({ ...current, [draftKey(segment.source)]: value }))
-                  }
-                />
-                {!activeLocaleRecord && targetRecords.length > 1 && pickedRecord ? (
-                  <Field>
-                    <FieldLabel htmlFor="tm-segment-target-locale">
-                      <FormattedMessage {...editTmSegmentMessages.editTmSegmentTargetLocale} />
-                    </FieldLabel>
-                    <Select
-                      value={draftKey(pickedRecord)}
-                      onValueChange={(value) => {
-                        if (typeof value === "string") {
-                          setPickedRecordKey(value);
-                        }
-                      }}
-                    >
-                      <SelectTrigger id="tm-segment-target-locale" width="full">
-                        <SelectValue>
-                          <Language locale={pickedRecord.locale} show="name" />
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {targetRecords.map((record) => (
-                          <SelectItem key={draftKey(record)} value={draftKey(record)}>
-                            <Language locale={record.locale} show="name" />
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                ) : null}
-                {pickedRecord ? (
-                  <TmSegmentRecordField
-                    key={draftKey(pickedRecord)}
-                    record={pickedRecord}
-                    value={drafts[draftKey(pickedRecord)] ?? pickedRecord.text}
-                    onChange={(value) =>
-                      setDrafts((current) => ({ ...current, [draftKey(pickedRecord)]: value }))
-                    }
-                    onDelete={match.canDelete ? () => setPendingDelete(pickedRecord) : undefined}
-                  />
-                ) : null}
-                {formError ? (
-                  <Text size="small" tone="critical">
-                    {formError}
-                  </Text>
-                ) : null}
-              </FieldGroup>
-            </DialogBody>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              <FormattedMessage {...editTmSegmentMessages.editTmSegmentCancel} />
-            </Button>
+      <FormDialog
+        open
+        onOpenChange={(open) => {
+          if (!isSaving) onOpenChange(open);
+        }}
+        size="2xl"
+        title={<FormattedMessage {...editTmSegmentMessages.editTmSegment} />}
+        description={<FormattedMessage {...editTmSegmentMessages.editTmSegmentDescription} />}
+        showDescription
+        failure={saveFailure.notice}
+        otherAction={
+          pickedRecord && match.canDelete ? (
             <Button
               type="button"
-              onClick={() => void handleSave()}
-              pending={isSaving}
-              disabled={!segment}
+              variant="ghost"
+              tone="critical"
+              disabled={isSaving}
+              onClick={() => setPendingDelete(pickedRecord)}
             >
-              <FloppyDiskIcon data-icon="inline-start" />
-              <FormattedMessage {...editTmSegmentMessages.editTmSegmentSave} />
+              <TrashIcon data-icon="inline-start" />
+              <FormattedMessage {...editTmSegmentMessages.deleteTmLocaleConfirm} />
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          ) : null
+        }
+        submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+        submitLabel={<FormattedMessage {...editTmSegmentMessages.editTmSegmentSave} />}
+        submitDisabled={!segment}
+        pending={isSaving}
+        onSubmit={() => void handleSave()}
+      >
+        {loadError !== null ? (
+          <LoadError
+            size="compact"
+            title={<FormattedMessage {...editTmSegmentMessages.editTmSegmentLoadFailed} />}
+            description={loadError}
+            onRetry={() => {
+              setLoadError(null);
+              setLoadCount((count) => count + 1);
+            }}
+          />
+        ) : !segment ? (
+          <Box display="flex" alignX="center" paddingY="4u">
+            <Spinner size="lg" />
+          </Box>
+        ) : (
+          <Grid columns={{ small: pickedRecord ? 2 : 1, base: 1 }} spacing="1.5u">
+            <FormDialogTextFrame
+              heading={<RecordLanguage locale={segment.source.locale} />}
+              label={formatLocaleDisplayName(intl, segment.source.locale)}
+              lang={segment.source.locale}
+              dir={localeDirection(segment.source.locale)}
+              error={
+                triedToSave && !sourceText.trim()
+                  ? intl.formatMessage(editTmSegmentMessages.editTmSegmentSourceRequired)
+                  : undefined
+              }
+              placeholder={intl.formatMessage(editTmSegmentMessages.editTmSegmentSource)}
+              value={sourceText}
+              disabled={isSaving}
+              onValueChange={(value) => changeDraft(segment.source, value)}
+            />
+            {pickedRecord ? (
+              <FormDialogTextFrame
+                key={draftKey(pickedRecord)}
+                heading={
+                  !activeLocaleRecord && targetRecords.length > 1 ? (
+                    <LocaleMenu
+                      name={intl.formatMessage(editTmSegmentMessages.editTmSegmentTargetLocale)}
+                      value={pickedRecord.locale}
+                      locales={targetRecords.map((record) => record.locale)}
+                      showCaret
+                      disabled={isSaving}
+                      onValueChange={setPickedLocale}
+                    />
+                  ) : (
+                    <RecordLanguage locale={pickedRecord.locale} />
+                  )
+                }
+                label={formatLocaleDisplayName(intl, pickedRecord.locale)}
+                lang={pickedRecord.locale}
+                dir={localeDirection(pickedRecord.locale)}
+                autoFocus
+                placeholder={intl.formatMessage(editTmSegmentMessages.editTmSegmentTranslation)}
+                value={drafts[draftKey(pickedRecord)] ?? pickedRecord.text}
+                disabled={isSaving}
+                onValueChange={(value) => changeDraft(pickedRecord, value)}
+              />
+            ) : null}
+          </Grid>
+        )}
+      </FormDialog>
       <DeleteDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => {
@@ -369,44 +357,10 @@ export const ContentEditorEditTmSegmentDialog = observer(function ContentEditorE
   );
 });
 
-function TmSegmentRecordField({
-  record,
-  value,
-  onChange,
-  onDelete,
-}: {
-  record: ContentEditorTmSegmentRecord;
-  value: string;
-  onChange: (value: string) => void;
-  onDelete?: () => void;
-}) {
-  const intl = useIntl();
-  const id = `tm-segment-${record.id}-${record.locale}`;
+function RecordLanguage({ locale }: { locale: string }) {
   return (
-    <Field>
-      <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-        <FieldLabel htmlFor={id}>
-          <Language locale={record.locale} show="name" />
-        </FieldLabel>
-        {onDelete ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={intl.formatMessage(editTmSegmentMessages.deleteTmLocale)}
-            onClick={onDelete}
-          >
-            <TrashIcon className="size-4" />
-          </Button>
-        ) : null}
-      </Row>
-      <Textarea
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.currentTarget.value)}
-        rows={3}
-        maxHeight="medium"
-      />
-    </Field>
+    <Box paddingX="1u">
+      <Language locale={locale} />
+    </Box>
   );
 }
