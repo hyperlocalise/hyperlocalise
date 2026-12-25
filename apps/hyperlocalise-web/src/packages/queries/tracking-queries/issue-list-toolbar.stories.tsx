@@ -17,23 +17,35 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
 
-import type { SavedView } from "@/packages/workspace/saving-views/saved-view";
+import type { SavedView, SavedViewFormat } from "@/packages/workspace/saving-views/saved-view";
 import {
   savedViewFixture,
   useMemorySavedViewsSource,
 } from "@/packages/workspace/saving-views/saved-views.fixture";
 import { useSavedViews } from "@/packages/workspace/saving-views/use-saved-views";
 
+import {
+  clearIssueListFilters,
+  DEFAULT_ISSUE_LIST_STATE,
+  type IssueListState,
+} from "./issue-list-state";
 import { IssueListToolbar } from "./issue-list-toolbar";
-import { issueListViewFormat, type IssueListUrlState } from "./issue-list-url-state";
 
-const viewFormat = issueListViewFormat({ includeProject: true });
+const defaultState = DEFAULT_ISSUE_LIST_STATE;
 
-const defaultState: IssueListUrlState = {
-  view: "all_open",
-  search: "",
-  sort: "status",
-  sortDir: "asc",
+/** The app keeps a view as the list's address. Here it is the state itself. */
+const viewFormat: SavedViewFormat<IssueListState> = {
+  write: ({ search, sort, sortDir, ...filters }) =>
+    Object.fromEntries(
+      Object.entries({
+        ...filters,
+        search: search || undefined,
+        sort: sort === defaultState.sort ? undefined : sort,
+        sortDir: sortDir === defaultState.sortDir ? undefined : sortDir,
+      }).flatMap(([key, value]) => (value ? [[key, value]] : [])),
+    ),
+  read: (saved) => ({ ...defaultState, ...(saved as Partial<IssueListState>) }),
+  isWorthSaving: (written) => Object.keys(written).some((key) => key !== "view"),
 };
 
 const projectLocales = ["fr-FR", "de-DE", "es-ES"];
@@ -46,11 +58,11 @@ function ToolbarStory({
   onStateChange = fn(),
   onClearFilters = fn(),
 }: {
-  initialState?: IssueListUrlState;
+  initialState?: IssueListState;
   locales?: string[];
   actions?: ReactNode;
   initialViews?: SavedView[];
-  onStateChange?: (patch: Partial<IssueListUrlState>) => void;
+  onStateChange?: (patch: Partial<IssueListState>) => void;
   onClearFilters?: () => void;
 }) {
   const [state, setState] = useState(initialState);
@@ -77,12 +89,7 @@ function ToolbarStory({
       }}
       onClearFilters={() => {
         onClearFilters();
-        setState({
-          view: state.view,
-          search: "",
-          sort: state.sort,
-          sortDir: state.sortDir,
-        });
+        setState(clearIssueListFilters);
         setSearchDraft("");
       }}
       savedViews={savedViews}
@@ -97,7 +104,7 @@ function ToolbarStory({
 }
 
 const meta = {
-  title: "App/Queries/Toolbar",
+  title: "Packages/Queries/Tracking queries/Issue List Toolbar",
   component: ToolbarStory,
   parameters: {
     layout: "padded",

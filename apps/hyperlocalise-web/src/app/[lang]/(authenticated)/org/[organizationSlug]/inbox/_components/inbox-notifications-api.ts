@@ -14,7 +14,7 @@ import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 import type { InboxNotification } from "@/components/app-shell/inbox-bell/inbox-updates";
 import type { GoSvcInboxApi } from "@/lib/go-svc/go-svc-inbox-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
-import type { IssuePriority } from "@/lib/projects/issue-sheet/issue-list-constants";
+import type { IssuePriority } from "@/packages/queries/tracking-queries/issue-list-state";
 
 export type InboxIssueNotification = {
   id: string;

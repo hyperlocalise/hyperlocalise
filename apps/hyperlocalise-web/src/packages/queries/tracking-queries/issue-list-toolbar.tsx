@@ -49,10 +49,11 @@ import {
   ISSUE_PRIORITIES,
   type IssueListView,
   type IssuePriority,
-} from "@/lib/projects/issue-sheet/issue-list-constants";
+  type IssueListState,
+} from "./issue-list-state";
 
-import { IssuePriorityIcon } from "./issue-detail/issue-priority-icon";
-import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
+import { IssuePriorityIcon } from "./issue-priority-icon";
+import { IssueStatusIcon } from "./issue-status-icon";
 import {
   getIssueAssigneeFilterMessage,
   getIssueListSortMessage,
@@ -69,10 +70,9 @@ import {
   ISSUE_TYPE_FILTERS,
   type IssueAssigneeFilter,
   type IssueFilterChip,
-  type IssueListUrlState,
   type IssueStatusFilter,
   type IssueTypeFilter,
-} from "./issue-list-url-state";
+} from "./issue-list-state";
 
 type ProjectOption = { id: string; name: string };
 type FilterKey = "status" | "issueType" | "priority" | "locale" | "assignee" | "projectId";
@@ -152,10 +152,10 @@ export function IssueListToolbar({
   searchPlaceholder,
   actions,
 }: {
-  state: IssueListUrlState;
+  state: IssueListState;
   searchDraft: string;
   onSearchDraftChange: (value: string) => void;
-  onStateChange: (patch: Partial<IssueListUrlState>) => void;
+  onStateChange: (patch: Partial<IssueListState>) => void;
   onClearFilters: () => void;
   /** The views people saved of this list, beside the built-in ones. */
   savedViews?: SavedViews;

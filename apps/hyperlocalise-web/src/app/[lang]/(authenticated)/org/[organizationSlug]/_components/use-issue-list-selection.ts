@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import type { IssueGroupedListItem } from "./issue-grouped-list";
+import type { IssueGroupedListItem } from "@/packages/queries/tracking-queries/issue-grouped-list";
 import { ISSUE_BULK_ACTION_MAX_ITEMS } from "@/api/routes/issues/issues-bulk.schema";
 
 export type IssueListSelectionTarget = {

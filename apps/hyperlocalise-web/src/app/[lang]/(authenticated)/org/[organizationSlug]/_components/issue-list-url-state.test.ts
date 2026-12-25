@@ -15,10 +15,10 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildIssueListHref,
   buildIssueListSearchParams,
-  clearIssueListFilters,
   isIssueListFiltered,
   parseIssueListSearchParams,
 } from "./issue-list-url-state";
+import { clearIssueListFilters } from "@/packages/queries/tracking-queries/issue-list-state";
 import { buildIssueDetailHref } from "./issue-detail/issue-detail-utils";
 
 describe("issue-list-url-state", () => {

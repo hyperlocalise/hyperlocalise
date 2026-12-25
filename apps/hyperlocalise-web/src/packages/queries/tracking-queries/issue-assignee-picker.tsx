@@ -34,8 +34,19 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/primitives/cn";
 
 import { issueAssigneePickerMessages as messages } from "./issue-assignee-picker.messages";
-import type { AssignableIssueMember } from "./use-assignable-issue-members";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+
+/** Someone a query or a task can be given to. */
+export type AssignableIssueMember = {
+  userId: string;
+  workosUserId: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  displayName: string;
+  avatarUrl: string | null;
+  isCurrentUser: boolean;
+};
 
 const UNASSIGNED_VALUE = "__unassigned__";
 const ASSIGN_TO_ME_VALUE = "__assign_to_me__";

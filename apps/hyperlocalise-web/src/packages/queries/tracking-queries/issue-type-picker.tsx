@@ -21,7 +21,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 
-import { issueTypeLabel, issueTypeValues, type IssueTypeValue } from "./issue-detail-utils";
+import { issueTypeLabel, issueTypeValues, type IssueTypeValue } from "./issue-labels";
 
 const ISSUE_TYPE_DOT_TONE: Record<IssueTypeValue, StatusDotTone> = {
   general_question: "category-1",
@@ -108,5 +108,3 @@ export function IssueTypePicker({
     </Select>
   );
 }
-
-export type { IssueTypeValue };

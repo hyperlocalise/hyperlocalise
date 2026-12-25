@@ -22,8 +22,7 @@ import {
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { ISSUE_BULK_ACTION_MAX_ITEMS } from "@/api/routes/issues/issues-bulk.schema";
-import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
+import { IssueStatusIcon } from "./issue-status-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,8 +34,8 @@ import type { OperationProgressProps } from "@/components/ui/operation-progress"
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
 import type { SelectionResultState } from "@/components/ui/selection-result";
 
-import { IssuePriorityIcon } from "./issue-detail/issue-priority-icon";
-import { IssueAssigneePicker } from "./issue-detail/issue-assignee-picker";
+import { IssuePriorityIcon } from "./issue-priority-icon";
+import { IssueAssigneePicker, type AssignableIssueMember } from "./issue-assignee-picker";
 import {
   issuePriorityLabel,
   issuePriorityValues,
@@ -45,20 +44,19 @@ import {
   issueTypeLabel,
   type IssuePriorityValue,
   type IssueStatusValue,
-} from "./issue-detail/issue-detail-utils";
-import {
-  issueTypeValues,
-  type IssueTypeValue,
-} from "../projects/[projectId]/issue-sheet/_components/issue-sheet-constants";
-import { useAssignableIssueMembersQuery } from "./issue-detail/use-assignable-issue-members";
+} from "./issue-labels";
+import { issueTypeValues, type IssueTypeValue } from "./issue-labels";
 import { issueBulkActionBarMessages as messages } from "./issue-bulk-action-bar.messages";
 
+/** What to do with the selected queries: give them to someone, or set their status, priority or type. */
 export function IssueBulkActionBar({
-  organizationSlug,
   selectedCount,
+  maxSelected,
   loadedCount,
   hasMore = false,
-  selectedProjectIds,
+  canAssign,
+  members,
+  isLoadingMembers,
   selectionLimitReached,
   isPending,
   pendingCount,
@@ -73,17 +71,21 @@ export function IssueBulkActionBar({
   onSetPriority,
   onSetIssueType,
 }: {
-  organizationSlug: string;
   selectedCount: number;
+  /** How many queries one action takes at most. */
+  maxSelected: number;
   /** How many issues the list shows, and whether it can load more. */
   loadedCount: number;
   hasMore?: boolean;
-  selectedProjectIds: Set<string>;
+  /** Only queries of one project can go to the same person, because each project has its own people. */
+  canAssign: boolean;
+  members: AssignableIssueMember[];
+  isLoadingMembers: boolean;
   selectionLimitReached: boolean;
   isPending: boolean;
   pendingCount: number;
   countedProgress: Partial<OperationProgressProps>;
-  /** What the last action did, and the request that did not work: from `useIssueBulkActions`. */
+  /** What the last action did, and the request that did not work: from the app. */
   actionResult?: SelectionResultState;
   actionFailure?: ReactNode;
   onSelectAllLoaded: () => void;
@@ -95,29 +97,19 @@ export function IssueBulkActionBar({
   onSetIssueType: (issueType: IssueTypeValue) => void;
 }) {
   const intl = useIntl();
-  const singleProjectId = selectedProjectIds.size === 1 ? [...selectedProjectIds][0] : undefined;
-  const assignDisabled = selectedProjectIds.size !== 1;
-  const membersQuery = useAssignableIssueMembersQuery({
-    organizationSlug,
-    projectId: singleProjectId,
-    enabled: Boolean(singleProjectId) && selectedCount > 0,
-  });
 
   return (
     <SelectionBar
       count={selectedCount}
-      total={Math.min(loadedCount, ISSUE_BULK_ACTION_MAX_ITEMS)}
-      scope={hasMore || loadedCount > ISSUE_BULK_ACTION_MAX_ITEMS ? "loaded" : "list"}
+      total={Math.min(loadedCount, maxSelected)}
+      scope={hasMore || loadedCount > maxSelected ? "loaded" : "list"}
       onSelectAll={onSelectAllLoaded}
       onClear={onClearSelection}
       result={actionResult}
       failure={actionFailure}
       note={
         selectionLimitReached ? (
-          <FormattedMessage
-            {...messages.selectionLimitReached}
-            values={{ max: ISSUE_BULK_ACTION_MAX_ITEMS }}
-          />
+          <FormattedMessage {...messages.selectionLimitReached} values={{ max: maxSelected }} />
         ) : null
       }
       progress={
@@ -131,7 +123,7 @@ export function IssueBulkActionBar({
           : null
       }
     >
-      {assignDisabled ? (
+      {!canAssign ? (
         <SelectionBarAction
           icon={<UserCircleIcon />}
           disabledReason={<FormattedMessage {...messages.assignDisabledMixedProjects} />}
@@ -141,8 +133,8 @@ export function IssueBulkActionBar({
       ) : (
         <IssueAssigneePicker
           value={null}
-          members={membersQuery.data?.members ?? []}
-          isLoading={membersQuery.isLoading}
+          members={members}
+          isLoading={isLoadingMembers}
           align="end"
           trigger={
             <SelectionBarAction icon={<UserCircleIcon />} opensMenu>

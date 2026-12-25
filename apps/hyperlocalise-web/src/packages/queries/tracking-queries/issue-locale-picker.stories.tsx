@@ -50,7 +50,7 @@ function PickerStory({
 }
 
 const meta = {
-  title: "App/Queries/Locale Picker",
+  title: "Packages/Queries/Tracking queries/Issue Locale Picker",
   component: PickerStory,
   parameters: {
     layout: "centered",

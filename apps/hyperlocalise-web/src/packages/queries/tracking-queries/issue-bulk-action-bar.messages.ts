@@ -50,28 +50,6 @@ export const issueBulkActionBarMessages = defineMessages({
     id: "+bNZFPn2ou",
     description: "Shown when the query bulk selection limit is reached",
   },
-  bulkUpdated: {
-    defaultMessage: "{count, plural, one {# query updated} other {# queries updated}}",
-    id: "FiEVrsVAC2",
-    description: "In the bar for selected queries, after a bulk change: how many it changed",
-  },
-  bulkSkipped: {
-    defaultMessage:
-      "{count, plural, one {# query couldn't take this change and is still selected} other {# queries couldn't take this change and are still selected}}",
-    id: "RbdHBpZqg4",
-    description: "In the bar for selected queries, after a bulk change that some of them refused",
-  },
-  bulkStopped: {
-    defaultMessage:
-      "{count, plural, one {Stopped. # query was changed. The rest are still selected.} other {Stopped. # queries were changed. The rest are still selected.}}",
-    id: "EFJA6eB5xF",
-    description: "In the bar for selected queries, after the person stops a bulk change part way",
-  },
-  bulkFailed: {
-    defaultMessage: "Couldn't update the selected queries",
-    id: "BsV/yYYnSx",
-    description: "In the bar for selected queries, when a request for a bulk change failed",
-  },
   bulkPending: {
     defaultMessage: "{count, plural, one {Updating # query} other {Updating # queries}}",
     id: "GZyX5OL0Vu",

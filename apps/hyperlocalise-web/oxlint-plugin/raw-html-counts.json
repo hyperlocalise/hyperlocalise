@@ -1,11 +1,8 @@
 {
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.tsx": 2,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment-composer.tsx": 3,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-comment-thread.tsx": 3,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.tsx": 4,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-markdown-field.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-priority-icon.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-grouped-list.tsx": 8,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/overview/overview-connect-agent-card.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/overview/overview-developer-resources.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/project-access-path.tsx": 3,
@@ -307,5 +304,8 @@
   "src/packages/projects/choosing-project-icons/project-icon-tile.tsx": 2,
   "src/packages/projects/choosing-project-icons/resource-identity.tsx": 2,
   "src/packages/projects/importing-translations/translation-import-protection-options.tsx": 2,
-  "src/packages/projects/importing-translations/translation-import-status-toggle.tsx": 1
+  "src/packages/projects/importing-translations/translation-import-status-toggle.tsx": 1,
+  "src/packages/queries/tracking-queries/issue-assignee-picker.tsx": 2,
+  "src/packages/queries/tracking-queries/issue-grouped-list.tsx": 8,
+  "src/packages/queries/tracking-queries/issue-priority-icon.tsx": 1
 }

@@ -12,12 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useState, type ReactNode } from "react";
-import Link from "next/link";
+import { createElement, useState, type ReactNode, type SyntheticEvent } from "react";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Rows } from "@/components/ui/layout/rows";
@@ -29,14 +28,9 @@ import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
 
-import { IssueAssigneeTableCell } from "./issue-detail/issue-assignee-table-cell";
-import { IssuePriorityIcon } from "./issue-detail/issue-priority-icon";
-import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
-import {
-  buildIssueDetailHref,
-  issueStatusLabel,
-  type IssueDetailHrefScope,
-} from "./issue-detail/issue-detail-utils";
+import { IssuePriorityIcon } from "./issue-priority-icon";
+import { IssueStatusIcon } from "./issue-status-icon";
+import { issueStatusLabel } from "./issue-labels";
 import {
   groupIssuesByStatus,
   type IssueListSummaryCounts,
@@ -56,6 +50,28 @@ export type IssueGroupedListItem = {
   updatedAt: string;
   priority?: string | null;
   projectName?: string;
+};
+
+type IssueLinkProps = {
+  issue: IssueGroupedListItem;
+  className: string;
+  /** Keeps a click on the link from opening the row as well. */
+  onClick: (event: SyntheticEvent) => void;
+  onKeyDown: (event: SyntheticEvent) => void;
+  children: ReactNode;
+};
+
+/** What the app puts in a row: where its links lead, and the person, who can be changed there. */
+export type IssueRowRenderers = {
+  renderIssueLink: (link: IssueLinkProps) => ReactNode;
+  /** Without it the row doesn't name the project. */
+  renderProjectLink?: (link: IssueLinkProps) => ReactNode;
+  renderAssignee: (cell: {
+    issue: IssueGroupedListItem;
+    disabled: boolean;
+    /** Shown under the row, because the cell has room for one icon. */
+    failure: FailureNoticeState;
+  }) => ReactNode;
 };
 
 function IssueRowSkeleton() {
@@ -108,11 +124,11 @@ function issueRowKey(issue: IssueGroupedListItem) {
   return `${issue.projectId}:${issue.id}`;
 }
 
-export function IssueListRow({
-  organizationSlug,
+function IssueListRow({
   issue,
-  showProject,
-  detailScope = "project",
+  renderIssueLink,
+  renderProjectLink,
+  renderAssignee,
   onActivate,
   selectionEnabled = false,
   selected = false,
@@ -120,11 +136,8 @@ export function IssueListRow({
   disableInlineEdits = false,
   isNew = false,
   onSelectionChange,
-}: {
-  organizationSlug: string;
+}: IssueRowRenderers & {
   issue: IssueGroupedListItem;
-  showProject?: boolean;
-  detailScope?: IssueDetailHrefScope;
   onActivate: (issue: IssueGroupedListItem) => void;
   selectionEnabled?: boolean;
   selected?: boolean;
@@ -137,7 +150,7 @@ export function IssueListRow({
   const intl = useIntl();
   const failure = useFailureNotice();
   const emptyValue = intl.formatMessage(messages.emptyValue);
-  const stopPropagation = (event: { stopPropagation: () => void }) => {
+  const stopPropagation = (event: SyntheticEvent) => {
     event.stopPropagation();
   };
 
@@ -170,49 +183,39 @@ export function IssueListRow({
         >
           <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
           <Box minWidth="0" flexSize="grow" overflow="hidden">
-            <Link
-              href={buildIssueDetailHref({
-                organizationSlug,
-                projectId: issue.projectId,
-                issueId: issue.identifier,
-                scope: detailScope,
-              })}
-              className="block truncate text-foreground hover:underline"
-              onClick={stopPropagation}
-              onKeyDown={stopPropagation}
-            >
-              <Box tagName="span" paddingEnd="1u">
-                <Text tagName="span" font="mono" size="xsmall" numeric="tabular" tone="subtle">
-                  {issue.identifier}
-                </Text>
-              </Box>
-              {issue.title}
-            </Link>
+            {renderIssueLink({
+              issue,
+              className: "block truncate text-foreground hover:underline",
+              onClick: stopPropagation,
+              onKeyDown: stopPropagation,
+              children: (
+                <>
+                  <Box tagName="span" paddingEnd="1u">
+                    <Text tagName="span" font="mono" size="xsmall" numeric="tabular" tone="subtle">
+                      {issue.identifier}
+                    </Text>
+                  </Box>
+                  {issue.title}
+                </>
+              ),
+            })}
           </Box>
           <Box display="flex" flexSize="fixed" alignY="center" spacing="1.5u">
-            {showProject && issue.projectName ? (
-              <Link
-                href={`/org/${organizationSlug}/projects/${encodeURIComponent(issue.projectId)}`}
-                className="hidden max-w-[7rem] min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline md:inline"
-                onClick={stopPropagation}
-                onKeyDown={stopPropagation}
-              >
-                {issue.projectName}
-              </Link>
-            ) : null}
+            {issue.projectName
+              ? renderProjectLink?.({
+                  issue,
+                  className:
+                    "hidden max-w-[7rem] min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline md:inline",
+                  onClick: stopPropagation,
+                  onKeyDown: stopPropagation,
+                  children: issue.projectName,
+                })
+              : null}
             <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
               {issue.targetLocale ?? emptyValue}
             </span>
             <Box onClick={stopPropagation} onKeyDown={stopPropagation}>
-              <IssueAssigneeTableCell
-                organizationSlug={organizationSlug}
-                projectId={issue.projectId}
-                issueId={issue.identifier}
-                assigneeUserId={issue.assigneeUserId}
-                assigneeLabel={issue.assignee}
-                disabled={disableInlineEdits}
-                failure={failure}
-              />
+              {renderAssignee({ issue, disabled: disableInlineEdits, failure })}
             </Box>
             <span className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums">
               <RelativeTime value={issue.updatedAt} format="compact" />
@@ -229,13 +232,14 @@ export function IssueListRow({
   );
 }
 
+/** Queries by status, each group with its count. A group folds, and loads more on demand. */
 export function IssueGroupedList<T extends IssueGroupedListItem>({
-  organizationSlug,
   issues,
   summary,
   activeStatus,
-  showProject,
-  detailScope = "project",
+  renderIssueLink,
+  renderProjectLink,
+  renderAssignee,
   isLoading,
   isError,
   isFetchingMore,
@@ -253,13 +257,10 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   disableInlineEdits = false,
   onIssueSelectionChange,
   newIssueId,
-}: {
-  organizationSlug: string;
+}: IssueRowRenderers & {
   issues: T[];
   summary?: IssueListSummaryCounts;
   activeStatus?: string;
-  showProject?: boolean;
-  detailScope?: IssueDetailHrefScope;
   isLoading: boolean;
   isError: boolean;
   isFetchingMore?: boolean;
@@ -379,10 +380,10 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                   {group.issues.map((issue) => (
                     <IssueListRow
                       key={issueRowKey(issue)}
-                      organizationSlug={organizationSlug}
                       issue={issue}
-                      showProject={showProject}
-                      detailScope={detailScope}
+                      renderIssueLink={renderIssueLink}
+                      renderProjectLink={renderProjectLink}
+                      renderAssignee={renderAssignee}
                       selectionEnabled={selectionEnabled}
                       selected={isIssueSelected?.(issue as T) ?? false}
                       selectionDisabled={selectionDisabled}
