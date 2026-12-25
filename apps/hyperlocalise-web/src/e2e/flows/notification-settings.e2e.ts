@@ -20,9 +20,9 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { notificationPreferencesFormMessages as messages } from "@/packages/workspace/setting-preferences/notification-preferences-form.messages";
+import { notificationGroupsTableMessages as groups } from "@/packages/workspace/setting-preferences/choosing-updates/notification-groups-table.messages";
 import { inboxBellMessages } from "@/packages/inbox/following-updates/inbox-bell.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
-import { issueInboxNotificationsSubject } from "@/emails/issue-inbox-notifications-email";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -95,6 +95,22 @@ async function expectSwitch(page: Page, label: MessageDescriptor, on: boolean) {
   }, SAVED);
 }
 
+/** The checkbox for tasks to claim, in the Inbox or by email. */
+function tasksToClaim(page: Page, channel: MessageDescriptor) {
+  return page.getByTestId("page-settings-account").getByRole("checkbox", {
+    name: `${uiText(groups.claimable)}: ${uiText(channel)}`,
+    exact: true,
+  });
+}
+
+async function expectTasksToClaim(page: Page, on: boolean) {
+  await vi.waitFor(async () => {
+    for (const channel of [groups.inbox, groups.email]) {
+      expect(await tasksToClaim(page, channel).isChecked()).toBe(on);
+    }
+  }, SAVED);
+}
+
 /** Changes a setting and waits for go-svc to save it. */
 async function saveSetting(page: Page, change: () => Promise<void>) {
   const [response] = await Promise.all([
@@ -131,7 +147,10 @@ async function forgetSettings(person: Teammate) {
 async function readEmailed(person: Teammate) {
   const emails = await notificationEmailsTo(person.identity.email);
   for (const { subject, notificationIds } of emails) {
-    expect(subject).toBe(issueInboxNotificationsSubject(notificationIds.length));
+    // One notification is named in the subject, several are counted.
+    const counted = `You have ${notificationIds.length} unread notifications on Hyperlocalise.`;
+    if (notificationIds.length > 1) expect(subject).toBe(counted);
+    else expect(subject).not.toContain("unread");
   }
   return emails.map(({ notificationIds }) => notificationIds);
 }
@@ -171,10 +190,11 @@ describe("notification settings", () => {
 
       await switchTo(page, ana);
       await openNotificationSettings(page, project.organizationSlug);
-      await expectSwitch(page, messages.availableTasksLabel, true);
-      await saveSetting(page, () => settingSwitch(page, messages.availableTasksLabel).click());
+      await expectTasksToClaim(page, true);
+      await saveSetting(page, () => tasksToClaim(page, groups.inbox).click());
+      await saveSetting(page, () => tasksToClaim(page, groups.email).click());
       await openNotificationSettings(page, project.organizationSlug);
-      await expectSwitch(page, messages.availableTasksLabel, false);
+      await expectTasksToClaim(page, false);
       expect(await readSettings(ana)).toEqual({
         emailEnabled: true,
         emailFormat: "digest",
@@ -187,7 +207,7 @@ describe("notification settings", () => {
       const own = await announceTask("Given to Ana", ana);
       await expectNotices(project, own, [["job_assigned", ana.userId]]);
 
-      await saveSetting(page, () => settingSwitch(page, messages.availableTasksLabel).click());
+      await saveSetting(page, () => tasksToClaim(page, groups.inbox).click());
       expect(await readSettings(ana)).toMatchObject({ availableTasksEnabled: true });
       const loud = await announceTask("Claim with Ana");
       await expectNotices(project, loud, [

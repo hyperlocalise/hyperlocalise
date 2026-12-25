@@ -32,6 +32,7 @@ import { useIntl } from "react-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyField } from "@/components/ui/copy-button";
+import { Estimate, roundEstimate } from "@/components/ui/estimate";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog, FormDialogName, FormDialogSteps } from "@/components/ui/form-dialog";
 import { LanguageFlag } from "@/components/ui/language";
@@ -423,7 +424,8 @@ const MarketList = observer(function MarketList({
                     [
                       intl.formatMessage(messages.rankingKeywords, { count: numbers.organicCount }),
                       intl.formatMessage(messages.estimatedVisits, {
-                        count: Math.round(numbers.organicEtv),
+                        count: roundEstimate(numbers.organicEtv),
+                        visits: <Estimate key="visits" value={numbers.organicEtv} />,
                       }),
                       intl.formatMessage(messages.topTen, { count: numbers.top10Count }),
                     ],

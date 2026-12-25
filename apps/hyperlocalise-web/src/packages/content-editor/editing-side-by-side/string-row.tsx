@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang, needsLargerText } from "@/lib/i18n/content-language";
 import { LockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
 import { LockedIcon, LockedMark, LockedNote } from "@/components/ui/locked";
 import { PadlockIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
@@ -571,7 +572,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const showMediaSourceEditor = isFocused && canEdit && isAssetSegment;
   // Text sources render in a card whose footer holds the key, path, tags and copy/clear.
   const treatAsImageButton =
-    showTreatAsImageAction && !showMediaSourceEditor ? (
+    showTreatAsImageAction && canEditTarget && !showMediaSourceEditor ? (
       <Tooltip>
         <TooltipTrigger
           render={
@@ -579,7 +580,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               type="button"
               variant={treatAsImage ? "secondary" : "outline"}
               size="xs"
-              disabled={!canEditTarget || isImageBusy}
+              disabled={isImageBusy}
               onClick={() => onTreatAsImage?.(!treatAsImage)}
             />
           }
@@ -597,7 +598,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       </Tooltip>
     ) : null;
   const treatAsVideoButton =
-    showTreatAsVideoAction && !showMediaSourceEditor ? (
+    showTreatAsVideoAction && canEditTarget && !showMediaSourceEditor ? (
       <Tooltip>
         <TooltipTrigger
           render={
@@ -605,7 +606,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               type="button"
               variant={treatAsVideo ? "secondary" : "outline"}
               size="xs"
-              disabled={!canEditTarget || isImageBusy}
+              disabled={isImageBusy}
               onClick={() => onTreatAsVideo?.(!treatAsVideo)}
             />
           }
@@ -1037,7 +1038,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const lockedText = (
     <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
       {segment.targetText.trim() ? (
-        <Text size="editor" dir="auto" wrapStyle="pretty">
+        <Text size="editor" dir="auto" lang={contentLang(segment.targetLocale)} wrapStyle="pretty">
           <ContentEditorMessagePreview
             message={segment.targetText}
             placeholderPatterns={segment.placeholderPatterns}
@@ -1094,6 +1095,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         isCompact && CELL_TEXT_CLASS_NAME,
       )}
       data-density={density}
+      data-larger-text={
+        needsLargerText(segment.sourceLocale) || needsLargerText(segment.targetLocale)
+          ? ""
+          : undefined
+      }
       data-segment-row=""
       data-focused={isFocused ? "true" : undefined}
       onMouseEnter={() => setIsPointerHovered(true)}
@@ -1211,6 +1217,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     minWidth="0"
                     flexSize="grow"
                     dir={pluralSourceForms ? undefined : "auto"}
+                    lang={contentLang(segment.sourceLocale)}
                     wrapStyle="pretty"
                     data-slot={SEGMENT_TEXT_SLOT}
                   >
@@ -1246,6 +1253,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 <Text
                   size="editor"
                   dir={pluralSourceForms ? undefined : "auto"}
+                  lang={contentLang(segment.sourceLocale)}
                   wrapStyle="pretty"
                   data-slot={SEGMENT_TEXT_SLOT}
                 >
@@ -1342,6 +1350,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   ) : null}
                   {bestTmMatch && onUseTmMatch ? (
                     <ContentEditorSideBySideTmSuggestion
+                      locale={segment.targetLocale}
                       key={`${segment.id}:${bestTmMatch.id}`}
                       match={bestTmMatch}
                       onUse={() => onUseTmMatch(bestTmMatch)}
@@ -1349,6 +1358,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   ) : null}
                   {isCompact ? null : showAiSuggestion && intelligence && onUseAiSuggestion ? (
                     <ContentEditorSideBySideAiSuggestion
+                      locale={segment.targetLocale}
                       upgradeButton={upgradeButton}
                       key={segment.id}
                       intelligence={intelligence}
@@ -1466,6 +1476,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         footerActions={pluralFooterActions}
                         renderRaw={() => (
                           <ContentEditorTargetEditor
+                            locale={segment.targetLocale}
                             sourceText={segment.sourceText}
                             value={segment.targetText}
                             maxLength={segment.maxLength}
@@ -1502,6 +1513,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             framed
                             renderRaw={() => (
                               <ContentEditorTargetEditor
+                                locale={segment.targetLocale}
                                 sourceText={segment.sourceText}
                                 value={segment.targetText}
                                 maxLength={segment.maxLength}
@@ -1540,6 +1552,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       {changes}
                       {bestTmMatch && onUseTmMatch ? (
                         <ContentEditorSideBySideTmSuggestion
+                          locale={segment.targetLocale}
                           key={`${segment.id}:${bestTmMatch.id}`}
                           match={bestTmMatch}
                           pluralTarget={pluralSuggestionTarget}
@@ -1548,6 +1561,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       ) : null}
                       {showAiSuggestion && intelligence && onUseAiSuggestion ? (
                         <ContentEditorSideBySideAiSuggestion
+                          locale={segment.targetLocale}
                           upgradeButton={upgradeButton}
                           key={segment.id}
                           pluralTarget={pluralSuggestionTarget}
@@ -1634,7 +1648,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   />
                 ) : segment.targetText.trim() ? (
                   <div className={cellBoxClassName}>
-                    <Text size="editor" dir="auto" wrapStyle="pretty" data-slot={SEGMENT_TEXT_SLOT}>
+                    <Text
+                      size="editor"
+                      dir="auto"
+                      lang={contentLang(segment.targetLocale)}
+                      wrapStyle="pretty"
+                      data-slot={SEGMENT_TEXT_SLOT}
+                    >
                       <ContentEditorMessagePreview
                         message={segment.targetText}
                         placeholderPatterns={segment.placeholderPatterns}

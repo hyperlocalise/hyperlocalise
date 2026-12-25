@@ -101,8 +101,7 @@ export function useHasScopedNavigation(organizationSlug: string) {
   return (
     parseDomainRoute(pathname)?.organizationSlug === organizationSlug ||
     parseProjectRoute(pathname)?.organizationSlug === organizationSlug ||
-    (parseHyperlabRoute(pathname)?.organizationSlug === organizationSlug &&
-      store.workspaceFeatureFlags.hyperlab)
+    parseHyperlabRoute(pathname)?.organizationSlug === organizationSlug
   );
 }
 
@@ -187,10 +186,7 @@ export const AppShellNavigation = observer(function AppShellNavigation({
     );
   }
 
-  if (
-    hyperlabRoute?.organizationSlug === organizationSlug &&
-    store.workspaceFeatureFlags.hyperlab
-  ) {
+  if (hyperlabRoute?.organizationSlug === organizationSlug) {
     return <HyperlabNavigation organizationSlug={organizationSlug} pathname={pathname} />;
   }
 

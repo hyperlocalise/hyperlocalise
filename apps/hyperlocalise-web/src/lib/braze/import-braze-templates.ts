@@ -110,6 +110,8 @@ export async function runImportBrazeTemplates(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   workflowRunId?: string | null;
+  /** Without anything chosen of a kind, brings in nothing of it, instead of all of it. */
+  onlyChosen?: boolean;
 }): Promise<ImportBrazeTemplatesResult> {
   const braze = input.automation.toolConfig.braze;
   if (!braze?.enabled || !braze.workosUserId) {
@@ -174,18 +176,25 @@ export async function runImportBrazeTemplates(input: {
   const templateFilter = new Set(braze.templateIds ?? []);
   const blockFilter = new Set(braze.contentBlockIds ?? []);
 
+  const hasTemplates = !input.onlyChosen || templateFilter.size > 0;
+  const hasBlocks = !input.onlyChosen || blockFilter.size > 0;
+
   const listTemplatesWithoutWatermark = shouldListBrazeWithoutWatermark(templateFilter);
   const listBlocksWithoutWatermark = shouldListBrazeWithoutWatermark(blockFilter);
-  const listedTemplates = await listAllBrazeEmailTemplates(client, {
-    modifiedAfter: listTemplatesWithoutWatermark
-      ? null
-      : isoWatermark(cursor?.emailWatermarkUpdatedAt),
-  });
-  const listedBlocks = await listAllBrazeContentBlocks(client, {
-    modifiedAfter: listBlocksWithoutWatermark
-      ? null
-      : isoWatermark(cursor?.contentBlockWatermarkUpdatedAt),
-  });
+  const listedTemplates = hasTemplates
+    ? await listAllBrazeEmailTemplates(client, {
+        modifiedAfter: listTemplatesWithoutWatermark
+          ? null
+          : isoWatermark(cursor?.emailWatermarkUpdatedAt),
+      })
+    : [];
+  const listedBlocks = hasBlocks
+    ? await listAllBrazeContentBlocks(client, {
+        modifiedAfter: listBlocksWithoutWatermark
+          ? null
+          : isoWatermark(cursor?.contentBlockWatermarkUpdatedAt),
+      })
+    : [];
   const listedTemplateItems = listedTemplates.map((item) => ({
     id: item.email_template_id,
     name: item.template_name,
@@ -202,7 +211,7 @@ export async function runImportBrazeTemplates(input: {
       updatedAt: parseRemoteDate(item.updated_at),
     })),
     existing: existingMappings
-      .filter((row) => row.resourceKind === "email_template")
+      .filter((row) => hasTemplates && row.resourceKind === "email_template")
       .map((row) => ({
         sourceId: row.sourceId,
         sourceName: row.sourceName,
@@ -219,7 +228,7 @@ export async function runImportBrazeTemplates(input: {
       updatedAt: parseRemoteDate(item.last_edited),
     })),
     existing: existingMappings
-      .filter((row) => row.resourceKind === "content_block")
+      .filter((row) => hasBlocks && row.resourceKind === "content_block")
       .map((row) => ({
         sourceId: row.sourceId,
         sourceName: row.sourceName,

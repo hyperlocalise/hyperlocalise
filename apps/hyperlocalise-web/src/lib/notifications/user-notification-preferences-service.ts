@@ -10,10 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
-import type { UserNotificationEmailFormat } from "@/lib/database/schema/issue-sheet";
+import type { ProjectNotificationLevel } from "@/lib/database/schema/issue-sheet";
 import { createLogger } from "@/lib/log";
 
 import {
@@ -41,6 +41,9 @@ export class UserNotificationPreferencesService {
         emailEnabled: schema.userNotificationPreferences.emailEnabled,
         emailFormat: schema.userNotificationPreferences.emailFormat,
         availableTasks: schema.userNotificationPreferences.availableTasksEnabled,
+        inboxOff: schema.userNotificationPreferences.inboxOff,
+        emailOff: schema.userNotificationPreferences.emailOff,
+        slackOff: schema.userNotificationPreferences.slackOff,
       })
       .from(schema.userNotificationPreferences)
       .where(eq(schema.userNotificationPreferences.userId, userId))
@@ -51,6 +54,21 @@ export class UserNotificationPreferencesService {
     }
 
     return row;
+  }
+
+  /** The projects a person hears less of, among the given ones. */
+  async getProjectLevels(
+    userId: string,
+    projectIds: string[],
+    database: DatabaseClient = this.database,
+  ): Promise<Map<string, ProjectNotificationLevel>> {
+    if (projectIds.length === 0) return new Map();
+    const levels = schema.userProjectNotificationLevels;
+    const rows = await database
+      .select({ projectId: levels.projectId, level: levels.level })
+      .from(levels)
+      .where(and(eq(levels.userId, userId), inArray(levels.projectId, projectIds)));
+    return new Map(rows.map(({ projectId, level }) => [projectId, level]));
   }
 
   /**
@@ -72,8 +90,13 @@ export class UserNotificationPreferencesService {
     input: UserNotificationPreferences,
     database: DatabaseClient = this.database,
   ): Promise<UserNotificationPreferences> {
-    const emailFormat: UserNotificationEmailFormat =
-      input.emailFormat === "immediate" ? "immediate" : "digest";
+    const { emailFormat } = input;
+
+    const channels = {
+      ...(input.inboxOff ? { inboxOff: input.inboxOff } : {}),
+      ...(input.emailOff ? { emailOff: input.emailOff } : {}),
+      ...(input.slackOff ? { slackOff: input.slackOff } : {}),
+    };
 
     const [row] = await database
       .insert(schema.userNotificationPreferences)
@@ -84,6 +107,7 @@ export class UserNotificationPreferencesService {
         ...(input.availableTasks !== undefined
           ? { availableTasksEnabled: input.availableTasks }
           : {}),
+        ...channels,
         updatedAt: new Date(),
       })
       .onConflictDoUpdate({
@@ -94,6 +118,7 @@ export class UserNotificationPreferencesService {
           ...(input.availableTasks !== undefined
             ? { availableTasksEnabled: input.availableTasks }
             : {}),
+          ...channels,
           updatedAt: new Date(),
         },
       })
@@ -101,6 +126,9 @@ export class UserNotificationPreferencesService {
         emailEnabled: schema.userNotificationPreferences.emailEnabled,
         emailFormat: schema.userNotificationPreferences.emailFormat,
         availableTasks: schema.userNotificationPreferences.availableTasksEnabled,
+        inboxOff: schema.userNotificationPreferences.inboxOff,
+        emailOff: schema.userNotificationPreferences.emailOff,
+        slackOff: schema.userNotificationPreferences.slackOff,
       });
 
     if (!row) {

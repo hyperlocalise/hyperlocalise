@@ -51,13 +51,8 @@ export const memoryListMessages = defineMessages({
     description: "Capability badge for provider-managed translation memories",
   },
   capabilityReadOnly: {
-    defaultMessage: "Read-only",
-    id: "VvwPsdoDVF",
-    description: "Capability badge for live provider translation memories that cannot be edited",
-  },
-  unavailableTimestamp: {
-    defaultMessage: "—",
-    id: "SKXgzqqNy+",
-    description: "Placeholder when a translation memory timestamp is unavailable",
+    defaultMessage: "View only",
+    id: "kpy1Ud5wFG",
+    description: "Capability label for live provider translation memories that cannot be edited",
   },
 });

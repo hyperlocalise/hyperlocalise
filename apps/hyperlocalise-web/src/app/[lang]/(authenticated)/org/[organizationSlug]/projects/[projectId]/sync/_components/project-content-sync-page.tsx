@@ -29,6 +29,7 @@ import {
   readContentSyncError,
   useSyncConnections,
 } from "./content-sync-requests";
+import { useSyncContent } from "./use-sync-content";
 
 const RUNNING_POLL_MS = 5000;
 // Picks up runs that a schedule or a push starts while the page is open.
@@ -88,6 +89,7 @@ export function ProjectContentSyncPage({
     contentfulConnectionId: (chosen.provider === "contentful" && chosen.connectionId) || null,
     enabled: canManage,
   });
+  const content = useSyncContent({ organizationSlug, draft: chosen, enabled: canManage });
 
   /** The Sync page shows this sync too. */
   const forgetSources = () =>
@@ -102,6 +104,7 @@ export function ProjectContentSyncPage({
         isLoading={syncQuery.isLoading}
         loadError={syncQuery.error?.message ?? null}
         connections={connections}
+        content={content}
         draft={draft}
         canManage={canManage}
         backLink={<OrgNavLink href={syncPath} />}

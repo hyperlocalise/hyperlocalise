@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { LockedNote } from "@/components/ui/locked";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -194,37 +195,45 @@ export function DictionaryStatusBanner({
     return null;
   }
   const draft = status === "draft";
+  const action = canChange ? (
+    <Button type="button" size="sm" pending={pending} onClick={onActivate}>
+      <FormattedMessage
+        {...(draft ? dictionaryStatusMessages.activate : dictionaryStatusMessages.restore)}
+      />
+    </Button>
+  ) : null;
+  if (!draft) {
+    return (
+      <LockedNote
+        kind="locked"
+        title={<FormattedMessage {...dictionaryStatusMessages.archivedNoteTitle} />}
+        action={action}
+      >
+        <FormattedMessage
+          {...(canChange
+            ? dictionaryStatusMessages.archivedNote
+            : dictionaryStatusMessages.archivedNoteAsk)}
+        />
+      </LockedNote>
+    );
+  }
   return (
     <Alert intent="warning" appearance="muted">
       <WarningCircleIcon />
       <AlertTitle>
-        <FormattedMessage
-          {...(draft
-            ? dictionaryStatusMessages.draftBannerTitle
-            : dictionaryStatusMessages.archivedBannerTitle)}
-        />
+        <FormattedMessage {...dictionaryStatusMessages.draftBannerTitle} />
       </AlertTitle>
-      {draft && projectNames === null ? null : (
+      {projectNames === null ? null : (
         <AlertDescription>
-          {draft
-            ? projectNames && projectNames.length > 0
-              ? intl.formatMessage(dictionaryStatusMessages.draftBannerProjects, {
-                  projects: intl.formatList(projectNames, { type: "conjunction" }),
-                  count: wordCount,
-                })
-              : intl.formatMessage(dictionaryStatusMessages.draftBannerNoProjects)
-            : intl.formatMessage(dictionaryStatusMessages.archivedBannerDescription)}
+          {projectNames.length > 0
+            ? intl.formatMessage(dictionaryStatusMessages.draftBannerProjects, {
+                projects: intl.formatList(projectNames, { type: "conjunction" }),
+                count: wordCount,
+              })
+            : intl.formatMessage(dictionaryStatusMessages.draftBannerNoProjects)}
         </AlertDescription>
       )}
-      {canChange ? (
-        <AlertAction>
-          <Button type="button" size="sm" pending={pending} onClick={onActivate}>
-            <FormattedMessage
-              {...(draft ? dictionaryStatusMessages.activate : dictionaryStatusMessages.restore)}
-            />
-          </Button>
-        </AlertAction>
-      ) : null}
+      {action ? <AlertAction>{action}</AlertAction> : null}
     </Alert>
   );
 }

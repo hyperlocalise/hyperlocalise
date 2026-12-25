@@ -244,6 +244,12 @@ export const imageViewerMessages = defineMessages({
     defaultMessage: "{value}% original image",
     description: "Image viewer: dividerValue",
   },
+  askToChange: {
+    id: "dyisFV+0t4",
+    defaultMessage: "Ask an admin or localization manager for access to change this image.",
+    description:
+      "Follows 'View only.' above the text found in an image, for people who can't change it",
+  },
   dividerHint: {
     id: "jYMeyODyPY",
     defaultMessage: "Drag the divider to compare. Use arrow keys when focused.",

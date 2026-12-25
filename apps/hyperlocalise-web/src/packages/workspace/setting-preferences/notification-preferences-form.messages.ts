@@ -22,58 +22,70 @@ export const notificationPreferencesFormMessages = defineMessages({
   },
 
   emailEnabledLabel: {
-    defaultMessage: "Email notifications",
-    id: "0uQydL2hST",
-    description: "Label for enabling Issue Sheet email notifications",
+    defaultMessage: "Email",
+    id: "Mw2w8+8mJv",
+    description: "Label of the switch that turns notification emails on",
   },
-  emailEnabledDescription: {
-    defaultMessage: "Receive updates about work assigned to you.",
-    id: "3/BTHQpwdn",
-    description: "Description for enabling Issue Sheet email notifications",
+  formatDaily: {
+    defaultMessage: "Once a day, {time}",
+    id: "YPUvuNkYyh",
+    description:
+      "Notification email choice: one email each morning. time is a time of day such as 9:00 AM",
+  },
+  immediateDescription: {
+    defaultMessage: "One email for each update that you have not read in the Inbox.",
+    id: "voj0w86vw3",
+    description: "Describes the choice Right away of notification emails",
+  },
+  digestDescription: {
+    defaultMessage: "One email every 15 minutes, with what you have not read in the Inbox.",
+    id: "CPTWnpghdb",
+    description: "Describes the choice Grouped of notification emails",
+  },
+  dailyDescription: {
+    defaultMessage:
+      "One email with what you have not read in the Inbox. Late work and work due soon never waits for it.",
+    id: "1nKOINRW9k",
+    description: "Describes the choice Once a day of notification emails",
   },
   emailFormatLabel: {
-    defaultMessage: "Email format",
-    id: "DYLD1YkZo6",
-    description: "Label for email digest vs immediate delivery format",
-  },
-  emailFormatDescription: {
-    defaultMessage: "Choose how notification emails are delivered.",
-    id: "L/PTmJexm5",
-    description: "Description for email digest vs immediate delivery format",
+    defaultMessage: "When emails are sent",
+    id: "9Yut/uSdvr",
+    description: "Name of the choice between one email for several updates and one for each",
   },
   formatDigest: {
-    defaultMessage: "Digest",
-    id: "dYzwXx2D9X",
-    description: "Email format option for batched digests",
+    defaultMessage: "Grouped",
+    id: "IxpM6Lbx4p",
+    description: "Notification email choice: one email for the updates of the last minutes",
   },
   formatImmediate: {
-    defaultMessage: "Immediate",
-    id: "1SIj6NW9T+",
-    description: "Email format option for immediate delivery",
-  },
-  saving: {
-    defaultMessage: "Saving…",
-    id: "/WfsxTCk+E",
-    description: "Status text while notification preferences are saving",
+    defaultMessage: "Right away",
+    id: "gWm3e8UyRC",
+    description: "Notification email choice: one email for each update",
   },
   saveError: {
     defaultMessage: "Couldn't save the notification preferences.",
     id: "6ji9/KPP7j",
     description: "Toast when notification preferences fail to save",
   },
+  projectSaveError: {
+    defaultMessage: "Couldn't save the choice for {project}.",
+    id: "wqKQ+djJW4",
+    description: "Shown when the notification setting of one project could not be saved",
+  },
+  projectsLoadError: {
+    defaultMessage: "Couldn't load your projects.",
+    id: "IebnjaIANa",
+    description: "Shown in the notification settings when the list of projects could not be loaded",
+  },
+  loading: {
+    defaultMessage: "Loading your notification settings…",
+    id: "80e9CNQ4zq",
+    description: "Shown while the notification settings load",
+  },
   loadError: {
     defaultMessage: "Couldn't load the notification preferences.",
     id: "iNOibKsuM8",
     description: "Error when notification preferences fail to load",
-  },
-  availableTasksLabel: {
-    defaultMessage: "Tasks I can claim",
-    id: "OPwBjdNM35",
-    description: "Label of the setting that turns notices about claimable tasks on or off",
-  },
-  availableTasksDescription: {
-    defaultMessage: "Include available tasks you are eligible to claim.",
-    id: "hyQM0F3kJT",
-    description: "Description of the setting that turns notices about claimable tasks on or off",
   },
 });

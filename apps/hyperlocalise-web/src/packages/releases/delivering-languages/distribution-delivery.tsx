@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { NoValue } from "@/components/ui/no-value";
 import { type ReactNode, useState } from "react";
 import { ArrowsLeftRightIcon, PencilSimpleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -30,7 +31,7 @@ import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
+import { Switch, SwitchValue } from "@/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -305,9 +306,11 @@ export function DistributionDelivery({
                   </Row>
                 </TableCell>
                 <TableCell numeric>
-                  {locale.publishedStrings === null
-                    ? "—"
-                    : intl.formatNumber(locale.publishedStrings)}
+                  {locale.publishedStrings === null ? (
+                    <NoValue />
+                  ) : (
+                    intl.formatNumber(locale.publishedStrings)
+                  )}
                 </TableCell>
                 <TableCell>
                   <Row
@@ -318,23 +321,33 @@ export function DistributionDelivery({
                     constrainChildren={false}
                     width="auto"
                   >
-                    <Switch
-                      checked={isOn}
-                      disabled={!canEdit || isLast || availability.isPending}
-                      aria-label={intl.formatMessage(messages.switchLabel, { language })}
-                      aria-busy={isChanging}
-                      onCheckedChange={(next) =>
-                        next
-                          ? availability.start({ locale: locale.locale, enabled: true })
-                          : setTurningOff(locale.locale)
-                      }
-                    />
-                    <Text tagName="span" size="inherit" aria-live="polite">
-                      <FormattedMessage
-                        {...(isChanging ? messages.updating : isOn ? messages.on : messages.off)}
-                      />
-                    </Text>
-                    {isLast ? (
+                    {canEdit ? (
+                      <>
+                        <Switch
+                          checked={isOn}
+                          disabled={isLast || availability.isPending}
+                          aria-label={intl.formatMessage(messages.switchLabel, { language })}
+                          aria-busy={isChanging}
+                          onCheckedChange={(next) =>
+                            next
+                              ? availability.start({ locale: locale.locale, enabled: true })
+                              : setTurningOff(locale.locale)
+                          }
+                        />
+                        <Text tagName="span" size="inherit" aria-live="polite">
+                          <FormattedMessage
+                            {...(isChanging
+                              ? messages.updating
+                              : isOn
+                                ? messages.on
+                                : messages.off)}
+                          />
+                        </Text>
+                      </>
+                    ) : (
+                      <SwitchValue checked={isOn} />
+                    )}
+                    {canEdit && isLast ? (
                       <Badge intent="warning" appearance="muted">
                         <FormattedMessage {...messages.required} />
                       </Badge>

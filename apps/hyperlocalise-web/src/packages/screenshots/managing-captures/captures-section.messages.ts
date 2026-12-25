@@ -327,9 +327,10 @@ export const capturesSectionMessages = defineMessages({
     description: "Description of the capture bindings dialog",
   },
   bindingsReadOnly: {
-    defaultMessage: "You can view the strings. Ask a project manager to change them.",
-    id: "JbnA/2Z9uz",
-    description: "Notice in the capture bindings dialog for people who cannot change bindings",
+    defaultMessage: "Ask an admin or localization manager to change the strings.",
+    id: "uof+SXYJbU",
+    description:
+      "Follows 'View only.' in the capture bindings dialog, for people who cannot change bindings",
   },
   bindingsCount: {
     defaultMessage: "{bound} of {count} bound",

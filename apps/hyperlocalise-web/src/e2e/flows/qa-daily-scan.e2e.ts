@@ -16,7 +16,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { qaWorkspaceMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/qa/qa-workspace.messages";
-import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
+import { qaCleanScanMessages } from "@/packages/qa/reviewing-findings/qa-clean-scan.messages";
 import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -178,7 +178,9 @@ describe("scheduled QA scans", () => {
       await alert.getByText(uiText(qaScanMessages.failureStale), { exact: true }).waitFor();
       await alert.getByText(uiText(qaScanMessages.failedNoResults), { exact: true }).waitFor();
       await waitForSettledPage(page);
-      expect(await page.getByText(uiText(qaMessages.clean), { exact: true }).count()).toBe(0);
+      expect(await page.getByText(uiText(qaCleanScanMessages.title), { exact: true }).count()).toBe(
+        0,
+      );
 
       // The results of the scan before it are still there to work on.
       await alert
@@ -193,7 +195,9 @@ describe("scheduled QA scans", () => {
         .filter({ hasText: uiText(qaWorkspaceMessages.failedProjects, { count: 1 }) })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await expectListedFindings(page, Object.values(PROBLEM_KEYS));
-      expect(await page.getByText(uiText(qaMessages.clean), { exact: true }).count()).toBe(0);
+      expect(await page.getByText(uiText(qaCleanScanMessages.title), { exact: true }).count()).toBe(
+        0,
+      );
     },
     TEST_TIMEOUT_MS,
   );
@@ -210,7 +214,7 @@ describe("scheduled QA scans", () => {
         .getByRole("alert")
         .filter({ hasText: uiText(qaWorkspaceMessages.failedProjects, { count: 1 }) })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      const clean = page.getByText(uiText(qaMessages.clean), { exact: true });
+      const clean = page.getByText(uiText(qaCleanScanMessages.title), { exact: true });
       const noCompletedScan = page.getByText(uiText(qaWorkspaceMessages.noCompletedScan), {
         exact: true,
       });

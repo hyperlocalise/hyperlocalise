@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AccountSyncs } from "@/lib/projects/content-sync/account-syncs";
 import type { LlmProvider } from "@/lib/database/types";
 import type { TmsProviderCapabilityAction } from "@/lib/providers/capabilities/tms-capabilities";
 import type { ExternalTmsProviderCredentialListItem } from "@/lib/providers/contracts/external-tms-provider-credential";
@@ -128,3 +129,30 @@ export const integrationsContentfulConnectionsFixture = [
     },
   },
 ];
+
+export const integrationsAccountSyncsFixture = [
+  {
+    provider: "contentful",
+    lastSyncedAt: new Date(Date.now() - 3 * 24 * 60 * 60_000).toISOString(),
+    stopped: 1,
+    needLook: 0,
+  },
+  {
+    provider: "github",
+    lastSyncedAt: new Date(Date.now() - 2 * 60_000).toISOString(),
+    stopped: 0,
+    needLook: 0,
+  },
+  {
+    provider: "intercom",
+    lastSyncedAt: new Date(Date.now() - 40 * 60_000).toISOString(),
+    stopped: 0,
+    needLook: 0,
+  },
+  {
+    provider: "loops",
+    lastSyncedAt: new Date(Date.now() - 24 * 60 * 60_000).toISOString(),
+    stopped: 2,
+    needLook: 0,
+  },
+] satisfies AccountSyncs[];

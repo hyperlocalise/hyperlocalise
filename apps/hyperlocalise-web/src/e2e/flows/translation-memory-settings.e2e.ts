@@ -368,7 +368,7 @@ describe("translation memory settings", () => {
       const auth = await openMemoryPage(page, slug, memory.id);
       await memoryMenuButton(page).click();
       await page
-        .getByRole("menuitem", { name: uiText(memoryHeaderMessages.exportAction) })
+        .getByRole("menuitem", { name: uiText(memoryHeaderMessages.exportAction), exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(
         await page

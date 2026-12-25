@@ -40,6 +40,7 @@ import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { ConnectionDisconnectDialog } from "@/packages/integrations/browsing-integrations/disconnect-dialog";
 import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
+import type { AccountSyncs } from "@/packages/integrations/browsing-integrations/connection-state";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
@@ -79,11 +80,15 @@ export function GitLabServerConnectionPanel({
   expanded,
   outgoingAddresses,
   renderStatus,
+  state,
   onExpandedChange,
   onSave,
   onMakeDefault,
   onDisconnect,
+  syncs,
 }: {
+  /** How the syncs that use the account are doing. */
+  syncs?: AccountSyncs | null;
   connections: readonly GitLabConnection[];
   isLoading: boolean;
   isError: boolean;
@@ -93,6 +98,8 @@ export function GitLabServerConnectionPanel({
   outgoingAddresses: ReactElement;
   /** A `GitLabConnectionStatus` with how the connection is doing now. */
   renderStatus: (connection: GitLabConnection) => ReactNode;
+  /** How the connections did when they were last tested, or null before that. */
+  state: "checking" | "key-refused" | null;
   onExpandedChange: (expanded: boolean) => void;
   /**
    * Checks and saves a connection, a new one when the id is null. Resolves with the id it has, if
@@ -212,6 +219,7 @@ export function GitLabServerConnectionPanel({
 
   return (
     <CollapsibleIntegrationRow
+      syncs={syncs}
       name={intl.formatMessage(messages.name)}
       description={
         isError
@@ -233,6 +241,7 @@ export function GitLabServerConnectionPanel({
       done={done.markAt()}
       icon={<SimpleBrandIcon icon={siGitlab} colored={defaultConnection !== null} />}
       isConnected={defaultConnection !== null}
+      state={defaultConnection ? (state ?? "connected") : null}
       userIsAdmin={canManage}
       expanded={expanded}
       onExpandedChange={(open) => {

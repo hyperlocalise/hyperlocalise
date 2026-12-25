@@ -27,11 +27,20 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { Section } from "@/components/ui/section";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { isServiceSyncProvider } from "@/lib/agents/content-sync/content-sync-types";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
-import { SYNC_MESSAGE_VALUES, type SyncProvider, type SyncRun } from "../content-sync";
+import { serviceName, type SourceStatus } from "@/packages/projects/tracking-syncs/content-source";
+import { SourceOutcomeBadge, SourceState } from "@/packages/projects/tracking-syncs/source-state";
+
+import {
+  SYNC_MESSAGE_VALUES,
+  isSyncProvider,
+  type SavedSync,
+  type SyncProvider,
+  type SyncRun,
+} from "../content-sync";
 import { projectContentSyncPanelMessages as messages } from "../content-sync-panel.messages";
 
 /** Messages for the error codes a finished run records; others show the stored text. */
@@ -41,6 +50,13 @@ const runErrorMessages: Record<string, MessageDescriptor> = {
   content_sync_stale: messages.runStale,
   content_sync_failed: messages.runUnexpected,
   content_sync_enqueue_failed: messages.runUnexpected,
+  content_sync_service_not_connected: messages.errorServiceNotConnected,
+  content_sync_service_needs_reconnect: messages.errorServiceNeedsReconnect,
+  content_sync_service_unavailable: messages.errorServiceUnavailable,
+  content_sync_service_pull_failed: messages.runServicePullFailed,
+  content_sync_source_locale_missing: messages.runSourceLocaleMissing,
+  content_sync_items_missing: messages.errorItemsMissing,
+  content_sync_storyblok_plan: messages.runStoryblokPlan,
 };
 
 /** GitLab runs store their own reason for a connection problem, so only GitHub's is replaced. */
@@ -49,18 +65,6 @@ const githubRunErrorMessages: Record<string, MessageDescriptor> = {
   // A GitLab run names the file and what to do; GitHub's message is generic.
   content_sync_pull_failed: messages.runPullFailed,
 };
-
-const runStatusMessages = {
-  running: messages.runRunning,
-  succeeded: messages.runSucceeded,
-  failed: messages.runFailed,
-} as const;
-
-const runStatusKinds = {
-  running: "running",
-  succeeded: "done",
-  failed: "failed",
-} as const;
 
 const TRIGGERS = {
   manual: { icon: HandTapIcon, tone: "subtle", message: messages.runManual },
@@ -71,20 +75,79 @@ const TRIGGERS = {
 /** In Contentful, the change that starts a sync is an entry someone publishes. */
 const ON_PUBLISH = { icon: ArticleIcon, tone: "positive", message: messages.runOnPublish } as const;
 
-/** How a run went. It is a problem when files came in but translations couldn't go back. */
-export function RunStatus({ run }: { run: Pick<SyncRun, "status" | "pushError"> }) {
+/** Whether files came in, but something was left out or couldn't go back. */
+function isPartial(run: SyncRun): boolean {
+  return Boolean(run.pushError || run.sendFailed || run.pulled?.failed || run.conflicts);
+}
+
+function runStatus(run: SyncRun): SourceStatus {
+  if (run.status === "succeeded") {
+    return isPartial(run) ? "needs_look" : "synced";
+  }
+  return run.status;
+}
+
+/** How a sync is doing, on one line: its latest run, and when content last came in. */
+export function LatestSyncState({
+  sync,
+  runs,
+  lastSyncedAt,
+}: {
+  sync: SavedSync;
+  runs: SyncRun[];
+  lastSyncedAt: string | null;
+}) {
+  const run = runs[0];
+  const saved = sync.syncConfig?.provider;
+  const service = isSyncProvider(saved) ? saved : run?.provider;
+  if (!service) {
+    return null;
+  }
+  const onChange = service === "contentful" ? "publish" : "push";
   return (
-    <StatusBadge status={run.pushError ? "problem" : runStatusKinds[run.status]}>
-      <FormattedMessage {...runStatusMessages[run.status]} />
-    </StatusBadge>
+    <SourceState
+      layout="inline"
+      source={{
+        service,
+        setUpIn: "sync",
+        status: run ? runStatus(run) : "never",
+        cause: run?.cause ?? null,
+        filesSkipped: run?.pulled?.failed ?? null,
+        trigger:
+          sync.schedule === "manual" && sync.syncConfig?.syncOnPush ? onChange : sync.schedule,
+        lastSyncedAt,
+      }}
+    />
   );
+}
+
+/** How one run went. The lines under it say what was left out and why. */
+function RunStatus({ run }: { run: SyncRun }) {
+  return (
+    <SourceOutcomeBadge
+      outcome={{
+        service: run.provider,
+        setUpIn: "sync",
+        status: runStatus(run),
+        cause: null,
+        filesSkipped: null,
+      }}
+    />
+  );
+}
+
+function languageNames(locales: string[], intl: IntlShape) {
+  const languages = locales.map(
+    (locale) => intl.formatDisplayName(locale, { type: "language", fallback: "code" }) ?? locale,
+  );
+  return {
+    languages: intl.formatList(languages, { type: "conjunction" }),
+    count: languages.length,
+  };
 }
 
 /** What a Contentful run did, in entries and fields instead of files. */
 function contentfulLines({ pulled, pushError, missingLocales, ...run }: SyncRun, intl: IntlShape) {
-  const languages = missingLocales.map(
-    (locale) => intl.formatDisplayName(locale, { type: "language", fallback: "code" }) ?? locale,
-  );
   return [
     pulled
       ? {
@@ -107,13 +170,38 @@ function contentfulLines({ pulled, pushError, missingLocales, ...run }: SyncRun,
     run.notReached
       ? { message: messages.runEntriesNotReached, values: { count: run.notReached } }
       : null,
-    languages.length > 0
+    missingLocales.length > 0
+      ? { message: messages.runMissingLocales, values: languageNames(missingLocales, intl) }
+      : null,
+  ].filter((line) => line !== null);
+}
+
+/** What a run with a connected service did. It sends one translation for each file and language. */
+function serviceLines({ pulled, pushError, ...run }: SyncRun, intl: IntlShape) {
+  const service = serviceName(run.provider);
+  const counted = (count: number | null | undefined, message: MessageDescriptor) =>
+    count ? { message, values: { count, service } } : null;
+  return [
+    pulled
       ? {
-          message: messages.runMissingLocales,
-          values: {
-            languages: intl.formatList(languages, { type: "conjunction" }),
-            count: languages.length,
-          },
+          message: messages.runPulled,
+          values: { uploaded: pulled.uploaded, skipped: pulled.skipped },
+        }
+      : null,
+    counted(pulled?.leftOut, messages.runLeftOut),
+    counted(pulled?.failed, messages.runServiceFailed),
+    pulled?.limited ? { message: messages.runLimited, values: {} } : null,
+    run.written !== null && !pushError
+      ? { message: messages.runTranslationsSent, values: { count: run.written, service } }
+      : null,
+    counted(run.heldBack, messages.runTranslationsHeldBack),
+    counted(run.kept, messages.runTranslationsKept),
+    counted(run.notReached, messages.runTranslationsWaiting),
+    counted(run.sendFailed, messages.runTranslationsFailed),
+    run.missingLocales.length > 0
+      ? {
+          message: messages.runServiceMissingLocales,
+          values: { service, ...languageNames(run.missingLocales, intl) },
         }
       : null,
   ].filter((line) => line !== null);
@@ -126,29 +214,33 @@ function RunResults({ run }: { run: SyncRun }) {
   const isContentful = run.provider === "contentful";
   const lines = isContentful
     ? contentfulLines(run, intl)
-    : [
-        pulled
-          ? {
-              message: messages.runPulled,
-              values: { uploaded: pulled.uploaded, skipped: pulled.skipped },
-            }
-          : null,
-        pulled?.unmatched
-          ? { message: messages.runUnmatched, values: { unmatched: pulled.unmatched } }
-          : null,
-        run.sourceWritten && !pushError
-          ? { message: messages.runSourceWritten, values: { count: run.sourceWritten } }
-          : null,
-        run.written !== null && !pushError
-          ? { message: messages.runWritten, values: { written: run.written } }
-          : null,
-        run.heldBack ? { message: messages.runHeldBack, values: { held: run.heldBack } } : null,
-        run.listsHeldBack
-          ? { message: messages.runListsHeldBack, values: { count: run.listsHeldBack } }
-          : null,
-        run.conflicts ? { message: messages.runConflicts, values: { count: run.conflicts } } : null,
-        run.notSent ? { message: messages.runNotSent, values: { count: run.notSent } } : null,
-      ].filter((line) => line !== null);
+    : isServiceSyncProvider(run.provider)
+      ? serviceLines(run, intl)
+      : [
+          pulled
+            ? {
+                message: messages.runPulled,
+                values: { uploaded: pulled.uploaded, skipped: pulled.skipped },
+              }
+            : null,
+          pulled?.unmatched
+            ? { message: messages.runUnmatched, values: { unmatched: pulled.unmatched } }
+            : null,
+          run.sourceWritten && !pushError
+            ? { message: messages.runSourceWritten, values: { count: run.sourceWritten } }
+            : null,
+          run.written !== null && !pushError
+            ? { message: messages.runWritten, values: { written: run.written } }
+            : null,
+          run.heldBack ? { message: messages.runHeldBack, values: { held: run.heldBack } } : null,
+          run.listsHeldBack
+            ? { message: messages.runListsHeldBack, values: { count: run.listsHeldBack } }
+            : null,
+          run.conflicts
+            ? { message: messages.runConflicts, values: { count: run.conflicts } }
+            : null,
+          run.notSent ? { message: messages.runNotSent, values: { count: run.notSent } } : null,
+        ].filter((line) => line !== null);
 
   return (
     <>
@@ -168,7 +260,14 @@ function RunResults({ run }: { run: SyncRun }) {
       ) : null}
       {pushError ? (
         <TypographyP tone="critical" size="small">
-          <FormattedMessage {...messages.runPushError} values={{ reason: pushError.message }} />
+          <FormattedMessage
+            {...messages.runPushError}
+            values={{
+              reason: runErrorMessages[pushError.code]
+                ? intl.formatMessage(runErrorMessages[pushError.code]!)
+                : pushError.message,
+            }}
+          />
         </TypographyP>
       ) : null}
     </>

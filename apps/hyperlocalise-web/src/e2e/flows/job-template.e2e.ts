@@ -386,6 +386,8 @@ describe("job templates", () => {
       await vi.waitFor(async () => {
         expect((await readTemplate(organizationId)).archivedAt).not.toBeNull();
       }, SAVED);
+      // It stays in its place, with an Undo button, until the page is opened again.
+      templatesPage = await openJobTemplatesPage(page, organizationSlug);
       await templateCard(templatesPage, TEMPLATE_NAME).waitFor({
         state: "hidden",
         timeout: 30_000,

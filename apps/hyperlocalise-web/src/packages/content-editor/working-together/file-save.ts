@@ -21,6 +21,8 @@ export type ContentEditorFileSaveOptions = {
   openedContent?: string;
   /** The person saw that someone else changed the same text, and chose their own. */
   keepMine?: boolean;
+  /** Called with each string of the file just before the save writes it. */
+  onStringSave?: (externalStringId: string, text: string) => void;
 };
 
 export type ContentEditorFileSaveResult = {

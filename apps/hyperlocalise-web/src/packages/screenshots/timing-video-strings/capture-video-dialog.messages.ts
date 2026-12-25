@@ -47,14 +47,16 @@ export const captureVideoDialogMessages = defineMessages({
     description: "Accessible name of the video player in the video capture dialog",
   },
   readOnly: {
-    defaultMessage: "You can view this video. Ask a project manager to change its strings.",
-    id: "4O9b65me53",
-    description: "Notice in the video capture dialog for people who cannot change it",
+    defaultMessage: "Ask an admin or localization manager to change its strings.",
+    id: "joSWowfV3g",
+    description:
+      "Follows 'View only.' in the video capture dialog, for people who cannot change it",
   },
   inherited: {
     defaultMessage: "This video belongs to main. Switch to main to change its strings.",
-    id: "bSqMQ020c3",
-    description: "Notice in the video capture dialog for a main video listed on a version branch",
+    id: "FM2vlwapfH",
+    description:
+      "Follows 'View only.' in the video capture dialog, for a main video listed on a version branch",
   },
   rangesTitle: {
     defaultMessage: "Strings recorded on screen",

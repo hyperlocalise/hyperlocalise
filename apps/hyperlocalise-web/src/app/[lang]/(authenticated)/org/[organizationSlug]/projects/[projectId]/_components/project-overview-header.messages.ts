@@ -60,6 +60,12 @@ export const projectOverviewHeaderMessages = defineMessages({
     id: "99aRkWlWO3",
     description: "Source language and number of target languages under the project name",
   },
+  noSourceLanguage: {
+    defaultMessage: "No source language",
+    id: "mLRK9k89YD",
+    description:
+      "Read by screen readers for the dash that stands where a project has no source language",
+  },
   sourceOnly: {
     defaultMessage: "Source · {source}",
     id: "jrUyxeIa8D",
@@ -69,16 +75,6 @@ export const projectOverviewHeaderMessages = defineMessages({
     defaultMessage: "No files yet",
     id: "ITtQhWheUJ",
     description: "Shown under a new project's name before any source file is imported",
-  },
-  synced: {
-    defaultMessage: "Synced {when}",
-    id: "0ua3I7Xtlb",
-    description: "When the project last synced, such as 'Synced 12m ago'",
-  },
-  lastSynced: {
-    defaultMessage: "Last synced {when}",
-    id: "A+790dJ4mU",
-    description: "When a project whose latest sync failed last synced successfully",
   },
   switchBranchLabel: {
     defaultMessage: "Branch: {branch}. Switch branch",

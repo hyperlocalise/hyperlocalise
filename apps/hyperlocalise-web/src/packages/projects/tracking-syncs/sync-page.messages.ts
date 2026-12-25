@@ -36,25 +36,25 @@ export const syncPageMessages = defineMessages({
     description: "Button that opens a menu of ways to bring content into a project",
   },
   addRepository: {
-    defaultMessage: "GitHub, GitLab, Bitbucket or Contentful",
-    id: "YO+ywz1TAa",
-    description: "Menu item that sets up a new sync in a project; the names are products",
+    defaultMessage: "Repository or connected service",
+    id: "KUcWCi2Ccf",
+    description:
+      "Menu item that sets up a new sync in a project, with a repository or a service such as Notion",
   },
   addRepositoryHint: {
-    defaultMessage: "Bring in source text, send translations back",
-    id: "HOH1x+XMQg",
-    description: "Hint under the menu item for a new repository sync",
+    defaultMessage: "GitHub, Contentful, Notion, HubSpot, Google Drive and more",
+    id: "Gm4xx8x0Lv",
+    description: "Hint under the menu item for a new sync; the names are products",
   },
   addAutomation: {
-    defaultMessage: "Website, help center or marketing tool",
-    id: "vJ4KxfDi2d",
-    description:
-      "Menu item that starts a new automation which brings content in from another service",
+    defaultMessage: "Automation with steps of your own",
+    id: "qJGyQvxED/",
+    description: "Menu item that starts a new automation, for people who need more than a sync",
   },
   addAutomationHint: {
-    defaultMessage: "Zendesk, Notion, Webflow, HubSpot and more",
-    id: "FuTDNQw0RJ",
-    description: "Hint under the menu item for other services; the names are products",
+    defaultMessage: "Bring content in, then create jobs or tell a channel",
+    id: "8kQVZV4dZn",
+    description: "Hint under the menu item that starts a new automation",
   },
   upload: {
     defaultMessage: "Upload files",

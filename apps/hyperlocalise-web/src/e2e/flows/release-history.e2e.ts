@@ -105,15 +105,19 @@ async function viewChanges(page: Page, sequence: number) {
 /** The compared strings on the open comparison: key, language, text before and text after. */
 async function readComparison(page: Page) {
   const rows = page.getByTestId("release-comparison").getByRole("row");
-  // A value has a sign that only sighted people see and words that only screen readers say.
+  // A value has a sign that only sighted people see and words that only screen readers say, and a
+  // language has its flag. Neither is part of the text.
   return rows.evaluateAll((all) =>
     all
       .filter((row) => row.children.length === 3 && row.querySelector("td"))
       .map((row) => {
-        const [key, locale] = [...row.children[0]!.children].map((part) => part.textContent);
-        const [before, after] = [row.children[1]!, row.children[2]!].map(
-          (cell) => cell.querySelector('[dir="auto"]')?.textContent ?? null,
-        );
+        const key = row.children[0]!.children[0]!.textContent;
+        const locale = row.querySelector('[data-slot="language"]')!.lastElementChild!.textContent;
+        const [before, after] = [row.children[1]!, row.children[2]!].map((cell) => {
+          const value = cell.querySelector('[dir="auto"]')?.cloneNode(true) as Element | undefined;
+          value?.querySelectorAll(".sr-only").forEach((words) => words.remove());
+          return value?.textContent ?? null;
+        });
         return [key, locale, before, after];
       })
       .sort(([a], [b]) => (a! < b! ? -1 : 1)),

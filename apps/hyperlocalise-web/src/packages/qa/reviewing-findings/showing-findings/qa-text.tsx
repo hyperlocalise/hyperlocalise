@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
@@ -70,7 +71,7 @@ export function QaText({
   return (
     <p
       dir="auto"
-      lang={lang}
+      lang={contentLang(lang)}
       className={cn("text-sm whitespace-pre-wrap wrap-anywhere", lineClamp && "line-clamp-3")}
     >
       {text ? (

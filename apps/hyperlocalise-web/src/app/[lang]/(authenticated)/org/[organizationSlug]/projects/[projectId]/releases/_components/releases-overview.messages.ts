@@ -78,22 +78,6 @@ export const releasesOverviewMessages = defineMessages({
     id: "tS6P7M9Gjj",
     description: "Explanation shown on the Releases page of a project synced from an external TMS",
   },
-  featureDisabledTitle: {
-    defaultMessage: "Hyperlab is not turned on for this workspace",
-    id: "TbLWJuzW3b",
-    description: "Title shown on Releases page Hyperlab tabs when the feature is off",
-  },
-  featureDisabledDescription: {
-    defaultMessage:
-      "Experiments, audiences and flags come with Hyperlab. Learn what it does and how to turn it on.",
-    id: "jekXQnxGcw",
-    description: "Description shown on Releases page Hyperlab tabs when the feature is off",
-  },
-  learnMore: {
-    defaultMessage: "Learn about Hyperlab",
-    id: "MdL8x2L4p0",
-    description: "Link from a Releases page tab to the Hyperlab introduction",
-  },
   retry: {
     defaultMessage: "Try again",
     id: "PnCg3NLRjK",

@@ -27,8 +27,8 @@ export const dictionaryStatusMessages = defineMessages({
   },
   archived: {
     defaultMessage: "Archived",
-    id: "KQJvK/3/hy",
-    description: "Dictionary status: read-only and off in every project",
+    id: "acyVcHaCcd",
+    description: "Dictionary status: off in every project, and locked",
   },
   activeDescription: {
     defaultMessage: "Spellcheck uses it in assigned projects.",
@@ -41,8 +41,8 @@ export const dictionaryStatusMessages = defineMessages({
     description: "Explains the Draft dictionary status in the status menu",
   },
   archivedDescription: {
-    defaultMessage: "Read-only and off in every project. Restore anytime.",
-    id: "mgHuzCqrjr",
+    defaultMessage: "Off in every project, and nobody can change it. Restore anytime.",
+    id: "hLS7+21z01",
     description: "Explains the Archived dictionary status in the status menu",
   },
   draftTooltip: {
@@ -82,16 +82,6 @@ export const dictionaryStatusMessages = defineMessages({
     id: "8EV7lNSTDF",
     description: "Banner detail on a draft dictionary that is not assigned to any project",
   },
-  archivedBannerTitle: {
-    defaultMessage: "This dictionary is archived. It's read-only and off in every project.",
-    id: "5de8Ig7/Oy",
-    description: "Banner title on an archived dictionary",
-  },
-  archivedBannerDescription: {
-    defaultMessage: "Restore it to edit its words or use it in projects again.",
-    id: "PbzHVaF6Tb",
-    description: "Banner detail on an archived dictionary",
-  },
   activate: {
     defaultMessage: "Activate",
     id: "9oa0BkV+3V",
@@ -101,5 +91,24 @@ export const dictionaryStatusMessages = defineMessages({
     defaultMessage: "Restore",
     id: "njZUphIUc0",
     description: "Button that makes an archived dictionary active again",
+  },
+  archivedNoteTitle: {
+    defaultMessage: "Archived.",
+    id: "/tWGtRC645",
+    description:
+      "Bold start of the line under the title of an archived dictionary, which nobody can change",
+  },
+  archivedNote: {
+    defaultMessage: "It's off in every project. Restore it to change its words.",
+    id: "OXWpG1Zx/Y",
+    description:
+      "Follows 'Archived.' under the title of an archived dictionary, for people who can restore it",
+  },
+  archivedNoteAsk: {
+    defaultMessage:
+      "It's off in every project. Ask an admin or localization manager to restore it.",
+    id: "pbIHSifB0d",
+    description:
+      "Follows 'Archived.' under the title of an archived dictionary, for people who can't restore it",
   },
 });

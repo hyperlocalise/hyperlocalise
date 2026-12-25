@@ -25,6 +25,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 import { ReconnectHint } from "@/packages/integrations/browsing-integrations/reconnect-hint";
@@ -72,6 +73,7 @@ type ServerChoice<Server extends string> = {
 export function KeyedConnectionRow<Server extends string = never>({
   service,
   connection,
+  syncs,
   canManage,
   isReady,
   expanded,
@@ -129,7 +131,7 @@ export function KeyedConnectionRow<Server extends string = never>({
     !save.isPending &&
     (server === undefined || chosenServer !== null) &&
     (trimmedApiKey.length > 0 || (server !== undefined && serverChanged));
-  const isDisabled = !canManage || save.isPending;
+  const isDisabled = save.isPending;
 
   return (
     <CollapsibleIntegrationRow
@@ -147,7 +149,9 @@ export function KeyedConnectionRow<Server extends string = never>({
       failure={failure.notice}
       done={done.markAt()}
       icon={service.logo}
+      syncs={syncs}
       isConnected={isConnected}
+      state={needsReauthorization ? "key-refused" : isConnected ? "connected" : null}
       userIsAdmin={canManage}
       expanded={expanded}
       onExpandedChange={onExpandedChange}
@@ -164,25 +168,27 @@ export function KeyedConnectionRow<Server extends string = never>({
             <FormattedMessage {...messages.connectIntro} />
           </Text>
         )}
-        <Field>
-          <FieldLabel htmlFor={apiKeyFieldId}>
-            <FormattedMessage {...messages.apiKeyLabel} />
-          </FieldLabel>
-          <PasswordInput
-            id={apiKeyFieldId}
-            autoComplete="off"
-            value={apiKey}
-            disabled={isDisabled}
-            onChange={(event) => setApiKey(event.target.value)}
-            showLabel={intl.formatMessage(messages.showApiKeyAriaLabel)}
-            hideLabel={intl.formatMessage(messages.hideApiKeyAriaLabel)}
-          />
-          <Text size="small" tone="subtle">
-            <FormattedMessage
-              {...(isConnected ? messages.apiKeyRotateHint : messages.apiKeyHint)}
+        <EditOnly>
+          <Field>
+            <FieldLabel htmlFor={apiKeyFieldId}>
+              <FormattedMessage {...messages.apiKeyLabel} />
+            </FieldLabel>
+            <PasswordInput
+              id={apiKeyFieldId}
+              autoComplete="off"
+              value={apiKey}
+              disabled={isDisabled}
+              onChange={(event) => setApiKey(event.target.value)}
+              showLabel={intl.formatMessage(messages.showApiKeyAriaLabel)}
+              hideLabel={intl.formatMessage(messages.hideApiKeyAriaLabel)}
             />
-          </Text>
-        </Field>
+            <Text size="small" tone="subtle">
+              <FormattedMessage
+                {...(isConnected ? messages.apiKeyRotateHint : messages.apiKeyHint)}
+              />
+            </Text>
+          </Field>
+        </EditOnly>
         {server?.renderField({
           value: chosenServer,
           disabled: isDisabled,

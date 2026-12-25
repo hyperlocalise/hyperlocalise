@@ -91,8 +91,9 @@ export const domainListMessages = defineMessages({
     description: "Open a linked domain home",
   },
   scoreUnavailable: {
-    defaultMessage: "—",
-    id: "giZZw2GSFO",
-    description: "Shown when a linked domain has no audit score",
+    defaultMessage: "No score",
+    id: "yCeCH5eGHO",
+    description:
+      "Read by screen readers for the dash that stands where a linked domain has no audit score",
   },
 });

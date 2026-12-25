@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { PlusIcon } from "@phosphor-icons/react";
 import type { ReactElement, ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -254,7 +255,7 @@ function ExperimentsTable({
                   <FormattedMessage {...experimentWordsMessages.flagOnly} />
                 </Text>
               ) : (
-                "–"
+                <NoValue />
               ))}
           </HyperlabTableCell>
           <HyperlabTableCell>

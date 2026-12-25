@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import { XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -158,7 +159,7 @@ export function TranslationChanges({
             />
           </Text>
         ) : (
-          <Text size="editor" dir="auto" lang={targetLocale} wrapStyle="pretty">
+          <Text size="editor" dir="auto" lang={contentLang(targetLocale)} wrapStyle="pretty">
             <RevisionDiffText before={compared.text} after={targetText} locale={targetLocale} />
           </Text>
         )}

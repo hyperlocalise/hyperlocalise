@@ -500,16 +500,6 @@ export const projectOverviewPanelsMessages = defineMessages({
     id: "isgOGO/eG3",
     description: "Project overview dialog: label",
   },
-  fieldLastSync: {
-    defaultMessage: "Last successful sync",
-    id: "T0AXPZpVb3",
-    description: "Project overview dialog: label",
-  },
-  neverSynced: {
-    defaultMessage: "Never",
-    id: "SD298PsRMe",
-    description: "Project overview dialog: no successful sync",
-  },
   fieldDataToRefresh: {
     defaultMessage: "Data to refresh",
     id: "dY0176cfiq",

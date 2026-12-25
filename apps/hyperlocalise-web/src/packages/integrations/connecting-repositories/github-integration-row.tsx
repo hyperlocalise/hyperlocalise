@@ -33,6 +33,7 @@ import { Text, TypographyP } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useAction } from "@/hooks/use-action";
 import { cn } from "@/lib/primitives/cn";
+import type { AccountSyncs } from "@/packages/integrations/browsing-integrations/connection-state";
 import { IntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 
 import {
@@ -80,7 +81,10 @@ export function GitHubIntegrationRow({
   onDisconnect,
   renderProjectLink,
   renderAutomation,
+  syncs,
 }: {
+  /** How the syncs that use the account are doing. */
+  syncs?: AccountSyncs | null;
   installation: GitHubInstallation | null;
   repositories: readonly GitHubRepository[];
   isLoading: boolean;
@@ -244,10 +248,12 @@ export function GitHubIntegrationRow({
 
   return (
     <IntegrationRow
+      syncs={syncs}
       name={intl.formatMessage(githubIntegrationRowMessages.name)}
       description={description}
       icon={<SimpleBrandIcon icon={siGithub} colored={hasEnabledRepositories} />}
       iconMuted={!hasEnabledRepositories}
+      state={connected ? "connected" : null}
       action={!canManage ? "view-only" : connected ? "manage" : "connect"}
       failure={failure.notice}
       done={done.markAt()}

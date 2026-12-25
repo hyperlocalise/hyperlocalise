@@ -21,6 +21,7 @@ import {
 } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
+import { waitsForApproval, type SyncPush } from "@/lib/projects/content-sync/sync-push";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
 import { IterableApiError, isIterableNotFound, type IterableClient } from "./client";
@@ -185,6 +186,7 @@ async function pushLocale(input: {
   sourceContent: string;
   approved: Record<string, string>;
   policy: IterableExistingTranslationPolicy;
+  onRemoteNewer: () => void;
 }): Promise<{ skipped: string } | null> {
   const { client, state, locale } = input;
   const kind = state.resourceKind;
@@ -210,6 +212,7 @@ async function pushLocale(input: {
       return { skipped: "nothing changed since the last push." };
     }
     if (!canReplaceIterableText({ policy: input.policy, isOurs, isUnchanged })) {
+      input.onRemoteNewer();
       return {
         skipped:
           "Iterable has a translation that was not written by Hyperlocalise. To replace it, set Existing translations to Overwrite all locales.",
@@ -243,6 +246,8 @@ export async function runPushIterableTemplates(input: {
   organizationId: string;
   automation: WorkspaceAutomationRecord;
   sourcePaths?: string[];
+  /** Set when a sync runs the push. */
+  sync?: SyncPush;
 }): Promise<PushIterableTemplatesResult> {
   const config = input.automation.toolConfig.iterable;
   if (!config?.enabled || !config.workosUserId) {
@@ -258,7 +263,7 @@ export async function runPushIterableTemplates(input: {
     workosUserId: config.workosUserId,
   });
   if (isErr(loaded)) {
-    throw new Error(loaded.error.message);
+    throw new Error(loaded.error.message, { cause: loaded.error.code });
   }
   const { client } = loaded.value;
 
@@ -278,11 +283,14 @@ export async function runPushIterableTemplates(input: {
   if (!project) {
     throw new Error("iterable_native_project_required");
   }
-  const { locales } = mapProjectLocalesToIterable({
+  const { locales, unmappedProjectTargets } = mapProjectLocalesToIterable({
     projectSourceLocale: project.sourceLocale ?? "en",
     projectTargetLocales: project.targetLocales ?? [],
     configuredSourceLocale: config.sourceLocale,
   });
+  for (const locale of unmappedProjectTargets) {
+    input.sync?.onSkipped("locale_unmapped", locale);
+  }
 
   const states = schema.iterableTemplateSyncStates;
   const allStates = await db
@@ -297,9 +305,10 @@ export async function runPushIterableTemplates(input: {
       ),
     );
   const selectedPaths = input.sourcePaths?.length ? new Set(input.sourcePaths) : null;
-  const inScope = selectInScopeIterableMappings(allStates, config).filter(
-    (state) => !selectedPaths || selectedPaths.has(state.sourcePath),
-  );
+  const inScope = selectInScopeIterableMappings(allStates, {
+    ...config,
+    onlyChosen: Boolean(input.sync),
+  }).filter((state) => !selectedPaths || selectedPaths.has(state.sourcePath));
 
   const policy = isIterableExistingTranslationPolicy(config.existingTranslationPolicy)
     ? config.existingTranslationPolicy
@@ -346,6 +355,10 @@ export async function runPushIterableTemplates(input: {
           approvedTranslationsOnly: true,
           readyTranslationsOnly: true,
         });
+        if (waitsForApproval(input.sync, approved, locale.projectLocale)) {
+          result.skippedLocales += 1;
+          continue;
+        }
         if (approved.translatedKeyCount === 0) {
           result.skippedLocales += 1;
           warn(`${label}: no approved translations.`);
@@ -375,6 +388,7 @@ export async function runPushIterableTemplates(input: {
           sourceContent,
           approved: approved.prefilled,
           policy,
+          onRemoteNewer: () => input.sync?.onSkipped("remote_newer", locale.projectLocale),
         });
         if (outcome) {
           result.skippedLocales += 1;

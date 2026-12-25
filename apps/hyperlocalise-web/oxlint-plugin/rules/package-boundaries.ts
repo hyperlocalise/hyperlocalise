@@ -42,6 +42,8 @@ const FOUNDATION = [
   /^src\/components\/people-menu\//,
   /^src\/hooks\/use-(action|after-reload|bulk-run|hotkeys|is-mac|mobile|range-selection|removed-row|stable-set)$/,
   /^src\/lib\/primitives\//,
+  // The `lang` of a text, and which languages need it larger.
+  /^src\/lib\/i18n\/content-language$/,
   /^src\/lib\/markdown\/strip-markdown$/,
   // Reads and writes the rows of a CSV file.
   /^src\/lib\/csv\/(parse|serialize)-csv-rows$/,

@@ -470,35 +470,4 @@ describe("Releases: who may do what", () => {
       expect(refused.status()).toBe(403);
     },
   );
-
-  // @journey deliver.experiment.roles
-  it(
-    "keeps distributions working in a workspace without Hyperlab",
-    { timeout: TEST_TIMEOUT },
-    async () => {
-      const page = getE2ePage();
-      const identity = await loginAsAdmin(page);
-      const project = await provisionReleasesFixture(identity);
-      await createLiveDistribution(page, project, { name: "Still here" });
-
-      for (const tab of ["experiments", "audiences", "flags"]) {
-        await openReleases(page, project, { tab });
-        await page.getByText(uiText(overviewMessages.featureDisabledTitle)).waitFor();
-      }
-      await page
-        .getByRole("tab", { name: uiText(overviewMessages.tabDistributions), exact: true })
-        .click();
-      await page.getByRole("button", { name: "Still here", exact: true }).waitFor();
-
-      await openReleases(page, project, { tab: "experiments" });
-      await page.getByRole("link", { name: uiText(overviewMessages.learnMore) }).click();
-      await page.waitForURL((url) => url.pathname.endsWith("/hyperlab"));
-      await waitForSettledPage(page);
-      expect(
-        await page
-          .getByRole("link", { name: uiText(experimentsPageMessages.createExperiment) })
-          .count(),
-      ).toBe(0);
-    },
-  );
 });

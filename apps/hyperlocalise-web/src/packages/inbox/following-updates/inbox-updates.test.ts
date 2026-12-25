@@ -231,4 +231,40 @@ describe("arrangeInboxUpdates", () => {
       ),
     ).toEqual({ needsYou: ["near dueSoon"], replies: [], news: ["far dueChanged"] });
   });
+
+  it("asks about a project or the workspace until it is read, what is late first", () => {
+    const about = (id: string, type: string, dueIn?: number, read = false) =>
+      notification(id, type, {
+        jobId: null,
+        task: null,
+        payload: { issueTitle: id, dueAt: dueIn === undefined ? null : hoursFromNow(dueIn) },
+        readAt: read ? hoursFromNow(0) : null,
+      });
+    expect(
+      arrange(
+        about("low", "ai_credit_low"),
+        about("soon", "project_due_soon", 50),
+        about("sooner", "project_due_soon", 20),
+        about("passed", "project_due_soon", -1),
+        about("hook", "webhook_stopped"),
+        about("sync", "content_sync_failed"),
+        about("empty", "ai_credit_used_up"),
+        about("late", "project_overdue", -30),
+        about("known", "webhook_stopped", undefined, true),
+      ),
+    ).toEqual({
+      needsYou: [
+        "late projectOverdue",
+        "passed projectOverdue",
+        "empty aiCreditUsedUp",
+        "sync contentSyncFailed",
+        "hook webhookStopped",
+        "sooner projectDueSoon",
+        "soon projectDueSoon",
+        "low aiCreditLow",
+      ],
+      replies: [],
+      news: ["known webhookStopped"],
+    });
+  });
 });

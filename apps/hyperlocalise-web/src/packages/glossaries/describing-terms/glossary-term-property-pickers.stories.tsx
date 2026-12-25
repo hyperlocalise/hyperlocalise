@@ -53,7 +53,7 @@ type Story = StoryObj<typeof meta>;
 export const AllFields: Story = {
   render: () => <Fields />,
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Part of speech: —" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Part of speech: not set" }));
     await userEvent.click(await screen.findByRole("option", { name: "Proper noun" }));
     await waitFor(() =>
       expect(canvas.getByRole("button", { name: "Part of speech: Proper noun" })).toBeVisible(),

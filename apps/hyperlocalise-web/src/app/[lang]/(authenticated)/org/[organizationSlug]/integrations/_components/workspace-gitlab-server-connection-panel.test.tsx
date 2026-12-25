@@ -28,6 +28,8 @@ const mocks = vi.hoisted(() => ({
   egressOrg: vi.fn(),
 }));
 
+vi.mock("./use-account-syncs", () => ({ useAccountSyncs: () => null }));
+
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     client: {
@@ -599,5 +601,26 @@ describe("WorkspaceGitLabServerConnectionPanel", () => {
     await openRow();
 
     expect(await screen.findByText("Couldn't check this connection.")).toBeTruthy();
+  });
+
+  it("keeps saying that a token was refused after the row closes, and tests it again on opening", async () => {
+    listing([webConnection]);
+    mocks.checkGet.mockImplementation(async () =>
+      Response.json({ working: false, message: "GitLab refused the token." }),
+    );
+    renderPanel();
+    expect(await screen.findByText("Connected")).toBeTruthy();
+    await openRow();
+    expect(await screen.findByText("Key refused")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    expect(screen.getByText("Key refused")).toBeTruthy();
+
+    mocks.checkGet.mockImplementation(async () =>
+      Response.json({ working: true, abilities: null, readsProjects: true }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    expect(await screen.findByText("Connected")).toBeTruthy();
+    expect(mocks.checkGet).toHaveBeenCalledTimes(2);
   });
 });

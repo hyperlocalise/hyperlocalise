@@ -12,11 +12,13 @@
  */
 "use client";
 
+import { NoValue } from "@/components/ui/no-value";
 import { useIntl } from "react-intl";
 
 import { addDays, resolvePeriod } from "@/packages/reports/measuring-work/report-period";
 import {
   BAND_TIER_OF,
+  REPORT_STEPS,
   WORD_COUNT_INTERVALS,
   WORD_COUNT_SPLITS,
   type BandTier,
@@ -44,6 +46,7 @@ import {
   formatCount,
   formatShare,
   joinSentences,
+  stepLabel,
   taskStepLabel,
   unitLabel,
 } from "@/packages/reports/showing-figures/report-format";
@@ -59,7 +62,11 @@ import type { ReportFile, ReportRead } from "@/packages/reports/showing-figures/
 import type { WordCountRow, WordCountsReport, WordSeriesReport } from "./word-counts-report";
 import type { ReportView } from "@/packages/reports/filtering-reports/report-dates";
 import { reportDates } from "@/packages/reports/filtering-reports/report-dates";
-import type { ReportsUrlState } from "@/packages/reports/filtering-reports/reports-url-state";
+import {
+  defaultReportStep,
+  type ReportsUrlState,
+} from "@/packages/reports/filtering-reports/reports-url-state";
+import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
 import { SegmentedSwitch } from "@/packages/reports/showing-figures/segmented-switch";
 import { wordCountsTabMessages as messages } from "./word-counts-tab.messages";
 
@@ -373,6 +380,12 @@ export function WordCountsTab({
           ]}
           onChange={(mode) => onChange({ mode })}
         />
+        <SegmentedSwitch
+          label={intl.formatMessage(reportsFiltersMessages.step)}
+          value={state.step ?? "translation"}
+          options={REPORT_STEPS.map((step) => ({ value: step, label: stepLabel(intl, step) }))}
+          onChange={(step) => onChange({ step: step === defaultReportStep("words") ? null : step })}
+        />
         <UnitSwitch value={state.unit} onChange={(unit) => onChange({ unit })} />
       </Row>
       <VolumeChart view={view} series={series} onChange={onChange} />
@@ -448,7 +461,7 @@ export function WordCountsTab({
                         {
                           key: "week",
                           header: intl.formatMessage(messages.weekColumn),
-                          cell: (row: WordCountRow) => (row.week ? weekOf(row.week) : "—"),
+                          cell: (row: WordCountRow) => (row.week ? weekOf(row.week) : <NoValue />),
                         },
                       ]
                     : []),
@@ -466,7 +479,7 @@ export function WordCountsTab({
                             key: "taskStep",
                             header: intl.formatMessage(messages.taskStepColumn),
                             cell: (row: WordCountRow) =>
-                              row.taskStep ? wordTaskStepLabel(intl, row.taskStep) : "—",
+                              row.taskStep ? wordTaskStepLabel(intl, row.taskStep) : <NoValue />,
                           },
                         ]
                       : byLanguage

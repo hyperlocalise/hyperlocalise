@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Estimate, NumberSource } from "@/components/ui/estimate";
+import { NoValue } from "@/components/ui/no-value";
 import { useState } from "react";
 import { PlusIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -209,7 +211,7 @@ export function KeywordRanks({
                     numeric
                     tone="subtle"
                   >
-                    {row.position ?? intl.formatMessage(messages.unranked)}
+                    {row.position ?? <NoValue label={intl.formatMessage(messages.unranked)} />}
                   </TableCell>
                   <TableCell label={<FormattedMessage {...messages.columnChange} />} numeric>
                     <Text
@@ -234,9 +236,11 @@ export function KeywordRanks({
                     tone="subtle"
                   >
                     {/* A keyword that was typed in has no volume until its research is saved. */}
-                    {row.volume > 0
-                      ? intl.formatNumber(row.volume)
-                      : intl.formatMessage(messages.unranked)}
+                    {row.volume > 0 ? (
+                      <Estimate value={row.volume} precision="exact" />
+                    ) : (
+                      <NoValue />
+                    )}
                   </TableCell>
                   <TableCell
                     label={<FormattedMessage {...messages.columnDevice} />}
@@ -255,6 +259,11 @@ export function KeywordRanks({
           </TableBody>
         </Table>
       )}
+      {onRefresh && ranks.some((row) => row.volume > 0) ? (
+        <NumberSource kind="estimated">
+          <FormattedMessage {...messages.volumeSource} />
+        </NumberSource>
+      ) : null}
 
       <AddLinesDialog
         open={addOpen}

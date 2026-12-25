@@ -16,6 +16,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import {
   integrationsConnectedMswHandlers,
   integrationsDisconnectedMswHandlers,
+  integrationsExpiredMswHandlers,
   integrationsLoadingMswHandlers,
 } from "./integrations-msw-handlers";
 import { integrationsOrganizationSlug } from "./integrations.fixture";
@@ -193,6 +194,17 @@ export const Disconnected: Story = {
     await expect(
       (await canvas.findAllByRole("button", { name: "Connect" })).length,
     ).toBeGreaterThan(0);
+  },
+};
+
+/** What stopped working says so on its row, and offers Reconnect instead of Connect. */
+export const SignInExpired: Story = {
+  parameters: { msw: { handlers: integrationsExpiredMswHandlers } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Sign-in expired")).toBeInTheDocument();
+    await expect(await canvas.findByText("Key refused")).toBeInTheDocument();
+    await expect(await canvas.findByText("2 syncs stopped")).toBeInTheDocument();
+    await expect(await canvas.findAllByRole("button", { name: "Reconnect" })).toHaveLength(2);
   },
 };
 

@@ -16,9 +16,18 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
+import type { ConnectionStateName } from "./connection-state";
 import { CollapsibleIntegrationRow } from "./integration-row";
 
-function renderRow({ isConnected, userIsAdmin }: { isConnected: boolean; userIsAdmin: boolean }) {
+function renderRow({
+  isConnected,
+  userIsAdmin,
+  state,
+}: {
+  isConnected: boolean;
+  userIsAdmin: boolean;
+  state?: ConnectionStateName;
+}) {
   function Harness() {
     const [expanded, setExpanded] = useState(false);
 
@@ -28,6 +37,7 @@ function renderRow({ isConnected, userIsAdmin }: { isConnected: boolean; userIsA
         description="Customer support"
         icon={<span>icon</span>}
         isConnected={isConnected}
+        state={state}
         userIsAdmin={userIsAdmin}
         expanded={expanded}
         onExpandedChange={setExpanded}
@@ -73,5 +83,32 @@ describe("CollapsibleIntegrationRow", () => {
 
     expect(screen.getByText("Support workspace")).toBeVisible();
     expect(screen.getByRole("button", { name: "Add connection" })).toBeEnabled();
+  });
+
+  it("says that a connected service is connected, and says nothing on one nobody connected", () => {
+    const { unmount } = renderRow({ isConnected: true, userIsAdmin: true });
+    expect(screen.getByText("Connected")).toBeVisible();
+    unmount();
+
+    renderRow({ isConnected: false, userIsAdmin: true });
+    expect(screen.queryByText("Connected")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Connect" })).toBeInTheDocument();
+  });
+
+  it("offers Reconnect, not Connect, once the service refuses the key", () => {
+    renderRow({ isConnected: false, userIsAdmin: true, state: "key-refused" });
+
+    expect(screen.getByText("Key refused")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    expect(screen.getByRole("button", { name: "Add connection" })).toBeEnabled();
+  });
+
+  it("sends people who can't reconnect a service to an admin", () => {
+    renderRow({ isConnected: false, userIsAdmin: false, state: "sign-in-expired" });
+
+    expect(screen.getByText("Sign-in expired")).toBeVisible();
+    expect(screen.getByText("Ask an admin to reconnect")).toBeVisible();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

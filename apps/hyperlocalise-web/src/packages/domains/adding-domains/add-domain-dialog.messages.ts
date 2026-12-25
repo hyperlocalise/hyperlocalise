@@ -188,9 +188,10 @@ export const addDomainDialogMessages = defineMessages({
     description: "Market metric",
   },
   estimatedVisits: {
-    id: "QM6J2BFoqU",
-    defaultMessage: "{count, plural, one {# estimated visit} other {# estimated visits}}",
-    description: "Market metric",
+    id: "2BVYMr/IqO",
+    defaultMessage: "{count, plural, one {{visits} visit} other {{visits} visits}}",
+    description:
+      "Market metric in Add a domain: estimated visits from search. {visits} is the number with the sign for an estimate, such as ~2,300",
   },
   topTen: {
     defaultMessage: "{count} in the top 10",

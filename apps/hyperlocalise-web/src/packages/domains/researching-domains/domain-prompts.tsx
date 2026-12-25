@@ -12,20 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { useDoneMark } from "@/components/ui/done-mark";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
 import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
+import { Rows } from "@/components/ui/layout/rows";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import { domainPromptsMessages as messages } from "./domain-prompts.messages";
 import type { PromptAnswer } from "./domain-research";
@@ -35,24 +30,18 @@ import { aiEngineName } from "./naming-engines/ai-engine-name";
 
 /** What each AI assistant answers to a prompt, and whether the answer names the brand. */
 export function DomainPrompts({
-  prompt: savedPrompt,
+  prompt,
   answers,
-  onRun,
 }: {
   /** The prompt that the answers belong to. */
   prompt: string;
   answers: readonly PromptAnswer[];
-  onRun: (prompt: string) => void;
 }) {
   const intl = useIntl();
-  const promptId = useId();
-  const done = useDoneMark();
-  const [prompt, setPrompt] = useState(savedPrompt);
 
   if (answers.length === 0) {
     return (
       <DomainResearchEmpty
-        firstUse
         title={<FormattedMessage {...messages.emptyTitle} />}
         description={<FormattedMessage {...messages.emptyDescription} />}
       />
@@ -61,31 +50,12 @@ export function DomainPrompts({
 
   return (
     <Box display="grid" spacing="3u">
-      <form
-        className="grid gap-3 rounded-lg border border-border p-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onRun(prompt);
-          done.show(intl.formatMessage(doneMarkMessages.updated));
-        }}
-      >
-        <Field>
-          <FieldLabel htmlFor={promptId}>
-            <FormattedMessage {...messages.promptLabel} />
-          </FieldLabel>
-          <Textarea
-            id={promptId}
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            minHeight="medium"
-          />
-        </Field>
-        <Row spacing="0" alignX="end" width="auto">
-          <Button type="submit" size="sm" done={done.labelAt()}>
-            <FormattedMessage {...messages.run} />
-          </Button>
-        </Row>
-      </form>
+      <Rows spacing="0.5u">
+        <Title tagName="h2" typographyRole="section-title">
+          <FormattedMessage {...messages.promptLabel} />
+        </Title>
+        <TypographyP size="small">{prompt}</TypographyP>
+      </Rows>
 
       <Grid tagName="section" columns={{ medium: 2, base: 1 }} spacing="1.5u">
         {answers.map((answer) => (

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import { Column } from "@/components/ui/layout/column";
 import { useMemo, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
@@ -157,11 +158,7 @@ function GenderMark({ value }: { value: string }) {
 
 export function PartOfSpeechDisplay({ value }: { value: string | null | undefined }) {
   if (!value) {
-    return (
-      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
-        —
-      </Text>
-    );
+    return <NoValue />;
   }
 
   return (
@@ -180,11 +177,7 @@ export function PartOfSpeechDisplay({ value }: { value: string | null | undefine
 
 export function GenderDisplay({ value }: { value: string | null | undefined }) {
   if (!value) {
-    return (
-      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
-        —
-      </Text>
-    );
+    return <NoValue />;
   }
 
   return (
@@ -203,11 +196,7 @@ export function GenderDisplay({ value }: { value: string | null | undefined }) {
 
 export function TermTypeDisplay({ value }: { value: string | null | undefined }) {
   if (!value) {
-    return (
-      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
-        —
-      </Text>
-    );
+    return <NoValue />;
   }
 
   return (
@@ -342,9 +331,10 @@ export function PartOfSpeechPicker({
             type="button"
             variant="ghost"
             disabled={disabled}
-            aria-label={`${intl.formatMessage(messages.partOfSpeechLabel)}: ${
-              value ? readableEnumLabel(value) : "—"
-            }`}
+            aria-label={intl.formatMessage(messages.pickerName, {
+              name: intl.formatMessage(messages.partOfSpeechLabel),
+              value: value ? readableEnumLabel(value) : intl.formatMessage(messages.notSet),
+            })}
             size="sm"
             width="shrink"
             weight="regular"
@@ -357,7 +347,7 @@ export function PartOfSpeechPicker({
           </Text>
         ) : (
           <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
-            {showName ? intl.formatMessage(messages.partOfSpeechLabel) : "—"}
+            {intl.formatMessage(showName ? messages.partOfSpeechLabel : messages.setValue)}
           </Text>
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -413,9 +403,10 @@ export function GenderPicker({
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectTrigger
         showIcon={false}
-        aria-label={`${intl.formatMessage(messages.genderLabel)}: ${
-          value ? readableEnumLabel(value) : "—"
-        }`}
+        aria-label={intl.formatMessage(messages.pickerName, {
+          name: intl.formatMessage(messages.genderLabel),
+          value: value ? readableEnumLabel(value) : intl.formatMessage(messages.notSet),
+        })}
         variant="ghost"
         size="sm"
       >
@@ -425,7 +416,7 @@ export function GenderPicker({
           </Text>
         ) : (
           <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
-            {showName ? intl.formatMessage(messages.genderLabel) : "—"}
+            {intl.formatMessage(showName ? messages.genderLabel : messages.setValue)}
           </Text>
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -459,9 +450,10 @@ export function TermTypePicker({
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectTrigger
         showIcon={false}
-        aria-label={`${intl.formatMessage(messages.typeLabel)}: ${
-          value ? readableEnumLabel(value) : "—"
-        }`}
+        aria-label={intl.formatMessage(messages.pickerName, {
+          name: intl.formatMessage(messages.typeLabel),
+          value: value ? readableEnumLabel(value) : intl.formatMessage(messages.notSet),
+        })}
         variant="ghost"
         size="sm"
       >
@@ -471,7 +463,7 @@ export function TermTypePicker({
           </Text>
         ) : (
           <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
-            {showName ? intl.formatMessage(messages.typeLabel) : "—"}
+            {intl.formatMessage(showName ? messages.typeLabel : messages.setValue)}
           </Text>
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

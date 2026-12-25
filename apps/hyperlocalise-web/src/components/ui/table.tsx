@@ -198,8 +198,11 @@ export type TableProps = TableElementProps<"table"> & {
   density?: TableDensity;
   /** `fixed` keeps column widths steady whatever the cells hold. */
   layout?: "auto" | "fixed";
-  /** The table scrolls sideways below this width instead of squeezing its columns. */
-  minWidth?: keyof typeof MIN_WIDTH_CLASS_NAMES;
+  /**
+   * The table scrolls sideways below this width instead of squeezing its columns. `rem` is for a
+   * table that adds up its columns, such as `GroupedTable`.
+   */
+  minWidth?: keyof typeof MIN_WIDTH_CLASS_NAMES | { rem: number };
   /**
    * Stacks each row's cells below this breakpoint, for phones. The header hides there, so give
    * every `TableCell` a `label`, except cells that need none, such as buttons.
@@ -264,13 +267,20 @@ function Table({
           {...props}
           data-slot="table"
           data-density={density}
+          style={
+            typeof minWidth === "string"
+              ? undefined
+              : ({ "--table-min-width": `${minWidth.rem}rem` } as React.CSSProperties)
+          }
           className={cn(
             "w-full text-sm",
             DENSITY_CLASS_NAMES[density],
             layout === "fixed"
               ? "table-fixed [--table-head-white-space:normal]"
               : "[--table-head-white-space:nowrap]",
-            MIN_WIDTH_CLASS_NAMES[minWidth],
+            typeof minWidth === "string"
+              ? MIN_WIDTH_CLASS_NAMES[minWidth]
+              : "min-w-(--table-min-width)",
             rowHover
               ? "[--table-row-hover:var(--accent-muted)]"
               : "[--table-row-hover:transparent]",

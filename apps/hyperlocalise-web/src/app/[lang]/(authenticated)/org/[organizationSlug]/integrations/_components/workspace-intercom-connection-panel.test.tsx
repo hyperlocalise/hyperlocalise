@@ -35,6 +35,8 @@ const mocks = vi.hoisted(() => ({
   helpCentersGet: vi.fn(),
 }));
 
+vi.mock("./use-account-syncs", () => ({ useAccountSyncs: () => null }));
+
 vi.mock("./pipes-connection-panel", () => ({
   usePipesStatus: () => ({
     data: mocks.status,
@@ -206,7 +208,8 @@ describe("WorkspaceIntercomConnectionPanel", () => {
 
     renderPanel({ disabled: true });
 
-    expect(screen.getByText("Admins can connect")).toBeInTheDocument();
+    expect(screen.getByText("Connected")).toBeInTheDocument();
+    expect(screen.getByText("View only")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Manage" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
   });

@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const keywordRanksMessages = defineMessages({
+  volumeSource: {
+    defaultMessage: "Volume estimated by DataForSEO",
+    id: "FnCgJ+ls2c",
+    description: "Under the table of tracked keywords: where its Volume column comes from",
+  },
   addCount: {
     defaultMessage: "{count, plural, one {# keyword} other {# keywords}}",
     id: "OpZYinx6Qt",
@@ -97,9 +102,10 @@ export const keywordRanksMessages = defineMessages({
     description: "Empty rank tracking description",
   },
   unranked: {
-    defaultMessage: "—",
-    id: "bnmPX9ah2A",
-    description: "Shown when a tracked keyword has no position",
+    defaultMessage: "No position",
+    id: "FmiZ7uOw2/",
+    description:
+      "Read by screen readers for the dash that stands where a tracked keyword has no position",
   },
   loading: {
     defaultMessage: "Loading rank tracking…",

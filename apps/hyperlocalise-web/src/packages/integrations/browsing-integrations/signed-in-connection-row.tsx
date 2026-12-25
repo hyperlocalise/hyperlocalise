@@ -61,6 +61,7 @@ export function SignedInConnectionRow({
   onExpandedChange,
   onConnect,
   onDisconnect,
+  syncs,
 }: SignedInConnectionProps & {
   messages: SignedInConnectionMessages;
   iconMuted?: boolean;
@@ -98,6 +99,7 @@ export function SignedInConnectionRow({
 
   return (
     <IntegrationRow
+      syncs={syncs}
       name={service.name}
       description={
         connection.isError
@@ -113,6 +115,7 @@ export function SignedInConnectionRow({
       done={done.markAt()}
       icon={service.logo}
       iconMuted={iconMuted}
+      state={needsReauthorization ? "sign-in-expired" : isConnected ? "connected" : null}
       action={!canManage ? "view-only" : isConnected ? "manage" : "connect"}
       expanded={expanded}
       onExpandedChange={onExpandedChange}

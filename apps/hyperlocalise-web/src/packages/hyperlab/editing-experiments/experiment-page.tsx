@@ -24,6 +24,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import type { HyperlabAudience } from "@/packages/hyperlab/building-audiences/audience";
 import type { HyperlabAssignment, HyperlabFlag } from "@/packages/hyperlab/editing-flags/flag";
 import type {
@@ -269,39 +270,43 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
                       <FormattedMessage {...messages.noVariants} />
                     </TypographyP>
                   ) : (
-                    variants.map((variant) => (
-                      <HyperlabVariantCard
-                        key={variant.id}
-                        store={store}
-                        changes={changes}
-                        renderPackLink={renderPackLink}
-                        variant={variant}
-                        flags={flags}
-                        assignments={assignmentsByVariant.get(variant.id) ?? EMPTY_ASSIGNMENTS}
-                        distributions={distributions}
-                        canEdit={canEdit}
-                        isAb={isAb}
-                        hasSiblings={variants.length > 1}
-                        isNew={done.labelAt(variant.id) !== null}
-                        onReload={onReload}
-                        onDeleted={() => done.show(intl.formatMessage(doneMarkMessages.removed))}
-                      />
-                    ))
+                    <ViewOnlyFields when={!canEdit}>
+                      {variants.map((variant) => (
+                        <HyperlabVariantCard
+                          key={variant.id}
+                          store={store}
+                          changes={changes}
+                          renderPackLink={renderPackLink}
+                          variant={variant}
+                          flags={flags}
+                          assignments={assignmentsByVariant.get(variant.id) ?? EMPTY_ASSIGNMENTS}
+                          distributions={distributions}
+                          canEdit={canEdit}
+                          isAb={isAb}
+                          hasSiblings={variants.length > 1}
+                          isNew={done.labelAt(variant.id) !== null}
+                          onReload={onReload}
+                          onDeleted={() => done.show(intl.formatMessage(doneMarkMessages.removed))}
+                        />
+                      ))}
+                    </ViewOnlyFields>
                   )}
                   {isAb ? packComparison : null}
                 </Rows>
               </TabsContent>
               <TabsContent value="traffic">
-                <HyperlabTrafficTab
-                  store={store}
-                  changes={changes}
-                  audiences={audiences}
-                  renderAudienceLink={renderAudienceLink}
-                  experiment={experiment}
-                  variants={variants}
-                  canEdit={canEdit}
-                  onReload={onReload}
-                />
+                <ViewOnlyFields when={!canEdit}>
+                  <HyperlabTrafficTab
+                    store={store}
+                    changes={changes}
+                    audiences={audiences}
+                    renderAudienceLink={renderAudienceLink}
+                    experiment={experiment}
+                    variants={variants}
+                    canEdit={canEdit}
+                    onReload={onReload}
+                  />
+                </ViewOnlyFields>
               </TabsContent>
               <TabsContent value="activity">{activity}</TabsContent>
             </Tabs>

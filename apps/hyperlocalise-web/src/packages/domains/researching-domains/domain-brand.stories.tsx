@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen } from "storybook/test";
 
 import { DomainBrand } from "./domain-brand";
 import { storyCompetitors, storyEngineMentions } from "./researching-domains.fixture";
@@ -23,7 +22,6 @@ const meta = {
   args: {
     engineMentions: storyEngineMentions,
     competitors: storyCompetitors,
-    onAddCompetitors: fn(),
   },
 } satisfies Meta<typeof DomainBrand>;
 
@@ -32,16 +30,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** Competitors are typed one on each line. */
-export const AddingCompetitors: Story = {
-  tags: ["!autodocs"],
-  play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Add competitors" }));
-    const dialog = await screen.findByRole("dialog");
-    await userEvent.type(await screen.findByRole("textbox"), "Lokio");
-    await userEvent.click(dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!);
-    await expect(args.onAddCompetitors).toHaveBeenCalledWith("Lokio");
-  },
-};
-
 export const NoCompetitors: Story = { args: { competitors: [] } };
+
+/** Without figures it says so, because 0% would be a claim. */
+export const NotMeasured: Story = { args: { engineMentions: null, competitors: [] } };

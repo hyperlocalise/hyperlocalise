@@ -10,13 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, max, ne, or, sql } from "drizzle-orm";
 
 import {
   BITBUCKET_CONTENT_SYNC_UPLOAD_SURFACE,
   CONTENTFUL_CONTENT_SYNC_UPLOAD_SURFACE,
   GITHUB_CONTENT_SYNC_UPLOAD_SURFACE,
   GITLAB_CONTENT_SYNC_UPLOAD_SURFACE,
+  isServiceSyncProvider,
   normalizeContentSyncConfig,
   type ContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-types";
@@ -37,12 +38,15 @@ import { listWorkspaceAutomations } from "@/lib/agents/workspace-automations";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
+  lastSyncedTimes,
   listProjectContentSyncRuns,
   listProjectContentSyncs,
   contentSyncRunsOnPush,
   type ProjectContentSyncRow,
   type ProjectContentSyncRunRow,
 } from "@/lib/projects/content-sync/project-content-sync";
+import { isNamedAfterItems, nameOfItems } from "@/lib/projects/content-sync/service-sync";
+import { syncCause, type SyncCause } from "@/lib/projects/content-sync/sync-cause";
 import { getVisualWorkflowTriggerNode } from "@/lib/visual-workflows/dispatch/trigger-matching";
 import { listAllActiveVisualWorkflows } from "@/lib/visual-workflows/visual-workflow-dispatcher";
 import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflow-types";
@@ -131,7 +135,12 @@ export type ContentSource = {
   nextRunAt: string | null;
   newContent: NewContentHandling;
   status: ContentSourceStatus;
-  lastRunAt: string | null;
+  /** Why the last run stopped, where that is known. */
+  cause: SyncCause | null;
+  /** How many files the last run couldn't bring in, where that is known. */
+  filesSkipped: number | null;
+  /** When it last worked, which a failed run doesn't change. */
+  lastSyncedAt: string | null;
 };
 
 /** Files that people and tools put in the project, or that a sync left there. */
@@ -325,21 +334,31 @@ async function loadAddedFiles(
   return [...groups.values()];
 }
 
-function hasCount(value: unknown, key: string): boolean {
-  return Boolean(
-    value && typeof value === "object" && Number((value as Record<string, unknown>)[key] ?? 0) > 0,
-  );
+function readCount(value: unknown, key: string): number {
+  const count =
+    value && typeof value === "object" ? Number((value as Record<string, unknown>)[key] ?? 0) : 0;
+  return count > 0 ? count : 0;
+}
+
+/** Why a run that brought content in couldn't send translations back. */
+function pushErrorOf(run: Pick<ProjectContentSyncRunRow, "summary">): { code?: unknown } | null {
+  const pushed = run.summary?.pushed;
+  const error =
+    pushed && typeof pushed === "object" ? (pushed as { error?: unknown }).error : undefined;
+  if (!error) {
+    return null;
+  }
+  return typeof error === "object" ? error : {};
 }
 
 /** Whether a run that finished left something for a person to look at. */
-function runNeedsLook(run: ProjectContentSyncRunRow): boolean {
-  const pulled = run.summary?.pulled;
+export function runNeedsLook(run: Pick<ProjectContentSyncRunRow, "summary">): boolean {
   const pushed = run.summary?.pushed;
-  const pushFailed = Boolean(pushed && typeof pushed === "object" && "error" in pushed);
   return (
-    hasCount(pulled, "failed") ||
-    (pushFailed && Boolean((pushed as { error?: unknown }).error)) ||
-    hasCount(pushed, "conflicts")
+    readCount(run.summary?.pulled, "failed") > 0 ||
+    pushErrorOf(run) !== null ||
+    readCount(pushed, "conflicts") > 0 ||
+    readCount(pushed, "failed") > 0
   );
 }
 
@@ -376,6 +395,10 @@ async function projectSyncSources(input: {
   syncs: { row: ProjectContentSyncRow; config: ContentSyncConfig }[];
   newContent: NewContentHandling;
 }): Promise<ContentSource[]> {
+  const lastSynced = await lastSyncedTimes({
+    organizationId: input.organizationId,
+    syncIds: input.syncs.map(({ row }) => row.id),
+  });
   return Promise.all(
     input.syncs.map(async ({ row, config }) => {
       const [run] = await listProjectContentSyncRuns({
@@ -383,6 +406,7 @@ async function projectSyncSources(input: {
         syncId: row.id,
         limit: 1,
       });
+      const pushErrorCode = run ? pushErrorOf(run)?.code : null;
       return {
         id: row.id,
         setUpIn: "sync",
@@ -391,7 +415,12 @@ async function projectSyncSources(input: {
         name: config.resourceKey,
         resource: null,
         branch: config.branch || null,
-        serviceFolder: trimFolder(config.providerFolder),
+        serviceFolder:
+          isServiceSyncProvider(config.provider) &&
+          !isNamedAfterItems(config.provider) &&
+          config.items?.length
+            ? nameOfItems(config.items, config.items[0]!.id)
+            : trimFolder(config.providerFolder),
         projectFolder: trimFolder(config.projectFolder),
         fileCount: null,
         bringsIn: true,
@@ -409,7 +438,11 @@ async function projectSyncSources(input: {
           run?.status === "succeeded" && runNeedsLook(run)
             ? "needs_look"
             : sourceStatus(run?.status),
-        lastRunAt: (run?.completedAt ?? run?.startedAt)?.toISOString() ?? null,
+        cause: syncCause(
+          run?.errorCode ?? (typeof pushErrorCode === "string" ? pushErrorCode : null),
+        ),
+        filesSkipped: run ? readCount(run.summary?.pulled, "failed") : null,
+        lastSyncedAt: lastSynced.get(row.id)?.toISOString() ?? null,
       } satisfies ContentSource;
     }),
   );
@@ -457,8 +490,6 @@ async function githubRepositorySources(input: {
     .selectDistinctOn([jobs.githubInstallationRepositoryId], {
       repositoryId: jobs.githubInstallationRepositoryId,
       status: jobs.status,
-      createdAt: jobs.createdAt,
-      completedAt: jobs.completedAt,
     })
     .from(jobs)
     .where(
@@ -472,6 +503,20 @@ async function githubRepositorySources(input: {
       ),
     )
     .orderBy(jobs.githubInstallationRepositoryId, desc(jobs.createdAt));
+  const lastWorked = await db
+    .select({ id: jobs.githubInstallationRepositoryId, at: max(jobs.completedAt) })
+    .from(jobs)
+    .where(
+      and(
+        eq(jobs.organizationId, input.organizationId),
+        inArray(
+          jobs.githubInstallationRepositoryId,
+          connected.map(({ repository }) => repository.id),
+        ),
+        eq(jobs.status, "succeeded"),
+      ),
+    )
+    .groupBy(jobs.githubInstallationRepositoryId);
 
   return connected.map(({ row, repository, settings, bringsIn, sendsBack }) => {
     const job = latestJobs.find((candidate) => candidate.repositoryId === repository.id);
@@ -502,7 +547,10 @@ async function githubRepositorySources(input: {
       nextRunAt: isOff ? null : (row.nextRunAt?.toISOString() ?? null),
       newContent: input.newContent,
       status: isOff ? "paused" : sourceStatus(job?.status),
-      lastRunAt: (job?.completedAt ?? job?.createdAt)?.toISOString() ?? null,
+      cause: null,
+      filesSkipped: null,
+      lastSyncedAt:
+        lastWorked.find((candidate) => candidate.id === repository.id)?.at?.toISOString() ?? null,
     } satisfies ContentSource;
   });
 }
@@ -533,9 +581,36 @@ function automationNewContent(automation: WorkspaceAutomationRecord): NewContent
   return createNativeTmsJob?.enabled ? "job" : null;
 }
 
+/** When each automation last ran to the end. */
+async function lastAutomationSuccesses(
+  organizationId: string,
+  automations: WorkspaceAutomationRecord[],
+): Promise<Map<string, string>> {
+  if (automations.length === 0) {
+    return new Map();
+  }
+  const runs = schema.workspaceAutomationRuns;
+  const rows = await db
+    .select({ id: runs.automationId, at: max(runs.completedAt) })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.organizationId, organizationId),
+        inArray(
+          runs.automationId,
+          automations.map((automation) => automation.id),
+        ),
+        eq(runs.status, "succeeded"),
+      ),
+    )
+    .groupBy(runs.automationId);
+  return new Map(rows.flatMap(({ id, at }) => (at ? [[id, at.toISOString()] as const] : [])));
+}
+
 function automationSources(
   automation: WorkspaceAutomationRecord,
   projectNewContent: NewContentHandling,
+  lastSyncedAt: string | null,
 ): ContentSource[] {
   const base = {
     setUpIn: "automation" as const,
@@ -548,7 +623,9 @@ function automationSources(
     newContent: automationNewContent(automation) ?? projectNewContent,
     status:
       automation.status === "active" ? sourceStatus(automation.lastRunStatus) : ("paused" as const),
-    lastRunAt: automation.lastRunAt ?? null,
+    cause: null,
+    filesSkipped: null,
+    lastSyncedAt,
   };
 
   if (isContentSyncAutomation(automation)) {
@@ -638,8 +715,6 @@ async function workflowSources(input: {
     .selectDistinctOn([runs.visualWorkflowId], {
       workflowId: runs.visualWorkflowId,
       status: runs.status,
-      createdAt: runs.createdAt,
-      completedAt: runs.completedAt,
     })
     .from(runs)
     .where(
@@ -653,6 +728,21 @@ async function workflowSources(input: {
       ),
     )
     .orderBy(runs.visualWorkflowId, desc(runs.createdAt));
+  const lastWorked = await db
+    .select({ id: runs.visualWorkflowId, at: max(runs.completedAt) })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.organizationId, input.organizationId),
+        eq(runs.mode, "live"),
+        inArray(
+          runs.visualWorkflowId,
+          steps.map(({ workflow }) => workflow.id),
+        ),
+        eq(runs.status, "succeeded"),
+      ),
+    )
+    .groupBy(runs.visualWorkflowId);
 
   return steps.map(({ workflow, node, config }) => {
     const run = latestRuns.find((candidate) => candidate.workflowId === workflow.id);
@@ -674,7 +764,10 @@ async function workflowSources(input: {
       nextRunAt: workflow.nextRunAt,
       newContent: input.newContent,
       status: sourceStatus(run?.status),
-      lastRunAt: (run?.completedAt ?? run?.createdAt)?.toISOString() ?? null,
+      cause: null,
+      filesSkipped: null,
+      lastSyncedAt:
+        lastWorked.find((candidate) => candidate.id === workflow.id)?.at?.toISOString() ?? null,
     } satisfies ContentSource;
   });
 }
@@ -721,6 +814,17 @@ export async function getProjectContentSources(input: {
     const config = normalizeContentSyncConfig(row.syncConfig);
     return config ? [{ row, config }] : [];
   });
+  // The syncs of one connected service can share its folder, where the path of a file doesn't say
+  // which of them brought it in.
+  const sharingFolder = new Set(
+    syncs
+      .filter(({ row, config }) =>
+        syncs.some(
+          (other) => other.row.id !== row.id && other.config.projectFolder === config.projectFolder,
+        ),
+      )
+      .map(({ row }) => row.id),
+  );
   const [allAutomations, workflows, added] = await Promise.all([
     listWorkspaceAutomations({
       organizationId: input.organizationId,
@@ -730,7 +834,9 @@ export async function getProjectContentSources(input: {
     listAllActiveVisualWorkflows(input.organizationId),
     loadAddedFiles(
       input.projectId,
-      syncs.map(({ row, config }) => ({ id: row.id, config })),
+      syncs
+        .filter(({ row }) => !sharingFolder.has(row.id))
+        .map(({ row, config }) => ({ id: row.id, config })),
     ),
   ]);
   const automations = allAutomations.filter((automation) => automation.status !== "archived");
@@ -740,16 +846,19 @@ export async function getProjectContentSources(input: {
     projectId: input.projectId,
     newContent,
   };
-  const [projectSyncs, repositories, workflowSteps] = await Promise.all([
+  const [projectSyncs, repositories, workflowSteps, automationSuccesses] = await Promise.all([
     projectSyncSources({ organizationId: input.organizationId, syncs, newContent }),
     input.includeManaged ? githubRepositorySources(place) : [],
     input.includeManaged ? workflowSources({ ...place, workflows }) : [],
+    lastAutomationSuccesses(input.organizationId, input.includeManaged ? automations : []),
   ]);
   const sources = [
     ...projectSyncs,
     ...repositories,
     ...(input.includeManaged
-      ? automations.flatMap((automation) => automationSources(automation, newContent))
+      ? automations.flatMap((automation) =>
+          automationSources(automation, newContent, automationSuccesses.get(automation.id) ?? null),
+        )
       : []),
     ...workflowSteps,
   ];
@@ -758,10 +867,16 @@ export async function getProjectContentSources(input: {
   // service would share them.
   const importers = (service: ContentFileOrigin) =>
     sources.filter(
-      (source) => source.setUpIn !== "sync" && source.service === service && source.bringsIn,
+      (source) =>
+        (source.setUpIn !== "sync" || sharingFolder.has(source.id)) &&
+        source.service === service &&
+        source.bringsIn,
     );
   return {
     sources: sources.map((source) => {
+      if (sharingFolder.has(source.id)) {
+        return source;
+      }
       if (source.setUpIn === "sync") {
         const own = added.find((group) => group.syncId === source.id);
         return { ...source, fileCount: own?.fileCount ?? 0 };

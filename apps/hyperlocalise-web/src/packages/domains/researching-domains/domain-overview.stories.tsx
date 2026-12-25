@@ -22,8 +22,8 @@ const meta = {
   tags: ["autodocs"],
   args: {
     figures: {
-      trafficLabel: "84k",
-      keywordCountLabel: "12.4k",
+      traffic: 84000,
+      keywordCount: 12400,
       trackedCount: 48,
       aiMentions: 36,
     },

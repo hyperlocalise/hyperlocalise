@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { contentLang } from "@/lib/i18n/content-language";
 import {
   ContentEditorPluralSuggestionCoverage,
   type ContentEditorPluralSuggestionTarget,
@@ -40,7 +41,10 @@ export function ContentEditorSideBySideTmSuggestion({
   match,
   onUse,
   pluralTarget,
+  locale,
 }: {
+  /** The language of the translation. */
+  locale?: string;
   match: ContentEditorTranslationMemoryMatch;
   onUse: () => void;
   /** The plural the match is for, to say which forms it fills. */
@@ -70,7 +74,13 @@ export function ContentEditorSideBySideTmSuggestion({
           </Column>
         ) : null}
         <Column width="fluid">
-          <Text size="xsmall" wrapStyle="pretty" lineClamp={2}>
+          <Text
+            size="xsmall"
+            wrapStyle="pretty"
+            lineClamp={2}
+            dir="auto"
+            lang={contentLang(locale)}
+          >
             <MessageText text={match.targetText} />
           </Text>
           <ContentEditorPluralSuggestionCoverage

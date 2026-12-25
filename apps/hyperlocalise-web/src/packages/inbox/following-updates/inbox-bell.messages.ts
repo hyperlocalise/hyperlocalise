@@ -406,6 +406,71 @@ export const inboxBellMessages = defineMessages({
     description:
       "Inbox update: the newest run of a workflow or automation the reader made ended with an error; its name is shown above",
   },
+  projectDueSoon: {
+    defaultMessage:
+      "Project due in {duration}, {count, plural, one {# job open} other {# jobs open}}",
+    id: "fEK/SUwXNb",
+    description:
+      "Inbox update for who runs a project that is due soon with work left, such as: Project due in 2 days, 12 jobs open. The project's name is shown above",
+  },
+  projectOverdue: {
+    defaultMessage:
+      "Project overdue by {duration}, {count, plural, one {# job open} other {# jobs open}}",
+    id: "ZO+zTDo/7Z",
+    description:
+      "Inbox update for who runs a project that is late with work left, such as: Project overdue by 2 days, 12 jobs open. The project's name is shown above",
+  },
+  aiCreditLow: {
+    defaultMessage: "Less than 20% of the AI credit is left",
+    id: "6pI7yre+Id",
+    description: "Inbox update for admins; the workspace's name is shown above",
+  },
+  aiCreditUsedUp: {
+    defaultMessage: "All AI credit is used up",
+    id: "CkADvcjU2P",
+    description:
+      "Inbox update for admins: AI features have stopped; the workspace's name is shown above",
+  },
+  webhookStopped: {
+    defaultMessage: "Switched off after too many failed deliveries",
+    id: "t+IDWeQTgs",
+    description: "Inbox update for admins about a webhook; its name or address is shown above",
+  },
+  contentSyncFailed: {
+    defaultMessage: "The latest content sync failed",
+    id: "0OKwRrMMnG",
+    description:
+      "Inbox update for admins: new content could not be brought in; the project's name is shown above",
+  },
+  serviceSyncFailed: {
+    defaultMessage: "The latest {service} sync failed",
+    id: "jsKhN0vsNK",
+    description:
+      "Inbox update for admins: new content could not be brought in from a service, such as GitHub or Contentful; the project's name is shown above",
+  },
+  openProject: {
+    defaultMessage: "Open project",
+    id: "+GOt6J43aC",
+    description:
+      "Button on an Inbox update about a project that is due soon or late: opens the project",
+  },
+  openBilling: {
+    defaultMessage: "Open billing",
+    id: "KwpWovL0QD",
+    description:
+      "Button on an Inbox update about AI credit: opens the usage of the plan in the billing settings",
+  },
+  openWebhooks: {
+    defaultMessage: "Open webhooks",
+    id: "rTRDkYcbf4",
+    description:
+      "Button on an Inbox update about a webhook that was switched off: opens the webhook settings",
+  },
+  openSync: {
+    defaultMessage: "Open sync",
+    id: "+9M3WNu9jN",
+    description: "Button on an Inbox update about a content sync that failed: opens the sync",
+  },
   termsWaiting: {
     defaultMessage:
       "{count, plural, one {# proposed term waits for your review} other {# proposed terms wait for your review}}",

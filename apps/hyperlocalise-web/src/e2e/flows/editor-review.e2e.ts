@@ -240,8 +240,8 @@ describe("reviewer in the editor", () => {
         .filter({ has: page.locator("ins") });
       await edit.first().waitFor();
       await approval.first().waitFor();
-      expect(await approval.first().locator("del").allTextContents()).toContain("Votre");
-      expect(await approval.first().locator("ins").allTextContents()).toContain("Mon");
+      expect(await approval.first().locator("del").innerText()).toContain("Votre");
+      expect(await approval.first().locator("ins").innerText()).toContain("Mon");
       expect(await approval.first().locator("time").count()).toBe(1);
       expect(await edit.first().locator("time").count()).toBe(1);
 
@@ -584,7 +584,7 @@ describe("reviewer in the editor", () => {
 
       const reviewerId = await signInAs("reviewer", REVIEWER);
       const { base, headers } = await openContentEditorWithAuth(page, project, file.sourcePath);
-      await tickRows(page, ["Welcome, {name}", "Hello, {name}", "Goodbye"]);
+      await tickRows(page, ["Welcome,", "Hello,", "Goodbye"]);
       await approveSelected(page);
       await expectMessage(
         page,

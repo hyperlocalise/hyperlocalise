@@ -37,7 +37,12 @@ export function DomainOverviewView({
 
   return (
     <DomainOverview
-      figures={domain}
+      figures={{
+        ...domain,
+        // A domain without a label has never been researched, so its 0 is not a result.
+        traffic: domain.trafficLabel === null ? null : domain.traffic,
+        keywordCount: domain.keywordCountLabel === null ? null : domain.keywordCount,
+      }}
       snapshot={(live && overview.data) || null}
       history={getDomainMetricHistory(linkedDomainId)}
       sampleRankings={

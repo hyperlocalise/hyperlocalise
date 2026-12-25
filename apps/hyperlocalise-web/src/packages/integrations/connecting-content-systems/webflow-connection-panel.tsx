@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 
 import { ContentChecklist } from "./choosing-content/content-checklist";
@@ -75,7 +76,6 @@ export function WebflowConnectionPanel({
   const [siteId, setSiteId] = useState("");
   const [collectionIds, setCollectionIds] = useState<string[]>([]);
   const [discovery, setDiscovery] = useState<WebflowDiscovery | null>(null);
-  const disabled = !props.canManage;
 
   useEffect(() => {
     if (!connection) {
@@ -141,34 +141,36 @@ export function WebflowConnectionPanel({
         <Input
           id={displayNameId}
           value={displayName}
-          disabled={disabled}
           onChange={(event) => setDisplayName(event.currentTarget.value)}
         />
       </Field>
-      <TokenField
-        label={messages.siteTokenLabel}
-        description={messages.siteTokenDescription}
-        placeholder={connection ? messages.siteTokenKeepPlaceholder : undefined}
-        showLabel={messages.showToken}
-        hideLabel={messages.hideToken}
-        value={siteToken}
-        disabled={disabled}
-        onValueChange={(token) => {
-          setSiteToken(token);
-          setDiscovery(null);
-        }}
-      />
+      <EditOnly>
+        <TokenField
+          label={messages.siteTokenLabel}
+          description={messages.siteTokenDescription}
+          placeholder={connection ? messages.siteTokenKeepPlaceholder : undefined}
+          showLabel={messages.showToken}
+          hideLabel={messages.hideToken}
+          value={siteToken}
+          onValueChange={(token) => {
+            setSiteToken(token);
+            setDiscovery(null);
+          }}
+        />
+      </EditOnly>
 
-      <Row spacing="1u" wrap="wrap" constrainChildren={false}>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={disabled || !props.isReady || discover.isPending}
-          onClick={() => discover.start()}
-        >
-          <FormattedMessage {...messages.testDiscover} />
-        </Button>
-      </Row>
+      <EditOnly>
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={!props.isReady || discover.isPending}
+            onClick={() => discover.start()}
+          >
+            <FormattedMessage {...messages.testDiscover} />
+          </Button>
+        </Row>
+      </EditOnly>
 
       {discovery && sites.length === 0 ? (
         <Text tone="critical" size="small" role="alert">
@@ -185,7 +187,6 @@ export function WebflowConnectionPanel({
           </FieldLabel>
           <Select
             value={siteId}
-            disabled={disabled}
             onValueChange={(value) => {
               if (!value) {
                 return;
@@ -221,7 +222,6 @@ export function WebflowConnectionPanel({
           legend={<FormattedMessage {...messages.collectionsLabel} />}
           options={collections.map(({ id, displayName: name, slug }) => ({ id, name, slug }))}
           checkedIds={collectionIds}
-          disabled={disabled}
           onCheckedIdsChange={setCollectionIds}
         />
       ) : null}

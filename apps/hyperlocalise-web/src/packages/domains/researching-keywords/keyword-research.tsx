@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Estimate, NumberSource } from "@/components/ui/estimate";
+import { NoValue } from "@/components/ui/no-value";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Grid } from "@/components/ui/layout/grid";
 import { useEffect, useState } from "react";
@@ -136,11 +138,18 @@ export const KeywordResearch = observer(function KeywordResearch({
   }
   function metric(row: KeywordIdea, field: "volume" | "kd" | "cpc" | "competition") {
     const value = row[field];
-    return value == null
-      ? "—"
-      : field === "cpc"
-        ? intl.formatNumber(value, { style: "currency", currency: catalog.cpcCurrency || "USD" })
-        : intl.formatNumber(value, { maximumFractionDigits: 2 });
+    if (value == null) return <NoValue />;
+    return (
+      <Estimate
+        value={value}
+        precision="exact"
+        format={
+          field === "cpc"
+            ? { style: "currency", currency: catalog.cpcCurrency || "USD" }
+            : { maximumFractionDigits: 2 }
+        }
+      />
+    );
   }
   return (
     <Rows spacing="2u" minWidth="0">
@@ -426,6 +435,9 @@ export const KeywordResearch = observer(function KeywordResearch({
               </TableBody>
             </Table>
           </Box>
+          {live && rows.length > 0 ? (
+            <NumberSource kind="estimated">{t(messages.numbersSource)}</NumberSource>
+          ) : null}
           <SelectionBar
             count={selectedRows.length}
             total={rows.length}
@@ -466,6 +478,7 @@ export const KeywordResearch = observer(function KeywordResearch({
         </Rows>
         <KeywordAnalysis
           keyword={active}
+          sample={!live}
           results={serpResults}
           loading={store.isLoadingSerp}
           failure={serpFailure.notice}

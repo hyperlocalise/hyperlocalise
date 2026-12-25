@@ -40,6 +40,16 @@ export const integrationRowMessages = defineMessages({
     id: "jLjTPaf/u5",
     description: "Button label to start connecting an integration",
   },
+  reconnect: {
+    defaultMessage: "Reconnect",
+    id: "AjE4+js6o2",
+    description: "Button label to connect an integration again after it stopped working",
+  },
+  askAdminToReconnect: {
+    defaultMessage: "Ask an admin to reconnect",
+    id: "9Xpg+bBQzf",
+    description: "Hint on a broken integration for people who may not reconnect it themselves",
+  },
   manage: {
     defaultMessage: "Manage",
     id: "V5IhYqq1Fk",
@@ -54,5 +64,11 @@ export const integrationRowMessages = defineMessages({
     defaultMessage: "Included",
     id: "xsZbCQ/A1V",
     description: "Badge for workspace capabilities included without a separate connection",
+  },
+  askToChange: {
+    defaultMessage: "Ask an admin or localization manager to change this connection.",
+    id: "EMXScVnnCj",
+    description:
+      "Follows 'View only.' above the settings of a connected integration, for people who can't change it",
   },
 });

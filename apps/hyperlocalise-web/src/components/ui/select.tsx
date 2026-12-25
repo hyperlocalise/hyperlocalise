@@ -19,6 +19,7 @@ import { CaretUpDownIcon, CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { CONTROL_SIZES, type FieldControlSize } from "@/components/ui/control-size";
 import { useTopLayerContainer } from "@/components/ui/popout-document";
+import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 import { cn } from "@/lib/primitives/cn";
 
 import { type WithoutStyling, withoutLayoutOverrides } from "./layout/tokens";
@@ -119,6 +120,14 @@ function SelectTrigger({
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
 }) {
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <ViewOnlyValue id={props.id} label={props["aria-label"]} icon={leading} font={font}>
+        {children}
+      </ViewOnlyValue>
+    );
+  }
   const sizing = CONTROL_SIZES[size];
   return (
     <SDK.SelectTrigger

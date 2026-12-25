@@ -45,11 +45,6 @@ export const domainOverviewMessages = defineMessages({
     id: "bH4OJBTlRQ",
     description: "Overview traffic column",
   },
-  columnEstimatedTraffic: {
-    defaultMessage: "Est. traffic",
-    id: "vS2rZINTCg",
-    description: "Overview estimated traffic column",
-  },
   capturedAt: {
     defaultMessage: "Captured {date}",
     id: "NyfIu9clsR",
@@ -75,10 +70,23 @@ export const domainOverviewMessages = defineMessages({
     id: "pZxnm3kzHw",
     description: "Overview load error",
   },
-  providerDisclosure: {
-    defaultMessage: "Estimated traffic is DataForSEO’s ETV estimate, captured on demand.",
-    id: "g6Tru4ATTb",
-    description: "DataForSEO ETV disclosure",
+  trafficSource: {
+    defaultMessage: "Estimated by DataForSEO",
+    id: "XKeYF9lkSF",
+    description:
+      "Where the estimated search visits of a domain come from, under the figure. DataForSEO is a company",
+  },
+  tableSource: {
+    defaultMessage:
+      "Volume and traffic estimated by DataForSEO. Traffic comes from the volume and the position.",
+    id: "kjb+MzHPDY",
+    description:
+      "Under the table of ranking keywords: where its Volume and Traffic columns come from",
+  },
+  pagesSource: {
+    defaultMessage: "Traffic estimated by DataForSEO",
+    id: "Edus0L3Sfl",
+    description: "Under the table of ranking pages: where its Traffic column comes from",
   },
   top10: {
     defaultMessage: "Top-10 rankings",

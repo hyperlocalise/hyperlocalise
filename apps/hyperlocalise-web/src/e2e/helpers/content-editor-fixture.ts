@@ -26,6 +26,7 @@ import { contentEditorSegmentActionsMessages } from "../../packages/content-edit
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
+import { contentEditorOutsideTaskMessages } from "../../packages/strings/describing-strings/outside-task-badge.messages";
 import { contentEditorSourceReviewMessages } from "../../packages/strings/describing-strings/source-review.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
@@ -166,7 +167,12 @@ export async function readUploadedFile(projectId: string, sourcePath: string): P
         schema.repositorySourceFileVersions.repositorySourceFileId,
       ),
     )
-    .where(eq(schema.repositorySourceFiles.projectId, projectId));
+    .where(
+      and(
+        eq(schema.repositorySourceFiles.projectId, projectId),
+        eq(schema.repositorySourceFiles.sourcePath, sourcePath),
+      ),
+    );
   const keys = await db
     .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
     .from(schema.projectTranslationKeys)
@@ -514,7 +520,8 @@ export async function openRow(row: Locator) {
   const closedTranslation = buttons
     .filter({ has: page.locator('[data-slot="segment-text"]') })
     .or(buttons.filter({ hasText: UNTRANSLATED_ROW_TEXT }))
-    .or(buttons.filter({ hasText: uiText(contentEditorSourceReviewMessages.badge) }));
+    .or(buttons.filter({ hasText: uiText(contentEditorSourceReviewMessages.badge) }))
+    .or(buttons.filter({ hasText: uiText(contentEditorOutsideTaskMessages.badge) }));
   await closedTranslation.or(openedRow).click({ timeout: EDITOR_TIMEOUT_MS });
   await openedRow.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
 }
@@ -795,12 +802,8 @@ export async function mergeIdenticalStrings(page: Page, count: number) {
 
 /** Opens another file of the project from the editor's Files panel, showing the panel first. */
 export async function openFileFromFilesPanel(page: Page, sourcePath: string) {
-  const filename = sourcePath.split("/").at(-1)!;
-  const fileItem = page.getByText(filename, { exact: true }).first();
-  if (!(await fileItem.isVisible())) {
-    await setDisplaySwitch(page, contentEditorViewMenuMessages.filesPanel, true);
-  }
-  await fileItem.click({ timeout: EDITOR_TIMEOUT_MS });
+  await showFilesPanel(page, sourcePath);
+  await filesPanelRow(page, sourcePath).click({ timeout: EDITOR_TIMEOUT_MS });
 }
 
 /** A file's row in the editor's files panel. */
@@ -1064,6 +1067,23 @@ export const scrollGridToTop = (page: Page) => scrollGridTo(page, "top");
 
 /** Scrolls the grid of strings to its bottom, as far as the rows loaded so far go. */
 export const scrollGridToBottom = (page: Page) => scrollGridTo(page, "bottom");
+
+/** Scrolls the grid back up until it has drawn the row that shows a source text. */
+export async function scrollGridUpTo(page: Page, sourceText: string) {
+  const row = editorRow(page, sourceText);
+  await vi.waitFor(
+    async () => {
+      if ((await row.count()) === 0) {
+        // A page of rows that arrived meanwhile can put the row below: start from the end again.
+        if ((await page.locator('[data-index="0"]').count()) > 0)
+          await scrollGridTo(page, "bottom");
+        else await page.locator("[data-segment-row]").first().scrollIntoViewIfNeeded();
+      }
+      expect(await row.count()).toBe(1);
+    },
+    { timeout: EDITOR_TIMEOUT_MS, interval: 200 },
+  );
+}
 
 async function scrollGridTo(page: Page, end: "top" | "bottom") {
   await page

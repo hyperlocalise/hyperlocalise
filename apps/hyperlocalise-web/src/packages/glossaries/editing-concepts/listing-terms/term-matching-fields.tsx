@@ -26,12 +26,10 @@ type TermMatching = Pick<TermDraft, "caseSensitive" | "includeWordForms">;
 export function TermMatchingFields({
   value,
   defaults,
-  disabled,
   onChange,
 }: {
   value: TermMatching;
   defaults: { caseSensitive: boolean; includeWordForms: boolean };
-  disabled: boolean;
   onChange: (patch: Partial<TermMatching>) => void;
 }) {
   return (
@@ -46,7 +44,6 @@ export function TermMatchingFields({
       <label className="flex items-center gap-2">
         <Checkbox
           checked={value.includeWordForms ?? defaults.includeWordForms}
-          disabled={disabled}
           onCheckedChange={(checked) => onChange({ includeWordForms: Boolean(checked) })}
         />
         <FormattedMessage {...messages.wordForms} />
@@ -54,7 +51,6 @@ export function TermMatchingFields({
       <label className="flex items-center gap-2">
         <Checkbox
           checked={value.caseSensitive ?? defaults.caseSensitive}
-          disabled={disabled}
           onCheckedChange={(checked) => onChange({ caseSensitive: Boolean(checked) })}
         />
         <FormattedMessage {...messages.caseSensitive} />

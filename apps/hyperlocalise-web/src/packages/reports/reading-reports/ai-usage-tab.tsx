@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { NoValue } from "@/components/ui/no-value";
 import { RemovableChip } from "@/components/ui/removable-chip";
 import { Fragment, type ReactElement, type ReactNode } from "react";
 import { useIntl } from "react-intl";
@@ -135,7 +136,7 @@ function creditState(totals: AiUsageTotals) {
 function chargeLabel(intl: ReturnType<typeof useIntl>, totals: AiUsageTotals) {
   switch (creditState(totals)) {
     case "none":
-      return { text: "—", muted: false };
+      return { text: <NoValue />, muted: false };
     case "own_key":
       return { text: intl.formatMessage(messages.ownKeyCharge), muted: true };
     case "not_recorded":

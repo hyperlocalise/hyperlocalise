@@ -13,9 +13,10 @@
  * Version 2.0 or later.
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { Button } from "@/components/ui/button";
+import { LockedNote } from "@/components/ui/locked";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -490,6 +491,13 @@ export function ContentEditorVideoWorkspace(props: {
             </Text>
           </Rows>
           <aside className="flex min-w-0 flex-col border border-border-faint bg-card @6xl:sticky @6xl:top-0 @6xl:max-h-[calc(100dvh-14rem)]">
+            {props.canEdit ? null : (
+              <Box padding="2u" paddingBottom="0">
+                <LockedNote kind="viewOnly">
+                  <FormattedMessage {...messages.askToChange} />
+                </LockedNote>
+              </Box>
+            )}
             <ContentEditorVideoInspector
               draft={draft}
               onChange={setDraft}
@@ -499,52 +507,57 @@ export function ContentEditorVideoWorkspace(props: {
               canExtract={Boolean(findFrameText)}
               frameReady={loadedSource && !mediaErrors.source}
               extracting={extracting}
-              canEdit={editable}
+              canEdit={props.canEdit && Boolean(props.onRegenerate)}
+              isBusy={busy}
               targetLocale={props.targetLocale}
               timestamp={time}
               tab={tab}
               onTabChange={setTab}
             />
-            <Separator />
-            <Box display="flex" flexDirection="column" spacing="1.5u" padding="2u">
-              {error ? (
-                <Alert variant="destructive">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              ) : null}
-              {notice ? (
-                <Text role="status" size="small" tone="subtle">
-                  {notice}
-                </Text>
-              ) : null}
-              {tooLong ? (
-                <Alert variant="destructive">
-                  <AlertDescription>{intl.formatMessage(messages.length)}</AlertDescription>
-                </Alert>
-              ) : null}
-              {props.onRegenerate ? (
-                <Button
-                  pending={generating || props.isBusy}
-                  pendingLabel={intl.formatMessage(messages.generating)}
-                  disabled={!editable || !props.sourceSrc || props.isLoading || tooLong}
-                  onClick={() => void generate()}
-                >
-                  <UnicornIcon data-icon="inline-start" aria-hidden />
-                  {intl.formatMessage(props.targetSrc ? messages.regenerate : messages.generate)}
-                </Button>
-              ) : null}
-              <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtle">
-                {intl.formatMessage(
-                  !props.canEdit
-                    ? messages.readOnly
-                    : !props.onRegenerate
-                      ? messages.unavailable
-                      : dirty
-                        ? messages.draftHint
-                        : messages.generateHint,
-                )}
-              </Text>
-            </Box>
+            {props.canEdit ? (
+              <>
+                <Separator />
+                <Box display="flex" flexDirection="column" spacing="1.5u" padding="2u">
+                  {error ? (
+                    <Alert variant="destructive">
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  ) : null}
+                  {notice ? (
+                    <Text role="status" size="small" tone="subtle">
+                      {notice}
+                    </Text>
+                  ) : null}
+                  {tooLong ? (
+                    <Alert variant="destructive">
+                      <AlertDescription>{intl.formatMessage(messages.length)}</AlertDescription>
+                    </Alert>
+                  ) : null}
+                  {props.onRegenerate ? (
+                    <Button
+                      pending={generating || props.isBusy}
+                      pendingLabel={intl.formatMessage(messages.generating)}
+                      disabled={!editable || !props.sourceSrc || props.isLoading || tooLong}
+                      onClick={() => void generate()}
+                    >
+                      <UnicornIcon data-icon="inline-start" aria-hidden />
+                      {intl.formatMessage(
+                        props.targetSrc ? messages.regenerate : messages.generate,
+                      )}
+                    </Button>
+                  ) : null}
+                  <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtle">
+                    {intl.formatMessage(
+                      !props.onRegenerate
+                        ? messages.unavailable
+                        : dirty
+                          ? messages.draftHint
+                          : messages.generateHint,
+                    )}
+                  </Text>
+                </Box>
+              </>
+            ) : null}
           </aside>
         </div>
       </div>

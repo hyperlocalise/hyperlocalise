@@ -64,7 +64,10 @@ import { ReportLoadFailed } from "@/packages/reports/showing-figures/report-sect
 import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
 import { reportNamesMessages } from "@/packages/reports/filtering-reports/report-names.messages";
 import type { ReportRead } from "@/packages/reports/showing-figures/report-read";
-import { type ReportsUrlState } from "@/packages/reports/filtering-reports/reports-url-state";
+import {
+  defaultReportStep,
+  type ReportsUrlState,
+} from "@/packages/reports/filtering-reports/reports-url-state";
 
 type RenderReportLink = (state: ReportsUrlState, name: ReactNode) => ReactElement;
 type StopEmail = (id: string, onStopped: () => void) => Promise<unknown>;
@@ -145,7 +148,7 @@ function EmailFilters({ state, projects }: { state: ReportsUrlState; projects: R
           },
         ]
       : []),
-    ...(state.step === "review"
+    ...(state.step && state.step !== defaultReportStep(state.tab)
       ? [
           {
             key: "step",

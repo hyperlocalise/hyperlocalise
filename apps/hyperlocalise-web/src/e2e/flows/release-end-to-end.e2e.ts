@@ -30,6 +30,7 @@ import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
+import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
@@ -1269,7 +1270,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     }, SAVED);
 
     // Bad turn: FR fixes the string sent back while the reviewer edits it too. The first save
-    // wins; the second is refused as stale, with a message. After a reload the second person
+    // wins; the second is refused as stale, and its row says so. After a reload the second person
     // saves again: both are in the history, and the last save is the text.
     const frText = "{count, plural, one {# jour restant} other {# jours restants encore}}";
     const reviewerText = "{count, plural, one {Encore # jour} other {Encore # jours}}";
@@ -1288,9 +1289,9 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     const [winner, loser] = reviewerWon ? [reviewer, fr] : [fr, reviewer];
     const [winnerText, loserText] = reviewerWon ? [reviewerText, frText] : [frText, reviewerText];
     expect(await (reviewerWon ? second : first).json()).toMatchObject({ error: "stale_base" });
-    await loser.page
-      .getByText(uiText(useContentEditorMutationsMessages.translationChangedSinceLoaded))
-      .first()
+    // The row says so, next to the text that was saved.
+    await keyRow(loser.page, "days_left")
+      .getByRole("button", { name: uiText(conflictMessages.takeTheirs) })
       .waitFor({ timeout: UI_TIMEOUT });
     expect((await readTexts(FRENCH)).days_left?.text).toBe(winnerText);
     if (loser === fr) await openTask(fr, FRENCH);

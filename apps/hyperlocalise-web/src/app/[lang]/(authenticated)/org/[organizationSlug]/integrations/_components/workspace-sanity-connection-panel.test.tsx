@@ -46,6 +46,8 @@ const mocks = vi.hoisted(() => ({
   projectsGet: vi.fn(),
 }));
 
+vi.mock("./use-account-syncs", () => ({ useAccountSyncs: () => null }));
+
 vi.mock("./pipes-connection-panel", () => ({
   usePipesProviderAvailability: () => ({
     data: mocks.availability,
@@ -186,7 +188,7 @@ describe("WorkspaceSanityConnectionPanel", () => {
     const user = userEvent.setup();
 
     renderPanel();
-    await user.click(screen.getByRole("button", { name: "Manage" }));
+    await user.click(screen.getByRole("button", { name: "Reconnect" }));
     const apiTokenInput = await screen.findByTestId("sanity-api-token-input");
     await user.type(apiTokenInput, "sk-sanity-test-token");
 

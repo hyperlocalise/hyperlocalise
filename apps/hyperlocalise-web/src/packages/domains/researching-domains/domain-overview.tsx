@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
+import { Estimate, NumberSource } from "@/components/ui/estimate";
+import { NoValue } from "@/components/ui/no-value";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -39,8 +42,9 @@ export type DomainSnapshot = DomainRankings & {
 
 /** The figures that are known without a snapshot. */
 export type DomainFigures = {
-  trafficLabel: string;
-  keywordCountLabel: string;
+  /** Visits from search, estimated. Null when nothing is known yet. */
+  traffic: number | null;
+  keywordCount: number | null;
   trackedCount: number;
   aiMentions: number;
 };
@@ -70,18 +74,28 @@ export function DomainOverview({
   failed?: boolean;
 }) {
   const intl = useIntl();
-  const metrics: { key: Figure; label: string; value: string }[] = [
+  const traffic = snapshot ? snapshot.organicEtv : figures.traffic;
+  const keywordCount = snapshot ? snapshot.organicKeywordCount : figures.keywordCount;
+  const metrics: { key: Figure; label: string; value: ReactNode; source?: ReactNode }[] = [
     {
       key: "traffic",
       label: intl.formatMessage(messages.traffic),
-      value: snapshot
-        ? intl.formatNumber(snapshot.organicEtv, { notation: "compact", maximumFractionDigits: 1 })
-        : figures.trafficLabel,
+      value:
+        traffic === null ? (
+          <NoValue />
+        ) : (
+          <Estimate value={traffic} format={{ notation: "compact" }} />
+        ),
+      source: snapshot ? (
+        <NumberSource kind="estimated">
+          <FormattedMessage {...overviewMessages.trafficSource} />
+        </NumberSource>
+      ) : undefined,
     },
     {
       key: "keywords",
       label: intl.formatMessage(messages.keywords),
-      value: snapshot ? intl.formatNumber(snapshot.organicKeywordCount) : figures.keywordCountLabel,
+      value: keywordCount === null ? <NoValue /> : intl.formatNumber(keywordCount),
     },
     {
       key: "tracked",
@@ -103,6 +117,7 @@ export function DomainOverview({
             key={metric.key}
             label={metric.label}
             value={metric.value}
+            source={metric.source}
             history={history?.[metric.key]}
           />
         ))}
@@ -146,21 +161,14 @@ export function DomainOverview({
               <FormattedMessage {...overviewMessages.loadError} />
             </TypographyP>
           ) : null}
-          {snapshot ? (
-            <>
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...overviewMessages.providerDisclosure} />
-              </TypographyP>
-              <DomainOverviewTables overview={snapshot} />
-            </>
-          ) : null}
+          {snapshot ? <DomainOverviewTables overview={snapshot} /> : null}
         </Box>
       ) : (
         <>
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.sampleData} />
           </TypographyP>
-          <DomainOverviewTables overview={sampleRankings} />
+          <DomainOverviewTables overview={sampleRankings} sample />
         </>
       )}
     </Box>

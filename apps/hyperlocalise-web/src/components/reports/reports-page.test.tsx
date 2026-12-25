@@ -366,6 +366,38 @@ describe("Reports page", () => {
     });
   });
 
+  it("opens Contributors on work at every step, and says when it is narrowed to translation", async () => {
+    mocks.search = "tab=contributors";
+    renderPage();
+    await screen.findByRole("table", { name: "Work by person" });
+    expect(callsTo("contributors").at(-1)?.args.query).not.toHaveProperty("step");
+    expect(filterLabels()).toEqual(["Dates"]);
+
+    await chooseFilter("Step", "Translation");
+    expect(
+      await screen.findByRole("button", activeFilter("Step", "Translation")),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(callsTo("contributors").at(-1)?.args.query).toMatchObject({ step: "translation" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Remove Step filter" }));
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=contributors`));
+  });
+
+  it("says which step Word counts shows, and switches it", async () => {
+    mocks.search = "tab=words";
+    renderPage();
+    await waitFor(() =>
+      expect(callsTo("words").at(-1)?.args.query).toMatchObject({ step: "translation" }),
+    );
+    const steps = within(screen.getByRole("radiogroup", { name: "Step" }));
+    expect(steps.getByRole("radio", { name: "Translation" })).toBeChecked();
+    await userEvent.click(steps.getByRole("radio", { name: "Review" }));
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&step=review`));
+    await userEvent.click(steps.getByRole("radio", { name: "Translation" }));
+    await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words`));
+  });
+
   it("shows other roles their own row on the Contributors tab, without pay", async () => {
     mocks.bodies = reportsResponseBodies(
       createReportsSettings({ financial: false, canManage: false }),

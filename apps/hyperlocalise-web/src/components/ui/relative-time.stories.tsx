@@ -34,7 +34,6 @@ const meta = {
     now: NOW,
     format: "long",
     distant: "date",
-    fallback: "—",
     showTooltip: true,
   },
   argTypes: { value: { control: "text" }, now: { control: false } },

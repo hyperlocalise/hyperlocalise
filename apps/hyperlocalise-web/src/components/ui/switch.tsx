@@ -20,6 +20,8 @@ import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/lay
 
 import { StatusBadge } from "./status-badge";
 import { switchMessages as messages } from "./switch.messages";
+import { useViewOnly } from "./view-only-fields";
+import { VisuallyHidden } from "./visually-hidden";
 
 /**
  * Turns one setting on or off at once. If the change waits for a Save button, use `Checkbox`. The
@@ -31,6 +33,19 @@ function Switch({
 }: WithoutStyling<React.ComponentProps<typeof SDK.Switch>> & {
   size?: "sm" | "default";
 }) {
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <span id={props.id} className="inline-flex shrink-0">
+        {props["aria-label"] ? (
+          <>
+            <VisuallyHidden>{props["aria-label"]}</VisuallyHidden>{" "}
+          </>
+        ) : null}
+        <SwitchValue checked={props.checked ?? props.defaultChecked ?? false} />
+      </span>
+    );
+  }
   return (
     <SDK.Switch
       {...withoutLayoutOverrides(props)}

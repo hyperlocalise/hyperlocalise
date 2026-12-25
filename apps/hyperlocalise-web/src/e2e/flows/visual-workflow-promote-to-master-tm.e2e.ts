@@ -47,7 +47,7 @@ import {
   SAVED,
   seedRoleMemory,
 } from "../helpers/memory-role-fixture";
-import { languageNameText, uiText } from "../helpers/ui-text";
+import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 /** A test run runs inline in the app; the editor polls it. */
@@ -380,7 +380,7 @@ describe("the Promote to Master TM workflow step", () => {
         .getByRole("textbox", { name: uiText(settingUpStepsMessages.promoteTargetLocale) })
         .fill("fr-FR");
       await nodeCard(page, PROMOTE_NODE_ID)
-        .getByText(languageNameText("fr-FR"), { exact: true })
+        .getByText("fr-FR", { exact: true })
         .waitFor({ state: "visible" });
       await save(page);
       run = await runTest(page, workflowId);

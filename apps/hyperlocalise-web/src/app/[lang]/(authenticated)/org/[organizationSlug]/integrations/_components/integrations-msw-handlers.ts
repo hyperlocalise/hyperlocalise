@@ -13,6 +13,7 @@
 import { delay, http, HttpResponse } from "msw";
 
 import {
+  integrationsAccountSyncsFixture,
   integrationsContentfulConnectionsFixture,
   integrationsCrowdinCredentialFixture,
   integrationsEmailAgentFixture,
@@ -53,6 +54,9 @@ function createIntegrationsGetHandlers({
   contentfulConnections?: typeof integrationsContentfulConnectionsFixture;
 } = {}) {
   return [
+    http.get("/api/orgs/:organizationSlug/account-syncs", () =>
+      HttpResponse.json({ accountSyncs: integrationsAccountSyncsFixture }),
+    ),
     http.get("/api/orgs/:organizationSlug/provider-credential", () =>
       HttpResponse.json({
         providerCredentials,
@@ -161,6 +165,22 @@ function createIntegrationsGetHandlers({
 }
 
 export const integrationsConnectedMswHandlers = createIntegrationsGetHandlers();
+
+const EXPIRED_PIPES = ["google-drive", "loops"];
+
+/** Google Drive and Loops stopped accepting what was saved. The rest works. */
+export const integrationsExpiredMswHandlers = [
+  http.get("*/v1/orgs/:organizationSlug/pipes/:provider", ({ params }) =>
+    HttpResponse.json({
+      pipe: {
+        ...disconnectedPipe(params.provider),
+        connected: params.provider === "intercom" || params.provider === "notion",
+        needsReauthorization: EXPIRED_PIPES.includes(String(params.provider)),
+      },
+    }),
+  ),
+  ...integrationsConnectedMswHandlers,
+];
 
 export const integrationsDisconnectedMswHandlers = createIntegrationsGetHandlers({
   providerCredential: null,

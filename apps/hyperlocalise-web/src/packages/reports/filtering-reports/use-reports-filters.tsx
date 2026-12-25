@@ -45,7 +45,7 @@ import { stepLabel } from "@/packages/reports/showing-figures/report-format";
 import { reportsFiltersMessages as messages } from "./reports-filters.messages";
 import type { ReportSettings } from "./report-settings";
 import { taskDetails, unnamedTask, type TaskLookup, type TaskSearch } from "./task-names";
-import { DEFAULT_REPORTS_STATE, type ReportsTab, type ReportsUrlState } from "./reports-url-state";
+import type { ReportsTab, ReportsUrlState } from "./reports-url-state";
 
 /** Which filters each tab uses; the page shows only those. */
 export const TAB_FILTERS: Record<
@@ -61,7 +61,7 @@ export const TAB_FILTERS: Record<
   }
 > = {
   activity: { dates: true, task: "one", language: true },
-  words: { dates: true, task: "one", language: true, step: true },
+  words: { dates: true, task: "one", language: true },
   contributors: { dates: true, task: "one", language: true, step: true, person: true },
   time: { dates: true, task: "one", language: true },
   ai: { dates: true, task: "one", ai: true },
@@ -251,10 +251,8 @@ export function useReportsFilters({
   const selectedValues: Partial<Record<ReportsFilterField, readonly string[]>> = {};
   for (const { id } of categories) selectedValues[id] = values[id] ? [values[id]] : [];
 
-  // A report always has a step, and an estimate a rate card, so their usual values limit nothing.
-  const limits = categories.filter(
-    ({ id }) => id !== "rateCard" && !(id === "step" && state.step === DEFAULT_REPORTS_STATE.step),
-  );
+  // An estimate always has a rate card, so it limits nothing.
+  const limits = categories.filter(({ id }) => id !== "rateCard");
   const activeFilters = activeFiltersOf(limits, selectedValues).map((filter) =>
     // The chosen task may not be among the ones found.
     filter.field === "task"
@@ -279,7 +277,7 @@ export function useReportsFilters({
       case "language":
         return { targetLocale: value };
       case "step":
-        return { step: (value as ReportStep | null) ?? DEFAULT_REPORTS_STATE.step };
+        return { step: value as ReportStep | null };
       case "person":
         return { person: value };
       case "rateCard":

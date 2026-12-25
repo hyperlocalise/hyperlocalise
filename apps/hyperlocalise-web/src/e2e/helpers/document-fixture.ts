@@ -58,6 +58,7 @@ export function readSegments(projectId: string) {
       id: schema.projectTranslationKeys.id,
       key: schema.projectTranslationKeys.key,
       sourceText: schema.projectTranslationKeys.sourceText,
+      position: schema.projectTranslationKeys.position,
     })
     .from(schema.projectTranslationKeys)
     .where(
@@ -69,7 +70,10 @@ export function readSegments(projectId: string) {
     .orderBy(asc(schema.projectTranslationKeys.position));
 }
 
-/** Waits until the file's segments have these source texts, in this order. */
+/**
+ * Waits until the file's segments have these source texts, in this order. Files whose strings have
+ * keys of their own, such as PO and CSV, keep no order.
+ */
 export async function waitForSegments(
   projectId: string,
   sourceTexts: readonly string[],
@@ -77,7 +81,12 @@ export async function waitForSegments(
 ) {
   return vi.waitFor(async () => {
     const segments = await readSegments(projectId);
-    expect(segments.map(({ sourceText }) => sourceText)).toEqual(sourceTexts);
+    const found = segments.map(({ sourceText }) => sourceText);
+    if (segments.some(({ position }) => position === null)) {
+      expect(found.toSorted()).toEqual(sourceTexts.toSorted());
+    } else {
+      expect(found).toEqual(sourceTexts);
+    }
     return segments;
   }, options);
 }

@@ -61,20 +61,28 @@ describe("Settings forms", () => {
   });
 
   it("keeps notification controls connected to their callbacks", async () => {
-    const onEmailEnabledChange = vi.fn();
+    const onChange = vi.fn();
     render(
       <IntlProvider locale="en-US" messages={{}}>
         <NotificationPreferencesForm
-          values={{ emailEnabled: false, emailFormat: "digest" }}
-          onEmailEnabledChange={onEmailEnabledChange}
-          onEmailFormatChange={vi.fn()}
+          values={{
+            emailEnabled: false,
+            emailFormat: "digest",
+            inboxOff: ["qa"],
+            emailOff: [],
+            slackOff: [],
+          }}
+          onChange={onChange}
+          dailyEmailHour={9}
+          onProjectLevelChange={vi.fn()}
         />
       </IntlProvider>,
     );
 
-    expect(screen.getByText("Email format")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Email format" })).toBeDisabled();
-    await userEvent.click(screen.getByRole("switch", { name: "Email notifications" }));
-    expect(onEmailEnabledChange).toHaveBeenCalledWith(true, expect.anything());
+    expect(screen.getByRole("combobox", { name: "When emails are sent" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("switch", { name: "Email" }));
+    expect(onChange).toHaveBeenLastCalledWith({ emailEnabled: true });
+    await userEvent.click(screen.getByRole("checkbox", { name: "QA: Inbox" }));
+    expect(onChange).toHaveBeenLastCalledWith({ inboxOff: [] });
   });
 });

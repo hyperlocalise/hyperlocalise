@@ -31,6 +31,8 @@ const mocks = vi.hoisted(() => ({
   disconnect: vi.fn(),
 }));
 
+vi.mock("./use-account-syncs", () => ({ useAccountSyncs: () => null }));
+
 vi.mock("./pipes-connection-panel", () => ({
   usePipesStatus: () => ({
     data: mocks.status,
@@ -203,7 +205,8 @@ describe("WorkspaceIterableConnectionPanel", () => {
     mocks.status = connected;
     renderPanel({ disabled: true });
     fireEvent.click(screen.getByRole("button", { name: "View only" }));
-    expect(await screen.findByLabelText("API key")).toBeDisabled();
+    expect(await screen.findByText("View only.")).toBeVisible();
+    expect(screen.queryByLabelText("API key")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
   });

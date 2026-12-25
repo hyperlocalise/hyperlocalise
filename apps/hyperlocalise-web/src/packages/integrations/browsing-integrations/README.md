@@ -4,6 +4,7 @@ The Integrations page, its rows, and what every connection has.
 
 - `integrations-overview.tsx`: `IntegrationsOverview`, the page with its categories
 - `integration-row.tsx`: `IntegrationRow`, `CollapsibleIntegrationRow`, `IntegrationRowFrame` for a row with its own action, `IntegrationCategoryLabel` and `IntegrationCategoryCard`
+- `connection-state.tsx`: `ConnectionState`, how an account is doing as a circle and a word, on every connected row
 - `signed-in-connection-row.tsx`: `SignedInConnectionRow`, for a product that people connect by signing in
 - `sign-in-window-blocked.ts`: `SignInWindowBlocked`, what `onConnect` rejects with when the browser blocks the sign-in window
 - `reconnect-hint.tsx`: `ReconnectHint`, for a connection that stopped working

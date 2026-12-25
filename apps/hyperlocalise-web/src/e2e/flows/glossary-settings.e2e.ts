@@ -708,7 +708,7 @@ describe("glossary settings, priority and restore", () => {
       });
       await switchTo(page, reader);
       await openSettings(page, project, brand);
-      await waitForText(page, uiText(messages.readOnly));
+      await waitForText(page, uiText(messages.viewOnly));
       for (const label of ["wordForms", "caseSensitive", "allowProposals"] as const) {
         expect(await settingSwitch(page, label).isDisabled(), label).toBe(true);
       }

@@ -136,7 +136,7 @@ describe("source text reviewed before it is translated", () => {
       const title = editorRow(page, STRINGS.title);
       await openRow(title);
       await title
-        .getByRole("button", { name: uiText(reviewMessages.banner), exact: true })
+        .getByRole("img", { name: uiText(reviewMessages.banner), exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await rowTextBox(title).count()).toBe(0);
 

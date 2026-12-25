@@ -22,6 +22,7 @@ import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon
 import { PipesWidget } from "@/components/pipes-widget/pipes-widget";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { EditOnly } from "@/components/ui/view-only-fields";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
@@ -30,6 +31,7 @@ import type { PipesConnectionStatus } from "@/lib/pipes/types";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
 import { reconnectHintMessages } from "@/packages/integrations/browsing-integrations/reconnect-hint.messages";
 
+import { useAccountSyncs } from "./use-account-syncs";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 
 export function usePipesProviderAvailability(
@@ -99,6 +101,7 @@ export function PipesConnectionPanel({
 }) {
   const intl = useIntl();
   const { getAccessToken, loading: accessTokenLoading } = useAccessToken();
+  const syncs = useAccountSyncs(organizationSlug, provider);
   const [expanded, setExpanded] = useState(false);
   const statusQuery = usePipesStatus(organizationSlug, provider, expanded);
   const summary = useMemo(
@@ -134,6 +137,8 @@ export function PipesConnectionPanel({
         ) : null
       }
       isConnected={isConnected}
+      state={needsReauthorization ? "sign-in-expired" : isConnected ? "connected" : null}
+      syncs={syncs}
       userIsAdmin={!disabled}
       expanded={expanded}
       onExpandedChange={setExpanded}
@@ -145,7 +150,9 @@ export function PipesConnectionPanel({
             <FormattedMessage {...reconnectHintMessages.reconnectHint} values={{ providerName }} />
           </Text>
         ) : null}
-        <PipesWidget provider={provider} authToken={resolvePipesAuthToken} />
+        <EditOnly>
+          <PipesWidget provider={provider} authToken={resolvePipesAuthToken} />
+        </EditOnly>
       </Rows>
     </CollapsibleIntegrationRow>
   );

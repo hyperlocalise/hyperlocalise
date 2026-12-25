@@ -23,6 +23,7 @@ import { STORYBLOK_PIPES_SLUG } from "@/lib/storyblok/constants";
 import { StoryblokConnectionPanel } from "@/packages/integrations/connecting-content-systems/storyblok-connection-panel";
 import { storyblokConnectionPanelMessages as messages } from "@/packages/integrations/connecting-content-systems/storyblok-connection-panel.messages";
 
+import { useAccountSyncs } from "./use-account-syncs";
 import { useConnectedService } from "./use-connected-service";
 
 export function WorkspaceStoryblokConnectionPanel({
@@ -33,6 +34,7 @@ export function WorkspaceStoryblokConnectionPanel({
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const syncs = useAccountSyncs(organizationSlug, STORYBLOK_PIPES_SLUG);
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
   const queryKey = ["storyblok-connections", organizationSlug];
@@ -53,6 +55,7 @@ export function WorkspaceStoryblokConnectionPanel({
   return (
     <StoryblokConnectionPanel
       service={service}
+      syncs={syncs}
       connection={connection}
       isLoading={connectionsQuery.isPending}
       isError={connectionsQuery.isError}
