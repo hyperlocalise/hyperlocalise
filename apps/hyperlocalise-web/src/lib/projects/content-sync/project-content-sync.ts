@@ -18,6 +18,7 @@ import {
   validateContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-config";
 import {
+  contentSyncNeedsProviderFolder,
   normalizeContentSyncConfig,
   type ContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-types";
@@ -450,11 +451,10 @@ async function setPushWaiting(
     .where(eq(schema.projectContentSyncs.id, syncId));
 }
 
-/** Whether a push to its repository starts this sync. GitLab syncs don't have it yet. */
+/** Whether a push to its repository starts this sync. */
 export function contentSyncRunsOnPush(config: ContentSyncConfig | null): boolean {
   return (
-    (config?.provider === "bitbucket" || config?.provider === "github") &&
-    config.syncOnPush === true
+    config !== null && contentSyncNeedsProviderFolder(config.provider) && config.syncOnPush === true
   );
 }
 

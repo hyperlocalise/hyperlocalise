@@ -540,24 +540,24 @@ export function SyncOptions({
             onValueChange={(schedule) => update({ schedule })}
           />
         </OptionRow>
-        {isGitLab ? null : (
-          <OptionRow
-            label={<FormattedMessage {...messages.syncOnPushLabel} />}
-            help={
-              values.provider === "bitbucket" ? (
-                <FormattedMessage {...messages.syncOnPushBitbucketHelp} />
-              ) : null
-            }
+        <OptionRow
+          label={<FormattedMessage {...messages.syncOnPushLabel} />}
+          help={
+            values.provider === "github" ? null : (
+              <FormattedMessage
+                {...(isGitLab ? messages.syncOnPushGitLabHelp : messages.syncOnPushBitbucketHelp)}
+              />
+            )
+          }
+        >
+          <OptionCheckbox
+            checked={values.syncOnPush}
+            disabled={disabled}
+            onCheckedChange={(syncOnPush) => update({ syncOnPush })}
           >
-            <OptionCheckbox
-              checked={values.syncOnPush}
-              disabled={disabled}
-              onCheckedChange={(syncOnPush) => update({ syncOnPush })}
-            >
-              <FormattedMessage {...messages.syncOnPushHelp} />
-            </OptionCheckbox>
-          </OptionRow>
-        )}
+            <FormattedMessage {...messages.syncOnPushHelp} />
+          </OptionCheckbox>
+        </OptionRow>
       </OptionSection>
     </>
   );

@@ -53,7 +53,7 @@ export function contentSyncBody(draft: SyncDraft) {
               : ("needs_review" as const),
           }
         : {}),
-      ...(draft.provider !== "gitlab" && draft.syncOnPush ? { syncOnPush: true } : {}),
+      ...(draft.syncOnPush ? { syncOnPush: true } : {}),
       ...(draft.provider === "gitlab" && draft.gitlabConnectionId
         ? { gitlabConnectionId: draft.gitlabConnectionId }
         : {}),

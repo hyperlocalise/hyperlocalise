@@ -58,6 +58,12 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "rIlMQQv+rw",
     description: "Help under the checkbox that runs a Bitbucket sync on every push",
   },
+  syncOnPushGitLabHelp: {
+    defaultMessage:
+      "The GitLab connection's token needs the api scope and at least the Maintainer role in the repository.",
+    id: "e+fUJS8rqe",
+    description: "Help under the checkbox that runs a GitLab sync on every push",
+  },
   loadError: {
     defaultMessage: "Couldn't load the sync settings.",
     id: "R+xz3tZj99",
@@ -651,6 +657,18 @@ export const projectContentSyncPanelMessages = defineMessages({
       "Bitbucket didn't let Hyperlocalise run this sync on push. The connected Bitbucket account needs admin access to the repository; turn off Sync on push to save without it.",
     id: "E29VWroPvd",
     description: "Error when Bitbucket refused to add the push webhook while saving a sync",
+  },
+  errorGitLabWebhookRefused: {
+    defaultMessage:
+      "GitLab didn't let Hyperlocalise run this sync on push. The connection's token needs the api scope and at least the Maintainer role in the repository; turn off Sync on push to save without it.",
+    id: "QF5JgX7/KA",
+    description: "Error when GitLab refused to add the push webhook while saving a sync",
+  },
+  errorGitLabWebhookFailed: {
+    defaultMessage:
+      "Couldn't add the webhook in GitLab that runs this sync on push. Try again, or turn off Sync on push to save without it.",
+    id: "509dzisk+v",
+    description: "Error when adding the push webhook in GitLab failed while saving a sync",
   },
   existingLabel: {
     defaultMessage: "Existing translations",

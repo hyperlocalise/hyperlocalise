@@ -36,17 +36,21 @@ import {
   newestSyncRun,
   openSyncSettings,
   readStrings,
+  readSyncRuns,
   runSync,
   saveSyncSettings,
   setUpSync,
   syncNowInBrowser,
+  waitForSync,
 } from "../helpers/content-sync-fixture";
 import {
   commitToGitLab,
   connectGitLab,
   createGitLabProject,
+  forgeGitLabPush,
   gitlabWrites,
   provisionGitLabSync,
+  pushToGitLab,
   readGitLabFiles,
   readGitLabProject,
   reviewMergeRequest,
@@ -440,6 +444,60 @@ describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
       { iid: 1, state: "merged" },
       { iid: 2, state: "opened" },
     ]);
+  });
+
+  // @journey connect.gitlab.push
+  it("syncs on a push to its branch, and refuses a forged push", async () => {
+    const world = await provisionGitLabSync(getE2ePage(), FILES, { accessLevel: 40 });
+    const { page, gitlab, project } = world;
+    await runSync(world);
+    // Sync on push is off, so GitLab has nobody to tell.
+    expect((await readGitLabProject(gitlab)).hooks).toEqual([]);
+
+    await openSyncSettings(page, project);
+    const syncOnPush = page.getByRole("checkbox", { name: uiText(syncMessages.syncOnPushHelp) });
+    await syncOnPush.click();
+    await saveSyncSettings(page);
+    expect((await readGitLabProject(gitlab)).hooks).toMatchObject([
+      { push_events: true, tag_push_events: false },
+    ]);
+
+    const earlier = await readSyncRuns(page, project);
+    expect(await forgeGitLabPush(gitlab)).toBe(401);
+    const update = { "locales/en.json": '{ "signOut": "Sign out", "help": "Get help" }' };
+    expect(await pushToGitLab(gitlab, update, "work-in-progress")).toEqual([204]);
+    expect(await readSyncRuns(page, project)).toEqual(earlier);
+
+    expect(await pushToGitLab(gitlab, update)).toEqual([202]);
+    expect(await waitForSync(page, project, earlier)).toMatchObject({
+      trigger: "push",
+      status: "succeeded",
+      pulled: { uploaded: 1 },
+    });
+    expect((await readStrings(project.projectId)).help).toEqual({
+      text: "Get help",
+      hidden: false,
+    });
+
+    // Turned off again, GitLab no longer tells the app.
+    await openSyncSettings(page, project);
+    await syncOnPush.click();
+    await saveSyncSettings(page);
+    expect((await readGitLabProject(gitlab)).hooks).toEqual([]);
+  });
+
+  // @journey connect.gitlab.failed
+  it("says who may turn on Sync on push when GitLab refuses the webhook", async () => {
+    // The Developer role may push, and may not add a webhook.
+    const { page, gitlab, project } = await provisionGitLabSync(getE2ePage(), FILES);
+    await openSyncSettings(page, project);
+    await page.getByRole("checkbox", { name: uiText(syncMessages.syncOnPushHelp) }).click();
+    await page.getByRole("button", { name: uiText(syncMessages.save), exact: true }).click();
+    await page
+      .getByText(uiText(syncMessages.errorGitLabWebhookRefused))
+      .first()
+      .waitFor({ state: "visible", timeout: RUN_SHOWN_TIMEOUT_MS });
+    expect((await readGitLabProject(gitlab)).hooks).toEqual([]);
   });
 
   // @journey connect.gitlab.failed

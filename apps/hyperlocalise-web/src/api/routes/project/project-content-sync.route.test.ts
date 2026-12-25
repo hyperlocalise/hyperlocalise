@@ -26,6 +26,7 @@ const {
   listGitLabMembershipProjectsMock,
   loadGitLabConnectionCredentialsMock,
   loadBitbucketAccessMock,
+  forwardGitLabRequestMock,
   resolveApiAuthContextFromSessionMock,
 } = vi.hoisted(() => ({
   enqueueActivityLogEventMock: vi.fn(async () => ({ ok: true as const, value: {} })),
@@ -35,6 +36,7 @@ const {
   listGitLabMembershipProjectsMock: vi.fn(),
   loadGitLabConnectionCredentialsMock: vi.fn(),
   loadBitbucketAccessMock: vi.fn(),
+  forwardGitLabRequestMock: vi.fn(),
   resolveApiAuthContextFromSessionMock: vi.fn(
     (options) =>
       globalThis.__resolveTestApiAuthContextFromSession?.(options) ??
@@ -69,6 +71,11 @@ vi.mock("@/lib/gitlab/client", async (importOriginal) => ({
   listGitLabMembershipProjects: listGitLabMembershipProjectsMock,
 }));
 
+vi.mock("@/lib/gitlab/gitlab-egress", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/gitlab/gitlab-egress")>()),
+  forwardGitLabRequestViaGoSvc: forwardGitLabRequestMock,
+}));
+
 vi.mock("@/lib/activity-log/activity-log-writer", () => ({
   enqueueActivityLogEvent: enqueueActivityLogEventMock,
   enqueueActivityLogEvents: vi.fn(async () => []),
@@ -80,6 +87,7 @@ import type { AppType } from "@/api/typed-app";
 import { contentSyncFingerprintFromConfig } from "@/lib/agents/content-sync/content-sync-config";
 import { db, schema } from "@/lib/database/client";
 import type { GitLabProject } from "@/lib/gitlab/types";
+import { gitlabWebhookSecret, gitlabWebhookUrl } from "@/lib/gitlab/webhooks";
 import { err, ok } from "@/lib/primitives/result/results";
 import { bitbucketWebhookSecret } from "@/lib/bitbucket/webhooks";
 import { saveProjectContentSync } from "@/lib/projects/content-sync/project-content-sync";
@@ -864,6 +872,186 @@ describe("project content sync routes", () => {
         },
       };
     }
+
+    /** GitLab answering webhook calls: each one added gets the next id, or all are refused. */
+    function stubGitLabHooks(status = 201) {
+      const hooks: { id: number; url: string; token: string }[] = [];
+      forwardGitLabRequestMock.mockReset();
+      forwardGitLabRequestMock.mockImplementation(
+        async (request: { method: string; bodyJson: string }) => {
+          if (request.method === "DELETE") {
+            return { status: 204, body: Buffer.alloc(0) };
+          }
+          if (status !== 201) {
+            return { status, body: Buffer.from("{}") };
+          }
+          hooks.push({ ...JSON.parse(request.bodyJson), id: hooks.length + 1 });
+          return { status, body: Buffer.from(JSON.stringify({ id: hooks.length })) };
+        },
+      );
+      return hooks;
+    }
+
+    function removedHooks() {
+      return forwardGitLabRequestMock.mock.calls
+        .map(([request]) => request as { method: string; path: string; baseUrl: string })
+        .filter(({ method }) => method === "DELETE")
+        .map(({ baseUrl, path }) => `${baseUrl}${path}`);
+    }
+
+    function push(
+      hook: { url: string; token: string },
+      {
+        branch = "release",
+        repositoryId = 42,
+        after = "da1560886d4f094c3e6c9ef40349f7d38b5d27d7",
+        event = "Push Hook",
+      } = {},
+    ) {
+      return app.request(`http://localhost${new URL(hook.url).pathname}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-gitlab-event": event,
+          "x-gitlab-token": hook.token,
+        },
+        body: JSON.stringify({
+          ref: `refs/heads/${branch}`,
+          after,
+          project_id: repositoryId,
+          project: { default_branch: "main" },
+        }),
+      });
+    }
+
+    async function seedGitLab() {
+      const { admin, project } = await seedWorkspace();
+      loadGitLabConnectionCredentialsMock.mockResolvedValue(ok(access));
+      getGitLabProjectMock.mockResolvedValue(ok(gitlabProject()));
+      const headers = await projectFixture.authHeadersFor(admin);
+      const param = paramFor(admin, project.id);
+      const save = (overrides: Record<string, unknown> = {}) =>
+        routeFor().$put({ query: {}, param, json: gitlabBody(overrides) }, { headers });
+      return { project, headers, param, save };
+    }
+
+    it("adds a push webhook, runs on a push to the branch, and removes it when off", async () => {
+      const hooks = stubGitLabHooks();
+      const { project, headers, param, save } = await seedGitLab();
+
+      const saved = await save({ syncOnPush: true });
+      expect(saved.status).toBe(200);
+      const [hook] = hooks;
+      const { sync } = (await saved.json()) as {
+        sync: { syncConfig: { gitlabWebhook: { id: number; key: string; serverUrl: string } } };
+      };
+      const address = { projectId: project.id, key: sync.syncConfig.gitlabWebhook.key };
+      expect(sync.syncConfig.gitlabWebhook).toMatchObject({ id: 1, serverUrl: access.baseUrl });
+      expect(hook).toMatchObject({
+        url: gitlabWebhookUrl("https://app.example.test", address),
+        token: gitlabWebhookSecret(address),
+        push_events: true,
+        tag_push_events: false,
+        enable_ssl_verification: true,
+      });
+      expect(forwardGitLabRequestMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          baseUrl: access.baseUrl,
+          method: "POST",
+          path: "/api/v4/projects/42/hooks",
+        }),
+      );
+      // Saving again with the same repository keeps the webhook, whatever the client sends.
+      await save({
+        syncOnPush: true,
+        gitlabWebhook: { id: 99, key: "chosen", serverUrl: "https://elsewhere.test" },
+      });
+      expect(hooks).toHaveLength(1);
+
+      enqueue.mockClear();
+      expect((await push({ ...hook!, token: "forged" })).status).toBe(401);
+      expect((await push({ ...hook!, url: `${hook!.url}x` })).status).toBe(401);
+      expect((await push(hook!, { branch: "main" })).status).toBe(204);
+      expect((await push(hook!, { repositoryId: 7 })).status).toBe(204);
+      expect((await push(hook!, { after: "0".repeat(40) })).status).toBe(204);
+      expect((await push(hook!, { event: "Tag Push Hook" })).status).toBe(204);
+      expect(enqueue).not.toHaveBeenCalled();
+      expect((await push(hook!)).status).toBe(202);
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      const runs = await routeFor().$get({ query: {}, param }, { headers });
+      expect(await runs.json()).toMatchObject({ contentSync: { runs: [{ trigger: "push" }] } });
+
+      await db
+        .update(schema.projectContentSyncRuns)
+        .set({ status: "succeeded", completedAt: new Date() })
+        .where(eq(schema.projectContentSyncRuns.projectId, project.id));
+      const off = await save();
+      const offBody = (await off.json()) as { sync: { syncConfig: Record<string, unknown> } };
+      expect(offBody.sync.syncConfig.gitlabWebhook).toBeUndefined();
+      expect(removedHooks()).toEqual([`${access.baseUrl}/api/v4/projects/42/hooks/1`]);
+      expect((await push(hook!)).status).toBe(204);
+    });
+
+    it("reads the default branch that the push names when the sync has none", async () => {
+      const hooks = stubGitLabHooks();
+      const { save } = await seedGitLab();
+      await save({ syncOnPush: true, branch: undefined });
+      enqueue.mockClear();
+
+      expect((await push(hooks[0]!, { branch: "release" })).status).toBe(204);
+      expect((await push(hooks[0]!, { branch: "main" })).status).toBe(202);
+      expect(enqueue).toHaveBeenCalledTimes(1);
+    });
+
+    it("moves the webhook with the repository, and removes it with the sync", async () => {
+      const hooks = stubGitLabHooks();
+      const { headers, param, save } = await seedGitLab();
+      await save({ syncOnPush: true });
+      getGitLabProjectMock.mockResolvedValue(
+        ok(gitlabProject({ id: 7, pathWithNamespace: "acme/docs" })),
+      );
+
+      await save({ syncOnPush: true, connectionId: "7", resourceKey: "acme/docs" });
+      expect(hooks).toHaveLength(2);
+      expect(removedHooks()).toEqual([`${access.baseUrl}/api/v4/projects/42/hooks/1`]);
+      expect((await push(hooks[0]!)).status).toBe(204);
+
+      expect((await routeFor().$delete({ query: {}, param }, { headers })).status).toBe(204);
+      expect(removedHooks()).toContain(`${access.baseUrl}/api/v4/projects/7/hooks/2`);
+    });
+
+    it("never asks another server to remove a webhook after the connection moved", async () => {
+      const hooks = stubGitLabHooks();
+      const { save } = await seedGitLab();
+      await save({ syncOnPush: true });
+      loadGitLabConnectionCredentialsMock.mockResolvedValue(
+        ok({ ...access, baseUrl: "https://new-gitlab.example.test" }),
+      );
+
+      const moved = await save({ syncOnPush: true });
+      expect(await moved.json()).toMatchObject({
+        sync: {
+          syncConfig: { gitlabWebhook: { id: 2, serverUrl: "https://new-gitlab.example.test" } },
+        },
+      });
+      expect(hooks).toHaveLength(2);
+      expect(removedHooks()).toEqual([]);
+    });
+
+    it.each([
+      [403, "content_sync_gitlab_webhook_refused"],
+      [503, "content_sync_gitlab_webhook_failed"],
+    ])("refuses to save Sync on push when GitLab answers %i", async (status, error) => {
+      stubGitLabHooks(status);
+      const { headers, param, save } = await seedGitLab();
+
+      const saved = await save({ syncOnPush: true });
+
+      expect(saved.status).toBe(400);
+      expect(await saved.json()).toMatchObject({ error });
+      const read = await routeFor().$get({ query: {}, param }, { headers });
+      expect(await read.json()).toMatchObject({ contentSync: { sync: null } });
+    });
 
     it("lists the workspace server's projects and saves a GitLab sync", async () => {
       const { admin, project, repository } = await seedWorkspace();

@@ -38,6 +38,8 @@ const requestErrorMessages: Record<string, PanelMessage> = {
   content_sync_gitlab_unavailable: messages.errorGitLabUnavailable,
   content_sync_gitlab_connection_removed: messages.errorGitLabConnectionRemoved,
   content_sync_gitlab_access_too_low: messages.errorGitLabAccessTooLow,
+  content_sync_gitlab_webhook_refused: messages.errorGitLabWebhookRefused,
+  content_sync_gitlab_webhook_failed: messages.errorGitLabWebhookFailed,
   content_sync_bitbucket_not_connected: messages.errorBitbucketNotConnected,
   content_sync_bitbucket_needs_reconnect: messages.bitbucketNeedsReconnect,
   content_sync_bitbucket_repository_not_found: messages.errorBitbucketRepositoryNotFound,
