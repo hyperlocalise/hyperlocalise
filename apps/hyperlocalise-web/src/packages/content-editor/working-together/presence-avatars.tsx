@@ -94,11 +94,7 @@ export const ContentEditorPresenceHeaderAvatars = observer(
     if (people.length === 0) return null;
     return (
       <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button type="button" variant="ghost" size="sm" />
-          }
-        >
+        <TooltipTrigger render={<Button type="button" variant="ghost" size="sm" />}>
           <PresenceAvatarGroup people={people} limit={HEADER_AVATARS} />
           <VisuallyHidden>
             {intl.formatMessage(messages.inFile, { names: namesOf(people) })}
