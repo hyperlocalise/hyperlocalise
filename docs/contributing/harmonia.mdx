@@ -103,15 +103,27 @@ A connection's `reason` is one of `client_closed`, `connection_lost`, `idle`, `s
 
 A project's queries sync only when the workspace's plan includes them. Harmonia asks Autumn, with the same `AUTUMN_API_KEY` as go-svc, and keeps each answer for a minute. Without the key nobody can sync queries, and the web app reads and saves them over REST.
 
+The status, the other fields, the column values and the replies of a query sync both ways, also when they were changed offline. An edit names only the fields it changes, so two people who change different ones both keep their change. In the same field or column the last one wins, as over REST. New queries, CSV imports, deletions, links between queries and columns themselves are saved over REST.
+
 ## Glossaries and dictionaries
 
 A project's approved terms and accepted words sync one language at a time, for people who may read that language in the project. Vendors, and people who only own a task, look them up over REST. A project with more than 5000 concepts syncs its accepted words but no terms; when it has fewer again, clients load the language again. An import or a change of a project's glossaries makes clients load the language again.
 
-## Project and file lists
+## Lists
 
-Lists of projects and files do not sync their rows. Harmonia tells pages that a list changed, and they read it again over REST, at most every five seconds, each tab at a moment of its own, and not while the tab is hidden. A list counts as changed after any write to its own rows, whoever makes it, so writers have nothing to do. Translations are not such rows: a file's progress moves with them, and a page shows that when it next reads. Vendors do not follow these lists.
+Lists of projects, files, tasks and guidelines do not sync their rows. Harmonia tells pages that a list changed, and they read it again over REST, at most every five seconds, each tab at a moment of its own, and not while the tab is hidden. A list counts as changed after any write to its own rows, whoever makes it, so writers have nothing to do. Translations are not such rows: a file's progress moves with them, and a page shows that when it next reads.
 
-Every open page of a workspace with Harmonia follows its projects, and one connection for each open tab is normal.
+| List | Counts as changed when | Who may follow it |
+| --- | --- | --- |
+| Projects | A native project, a grant, a team or the number of open jobs changes | Members who read projects, not vendors |
+| Files of a project | A file, an import or the state of an open job changes | Members who may open the project, not vendors |
+| Tasks | An open job, one of the 100 jobs that ended last, an audience, an answer, a grant, a team, or a project's name or team changes. A running job's heartbeat does not count, nor do copies of another system's jobs. | Members who read projects, not vendors |
+| A person's tasks | An open task that the person has, can take, or manages for their vendor team changes, or their answers, teams or grants | That person only. It is the one list for vendors, and other people's work never moves it. |
+| Guidelines | A guideline, what a page shows of its source, or the projects it applies to change | Members who read projects, not vendors |
+
+What a person sees in a list is decided by REST alone: the sign that it changed has no names, numbers or IDs in it.
+
+Every open page of a workspace with Harmonia follows its projects, tasks and guidelines, and one connection for each open tab is normal. One query reads the marks of all followed lists every two seconds on each task (`internal/harmoniaservice/lists.go`).
 
 ## Metrics
 

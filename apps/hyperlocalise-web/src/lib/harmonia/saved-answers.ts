@@ -35,6 +35,12 @@ const SAVED_QUERIES: ReadonlySet<unknown> = new Set([
   "project-locale-progress",
   "project-source-changes",
   "project-overview-jobs",
+  "jobs",
+  "issue-sheet",
+  "guideline-documents",
+  "guideline-document-assignments",
+  "guideline-assignment-projects",
+  "content-editor-guidance",
 ]);
 
 /**

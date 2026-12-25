@@ -32,12 +32,31 @@ const FILE_QUERIES = [
   "project-source-changes",
 ];
 
+/** What a page shows of tasks. Harmonia reports the progress of a running one by itself. */
+const TASK_QUERIES = ["jobs", "job", "project-overview-jobs"];
+/** What a page shows of guidelines, and of the projects they apply to. */
+const GUIDELINE_QUERIES = [
+  "guideline-documents",
+  "guideline-document-assignments",
+  "guideline-document",
+  "content-editor-guidance",
+  "guideline-sheet-live-documents",
+  "guideline-sheet-document",
+];
+
 /**
- * Keeps the workspace's project and file lists ready and current, for every page at once: they show
- * what an earlier visit loaded, and load again when Harmonia says that they changed. It does nothing
- * in a workspace without Harmonia, where the pages read as they always did.
+ * Keeps the workspace's lists of projects, files, tasks and guidelines ready and current, for every
+ * page at once: they show what an earlier visit loaded, and load again when Harmonia says that they
+ * changed. It does nothing in a workspace without Harmonia, where the pages read as they always did.
  */
-export function SyncedLists({ organizationSlug }: { organizationSlug: string }) {
+export function SyncedLists({
+  organizationSlug,
+  isVendor = false,
+}: {
+  organizationSlug: string;
+  /** A vendor has their own tasks, and none of the other lists. */
+  isVendor?: boolean;
+}) {
   const queryClient = useQueryClient();
   const reads = useHarmoniaReads();
   const uiLocale = useIntl().locale;
@@ -53,11 +72,11 @@ export function SyncedLists({ organizationSlug }: { organizationSlug: string }) 
     });
   }, [organizationSlug, queryClient, reads, uiLocale]);
 
-  const readAgain = async (queryKey: QueryKey) => {
-    const queries = {
-      queryKey,
-      predicate: (query: Query) => !isProviderQuery(query.queryKey),
-    };
+  const readAgain = async (
+    queryKey: QueryKey,
+    predicate: (query: Query) => boolean = (query) => !isProviderQuery(query.queryKey),
+  ) => {
+    const queries = { queryKey, predicate };
     // A read that is under way may have missed the change, so it finishes and another follows.
     const wasReading = queryClient.isFetching(queries) > 0;
     await queryClient.invalidateQueries(queries, { cancelRefetch: false });
@@ -65,18 +84,31 @@ export function SyncedLists({ organizationSlug }: { organizationSlug: string }) 
   };
   useListChanges({
     list: "projects",
+    enabled: !isVendor,
     onChange: () =>
       Promise.all([
         readAgain(["translation-projects", organizationSlug]),
         readAgain(["translation-project", organizationSlug]),
+        readAgain(["guideline-assignment-projects", organizationSlug]),
       ]),
   });
   useListChanges({
     list: "files",
     projectId,
-    enabled: projectId !== undefined && parseProviderProjectId(projectId) === null,
+    enabled: !isVendor && projectId !== undefined && parseProviderProjectId(projectId) === null,
     onChange: () =>
       Promise.all(FILE_QUERIES.map((root) => readAgain([root, organizationSlug, projectId]))),
+  });
+  useListChanges({
+    list: isVendor ? "person-tasks" : "tasks",
+    onChange: () => Promise.all(TASK_QUERIES.map((root) => readAgain([root, organizationSlug]))),
+  });
+  useListChanges({
+    list: "guidelines",
+    enabled: !isVendor,
+    // A project of another system has its guidelines here all the same.
+    onChange: () =>
+      Promise.all(GUIDELINE_QUERIES.map((root) => readAgain([root, organizationSlug], () => true))),
   });
 
   return null;

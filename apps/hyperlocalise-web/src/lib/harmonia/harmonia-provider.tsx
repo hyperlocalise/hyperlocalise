@@ -47,6 +47,21 @@ export type HarmoniaScopeInput = {
 
 export type HarmoniaFocusInput = { scope: HarmoniaScopeInput; keyId: string; editing: boolean };
 
+/** The lists that say when they changed, by the id that the service gives them. */
+const LIST_SCOPES = {
+  projects: ScopeKind.WORKSPACE_PROJECTS,
+  /** Of one project. */
+  files: ScopeKind.PROJECT_FILES,
+  /** All of the workspace's. Vendors may not follow it. */
+  tasks: ScopeKind.WORKSPACE_TASKS,
+  /** Those that this person has, or can take. */
+  "person-tasks": ScopeKind.PERSON_TASKS,
+  guidelines: ScopeKind.WORKSPACE_GUIDELINES,
+};
+export type FollowedList =
+  | { list: "files"; projectId: string }
+  | { list: Exclude<keyof typeof LIST_SCOPES, "files"> };
+
 export type HarmoniaReads = {
   owner: Owner;
   /** The person's name as others see it, or "" when they have not set one. */
@@ -68,14 +83,12 @@ export type HarmoniaReads = {
     locale: string,
     listener: (view: ScopeView) => void,
   ) => () => void;
-  /** Follows whether the workspace's list of projects changed. */
-  subscribeToProjectList: (listener: (view: ScopeView) => void) => () => void;
-  /** Follows whether a project's list of files changed. */
-  subscribeToFileList: (projectId: string, listener: (view: ScopeView) => void) => () => void;
+  /** Follows whether a list that REST answers changed. */
+  subscribeToList: (list: FollowedList, listener: (view: ScopeView) => void) => () => void;
   /** Whether {@link editQueries} can take an edit now. When it cannot, save over REST. */
   canEditQueries: (projectId: string) => boolean;
   /** Queues an edit to a project's queries, as {@link edit} does. */
-  editQueries: (projectId: string, intent: EditIntent) => Promise<string>;
+  editQueries: (projectId: string, intent: EditIntent, context?: EditContext) => Promise<string>;
   /** Tells the others which string this person is on, or that they left it. */
   setFocus: (focus: HarmoniaFocusInput | null) => void;
   /**
@@ -221,17 +234,20 @@ function HarmoniaConnection({
           }),
           listener,
         ),
-      subscribeToProjectList: (listener) =>
+      subscribeToList: (followed, listener) =>
         connected().subscribe(
-          create(ScopeSchema, { organizationId, kind: ScopeKind.WORKSPACE_PROJECTS }),
+          create(ScopeSchema, {
+            organizationId,
+            kind: LIST_SCOPES[followed.list],
+            ...(followed.list === "files" ? { projectId: followed.projectId } : {}),
+            ...(followed.list === "person-tasks" ? { userId } : {}),
+          }),
           listener,
         ),
-      subscribeToFileList: (projectId, listener) =>
-        connected().subscribe(projectScope(projectId, ScopeKind.PROJECT_FILES), listener),
       canEditQueries: (projectId) =>
         client?.canEdit(projectScope(projectId, ScopeKind.PROJECT_QUERIES)) ?? false,
-      editQueries: (projectId, intent) =>
-        connected().edit(projectScope(projectId, ScopeKind.PROJECT_QUERIES), intent),
+      editQueries: (projectId, intent, context) =>
+        connected().edit(projectScope(projectId, ScopeKind.PROJECT_QUERIES), intent, context),
       setFocus: (focus) => client?.setFocus(focus && { ...focus, scope: toScope(focus.scope) }),
       edit: (scope, intent, context) => connected().edit(toScope(scope), intent, context),
       dismiss: async (mutationIds) => client?.dismiss(mutationIds),

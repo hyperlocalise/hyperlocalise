@@ -10,14 +10,20 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// One watcher follows both lists, so a workspace and a project must not share a key.
+// One watcher follows every list, so no two of them may share a key.
 func TestListKey(t *testing.T) {
-	scope := &harmoniav1.Scope{OrganizationId: "org", Kind: harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS}
-	require.Equal(t, "projects/org", listKey(scope))
-	scope = &harmoniav1.Scope{OrganizationId: "org", ProjectId: "p1", Kind: harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_FILES}
-	require.Equal(t, "files/p1", listKey(scope))
-	require.Equal(t, listKey(scope), NewListWatcher(nil).key(scope))
-	require.Equal(t, "p1", NewStatusWatcher(nil).key(scope))
+	for kind, want := range map[harmoniav1.ScopeKind]string{
+		harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS:   "projects/org",
+		harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_FILES:        "files/p1",
+		harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_TASKS:      "tasks/org",
+		harmoniav1.ScopeKind_SCOPE_KIND_PERSON_TASKS:         "person-tasks/org/ada",
+		harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_GUIDELINES: "guidelines/org",
+	} {
+		scope := &harmoniav1.Scope{OrganizationId: "org", ProjectId: "p1", UserId: "ada", Kind: kind}
+		require.Equal(t, want, listKey(scope))
+		require.Equal(t, want, NewListWatcher(nil).key(scope))
+	}
+	require.Equal(t, "p1", NewStatusWatcher(nil).key(&harmoniav1.Scope{ProjectId: "p1"}))
 }
 
 // Hundreds of pages can follow one list, so what they are told comes from the watcher's reading.

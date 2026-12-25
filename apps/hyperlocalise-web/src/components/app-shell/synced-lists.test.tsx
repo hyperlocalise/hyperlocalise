@@ -49,22 +49,34 @@ const KEYS = [
   ["project-files", "acme", "b", 501],
   ["project-file-progress", "acme", "a", "fr", null],
 ];
+const TASK_KEYS = [
+  ["jobs", "acme", "native", {}],
+  ["job", "acme", "a", "job-1"],
+  ["project-overview-jobs", "acme", "a"],
+];
+const PROVIDER_TASKS = ["jobs", "acme", "tms-live", {}];
+const GUIDELINE_KEYS = [
+  ["guideline-documents", "acme", null],
+  ["guideline-documents", "acme", "ext:crowdin:7"],
+  ["guideline-document-assignments", "acme"],
+  ["content-editor-guidance", "acme", "a"],
+];
 
-function open(pathname: string) {
+function open(pathname: string, { isVendor = false, keys = KEYS as unknown[][] } = {}) {
   page.pathname = pathname;
   page.follows = [];
   const queryClient = new QueryClient();
-  for (const key of KEYS) queryClient.setQueryData(key, []);
+  for (const key of keys) queryClient.setQueryData(key, []);
   const { unmount } = render(
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en">
-        <SyncedLists organizationSlug="acme" />
+        <SyncedLists organizationSlug="acme" isVendor={isVendor} />
       </IntlProvider>
     </QueryClientProvider>,
   );
-  const [projects, files] = page.follows;
-  const readAgain = () => KEYS.filter((key) => queryClient.getQueryState(key)?.isInvalidated);
-  return { projects, files, readAgain, queryClient, unmount };
+  const [projects, files, tasks, guidelines] = page.follows;
+  const readAgain = () => keys.filter((key) => queryClient.getQueryState(key)?.isInvalidated);
+  return { projects, files, tasks, guidelines, readAgain, queryClient, unmount };
 }
 
 describe("SyncedLists", () => {
@@ -117,6 +129,26 @@ describe("SyncedLists", () => {
     expect(files).toMatchObject({ list: "files", projectId: "a", enabled: true });
     await files.onChange();
     expect(readAgain()).toEqual([KEYS[4], KEYS[6]]);
+  });
+
+  it("reads tasks again, without another system's", async () => {
+    const { tasks, readAgain } = open("/org/acme/jobs", { keys: [...TASK_KEYS, PROVIDER_TASKS] });
+    expect(tasks.list).toBe("tasks");
+    await tasks.onChange();
+    expect(readAgain()).toEqual(TASK_KEYS);
+  });
+
+  it("reads guidelines again, also those of another system's project", async () => {
+    const { guidelines, readAgain } = open("/org/acme/knowledge", { keys: GUIDELINE_KEYS });
+    expect(guidelines).toMatchObject({ list: "guidelines", enabled: true });
+    await guidelines.onChange();
+    expect(readAgain()).toEqual(GUIDELINE_KEYS);
+  });
+
+  it("follows only their own tasks for a vendor", () => {
+    open("/org/acme/projects/a/files", { isVendor: true });
+    const followed = page.follows.filter(({ enabled }) => enabled !== false);
+    expect(followed.map(({ list }) => list)).toEqual(["person-tasks"]);
   });
 
   it("does not follow a project of another system", () => {

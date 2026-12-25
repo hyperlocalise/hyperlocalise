@@ -60,11 +60,14 @@ func scopeSources(cfg Config) (map[harmoniav1.ScopeKind]ScopeSource, error) {
 // scopeFields names the fields each kind of scope sets, besides the organization.
 var scopeFields = map[harmoniav1.ScopeKind][]string{
 	kindFile: {"project_id", "branch", "file_id", "locale"},
-	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_STATUS:     {"project_id"},
-	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_QUERIES:    {"project_id"},
-	harmoniav1.ScopeKind_SCOPE_KIND_LANGUAGE_RESOURCES: {"project_id", "locale"},
-	harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS: {},
-	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_FILES:      {"project_id"},
+	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_STATUS:       {"project_id"},
+	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_QUERIES:      {"project_id"},
+	harmoniav1.ScopeKind_SCOPE_KIND_LANGUAGE_RESOURCES:   {"project_id", "locale"},
+	harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS:   {},
+	harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_FILES:        {"project_id"},
+	harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_TASKS:      {},
+	harmoniav1.ScopeKind_SCOPE_KIND_PERSON_TASKS:         {"user_id"},
+	harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_GUIDELINES: {},
 }
 
 // source returns what serves a scope, or an error for a scope the client got wrong.
@@ -83,6 +86,7 @@ func (g *Gateway) source(scope *harmoniav1.Scope) (ScopeSource, error) {
 		{"branch", scope.GetBranch()},
 		{"file_id", scope.GetFileId()},
 		{"locale", scope.GetLocale()},
+		{"user_id", scope.GetUserId()},
 	}
 	for i, field := range fields {
 		isUsed := i == 0 || slices.Contains(used, field.name)
@@ -107,6 +111,9 @@ func scopeKey(scope *harmoniav1.Scope) string {
 		scope.GetBranch(), scope.GetFileId(), scope.GetLocale())
 	if scope.GetKind() != kindFile {
 		key = fmt.Sprintf("%s/%d", key, scope.GetKind())
+	}
+	if scope.GetUserId() != "" {
+		key += "/" + scope.GetUserId()
 	}
 	return key
 }

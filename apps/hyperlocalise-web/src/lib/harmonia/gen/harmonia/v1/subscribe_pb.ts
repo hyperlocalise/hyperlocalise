@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file harmonia/v1/subscribe.proto.
  */
 export const file_harmonia_v1_subscribe: GenFile = /*@__PURE__*/
-  fileDesc("ChtoYXJtb25pYS92MS9zdWJzY3JpYmUucHJvdG8SC2hhcm1vbmlhLnYxIosBCgVTY29wZRIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDwoHZmlsZV9pZBgEIAEoCRIOCgZsb2NhbGUYBSABKAkSJAoEa2luZBgGIAEoDjIWLmhhcm1vbmlhLnYxLlNjb3BlS2luZCJXCglTdWJzY3JpYmUSFwoPc3Vic2NyaXB0aW9uX2lkGAEgASgJEiEKBXNjb3BlGAIgASgLMhIuaGFybW9uaWEudjEuU2NvcGUSDgoGY3Vyc29yGAMgASgJIiYKC1Vuc3Vic2NyaWJlEhcKD3N1YnNjcmlwdGlvbl9pZBgBIAEoCSrKAQoJU2NvcGVLaW5kEhoKFlNDT1BFX0tJTkRfVU5TUEVDSUZJRUQQABIdChlTQ09QRV9LSU5EX1BST0pFQ1RfU1RBVFVTEAESHgoaU0NPUEVfS0lORF9QUk9KRUNUX1FVRVJJRVMQAhIhCh1TQ09QRV9LSU5EX0xBTkdVQUdFX1JFU09VUkNFUxADEiEKHVNDT1BFX0tJTkRfV09SS1NQQUNFX1BST0pFQ1RTEAQSHAoYU0NPUEVfS0lORF9QUk9KRUNUX0ZJTEVTEAVCRVpDZ2l0aHViLmNvbS9oeXBlcmxvY2FsaXNlL2h5cGVybG9jYWxpc2UvcHJvdG8vaGFybW9uaWEvdjE7aGFybW9uaWF2MWIGcHJvdG8z");
+  fileDesc("ChtoYXJtb25pYS92MS9zdWJzY3JpYmUucHJvdG8SC2hhcm1vbmlhLnYxIpwBCgVTY29wZRIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDwoHZmlsZV9pZBgEIAEoCRIOCgZsb2NhbGUYBSABKAkSJAoEa2luZBgGIAEoDjIWLmhhcm1vbmlhLnYxLlNjb3BlS2luZBIPCgd1c2VyX2lkGAcgASgJIlcKCVN1YnNjcmliZRIXCg9zdWJzY3JpcHRpb25faWQYASABKAkSIQoFc2NvcGUYAiABKAsyEi5oYXJtb25pYS52MS5TY29wZRIOCgZjdXJzb3IYAyABKAkiJgoLVW5zdWJzY3JpYmUSFwoPc3Vic2NyaXB0aW9uX2lkGAEgASgJKqwCCglTY29wZUtpbmQSGgoWU0NPUEVfS0lORF9VTlNQRUNJRklFRBAAEh0KGVNDT1BFX0tJTkRfUFJPSkVDVF9TVEFUVVMQARIeChpTQ09QRV9LSU5EX1BST0pFQ1RfUVVFUklFUxACEiEKHVNDT1BFX0tJTkRfTEFOR1VBR0VfUkVTT1VSQ0VTEAMSIQodU0NPUEVfS0lORF9XT1JLU1BBQ0VfUFJPSkVDVFMQBBIcChhTQ09QRV9LSU5EX1BST0pFQ1RfRklMRVMQBRIeChpTQ09QRV9LSU5EX1dPUktTUEFDRV9UQVNLUxAGEhsKF1NDT1BFX0tJTkRfUEVSU09OX1RBU0tTEAcSIwofU0NPUEVfS0lORF9XT1JLU1BBQ0VfR1VJREVMSU5FUxAIQkVaQ2dpdGh1Yi5jb20vaHlwZXJsb2NhbGlzZS9oeXBlcmxvY2FsaXNlL3Byb3RvL2hhcm1vbmlhL3YxO2hhcm1vbmlhdjFiBnByb3RvMw");
 
 /**
  * Scope is the set of rows a subscription covers. Without a kind it is one
@@ -26,7 +26,7 @@ export type Scope = Message<"harmonia.v1.Scope"> & {
   organizationId: string;
 
   /**
-   * Every kind but workspace projects.
+   * Every kind but those of a workspace or a person.
    *
    * @generated from field: string project_id = 2;
    */
@@ -58,6 +58,13 @@ export type Scope = Message<"harmonia.v1.Scope"> & {
    * @generated from field: harmonia.v1.ScopeKind kind = 6;
    */
   kind: ScopeKind;
+
+  /**
+   * Person tasks only.
+   *
+   * @generated from field: string user_id = 7;
+   */
+  userId: string;
 };
 
 /**
@@ -171,6 +178,30 @@ export enum ScopeKind {
    * @generated from enum value: SCOPE_KIND_PROJECT_FILES = 5;
    */
   PROJECT_FILES = 5,
+
+  /**
+   * Whether any of the workspace's tasks changed. It leaves out project_id too.
+   * Vendors are refused.
+   *
+   * @generated from enum value: SCOPE_KIND_WORKSPACE_TASKS = 6;
+   */
+  WORKSPACE_TASKS = 6,
+
+  /**
+   * Whether a task that was given or offered to one person changed. Only that
+   * person may follow it, a vendor included. It sets user_id, not project_id.
+   *
+   * @generated from enum value: SCOPE_KIND_PERSON_TASKS = 7;
+   */
+  PERSON_TASKS = 7,
+
+  /**
+   * Whether the workspace's guidelines, or the projects they apply to, changed.
+   * It leaves out project_id too.
+   *
+   * @generated from enum value: SCOPE_KIND_WORKSPACE_GUIDELINES = 8;
+   */
+  WORKSPACE_GUIDELINES = 8,
 }
 
 /**

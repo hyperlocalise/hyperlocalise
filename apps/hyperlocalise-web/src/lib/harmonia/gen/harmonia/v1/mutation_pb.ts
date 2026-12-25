@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file harmonia/v1/mutation.proto.
  */
 export const file_harmonia_v1_mutation: GenFile = /*@__PURE__*/
-  fileDesc("ChpoYXJtb25pYS92MS9tdXRhdGlvbi5wcm90bxILaGFybW9uaWEudjEiMAoEUHVzaBIoCgltdXRhdGlvbnMYASADKAsyFS5oYXJtb25pYS52MS5NdXRhdGlvbiLaBAoITXV0YXRpb24SEwoLbXV0YXRpb25faWQYASABKAkSDwoHY291bnRlchgCIAEoBBIUCgxiYXNlX3ZlcnNpb24YAyABKAMSFwoPc3Vic2NyaXB0aW9uX2lkGAQgASgJEjgKEHNhdmVfdHJhbnNsYXRpb24YCiABKAsyHC5oYXJtb25pYS52MS5TYXZlVHJhbnNsYXRpb25IABJDChZzZXRfdHJhbnNsYXRpb25fc3RhdHVzGAsgASgLMiEuaGFybW9uaWEudjEuU2V0VHJhbnNsYXRpb25TdGF0dXNIABIuCgthZGRfY29tbWVudBgMIAEoCzIXLmhhcm1vbmlhLnYxLkFkZENvbW1lbnRIABI2Cg9yZXNvbHZlX2NvbW1lbnQYDSABKAsyGy5oYXJtb25pYS52MS5SZXNvbHZlQ29tbWVudEgAEjAKDGxvY2tfc2VnbWVudBgOIAEoCzIYLmhhcm1vbmlhLnYxLkxvY2tTZWdtZW50SAASNAoOdW5sb2NrX3NlZ21lbnQYDyABKAsyGi5oYXJtb25pYS52MS5VbmxvY2tTZWdtZW50SAASMAoMY3JlYXRlX3F1ZXJ5GBAgASgLMhguaGFybW9uaWEudjEuQ3JlYXRlUXVlcnlIABI1Cg9hZGRfcXVlcnlfcmVwbHkYESABKAsyGi5oYXJtb25pYS52MS5BZGRRdWVyeVJlcGx5SAASNwoQc2V0X3F1ZXJ5X3N0YXR1cxgSIAEoCzIbLmhhcm1vbmlhLnYxLlNldFF1ZXJ5U3RhdHVzSABCCAoGaW50ZW50Ip4BCg9TYXZlVHJhbnNsYXRpb24SDgoGa2V5X2lkGAEgASgJEg4KBmxvY2FsZRgCIAEoCRIMCgR0ZXh0GAMgASgJEg8KB2FwcHJvdmUYBCABKAgSJQoFZ3JvdXAYBSABKAsyFi5oYXJtb25pYS52MS5TYXZlR3JvdXASJQoCcWEYBiABKAsyGS5oYXJtb25pYS52MS5TYXZlUWFSZXBvcnQiTgoJU2F2ZUdyb3VwEhMKC3NvdXJjZV9wYXRoGAEgASgJEhQKDHNvdXJjZV9wYXRocxgCIAMoCRIWCg5vY2N1cnJlbmNlX2lkcxgDIAMoCSJOCgxTYXZlUWFSZXBvcnQSEgoKb3ZlcnJpZGRlbhgBIAEoCBIqCgZmYWlsZWQYAiADKAsyGi5oYXJtb25pYS52MS5TYXZlUWFGYWlsdXJlIj0KDVNhdmVRYUZhaWx1cmUSCgoCaWQYASABKAkSDgoGc3RhdHVzGAIgASgJEhAKCGNhdGVnb3J5GAMgASgJImYKFFNldFRyYW5zbGF0aW9uU3RhdHVzEg4KBmtleV9pZBgBIAEoCRIOCgZsb2NhbGUYAiABKAkSLgoGc3RhdHVzGAMgASgOMh4uaGFybW9uaWEudjEuVHJhbnNsYXRpb25TdGF0dXMiuQEKCkFkZENvbW1lbnQSEgoKY29tbWVudF9pZBgBIAEoCRIOCgZrZXlfaWQYAiABKAkSDgoGbG9jYWxlGAMgASgJEiYKBHR5cGUYBCABKA4yGC5oYXJtb25pYS52MS5Db21tZW50VHlwZRIMCgR0ZXh0GAUgASgJEhEKCXBhcmVudF9pZBgGIAEoCRIaChJtZW50aW9uZWRfdXNlcl9pZHMYByADKAkSEgoKaXNzdWVfdHlwZRgIIAEoCSI2Cg5SZXNvbHZlQ29tbWVudBISCgpjb21tZW50X2lkGAEgASgJEhAKCHJlc29sdmVkGAIgASgIIi0KC0xvY2tTZWdtZW50Eg4KBmtleV9pZBgBIAEoCRIOCgZsb2NhbGUYAiABKAkiLwoNVW5sb2NrU2VnbWVudBIOCgZrZXlfaWQYASABKAkSDgoGbG9jYWxlGAIgASgJIqUDCgtDcmVhdGVRdWVyeRIQCghxdWVyeV9pZBgBIAEoCRISCgpwcm9qZWN0X2lkGAIgASgJEg0KBXRpdGxlGAMgASgJEhMKC2Rlc2NyaXB0aW9uGAQgASgJEhIKCmlzc3VlX3R5cGUYBSABKAkSFQoNdGFyZ2V0X2xvY2FsZRgGIAEoCRITCgtzb3VyY2VfcGF0aBgHIAEoCRISCgpzZWdtZW50X2lkGAggASgJEhoKEnRyYW5zbGF0aW9uX2tleV9pZBgJIAEoCRIYChBhc3NpZ25lZV91c2VyX2lkGAogASgJEhEKCWxpbmtfa2luZBgLIAEoCRISCgpsaW5rX2xhYmVsGAwgASgJEhAKCGxpbmtfdXJsGA0gASgJEhQKDHRlbXBsYXRlX2tleRgOIAEoCRI0CgZ2YWx1ZXMYDyADKAsyJC5oYXJtb25pYS52MS5DcmVhdGVRdWVyeS5WYWx1ZXNFbnRyeRIOCgZzdGF0dXMYECABKAkaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKNAQoNQWRkUXVlcnlSZXBseRIQCghyZXBseV9pZBgBIAEoCRIQCghxdWVyeV9pZBgCIAEoCRIMCgRib2R5GAMgASgJEhEKCXBhcmVudF9pZBgEIAEoCRIaChJtZW50aW9uZWRfdXNlcl9pZHMYBSADKAkSGwoTbWVudGlvbmVkX3F1ZXJ5X2lkcxgGIAMoCSIyCg5TZXRRdWVyeVN0YXR1cxIQCghxdWVyeV9pZBgBIAEoCRIOCgZzdGF0dXMYAiABKAkiOgoKUHVzaFJlc3VsdBIsCgdyZXN1bHRzGAEgAygLMhsuaGFybW9uaWEudjEuTXV0YXRpb25SZXN1bHQilQEKDk11dGF0aW9uUmVzdWx0EhMKC211dGF0aW9uX2lkGAEgASgJEg8KB2NvdW50ZXIYAiABKAQSJwoHYXBwbGllZBgKIAEoCzIULmhhcm1vbmlhLnYxLkFwcGxpZWRIABIpCghyZWplY3RlZBgLIAEoCzIVLmhhcm1vbmlhLnYxLlJlamVjdGVkSABCCQoHb3V0Y29tZSIaCgdBcHBsaWVkEg8KB3ZlcnNpb24YASABKAMihQEKCFJlamVjdGVkEikKBnJlYXNvbhgBIAEoDjIZLmhhcm1vbmlhLnYxLlJlamVjdFJlYXNvbhIPCgdtZXNzYWdlGAIgASgJEiQKB2N1cnJlbnQYAyABKAsyEy5oYXJtb25pYS52MS5SZWNvcmQSFwoPY2hhbmdlZF9ieV9uYW1lGAQgASgJKu8BCgxSZWplY3RSZWFzb24SHQoZUkVKRUNUX1JFQVNPTl9VTlNQRUNJRklFRBAAEhoKFlJFSkVDVF9SRUFTT05fQ09ORkxJQ1QQARIjCh9SRUpFQ1RfUkVBU09OX1BFUk1JU1NJT05fREVOSUVEEAISGAoUUkVKRUNUX1JFQVNPTl9MT0NLRUQQAxIkCiBSRUpFQ1RfUkVBU09OX0lOVkFMSURfVFJBTlNJVElPThAEEiIKHlJFSkVDVF9SRUFTT05fSU5WQUxJRF9BUkdVTUVOVBAFEhsKF1JFSkVDVF9SRUFTT05fTk9UX0ZPVU5EEAZCRVpDZ2l0aHViLmNvbS9oeXBlcmxvY2FsaXNlL2h5cGVybG9jYWxpc2UvcHJvdG8vaGFybW9uaWEvdjE7aGFybW9uaWF2MWIGcHJvdG8z", [file_harmonia_v1_entities]);
+  fileDesc("ChpoYXJtb25pYS92MS9tdXRhdGlvbi5wcm90bxILaGFybW9uaWEudjEiMAoEUHVzaBIoCgltdXRhdGlvbnMYASADKAsyFS5oYXJtb25pYS52MS5NdXRhdGlvbiLDBQoITXV0YXRpb24SEwoLbXV0YXRpb25faWQYASABKAkSDwoHY291bnRlchgCIAEoBBIUCgxiYXNlX3ZlcnNpb24YAyABKAMSFwoPc3Vic2NyaXB0aW9uX2lkGAQgASgJEjgKEHNhdmVfdHJhbnNsYXRpb24YCiABKAsyHC5oYXJtb25pYS52MS5TYXZlVHJhbnNsYXRpb25IABJDChZzZXRfdHJhbnNsYXRpb25fc3RhdHVzGAsgASgLMiEuaGFybW9uaWEudjEuU2V0VHJhbnNsYXRpb25TdGF0dXNIABIuCgthZGRfY29tbWVudBgMIAEoCzIXLmhhcm1vbmlhLnYxLkFkZENvbW1lbnRIABI2Cg9yZXNvbHZlX2NvbW1lbnQYDSABKAsyGy5oYXJtb25pYS52MS5SZXNvbHZlQ29tbWVudEgAEjAKDGxvY2tfc2VnbWVudBgOIAEoCzIYLmhhcm1vbmlhLnYxLkxvY2tTZWdtZW50SAASNAoOdW5sb2NrX3NlZ21lbnQYDyABKAsyGi5oYXJtb25pYS52MS5VbmxvY2tTZWdtZW50SAASMAoMY3JlYXRlX3F1ZXJ5GBAgASgLMhguaGFybW9uaWEudjEuQ3JlYXRlUXVlcnlIABI1Cg9hZGRfcXVlcnlfcmVwbHkYESABKAsyGi5oYXJtb25pYS52MS5BZGRRdWVyeVJlcGx5SAASNwoQc2V0X3F1ZXJ5X3N0YXR1cxgSIAEoCzIbLmhhcm1vbmlhLnYxLlNldFF1ZXJ5U3RhdHVzSAASMAoMdXBkYXRlX3F1ZXJ5GBMgASgLMhguaGFybW9uaWEudjEuVXBkYXRlUXVlcnlIABI1Cg9zZXRfcXVlcnlfdmFsdWUYFCABKAsyGi5oYXJtb25pYS52MS5TZXRRdWVyeVZhbHVlSABCCAoGaW50ZW50Ip4BCg9TYXZlVHJhbnNsYXRpb24SDgoGa2V5X2lkGAEgASgJEg4KBmxvY2FsZRgCIAEoCRIMCgR0ZXh0GAMgASgJEg8KB2FwcHJvdmUYBCABKAgSJQoFZ3JvdXAYBSABKAsyFi5oYXJtb25pYS52MS5TYXZlR3JvdXASJQoCcWEYBiABKAsyGS5oYXJtb25pYS52MS5TYXZlUWFSZXBvcnQiTgoJU2F2ZUdyb3VwEhMKC3NvdXJjZV9wYXRoGAEgASgJEhQKDHNvdXJjZV9wYXRocxgCIAMoCRIWCg5vY2N1cnJlbmNlX2lkcxgDIAMoCSJOCgxTYXZlUWFSZXBvcnQSEgoKb3ZlcnJpZGRlbhgBIAEoCBIqCgZmYWlsZWQYAiADKAsyGi5oYXJtb25pYS52MS5TYXZlUWFGYWlsdXJlIj0KDVNhdmVRYUZhaWx1cmUSCgoCaWQYASABKAkSDgoGc3RhdHVzGAIgASgJEhAKCGNhdGVnb3J5GAMgASgJImYKFFNldFRyYW5zbGF0aW9uU3RhdHVzEg4KBmtleV9pZBgBIAEoCRIOCgZsb2NhbGUYAiABKAkSLgoGc3RhdHVzGAMgASgOMh4uaGFybW9uaWEudjEuVHJhbnNsYXRpb25TdGF0dXMiuQEKCkFkZENvbW1lbnQSEgoKY29tbWVudF9pZBgBIAEoCRIOCgZrZXlfaWQYAiABKAkSDgoGbG9jYWxlGAMgASgJEiYKBHR5cGUYBCABKA4yGC5oYXJtb25pYS52MS5Db21tZW50VHlwZRIMCgR0ZXh0GAUgASgJEhEKCXBhcmVudF9pZBgGIAEoCRIaChJtZW50aW9uZWRfdXNlcl9pZHMYByADKAkSEgoKaXNzdWVfdHlwZRgIIAEoCSI2Cg5SZXNvbHZlQ29tbWVudBISCgpjb21tZW50X2lkGAEgASgJEhAKCHJlc29sdmVkGAIgASgIIi0KC0xvY2tTZWdtZW50Eg4KBmtleV9pZBgBIAEoCRIOCgZsb2NhbGUYAiABKAkiLwoNVW5sb2NrU2VnbWVudBIOCgZrZXlfaWQYASABKAkSDgoGbG9jYWxlGAIgASgJIqUDCgtDcmVhdGVRdWVyeRIQCghxdWVyeV9pZBgBIAEoCRISCgpwcm9qZWN0X2lkGAIgASgJEg0KBXRpdGxlGAMgASgJEhMKC2Rlc2NyaXB0aW9uGAQgASgJEhIKCmlzc3VlX3R5cGUYBSABKAkSFQoNdGFyZ2V0X2xvY2FsZRgGIAEoCRITCgtzb3VyY2VfcGF0aBgHIAEoCRISCgpzZWdtZW50X2lkGAggASgJEhoKEnRyYW5zbGF0aW9uX2tleV9pZBgJIAEoCRIYChBhc3NpZ25lZV91c2VyX2lkGAogASgJEhEKCWxpbmtfa2luZBgLIAEoCRISCgpsaW5rX2xhYmVsGAwgASgJEhAKCGxpbmtfdXJsGA0gASgJEhQKDHRlbXBsYXRlX2tleRgOIAEoCRI0CgZ2YWx1ZXMYDyADKAsyJC5oYXJtb25pYS52MS5DcmVhdGVRdWVyeS5WYWx1ZXNFbnRyeRIOCgZzdGF0dXMYECABKAkaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKNAQoNQWRkUXVlcnlSZXBseRIQCghyZXBseV9pZBgBIAEoCRIQCghxdWVyeV9pZBgCIAEoCRIMCgRib2R5GAMgASgJEhEKCXBhcmVudF9pZBgEIAEoCRIaChJtZW50aW9uZWRfdXNlcl9pZHMYBSADKAkSGwoTbWVudGlvbmVkX3F1ZXJ5X2lkcxgGIAMoCSIyCg5TZXRRdWVyeVN0YXR1cxIQCghxdWVyeV9pZBgBIAEoCRIOCgZzdGF0dXMYAiABKAkijQQKC1VwZGF0ZVF1ZXJ5EhAKCHF1ZXJ5X2lkGAEgASgJEhIKBXRpdGxlGAIgASgJSACIAQESGAoLZGVzY3JpcHRpb24YAyABKAlIAYgBARIXCgppc3N1ZV90eXBlGAQgASgJSAKIAQESEwoGc3RhdHVzGAUgASgJSAOIAQESGgoNdGFyZ2V0X2xvY2FsZRgGIAEoCUgEiAEBEhgKC3NvdXJjZV9wYXRoGAcgASgJSAWIAQESFwoKc2VnbWVudF9pZBgIIAEoCUgGiAEBEh8KEnRyYW5zbGF0aW9uX2tleV9pZBgJIAEoCUgHiAEBEh0KEGFzc2lnbmVlX3VzZXJfaWQYCiABKAlICIgBARIWCglsaW5rX2tpbmQYCyABKAlICYgBARIXCgpsaW5rX2xhYmVsGAwgASgJSAqIAQESFQoIbGlua191cmwYDSABKAlIC4gBAUIICgZfdGl0bGVCDgoMX2Rlc2NyaXB0aW9uQg0KC19pc3N1ZV90eXBlQgkKB19zdGF0dXNCEAoOX3RhcmdldF9sb2NhbGVCDgoMX3NvdXJjZV9wYXRoQg0KC19zZWdtZW50X2lkQhUKE190cmFuc2xhdGlvbl9rZXlfaWRCEwoRX2Fzc2lnbmVlX3VzZXJfaWRCDAoKX2xpbmtfa2luZEINCgtfbGlua19sYWJlbEILCglfbGlua191cmwiRAoNU2V0UXVlcnlWYWx1ZRIQCghxdWVyeV9pZBgBIAEoCRISCgpjb2x1bW5fa2V5GAIgASgJEg0KBXZhbHVlGAMgASgJIjoKClB1c2hSZXN1bHQSLAoHcmVzdWx0cxgBIAMoCzIbLmhhcm1vbmlhLnYxLk11dGF0aW9uUmVzdWx0IpUBCg5NdXRhdGlvblJlc3VsdBITCgttdXRhdGlvbl9pZBgBIAEoCRIPCgdjb3VudGVyGAIgASgEEicKB2FwcGxpZWQYCiABKAsyFC5oYXJtb25pYS52MS5BcHBsaWVkSAASKQoIcmVqZWN0ZWQYCyABKAsyFS5oYXJtb25pYS52MS5SZWplY3RlZEgAQgkKB291dGNvbWUiGgoHQXBwbGllZBIPCgd2ZXJzaW9uGAEgASgDIoUBCghSZWplY3RlZBIpCgZyZWFzb24YASABKA4yGS5oYXJtb25pYS52MS5SZWplY3RSZWFzb24SDwoHbWVzc2FnZRgCIAEoCRIkCgdjdXJyZW50GAMgASgLMhMuaGFybW9uaWEudjEuUmVjb3JkEhcKD2NoYW5nZWRfYnlfbmFtZRgEIAEoCSrvAQoMUmVqZWN0UmVhc29uEh0KGVJFSkVDVF9SRUFTT05fVU5TUEVDSUZJRUQQABIaChZSRUpFQ1RfUkVBU09OX0NPTkZMSUNUEAESIwofUkVKRUNUX1JFQVNPTl9QRVJNSVNTSU9OX0RFTklFRBACEhgKFFJFSkVDVF9SRUFTT05fTE9DS0VEEAMSJAogUkVKRUNUX1JFQVNPTl9JTlZBTElEX1RSQU5TSVRJT04QBBIiCh5SRUpFQ1RfUkVBU09OX0lOVkFMSURfQVJHVU1FTlQQBRIbChdSRUpFQ1RfUkVBU09OX05PVF9GT1VORBAGQkVaQ2dpdGh1Yi5jb20vaHlwZXJsb2NhbGlzZS9oeXBlcmxvY2FsaXNlL3Byb3RvL2hhcm1vbmlhL3YxO2hhcm1vbmlhdjFiBnByb3RvMw", [file_harmonia_v1_entities]);
 
 /**
  * Push sends queued mutations in the order they were made.
@@ -129,6 +129,18 @@ export type Mutation = Message<"harmonia.v1.Mutation"> & {
      */
     value: SetQueryStatus;
     case: "setQueryStatus";
+  } | {
+    /**
+     * @generated from field: harmonia.v1.UpdateQuery update_query = 19;
+     */
+    value: UpdateQuery;
+    case: "updateQuery";
+  } | {
+    /**
+     * @generated from field: harmonia.v1.SetQueryValue set_query_value = 20;
+     */
+    value: SetQueryValue;
+    case: "setQueryValue";
   } | { case: undefined; value?: undefined };
 };
 
@@ -613,6 +625,120 @@ export const SetQueryStatusSchema: GenMessage<SetQueryStatus> = /*@__PURE__*/
   messageDesc(file_harmonia_v1_mutation, 13);
 
 /**
+ * UpdateQuery changes fields of a query. A field that is not set stays as it is,
+ * and an empty one is cleared. Two people who change different fields both keep
+ * their change; in the same field the last one wins, as over REST.
+ *
+ * @generated from message harmonia.v1.UpdateQuery
+ */
+export type UpdateQuery = Message<"harmonia.v1.UpdateQuery"> & {
+  /**
+   * @generated from field: string query_id = 1;
+   */
+  queryId: string;
+
+  /**
+   * @generated from field: optional string title = 2;
+   */
+  title?: string | undefined;
+
+  /**
+   * @generated from field: optional string description = 3;
+   */
+  description?: string | undefined;
+
+  /**
+   * As the REST API names them.
+   *
+   * @generated from field: optional string issue_type = 4;
+   */
+  issueType?: string | undefined;
+
+  /**
+   * @generated from field: optional string status = 5;
+   */
+  status?: string | undefined;
+
+  /**
+   * @generated from field: optional string target_locale = 6;
+   */
+  targetLocale?: string | undefined;
+
+  /**
+   * @generated from field: optional string source_path = 7;
+   */
+  sourcePath?: string | undefined;
+
+  /**
+   * @generated from field: optional string segment_id = 8;
+   */
+  segmentId?: string | undefined;
+
+  /**
+   * @generated from field: optional string translation_key_id = 9;
+   */
+  translationKeyId?: string | undefined;
+
+  /**
+   * @generated from field: optional string assignee_user_id = 10;
+   */
+  assigneeUserId?: string | undefined;
+
+  /**
+   * @generated from field: optional string link_kind = 11;
+   */
+  linkKind?: string | undefined;
+
+  /**
+   * @generated from field: optional string link_label = 12;
+   */
+  linkLabel?: string | undefined;
+
+  /**
+   * @generated from field: optional string link_url = 13;
+   */
+  linkUrl?: string | undefined;
+};
+
+/**
+ * Describes the message harmonia.v1.UpdateQuery.
+ * Use `create(UpdateQuerySchema)` to create a new message.
+ */
+export const UpdateQuerySchema: GenMessage<UpdateQuery> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_mutation, 14);
+
+/**
+ * SetQueryValue changes a query's value in one column of the issue sheet.
+ *
+ * @generated from message harmonia.v1.SetQueryValue
+ */
+export type SetQueryValue = Message<"harmonia.v1.SetQueryValue"> & {
+  /**
+   * @generated from field: string query_id = 1;
+   */
+  queryId: string;
+
+  /**
+   * @generated from field: string column_key = 2;
+   */
+  columnKey: string;
+
+  /**
+   * JSON, for example "\"P0\"". "null" clears the value.
+   *
+   * @generated from field: string value = 3;
+   */
+  value: string;
+};
+
+/**
+ * Describes the message harmonia.v1.SetQueryValue.
+ * Use `create(SetQueryValueSchema)` to create a new message.
+ */
+export const SetQueryValueSchema: GenMessage<SetQueryValue> = /*@__PURE__*/
+  messageDesc(file_harmonia_v1_mutation, 15);
+
+/**
  * @generated from message harmonia.v1.PushResult
  */
 export type PushResult = Message<"harmonia.v1.PushResult"> & {
@@ -629,7 +755,7 @@ export type PushResult = Message<"harmonia.v1.PushResult"> & {
  * Use `create(PushResultSchema)` to create a new message.
  */
 export const PushResultSchema: GenMessage<PushResult> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 14);
+  messageDesc(file_harmonia_v1_mutation, 16);
 
 /**
  * @generated from message harmonia.v1.MutationResult
@@ -668,7 +794,7 @@ export type MutationResult = Message<"harmonia.v1.MutationResult"> & {
  * Use `create(MutationResultSchema)` to create a new message.
  */
 export const MutationResultSchema: GenMessage<MutationResult> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 15);
+  messageDesc(file_harmonia_v1_mutation, 17);
 
 /**
  * Applied means the mutation committed. Its changes also arrive in a Delta.
@@ -689,7 +815,7 @@ export type Applied = Message<"harmonia.v1.Applied"> & {
  * Use `create(AppliedSchema)` to create a new message.
  */
 export const AppliedSchema: GenMessage<Applied> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 16);
+  messageDesc(file_harmonia_v1_mutation, 18);
 
 /**
  * Rejected means the mutation did not commit. Retrying it will not help; the
@@ -733,7 +859,7 @@ export type Rejected = Message<"harmonia.v1.Rejected"> & {
  * Use `create(RejectedSchema)` to create a new message.
  */
 export const RejectedSchema: GenMessage<Rejected> = /*@__PURE__*/
-  messageDesc(file_harmonia_v1_mutation, 17);
+  messageDesc(file_harmonia_v1_mutation, 19);
 
 /**
  * @generated from enum harmonia.v1.RejectReason

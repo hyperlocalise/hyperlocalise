@@ -1338,12 +1338,13 @@ func (x *SourceImportStatus) GetState() string {
 	return ""
 }
 
-// ListStatus is the one row of a workspace projects or project files scope. It
-// says that the list changed, and nothing about what is in it: the page reads
-// the list again over REST, which decides what the person may see.
+// ListStatus is the one row of a scope that follows a list: the workspace's
+// projects, tasks or guidelines, a project's files, or a person's tasks. It says
+// that the list changed, and nothing about what is in it: the page reads the
+// list again over REST, which decides what the person may see.
 type ListStatus struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// "projects" or "files".
+	// "projects", "files", "tasks", "person-tasks" or "guidelines".
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Another value after each change. Only compare it.
 	Mark          string `protobuf:"bytes,2,opt,name=mark,proto3" json:"mark,omitempty"`

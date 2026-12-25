@@ -51,8 +51,11 @@ func Scopes(files Authorizer, statuses, lists *StatusWatcher, queriesAllowed Pla
 			Family:     harmoniafeed.FamilyLanguage,
 			Topics:     language.Topics,
 		},
-		harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS: list,
-		harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_FILES:      list,
+		harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_PROJECTS:   list,
+		harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_FILES:        list,
+		harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_TASKS:      list,
+		harmoniav1.ScopeKind_SCOPE_KIND_PERSON_TASKS:         list,
+		harmoniav1.ScopeKind_SCOPE_KIND_WORKSPACE_GUIDELINES: list,
 	}
 }
 

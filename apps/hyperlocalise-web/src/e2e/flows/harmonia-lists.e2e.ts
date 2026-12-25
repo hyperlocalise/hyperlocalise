@@ -11,8 +11,9 @@
  * Version 2.0 or later.
  */
 /**
- * Lists of projects and files with the workspace-harmonia-reads flag on (HL-1121): a returning
- * person sees them at once, and they follow what others change. Without the flag nothing is kept.
+ * Lists of projects, files, tasks and guidelines with the workspace-harmonia-reads flag on
+ * (HL-1121): a returning person sees them at once, and they follow what others change. A freelancer
+ * follows their own tasks only. Without the flag nothing is kept.
  *
  * The test writes the rows that another person or service would write, and Harmonia finds them there.
  */
@@ -22,22 +23,33 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
 import { db, schema } from "@/lib/database/client";
+import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
 import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 
-import { e2eUrl, organizationProjectsPath } from "../constants";
+import { e2eUrl, organizationPath, organizationProjectsPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
   provisionEditorFixture,
   seedSourceFile,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { guidelineRow, provisionGuidelineWorld } from "../helpers/guideline-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { addTeammate, switchTo } from "../helpers/job-template-fixture";
+import {
+  jobCheckbox,
+  openJobsList,
+  provisionJobsBulkFixture,
+  seedTask,
+} from "../helpers/jobs-bulk-fixture";
 import { chooseMenuItem } from "../helpers/library-fixture";
 import { fileRow, gotoFilesPage } from "../helpers/project-files";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { seedPersonTasks } from "../helpers/person-task-fixture";
+import { makeVendorTeamManager, moveToVendorTeam } from "../helpers/vendor-task-fixture";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const TEST_TIMEOUT_MS = 180_000;
@@ -52,6 +64,7 @@ const STRINGS: SeededString[] = [{ key: "cart.title", sourceText: "Your basket" 
 /** go-svc's answers to the list of projects, and to a project's list of files. */
 const PROJECT_LIST = /\/v1\/orgs\/[^/]+\/projects$/;
 const FILE_LIST = /\/v1\/orgs\/[^/]+\/projects\/[^/]+\/files$/;
+const TASK_LIST = /\/v1\/orgs\/[^/]+\/jobs$/;
 
 /** Keeps the server's answer to a list back until it is released. */
 async function holdList(page: Page, list: RegExp) {
@@ -89,7 +102,7 @@ function countReads(page: Page, list: RegExp) {
  * The first part of the query of each answer that the browser keeps for the next visit to this
  * workspace. The tests share a browser, which can hold another workspace's too.
  */
-function savedAnswers(page: Page, { organizationId }: NativeProjectFixture) {
+function savedAnswers(page: Page, { organizationId }: { organizationId: string }) {
   return page.evaluate(async (workspace) => {
     const databases = await indexedDB.databases();
     if (!databases.some(({ name }) => name === "content-editor")) return [];
@@ -255,6 +268,100 @@ describe("lists of projects and files, live", () => {
         .from(schema.projects)
         .where(eq(schema.projects.id, project.projectId));
       expect(saved).toEqual({ name: renamed, targetLocales });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey job.find
+  it(
+    "shows a returning person their tasks at once, and follows tasks that change elsewhere",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const fixture = await provisionJobsBulkFixture(admin);
+      await enableWorkspaceFlag(admin, WORKSPACE_HARMONIA_READS_FLAG);
+      const first = await seedTask(fixture, "Known task");
+      await openJobsList(page, fixture.organizationSlug);
+      await jobCheckbox(page, first).waitFor({ state: "visible", ...UI });
+
+      const second = await seedTask(fixture, "Task added elsewhere");
+      await jobCheckbox(page, second).waitFor({ state: "visible", ...LIVE });
+      await vi.waitFor(
+        async () =>
+          expect(await savedAnswers(page, fixture)).toEqual(expect.arrayContaining(["jobs"])),
+        { timeout: UI.timeout, interval: 250 },
+      );
+
+      const tasks = await holdList(page, TASK_LIST);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await jobCheckbox(page, first).waitFor({ state: "visible", ...UI });
+      await vi.waitFor(() => expect(tasks.asked()).toBeGreaterThan(0), UI);
+      await tasks.release();
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.vendor
+  it(
+    "follows a freelancer's own tasks, and asks for nothing when someone else's change",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const admin = await loginAsAdmin(page);
+      const { project } = await provisionEditorFixture(admin, STRINGS);
+      const add = (firstName: string) =>
+        addTeammate(admin, project.organizationId, "translator", { firstName, lastName: "Lancer" });
+      const freelancer = await add("Freya");
+      const colleague = await add("Vera");
+      const { teamId } = await makeVendorTeamManager(colleague.identity);
+      await enableWorkspaceFlag(admin, WORKSPACE_HARMONIA_READS_FLAG);
+      await switchTo(page, freelancer);
+      await moveToVendorTeam(teamId, [freelancer.userId]);
+      await openPage(page, organizationPath(project.organizationSlug, "/my-jobs"), "page-my-jobs");
+
+      const title = "Translate the basket";
+      await seedPersonTasks(project, project.userId, [{ title, ownerUserId: freelancer.userId }]);
+      const row = page.getByTestId("page-my-jobs").getByText(title, { exact: true }).first();
+      await row.waitFor({ state: "visible", ...LIVE });
+
+      // Reads that the last change asked for.
+      await page.waitForTimeout(QUIET_MS);
+      const reads = countReads(page, TASK_LIST);
+      const [theirs] = await seedPersonTasks(project, project.userId, [
+        { title: "Someone else's work", ownerUserId: colleague.userId },
+      ]);
+      await updateJobs(db, {
+        set: { status: "succeeded" },
+        where: eq(schema.jobs.id, theirs!.id),
+      });
+      await page.waitForTimeout(QUIET_MS);
+      expect(reads()).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey guide.assign
+  it(
+    "follows guidelines that change elsewhere",
+    async () => {
+      const page = getE2ePage();
+      const world = await provisionGuidelineWorld(page);
+      await enableWorkspaceFlag(world.identity, WORKSPACE_HARMONIA_READS_FLAG);
+      await openPage(page, organizationPath(world.slug, "/knowledge"), "page-guidelines");
+      const title = "Added elsewhere.txt";
+      await db.insert(schema.guidelineDocuments).values({
+        organizationId: world.organizationId,
+        title,
+        filename: title,
+        contentType: "text/plain",
+        byteSize: 4,
+        storageLocationId: "e2e",
+        storageKey: `guidelines/${world.organizationId}/added-elsewhere`,
+        content: "Text",
+        status: "ready",
+      });
+      await guidelineRow(page, title).waitFor({ state: "visible", ...LIVE });
     },
     TEST_TIMEOUT_MS,
   );

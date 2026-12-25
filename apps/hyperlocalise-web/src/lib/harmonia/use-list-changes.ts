@@ -13,7 +13,7 @@
 import { useEffect, useRef } from "react";
 
 import type { ScopeView } from "./harmonia-client";
-import { useHarmoniaReads } from "./harmonia-provider";
+import { type FollowedList, useHarmoniaReads } from "./harmonia-provider";
 
 /** Changes closer together than this are answered with one read. Everyone in a workspace reads. */
 export const LIST_REFRESH_INTERVAL_MS = 5_000;
@@ -21,10 +21,9 @@ export const LIST_REFRESH_INTERVAL_MS = 5_000;
 export const LIST_REFRESH_SPREAD_MS = 2_000;
 
 /**
- * Calls back when the workspace's projects, or the files of `projectId`, should be read again over
- * REST: after a change, and the first time the list goes live, since it may have changed while
- * nobody told this page. A list that comes back unchanged is not read again. One read runs at a
- * time, and none starts while the page is hidden.
+ * Calls back when a list should be read again over REST: after a change, and the first time the list
+ * goes live, since it may have changed while nobody told this page. A list that comes back unchanged
+ * is not read again. One read runs at a time, and none starts while the page is hidden.
  */
 export function useListChanges({
   list,
@@ -32,8 +31,8 @@ export function useListChanges({
   enabled = true,
   onChange,
 }: {
-  list: "projects" | "files";
-  /** The project whose files to follow. Projects need none. */
+  list: FollowedList["list"];
+  /** The project whose files to follow. The other lists need none. */
   projectId?: string;
   enabled?: boolean;
   /** Reads the list again. Settles once it has. */
@@ -46,7 +45,11 @@ export function useListChanges({
   latest.current = onChange;
 
   useEffect(() => {
-    if (!reads || !enabled || (list === "files" && !projectId)) return;
+    if (!reads || !enabled) return;
+    let followed: FollowedList;
+    if (list !== "files") followed = { list };
+    else if (projectId) followed = { list, projectId };
+    else return;
     const id = JSON.stringify([reads.owner.organizationId, list, projectId]);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let isReading = false;
@@ -84,10 +87,7 @@ export function useListChanges({
       schedule();
     };
     document.addEventListener("visibilitychange", schedule);
-    const unsubscribe =
-      list === "projects"
-        ? reads.subscribeToProjectList(listener)
-        : reads.subscribeToFileList(projectId!, listener);
+    const unsubscribe = reads.subscribeToList(followed, listener);
     return () => {
       isStopped = true;
       clearTimeout(timer);

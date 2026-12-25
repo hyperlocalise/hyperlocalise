@@ -88,6 +88,7 @@ export async function AppShell({
           avatarUrl: auth.sessionUser.profilePictureUrl ?? undefined,
         }}
       >
+        <SyncedLists organizationSlug={organizationSlug} isVendor />
         {children}
       </VendorShellClient>,
       harmoniaReads,

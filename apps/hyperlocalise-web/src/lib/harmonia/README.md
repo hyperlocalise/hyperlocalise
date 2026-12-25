@@ -182,9 +182,10 @@ only: over HTTP the page polls.
 `PROJECT_QUERIES` holds a project's queries and replies, for people who may read the whole project in a
 workspace whose plan has queries. Read them with `useSyncedQuery` and `useSyncedQueryList`. A synced
 change shows at once, and each one also has the page read REST again, for what does not sync: activity,
-what the person may change, and which rows belong in a filtered list. Send a reply or a new status with
-`sendQueryEdit` when `reads.canEditQueries(projectId)`. Other edits, and a reply that asks the agent,
-go over REST.
+what the person may change, and which rows belong in a filtered list. Send a reply, a changed field
+(`queryChange`) or a column value with `sendQueryEdit` when `reads.canEditQueries(projectId)`, always
+under the query's ID and not its identifier. Other edits, and a reply that asks the agent, go over REST.
+Give text that a person wrote in a column as `valueText`, so that it is kept when it is refused.
 
 `LANGUAGE_RESOURCES` holds the approved glossary terms and accepted words that apply to a project in one
 locale. It is read-only. Read it with `useSyncedLanguage`, which is null while REST has to answer. The
@@ -192,11 +193,11 @@ accepted words are complete. The terms leave out what only the REST lookup knows
 status, so the editor shows them only offline: online, a changed term makes it look the open string up
 again.
 
-`WORKSPACE_PROJECTS` and `PROJECT_FILES` say when the workspace's list of projects, or a project's list of
-files, changed. Each holds one row with a mark, which is another one after every change and says nothing
-else, so REST goes on deciding what a person sees. `SyncedLists` in the app shell follows them for every
-page, so the connection now opens with the app and not first in the editor. Harmonia compares the marks
-every two seconds (`internal/harmoniaservice/lists.go`), over a WebSocket only.
+`WORKSPACE_PROJECTS`, `PROJECT_FILES`, `WORKSPACE_TASKS`, `PERSON_TASKS` and `WORKSPACE_GUIDELINES` say
+when a list changed. A vendor may follow only `PERSON_TASKS`, their own. Each holds one row with a mark,
+which is another one after every change and says nothing else, so REST goes on deciding what a person
+sees. `SyncedLists` in the app shell follows them for every page, so the connection now opens with the app
+and not first in the editor. Harmonia compares the marks every two seconds (`internal/harmoniaservice/lists.go`), over a WebSocket only.
 
 `SyncedLists` also keeps what REST last answered for these lists (`saved-answers.ts`), and shows it on the
 next visit until REST answers again. To keep another query, add the first part of its key to

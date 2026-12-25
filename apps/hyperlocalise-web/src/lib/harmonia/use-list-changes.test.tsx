@@ -27,18 +27,20 @@ import {
 
 const feed = vi.hoisted(() => ({
   isOn: true,
-  /** By project, or "" for the workspace's projects. */
+  /** By project, or "" for the workspace's projects, or the name of another list. */
   listeners: new Map<string, (view: unknown) => void>(),
 }));
 vi.mock("./harmonia-provider", () => {
-  const follow = (id: string, listener: (view: unknown) => void) => {
-    feed.listeners.set(id, listener);
-    return () => feed.listeners.delete(id);
-  };
   const reads = {
     owner: { userId: "alice", organizationId: "org" },
-    subscribeToProjectList: (listener: (view: unknown) => void) => follow("", listener),
-    subscribeToFileList: follow,
+    subscribeToList: (
+      { list, projectId }: { list: string; projectId?: string },
+      listener: (view: unknown) => void,
+    ) => {
+      const id = projectId ?? (list === "projects" ? "" : list);
+      feed.listeners.set(id, listener);
+      return () => feed.listeners.delete(id);
+    },
   };
   return { useHarmoniaReads: () => (feed.isOn ? reads : null) };
 });
@@ -71,6 +73,12 @@ describe("useListChanges", () => {
       useListChanges({ list: "files", projectId: "a", enabled: false, onChange: vi.fn() }),
     );
     expect(feed.listeners.size).toBe(0);
+  });
+
+  it("follows the lists that belong to no project", () => {
+    for (const list of ["tasks", "person-tasks", "guidelines"] as const)
+      renderHook(() => useListChanges({ list, onChange: vi.fn() }));
+    expect([...feed.listeners.keys()]).toEqual(["tasks", "person-tasks", "guidelines"]);
   });
 
   it("reads once when it goes live, then after changes, which it takes together", async () => {

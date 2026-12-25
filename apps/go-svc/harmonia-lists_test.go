@@ -21,6 +21,18 @@ func (f taskFixture) filesScope() *pb.Scope {
 	}
 }
 
+func (f taskFixture) tasksScope() *pb.Scope {
+	return &pb.Scope{OrganizationId: f.scope.OrganizationID, Kind: pb.ScopeKind_SCOPE_KIND_WORKSPACE_TASKS}
+}
+
+func (f taskFixture) personTasksScope(userID string) *pb.Scope {
+	return &pb.Scope{OrganizationId: f.scope.OrganizationID, UserId: userID, Kind: pb.ScopeKind_SCOPE_KIND_PERSON_TASKS}
+}
+
+func (f taskFixture) guidelinesScope() *pb.Scope {
+	return &pb.Scope{OrganizationId: f.scope.OrganizationID, Kind: pb.ScopeKind_SCOPE_KIND_WORKSPACE_GUIDELINES}
+}
+
 func (f taskFixture) authorizeList(t *testing.T, role string, scope *pb.Scope) error {
 	t.Helper()
 	seeded := role
@@ -43,6 +55,13 @@ func TestHarmoniaListsAreForThoseWhoReadThem(t *testing.T) {
 	vendor.mustTask(t, taskSeed{step: "edit"})
 	require.ErrorIs(t, vendor.authorizeList(t, vendorRole, vendor.projectsScope()), harmoniagateway.ErrPermissionDenied)
 	require.ErrorIs(t, vendor.authorizeList(t, vendorRole, vendor.filesScope()), harmoniagateway.ErrPermissionDenied)
+	require.ErrorIs(t, vendor.authorizeList(t, vendorRole, vendor.tasksScope()), harmoniagateway.ErrPermissionDenied)
+	require.ErrorIs(t, vendor.authorizeList(t, vendorRole, vendor.guidelinesScope()), harmoniagateway.ErrPermissionDenied)
+	require.NoError(t, vendor.authorizeList(t, vendorRole, vendor.personTasksScope(vendor.scope.UserID)))
+	require.ErrorIs(t, vendor.authorizeList(t, vendorRole, vendor.personTasksScope(vendor.mustOtherMember(t))),
+		harmoniagateway.ErrPermissionDenied, "someone else's tasks")
+	require.NoError(t, f.authorizeList(t, "translator", f.tasksScope()))
+	require.NoError(t, f.authorizeList(t, "translator", f.guidelinesScope()))
 
 	admin := newTaskFixture(t, "admin")
 	elsewhere := admin.filesScope()
@@ -50,32 +69,33 @@ func TestHarmoniaListsAreForThoseWhoReadThem(t *testing.T) {
 	require.ErrorIs(t, admin.authorizeList(t, "admin", elsewhere), harmoniagateway.ErrNotFound)
 }
 
+// listMark reads a list's mark now, with a watcher of its own.
+func (f taskFixture) listMark(t *testing.T, scope *pb.Scope) string {
+	t.Helper()
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	watcher := harmoniaservice.NewListWatcher(f.scope.Pool)
+	go watcher.Run(ctx)
+	_, err := watcher.Watch(ctx, scope)
+	require.NoError(t, err)
+	var status *pb.ListStatus
+	cursor, err := harmoniaservice.ListStore{Watcher: watcher}.Snapshot(ctx, scope, 100, func(page []*pb.Record) error {
+		require.Len(t, page, 1)
+		status = page[0].GetListStatus()
+		return nil
+	})
+	require.NoError(t, err)
+	require.NotEmpty(t, cursor)
+	require.NotEmpty(t, status.GetMark())
+	return status.GetMark()
+}
+
 // The marks move with every write to a list's own rows, whoever makes it, and with no other. They do
 // not move with translations, which a file's progress also depends on.
 func TestHarmoniaListMarks(t *testing.T) {
 	f, elsewhere := newTaskFixture(t, "admin"), newTaskFixture(t, "admin")
 	ctx := t.Context()
-	mark := func(scope *pb.Scope) string {
-		t.Helper()
-		// A watcher of its own, so that the mark is read now.
-		watching, stop := context.WithCancel(ctx)
-		defer stop()
-		watcher := harmoniaservice.NewListWatcher(f.scope.Pool)
-		go watcher.Run(watching)
-		_, err := watcher.Watch(watching, scope)
-		require.NoError(t, err)
-		store := harmoniaservice.ListStore{Watcher: watcher}
-		var status *pb.ListStatus
-		cursor, err := store.Snapshot(ctx, scope, 100, func(page []*pb.Record) error {
-			require.Len(t, page, 1)
-			status = page[0].GetListStatus()
-			return nil
-		})
-		require.NoError(t, err)
-		require.NotEmpty(t, cursor)
-		require.NotEmpty(t, status.GetMark())
-		return status.GetMark()
-	}
+	mark := func(scope *pb.Scope) string { return f.listMark(t, scope) }
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		_, err := f.scope.Pool.Exec(ctx, sql, args...)
@@ -112,6 +132,89 @@ func TestHarmoniaListMarks(t *testing.T) {
 		exec(`update projects set name = 'Renamed' where id = $1`, elsewhere.scope.ProjectID)
 		exec(`update repository_source_files set is_hidden = true where project_id = $1`, elsewhere.scope.ProjectID)
 	})
+}
+
+// A person's own tasks move their mark, and someone else's do not: that is all a vendor may learn.
+func TestHarmoniaTaskMarks(t *testing.T) {
+	f, elsewhere := newTaskFixture(t, "admin"), newTaskFixture(t, "admin")
+	other := f.mustOtherMember(t)
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		_, err := f.scope.Pool.Exec(t.Context(), sql, args...)
+		require.NoError(t, err)
+	}
+	check := func(name string, tasksMove, ownMove bool, write func()) {
+		t.Helper()
+		tasks, own := f.listMark(t, f.tasksScope()), f.listMark(t, f.personTasksScope(f.scope.UserID))
+		write()
+		require.Equal(t, tasksMove, tasks != f.listMark(t, f.tasksScope()), "%s: tasks", name)
+		require.Equal(t, ownMove, own != f.listMark(t, f.personTasksScope(f.scope.UserID)), "%s: own", name)
+	}
+
+	var mine, theirs, machine, nobody string
+	check("nothing", false, false, func() {})
+	check("a task of the person", true, true, func() { mine = f.mustTask(t, taskSeed{}) })
+	check("a task of someone else", true, false, func() { theirs = f.mustTask(t, taskSeed{owner: &other}) })
+	check("someone else's task that ended", true, false, func() { exec(`update jobs set status = 'succeeded' where id = $1`, theirs) })
+	check("a due date", true, true, func() { exec(`update jobs set due_at = now() where id = $1`, mine) })
+	check("a running job", true, false, func() { machine = f.mustTask(t, taskSeed{status: "running", kind: "translation", owner: &other}) })
+	check("its heartbeat", false, false, func() { exec(`update jobs set updated_at = now() where id = $1`, machine) })
+	check("its end", true, false, func() { exec(`update jobs set status = 'failed' where id = $1`, machine) })
+	check("a task of nobody", true, false, func() {
+		nobody = f.mustTask(t, taskSeed{owner: &other})
+		exec(`update jobs set owner_user_id = null, assignment_mode = 'claim' where id = $1`, nobody)
+	})
+	check("offered to someone else", true, false, func() {
+		exec(`insert into job_audience_entries (organization_id, job_id, kind, user_id) values ($1, $2, 'user', $3)`, f.scope.OrganizationID, nobody, other)
+	})
+	check("offered to the person", true, true, func() {
+		exec(`insert into job_audience_entries (organization_id, job_id, kind, user_id) values ($1, $2, 'user', $3)`, f.scope.OrganizationID, nobody, f.scope.UserID)
+	})
+	check("declined by the person", true, true, func() {
+		exec(`insert into job_task_answers (job_id, user_id, organization_id, answer) values ($1, $2, $3, 'declined')`, nobody, f.scope.UserID, f.scope.OrganizationID)
+	})
+	check("taken by someone else", true, true, func() { exec(`update jobs set owner_user_id = $2 where id = $1`, nobody, other) })
+	check("then changed by them", true, false, func() { exec(`update jobs set due_at = now() where id = $1`, nobody) })
+	check("a project renamed", true, false, func() { exec(`update projects set name = 'Renamed' where id = $1`, f.scope.ProjectID) })
+	check("done", true, true, func() { exec(`update jobs set status = 'succeeded' where id = $1`, mine) })
+	check("a copy of another system's job", false, false, func() {
+		tx, err := f.scope.Pool.Begin(t.Context())
+		require.NoError(t, err)
+		defer func() { _ = tx.Rollback(context.Background()) }()
+		_, err = tx.Exec(t.Context(), `insert into jobs (id, organization_id, project_id, kind, status, input_payload)
+            values ('job_copy_' || $1::text, $1::uuid, $2, 'proofread', 'queued', '{}')`, f.scope.OrganizationID, f.scope.ProjectID)
+		require.NoError(t, err)
+		_, err = tx.Exec(t.Context(), `insert into external_job_details (job_id, organization_id, provider_kind, external_job_id, external_status)
+            values ('job_copy_' || $1::text, $1::uuid, 'crowdin', '7', 'todo')`, f.scope.OrganizationID)
+		require.NoError(t, err)
+		require.NoError(t, tx.Commit(t.Context()))
+	})
+	check("another workspace", false, false, func() { elsewhere.mustTask(t, taskSeed{}) })
+}
+
+func TestHarmoniaGuidelineMark(t *testing.T) {
+	f, elsewhere := newTaskFixture(t, "admin"), newTaskFixture(t, "admin")
+	check := func(name string, moves bool, write func()) {
+		t.Helper()
+		before := f.listMark(t, f.guidelinesScope())
+		write()
+		require.Equal(t, moves, before != f.listMark(t, f.guidelinesScope()), name)
+	}
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		_, err := f.scope.Pool.Exec(t.Context(), sql, args...)
+		require.NoError(t, err)
+	}
+	var voice string
+	check("nothing", false, func() {})
+	check("a guideline", true, func() { voice = f.mustGuideline(t, "Voice", false) })
+	check("a project it applies to", true, func() {
+		exec(`insert into guideline_document_projects (document_id, organization_id, project_id) values ($1, $2, $3)`, voice, f.scope.OrganizationID, f.scope.ProjectID)
+	})
+	check("a new title without updated_at", true, func() { exec(`update guideline_documents set title = 'Tone' where id = $1`, voice) })
+	check("no project", true, func() { exec(`delete from guideline_document_projects where document_id = $1`, voice) })
+	check("deleted", true, func() { exec(`delete from guideline_documents where id = $1`, voice) })
+	check("another workspace", false, func() { elsewhere.mustGuideline(t, "Voice", true) })
 }
 
 func TestHarmoniaListWatcher(t *testing.T) {

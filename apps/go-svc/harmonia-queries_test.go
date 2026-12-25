@@ -165,6 +165,63 @@ func TestHarmoniaQueryEditsSync(t *testing.T) {
 	require.Equal(t, pb.RejectReason_REJECT_REASON_NOT_FOUND, late.GetRejected().GetReason())
 }
 
+// Two people change different things about a query at once, and both changes stay.
+func TestHarmoniaQueryChangesSync(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	query := uuid.NewString()
+	change := func(counter uint64, update *pb.UpdateQuery) *pb.Mutation {
+		update.QueryId = query
+		return &pb.Mutation{MutationId: uuid.NewString(), Counter: counter, Intent: &pb.Mutation_UpdateQuery{UpdateQuery: update}}
+	}
+	value := func(counter uint64, column, json string) *pb.Mutation {
+		return &pb.Mutation{MutationId: uuid.NewString(), Counter: counter, Intent: &pb.Mutation_SetQueryValue{
+			SetQueryValue: &pb.SetQueryValue{QueryId: query, ColumnKey: column, Value: json},
+		}}
+	}
+	created := f.pushQueries(t, "admin", createQuery(f.scope.ProjectID, query, 1, "fr")).Results[0].GetApplied()
+	require.NotNil(t, created)
+	mark := lastSyncSeq(t, f.scope.Pool)
+	edits := []*pb.Mutation{
+		change(2, &pb.UpdateQuery{Title: new("Which greeting?"), TargetLocale: new("")}),
+		change(3, &pb.UpdateQuery{AssigneeUserId: &f.scope.UserID, Status: new("in_progress")}),
+		value(4, "priority", `"P1"`),
+		value(5, "owner_note", `"Ask Ada"`),
+		value(6, "owner_note", "null"),
+	}
+	// Each version is higher than the last, also when only a column value changes: a client keeps its
+	// own edit on screen by it.
+	last := created.GetVersion()
+	for _, edit := range edits {
+		applied := f.pushQueries(t, "admin", edit).Results[0].GetApplied()
+		require.NotNil(t, applied, edit.String())
+		require.Greater(t, applied.GetVersion(), last, edit.String())
+		last = applied.GetVersion()
+	}
+	changes, err := harmoniaservice.QueryStore{Pool: f.scope.Pool}.Changes(t.Context(), f.queriesScope(),
+		[]harmoniafeed.Change{{Kind: harmoniafeed.KindQuery, EntityID: query}})
+	require.NoError(t, err)
+	saved := changes[0].GetUpsert().GetQuery()
+	require.Equal(t, last, saved.GetVersion())
+	require.Equal(t, []string{"Which greeting?", "", "in_progress", f.scope.UserID, `"P1"`, "null"},
+		[]string{
+			saved.GetTitle(), saved.GetTargetLocale(), saved.GetStatus(), saved.GetAssigneeUserId(),
+			saved.GetValues()["priority"], saved.GetValues()["owner_note"],
+		})
+	var logged int
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select count(distinct operation_id) from sync_changes
+        where project_id = $1 and seq > $2 and entity_kind = 'query' and entity_id = $3`, f.scope.ProjectID, mark, query).Scan(&logged))
+	require.Equal(t, len(edits), logged)
+
+	refused := f.pushQueries(t, "admin",
+		value(7, "no_such_column", `"x"`),
+		value(8, "priority", `"urgent"`),
+		change(9, &pb.UpdateQuery{AssigneeUserId: new(uuid.NewString())}),
+	)
+	for _, result := range refused.Results {
+		require.NotNil(t, result.GetRejected(), result.String())
+	}
+}
+
 func TestHarmoniaQueryRejections(t *testing.T) {
 	f := newTaskFixture(t, "translator")
 	f.mustGrant(t, "translator", []string{"fr"})

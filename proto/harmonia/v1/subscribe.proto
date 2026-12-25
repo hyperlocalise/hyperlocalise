@@ -21,6 +21,15 @@ enum ScopeKind {
   SCOPE_KIND_WORKSPACE_PROJECTS = 4;
   // Whether a project's list of files changed.
   SCOPE_KIND_PROJECT_FILES = 5;
+  // Whether any of the workspace's tasks changed. It leaves out project_id too.
+  // Vendors are refused.
+  SCOPE_KIND_WORKSPACE_TASKS = 6;
+  // Whether a task that was given or offered to one person changed. Only that
+  // person may follow it, a vendor included. It sets user_id, not project_id.
+  SCOPE_KIND_PERSON_TASKS = 7;
+  // Whether the workspace's guidelines, or the projects they apply to, changed.
+  // It leaves out project_id too.
+  SCOPE_KIND_WORKSPACE_GUIDELINES = 8;
 }
 
 // Scope is the set of rows a subscription covers. Without a kind it is one
@@ -28,7 +37,7 @@ enum ScopeKind {
 // file.
 message Scope {
   string organization_id = 1;
-  // Every kind but workspace projects.
+  // Every kind but those of a workspace or a person.
   string project_id = 2;
   // Project version branch, for example "main". Files only.
   string branch = 3;
@@ -38,6 +47,8 @@ message Scope {
   // only.
   string locale = 5;
   ScopeKind kind = 6;
+  // Person tasks only.
+  string user_id = 7;
 }
 
 // Subscribe starts a subscription. Without a cursor the server sends a

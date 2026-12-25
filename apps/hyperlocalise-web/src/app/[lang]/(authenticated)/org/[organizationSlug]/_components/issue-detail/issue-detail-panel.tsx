@@ -44,6 +44,7 @@ import { WorkspaceIssueStatusPanel } from "./workspace-issue-status-panel";
 import { issueStatusPanelMessages as statusPanelMessages } from "@/packages/queries/answering-queries/issue-status-panel.messages";
 import { useIssueCommentMutations } from "./use-issue-comments";
 import {
+  isDraftableCustomColumn,
   isIssueSheetColumnVisible,
   listDetailPanelColumns,
 } from "@/packages/queries/answering-queries/issue-sheet-column-utils";
@@ -90,6 +91,15 @@ export const IssueDetailPanel = forwardRef<IssueDetailPanelHandle, IssueDetailPa
     );
   },
 );
+
+/** The parts of a change that are text. */
+function onlyText(change: Record<string, unknown> = {}): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(change).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+}
 
 const IssueDetailPanelView = observer(
   forwardRef<IssueDetailPanelHandle, IssueDetailPanelProps>(function IssueDetailPanelView(
@@ -167,20 +177,28 @@ const IssueDetailPanelView = observer(
     const members = assignableMembersQuery.data?.members ?? [];
     const actorUserId = members.find((member) => member.isCurrentUser)?.userId;
 
+    const draftStore = useIssueDetailDraftStore();
+
     const { updateIssue, setValue, deleteIssue, cancelPending } = useIssueDetailMutations({
       organizationSlug,
       projectId,
       issueId,
       actorUserId,
+      memberName: (userId) => members.find((member) => member.userId === userId)?.displayName,
+      isTextColumn: (key) =>
+        columnsQuery.data?.some(
+          (column) => column.key === key && isDraftableCustomColumn(column),
+        ) ?? false,
       onSaved: (field) => done.show(intl.formatMessage(messages.saved), field),
       onSaveStarted: failure.clear,
       onSaveFailed: (field, error) =>
         showFailure(field, intl.formatMessage(messages.updateFailed), error),
+      onRefused: ({ fields, values }) =>
+        draftStore.restoreRefused({ ...onlyText(fields), values: onlyText(values) }),
       onDeleted,
     });
 
     const issue = issueQuery.data;
-    const draftStore = useIssueDetailDraftStore();
     const titleDraft = draftStore.titleDraft;
     const descriptionDraft = draftStore.descriptionDraft;
     const ownerNoteDraft = draftStore.ownerNoteDraft;

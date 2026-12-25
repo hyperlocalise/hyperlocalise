@@ -64,7 +64,7 @@ export function WorkspaceIssueGroupedList<T extends IssueGroupedListItem>({
         <IssueAssigneeTableCell
           organizationSlug={organizationSlug}
           projectId={issue.projectId}
-          issueId={issue.identifier}
+          issueId={issue.id}
           assigneeUserId={issue.assigneeUserId}
           assigneeLabel={issue.assignee}
           disabled={disabled}
