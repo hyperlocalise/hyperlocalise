@@ -197,10 +197,7 @@ export function EditorBehaviorSettings({
           };
 
   return (
-    <SettingsSection
-      title={<FormattedMessage {...messages.title} />}
-      description={<FormattedMessage {...messages.description} />}
-    >
+    <SettingsSection title={<FormattedMessage {...messages.title} />}>
       {!canManage ? (
         <Box paddingBottom="2u">
           <LockedNote kind="viewOnly">

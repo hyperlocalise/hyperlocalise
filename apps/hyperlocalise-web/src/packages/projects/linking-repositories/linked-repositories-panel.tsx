@@ -24,7 +24,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
-import { Badge } from "@/components/ui/badge";
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -308,37 +308,27 @@ export function LinkedRepositoriesPanel({
           {rows.map((repository, index) => (
             <ListItem key={draftKey(repository)}>
               <Box display="flex" flexDirection="column" spacing="1u">
-                <Row spacing="1u" alignY="center">
-                  <Column
-                    tagName="span"
-                    width="1.25rem"
-                    alignY="center"
-                    textAlign="center"
-                    textNumeric="tabular"
-                    textSize="xsmall"
-                    textTone="subtle"
-                  >
-                    {index + 1}
-                  </Column>
-                  <RepositoryProviderIcon
-                    provider={repository.provider}
-                    className="size-4 shrink-0"
-                  />
-                  <Text
-                    tagName="span"
-                    minWidth="0"
-                    flexSize="grow"
-                    lineClamp={1}
-                    size="small"
-                    weight="medium"
-                  >
-                    {repository.fullName}
-                  </Text>
-                  {index === 0 ? (
-                    <Badge variant="outline" weight="regular">
-                      <FormattedMessage {...messages.searchedFirst} />
-                    </Badge>
-                  ) : null}
+                <Box display="flex" alignY="center" spacing="1u" collapseBelow="small">
+                  <Row spacing="1u" alignY="center" minWidth="0">
+                    <Column
+                      tagName="span"
+                      width="1.25rem"
+                      alignY="center"
+                      textAlign="center"
+                      textNumeric="tabular"
+                      textSize="xsmall"
+                      textTone="subtle"
+                    >
+                      {index + 1}
+                    </Column>
+                    <RepositoryProviderIcon
+                      provider={repository.provider}
+                      className="size-4 shrink-0"
+                    />
+                    <Text tagName="span" minWidth="0" flexSize="grow" size="small" weight="medium">
+                      <MiddleCutText>{repository.fullName}</MiddleCutText>
+                    </Text>
+                  </Row>
                   {editable ? (
                     <Box display="flex" flexSize="fixed" alignY="center">
                       <Button
@@ -378,7 +368,7 @@ export function LinkedRepositoriesPanel({
                       </Button>
                     </Box>
                   ) : null}
-                </Row>
+                </Box>
                 <div className="grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
                   <Input
                     value={repository.label}
@@ -409,7 +399,11 @@ export function LinkedRepositoriesPanel({
 
       {rows.length > 0 ? (
         <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.orderHelp} />
+          {atLimit ? (
+            <FormattedMessage {...messages.atLimit} values={{ max: MAX_PROJECT_REPOSITORIES }} />
+          ) : (
+            <FormattedMessage {...messages.orderHelp} />
+          )}
         </TypographyP>
       ) : null}
 

@@ -14,7 +14,6 @@
  */
 import { PageHeader } from "@/components/ui/page-header";
 import { Rows } from "@/components/ui/layout/rows";
-import { SettingsSection } from "@/components/settings/settings-section";
 import { SettingsItem } from "@/components/settings/settings-item";
 import { NoValue } from "@/components/ui/no-value";
 import type { ReactNode } from "react";
@@ -56,10 +55,9 @@ export function GeneralSettings({
       <PageHeader
         titleVisibility="visible"
         title={<FormattedMessage {...messages.generalTitle} />}
-        description={<FormattedMessage {...messages.generalDescription} />}
       />
       <form onSubmit={onSubmit}>
-        <SettingsSection title={<FormattedMessage {...messages.projectDetailsTitle} />}>
+        <Rows spacing="0">
           {metadataEditable ? null : (
             <Box paddingBottom="2u">
               <LockedNote
@@ -122,7 +120,6 @@ export function GeneralSettings({
             htmlFor={metadataEditable ? "project-description" : undefined}
             label={<FormattedMessage {...messages.descriptionLabel} />}
             done={metadataEditable ? null : <LockedIcon kind="viewOnly" size="sm" />}
-            description={<FormattedMessage {...messages.descriptionHelp} />}
             note={
               errors.description ? <FieldError errors={[{ message: errors.description }]} /> : null
             }
@@ -149,7 +146,7 @@ export function GeneralSettings({
             label={<FormattedMessage {...messages.saveGeneralSettings} />}
           />
           {failure ? <Box paddingTop="2u">{failure}</Box> : null}
-        </SettingsSection>
+        </Rows>
       </form>
     </Rows>
   );

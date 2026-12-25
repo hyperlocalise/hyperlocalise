@@ -21,21 +21,14 @@ export const projectPeoplePanelMessages = defineMessages({
     description: "Project settings People section title",
   },
   description: {
-    defaultMessage:
-      "The owning team works on the whole project. Share it with other teams or people for some languages, with a role that can only lower what their workspace role allows.",
-    id: "uFCRM6KHca",
+    defaultMessage: "A role here can only lower someone's workspace role.",
+    id: "oAPQDSVA/D",
     description: "Project settings People section description",
   },
   owningTeamLabel: {
     defaultMessage: "Owning team",
     id: "rjVZLrU4lB",
     description: "Label for the team that owns the project",
-  },
-  owningTeamHint: {
-    defaultMessage:
-      "Everyone in this team works with their workspace role, in the languages you pick. Leave it on All languages to include ones added later.",
-    id: "LPyLdmRc1a",
-    description: "Hint under the owning team and its languages",
   },
   owningTeamLanguagesLabel: {
     defaultMessage: "Owning team languages",
@@ -70,9 +63,8 @@ export const projectPeoplePanelMessages = defineMessages({
     description: "Heading of the list of everyone who can see the project",
   },
   everyoneDescription: {
-    defaultMessage:
-      "Admins and localization managers see every project. Everyone else needs the owning team or a share.",
-    id: "7g/pTG/K/Q",
+    defaultMessage: "Admins and localization managers see every project.",
+    id: "AP0Z5sESjO",
     description: "Explains who can see a project, above the list of everyone with access",
   },
   everyoneCount: {

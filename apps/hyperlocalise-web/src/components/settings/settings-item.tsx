@@ -18,7 +18,8 @@ import { Text } from "@/components/ui/typography";
 
 const CONTROL_CLASS_NAMES = {
   inline: "flex shrink-0 items-center gap-2",
-  select: "flex min-w-0 items-center gap-2 sm:shrink-0",
+  // A long value is cut off before it squeezes the label.
+  select: "flex min-w-0 items-center gap-2 sm:max-w-1/2 sm:shrink-0",
   field: "flex w-full min-w-0 items-center gap-2 sm:w-80 sm:shrink-0",
   below: "w-full min-w-0",
 } as const;

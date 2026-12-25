@@ -21,9 +21,8 @@ export const projectDefaultJobTemplateSettingsMessages = defineMessages({
     description: "Heading of the project settings section for the default job template",
   },
   description: {
-    defaultMessage:
-      "The create-job dialog picks this job template first. Jobs created any other way are not changed.",
-    id: "FJu61ros36",
+    defaultMessage: "Preselected when someone creates a job.",
+    id: "NewYbzhrpZ",
     description: "Description of the project settings section for the default job template",
   },
   saveFailed: {

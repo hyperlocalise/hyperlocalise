@@ -79,6 +79,7 @@ export function ProjectAccessPeopleSection({
         <Table
           frame="card"
           stackBelow="medium"
+          layout="fixed"
           aria-label={intl.formatMessage(messages.everyoneTitle)}
         >
           <TableHeader background="muted">
@@ -86,10 +87,10 @@ export function ProjectAccessPeopleSection({
               <TableHead>
                 <FormattedMessage {...messages.columnPerson} />
               </TableHead>
-              <TableHead width="wide">
+              <TableHead width="third">
                 <FormattedMessage {...messages.columnAccessThrough} />
               </TableHead>
-              <TableHead width="medium">
+              <TableHead width="quarter">
                 <FormattedMessage {...messages.columnLanguages} />
               </TableHead>
             </TableRow>
@@ -123,7 +124,7 @@ export function ProjectAccessPeopleSection({
                   <ProjectAccessPathList paths={person.access} />
                 </TableCell>
                 <TableCell label={<FormattedMessage {...messages.columnLanguages} />}>
-                  <ProjectAccessLanguages paths={person.access} />
+                  <ProjectAccessLanguages paths={person.access} limit={1} />
                 </TableCell>
               </TableRow>
             ))}

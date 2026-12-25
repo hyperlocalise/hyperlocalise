@@ -23,7 +23,6 @@ import { projectDialogMessages } from "@/packages/projects/editing-projects/proj
 import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { projectDueDateMessages } from "@/packages/projects/tracking-projects/project-due-date.messages";
 import { projectFormMessages } from "@/packages/projects/editing-projects/project-form.messages";
-import { projectLocalePickerMessages } from "@/packages/projects/editing-projects/project-locale-picker.messages";
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
@@ -31,7 +30,7 @@ import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
 import { waitForDone } from "../helpers/done-mark";
@@ -68,10 +67,6 @@ const UI_TIMEOUT_MS = 30_000;
 
 /** The languages a new project starts with in the dialog. */
 const SUGGESTED_TARGETS = ["fr-FR", "de-DE"];
-
-function localeLabel(locale: string) {
-  return formatLocaleOptionLabel({ formatMessage: (message) => uiText(message) }, locale);
-}
 
 /** Signs in a new admin with a workspace of their own. */
 async function signInNewAdmin() {
@@ -142,11 +137,12 @@ function nameField(dialog: Locator) {
   return dialog.getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) });
 }
 
-/** The source language picker of the locale settings. */
-function sourceLocalePicker(scope: Page | Locator) {
-  return scope.getByRole("combobox", {
-    name: uiText(projectLocalePickerMessages.sourceLocaleLabel),
-  });
+/** The source language on the open locale settings, where it can change. */
+function sourceLocalePicker(page: Page) {
+  return propertyField(
+    page.getByTestId("page-project-settings"),
+    uiText(projectSettingsPageContentMessages.sourceLocaleDetail),
+  );
 }
 
 /** Picks a source language in the project form. */
@@ -157,11 +153,6 @@ function chooseSourceLocale(dialog: Locator, locale: string) {
 /** Adds target languages in the project form, or removes the ones that are chosen. */
 function toggleTargetLocales(dialog: Locator, locales: readonly string[]) {
   return toggleProperties(dialog, uiText(projectDialogMessages.targetLocalesLabel), locales);
-}
-
-/** The button of the locale settings that adds a target language, or removes a chosen one. */
-function targetLocaleButton(scope: Page | Locator, locale: string) {
-  return scope.getByRole("button", { name: localeLabel(locale), exact: true });
 }
 
 /** go-svc's answer to the next save that this click sends. */
@@ -346,15 +337,16 @@ describe("creating, editing and finding projects", () => {
       ).toBe(description);
 
       await openSettings(page, project, "locales");
-      expect(await sourceLocalePicker(page).textContent()).toContain("en-GB");
-      for (const [locale, chosen] of [
-        ["fr-FR", "true"],
-        ["it-IT", "true"],
-        ["de-DE", "false"],
+      expect(await sourceLocalePicker(page).textContent()).toContain(
+        formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, "en-GB"),
+      );
+      const settings = page.getByTestId("page-project-settings");
+      for (const [locale, count] of [
+        ["fr-FR", 1],
+        ["it-IT", 1],
+        ["de-DE", 0],
       ] as const) {
-        expect(await targetLocaleButton(page, locale).getAttribute("aria-pressed"), locale).toBe(
-          chosen,
-        );
+        expect(await settings.getByText(locale, { exact: true }).count(), locale).toBe(count);
       }
     },
     TEST_TIMEOUT_MS,
@@ -622,10 +614,10 @@ describe("creating, editing and finding projects", () => {
       ]);
 
       await openSettings(page, withFile, "locales");
-      expect(await sourceLocalePicker(page).isDisabled()).toBe(true);
       await page
         .getByText(uiText(projectSettingsPageContentMessages.sourceLocaleLockedDescription))
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await sourceLocalePicker(page).count()).toBe(0);
 
       const showsFailure = (text: string) =>
         page

@@ -43,7 +43,6 @@ export function ProjectSourceDetails({
   return (
     <SettingsSection
       title={<FormattedMessage {...messages.sourceConnectionTitle} />}
-      description={<FormattedMessage {...messages.sourceConnectionDescription} />}
       actions={providerName ? <Badge variant="outline">{providerName}</Badge> : null}
     >
       <SettingsItem label={<FormattedMessage {...messages.externalProjectId} />}>

@@ -122,7 +122,13 @@ export function PretranslationFields({
             htmlFor={`${idPrefix}-lock`}
             done={markAt?.("lockExactMatches")}
             label={<FormattedMessage {...pretranslationFieldsMessages.lockLabel} />}
-            description={<FormattedMessage {...pretranslationFieldsMessages.lockDescription} />}
+            description={
+              <FormattedMessage
+                {...(value.confirmExactMatches
+                  ? pretranslationFieldsMessages.lockDescription
+                  : pretranslationFieldsMessages.lockNeedsConfirm)}
+              />
+            }
           >
             <Switch
               id={`${idPrefix}-lock`}
@@ -151,7 +157,11 @@ export function PretranslationFields({
         done={markAt?.("memoryExamples")}
         label={<FormattedMessage {...pretranslationFieldsMessages.memoryExamplesLabel} />}
         description={
-          <FormattedMessage {...pretranslationFieldsMessages.memoryExamplesDescription} />
+          <FormattedMessage
+            {...(value.aiFill
+              ? pretranslationFieldsMessages.memoryExamplesDescription
+              : pretranslationFieldsMessages.memoryExamplesNeedsAi)}
+          />
         }
       >
         <Switch

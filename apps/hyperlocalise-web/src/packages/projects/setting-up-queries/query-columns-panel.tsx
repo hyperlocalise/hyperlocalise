@@ -189,43 +189,47 @@ export function QueryColumnsPanel({
 
     return (
       <ListItem key={column.id}>
-        <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
-          <Box display="flex" flexDirection="column" spacing="0.25u" minWidth="0" flexSize="grow">
-            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-              {deletable ? (
-                <IssueColumnIconPicker
-                  value={column.icon}
-                  // A removed row keeps its icon, so the name stays where it was.
-                  disabled={isBusy || removedMark !== null}
-                  onChange={(icon) => change.start({ columnId: column.id, icon })}
-                />
-              ) : (
-                <IssueColumnIcon iconId={column.icon} className="text-muted-foreground" />
-              )}
-              <TypographyP lineClamp={1} size="small" weight="medium" tone="content">
+        <Box display="flex" alignY="center" spacing="1u" collapseBelow="small">
+          <Box display="flex" alignY="center" spacing="1u" minWidth="0" flexSize="grow">
+            {deletable ? (
+              <IssueColumnIconPicker
+                value={column.icon}
+                // A removed row keeps its icon, so the name stays where it was.
+                disabled={isBusy || removedMark !== null}
+                onChange={(icon) => change.start({ columnId: column.id, icon })}
+              />
+            ) : (
+              <IssueColumnIcon iconId={column.icon} className="text-muted-foreground" />
+            )}
+            <Row
+              spacing="1u"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+              minWidth="0"
+            >
+              <TypographyP
+                lineClamp={2}
+                breakBehavior="word"
+                size="small"
+                weight="medium"
+                tone="content"
+              >
                 {column.label}
               </TypographyP>
-              <Badge variant="outline">
-                {deletable ? (
-                  <FormattedMessage {...messages.customBadge} />
-                ) : (
-                  <FormattedMessage {...messages.builtInBadge} />
-                )}
-              </Badge>
               <Badge variant="secondary">
                 <IssueColumnTypeIcon type={column.type} />
                 {columnTypeLabel(intl, column.type)}
               </Badge>
               {column.hidden ? (
                 <Badge variant="outline">
-                  <FormattedMessage {...messages.hide} />
+                  <EyeSlashIcon />
+                  <FormattedMessage {...messages.hiddenBadge} />
                 </Badge>
               ) : null}
               {removedMark ?? done.markAt(column.id)}
             </Row>
-            <TypographyP lineClamp={1} size="xsmall" tone="subtle">
-              {column.key}
-            </TypographyP>
           </Box>
           {removedMark ? null : (
             <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
@@ -328,20 +332,13 @@ export function QueryColumnsPanel({
             title={<FormattedMessage {...messages.systemTitle} />}
             description={<FormattedMessage {...messages.systemDescription} />}
           >
-            <List variant="divided">
+            <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
               {ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS.map((field) => (
-                <ListItem key={field.key}>
-                  <Row spacing="1u" alignX="spaceBetween" alignY="center">
-                    <TypographyP size="small" tone="content">
-                      {field.label}
-                    </TypographyP>
-                    <Badge variant="outline">
-                      <FormattedMessage {...messages.builtInBadge} />
-                    </Badge>
-                  </Row>
-                </ListItem>
+                <Badge key={field.key} variant="outline">
+                  {field.label}
+                </Badge>
               ))}
-            </List>
+            </Row>
           </Section>
 
           {builtInColumns.length > 0 ? (

@@ -237,6 +237,13 @@ function expectSaved(button: string) {
   ).toHaveTextContent("Saved");
 }
 
+/** Ticks or unticks a target locale in the list of the open locales section. */
+async function toggleTargetLocale(user: ReturnType<typeof userEvent.setup>, locale: string) {
+  await user.click(await screen.findByRole("button", { name: /^Target locales:/ }));
+  await user.click(await screen.findByRole("option", { name: new RegExp(locale) }));
+  await user.keyboard("{Escape}");
+}
+
 describe("ProjectSettingsPageContent", () => {
   it("renders when the shared project query returns a raw API row", async () => {
     const user = userEvent.setup();
@@ -333,7 +340,7 @@ describe("ProjectSettingsPageContent", () => {
     renderSettings();
 
     await openSection(user, "Locales");
-    await user.click(await screen.findByRole("button", { name: /Japanese \(Japan\) \(ja-JP\)/i }));
+    await toggleTargetLocale(user, "ja-JP");
     expect(screen.getByRole("button", { name: "Save locales" })).toBeEnabled();
 
     await user.click(screen.getByRole("button", { name: "Save locales" }));
@@ -346,12 +353,30 @@ describe("ProjectSettingsPageContent", () => {
     await waitFor(() => expectSaved("Save locales"));
   });
 
+  it("takes a new source locale out of the target locales", async () => {
+    const user = userEvent.setup();
+    renderSettings(createProject({ sourceLocaleLocked: false }));
+
+    await openSection(user, "Locales");
+    await user.click(await screen.findByRole("button", { name: /^Source locale:/ }));
+    await user.click(await screen.findByRole("option", { name: /fr-FR/ }));
+    await user.click(screen.getByRole("button", { name: "Save locales" }));
+    await user.click(await screen.findByRole("button", { name: "Remove and save" }));
+
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("acme", "project_1", {
+        sourceLocale: "fr-FR",
+        targetLocales: ["de-DE"],
+      }),
+    );
+  });
+
   it("asks before saving locales that remove a target locale", async () => {
     const user = userEvent.setup();
     renderSettings();
 
     await openSection(user, "Locales");
-    await user.click(await screen.findByRole("button", { name: /French \(France\) \(fr-FR\)/i }));
+    await toggleTargetLocale(user, "fr-FR");
     await user.click(screen.getByRole("button", { name: "Save locales" }));
 
     const dialog = await screen.findByRole("alertdialog");
@@ -374,15 +399,15 @@ describe("ProjectSettingsPageContent", () => {
     await waitFor(() => expectSaved("Save locales"));
   });
 
-  it("disables the source locale picker once the project has content", async () => {
+  it("says why the source locale is fixed once the project has content", async () => {
     const user = userEvent.setup();
     renderSettings(createProject({ sourceLocaleLocked: true }));
 
     await openSection(user, "Locales");
-    expect(await screen.findByLabelText("Source locale")).toBeDisabled();
     expect(
-      screen.getByText(/The source locale can't change once the project has strings/),
+      await screen.findByText(/Can't change once the project has content/),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Source locale:/ })).not.toBeInTheDocument();
   });
 
   it("keeps the source locale picker editable for an empty project", async () => {
@@ -390,10 +415,8 @@ describe("ProjectSettingsPageContent", () => {
     renderSettings(createProject({ sourceLocaleLocked: false }));
 
     await openSection(user, "Locales");
-    expect(await screen.findByLabelText("Source locale")).toBeEnabled();
-    expect(
-      screen.queryByText(/The source locale can't change once the project has strings/),
-    ).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /^Source locale:/ })).toBeEnabled();
+    expect(screen.queryByText(/Can't change once the project has content/)).not.toBeInTheDocument();
   });
 
   it("says so under the field and skips PATCH when the identifier is invalid", async () => {
@@ -572,7 +595,7 @@ describe("ProjectSettingsPageContent", () => {
     expect(identifier).toBeDisabled();
 
     await openSection(user, "Locales");
-    await user.click(await screen.findByRole("button", { name: /Japanese \(Japan\) \(ja-JP\)/i }));
+    await toggleTargetLocale(user, "ja-JP");
     await user.click(screen.getByRole("button", { name: "Save locales" }));
 
     expect(updateMock).toHaveBeenCalledTimes(2);

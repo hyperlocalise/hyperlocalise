@@ -31,7 +31,7 @@ import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Language } from "@/components/ui/language";
+import { LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
@@ -245,10 +245,7 @@ export function ProjectSharingPanel({
       ) : data ? (
         <>
           {data.owningTeam ? (
-            <Section
-              title={<FormattedMessage {...messages.owningTeamLabel} />}
-              description={<FormattedMessage {...messages.owningTeamHint} />}
-            >
+            <Section title={<FormattedMessage {...messages.owningTeamLabel} />}>
               <Row
                 spacing="1.5u"
                 alignY="center"
@@ -260,7 +257,7 @@ export function ProjectSharingPanel({
                   className: "flex w-fit items-center gap-2 text-sm font-medium hover:underline",
                   children: (
                     <>
-                      <UsersThreeIcon className="size-4" />
+                      <UsersThreeIcon className="size-4 shrink-0" />
                       {data.owningTeam.name}
                     </>
                   ),
@@ -276,6 +273,7 @@ export function ProjectSharingPanel({
                   textSize="xsmall"
                   textTone="subtle"
                   width="auto"
+                  minWidth="0"
                 >
                   {done.markAt(OWNING_TEAM)}
                   <GrantLocales locales={data.owningTeamLocales} intl={intl} />
@@ -307,7 +305,13 @@ export function ProjectSharingPanel({
                   >
                     {/* On a phone the buttons go under the text instead of over it. */}
                     <Box display="flex" spacing="1.5u" alignY="center" collapseBelow="small">
-                      <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
+                      <Box
+                        display="flex"
+                        flexDirection="column"
+                        minWidth="0"
+                        flexSize="grow"
+                        spacing="0.5u"
+                      >
                         <Row
                           spacing="1u"
                           alignY="center"
@@ -479,13 +483,6 @@ function GrantLocales({ locales, intl }: { locales: string[]; intl: IntlShape })
       </Text>
     );
   }
-  return (
-    <>
-      {locales.map((locale) => (
-        <Badge key={locale} variant="secondary">
-          <Language locale={locale} show="name" />
-        </Badge>
-      ))}
-    </>
-  );
+  // Edit and Change list the rest, also where nothing can be hovered.
+  return <LanguageList locales={locales} limit={3} />;
 }

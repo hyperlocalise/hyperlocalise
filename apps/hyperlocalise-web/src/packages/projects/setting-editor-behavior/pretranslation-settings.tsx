@@ -18,8 +18,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Box } from "@/components/ui/layout/box";
-import { LockedNote } from "@/components/ui/locked";
 import { Spinner } from "@/components/ui/spinner";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
@@ -41,6 +39,7 @@ export function PretranslationSettings({
   isLoading: boolean;
   /** `EditorBehaviorSettings` above it says so, since both load together. */
   isError: boolean;
+  /** `EditorBehaviorSettings` says who may, too. */
   canManage: boolean;
   onChange: (change: Partial<PretranslationPolicy>) => Promise<unknown>;
 }) {
@@ -61,13 +60,6 @@ export function PretranslationSettings({
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} />}
     >
-      {canManage ? null : (
-        <Box paddingBottom="2u">
-          <LockedNote kind="viewOnly">
-            <FormattedMessage {...projectContentEditorBehaviorMessages.managerOnly} />
-          </LockedNote>
-        </Box>
-      )}
       {isLoading || !policy ? (
         isError ? null : (
           <Spinner />

@@ -168,7 +168,7 @@ export function ProjectMemoriesPanel({
             const pending = attachment.pendingPromotionCount;
             return (
               <ListItem key={attachment.memoryId}>
-                <Box display="grid" spacing="1u">
+                <Box display="flex" flexDirection="column" minWidth="0" spacing="1u">
                   <Row
                     spacing="1.5u"
                     alignX="spaceBetween"
