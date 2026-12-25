@@ -27,7 +27,9 @@ import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { LockedNote } from "@/components/ui/locked";
 import { Title, TypographyP } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { SaveErrorAlert } from "@/packages/hyperlab/explaining-failures/save-error-alert";
 import type { RenderExperimentLink } from "@/packages/hyperlab/running-experiments/experiment-issues";
@@ -166,6 +168,11 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
       {detail.isPending ? <HyperlabLoadingRows /> : null}
       {flag ? (
         <Rows spacing="3u">
+          {canWrite ? null : (
+            <LockedNote kind="viewOnly">
+              <FormattedMessage {...messages.viewOnly} />
+            </LockedNote>
+          )}
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <FlagKindBadge kind={flag.kind} />
             <code className="font-mono text-xs break-all">{flag.key}</code>
@@ -177,19 +184,20 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
             ) : null}
           </Row>
           {saving.error ? <SaveErrorAlert error={saving.error} /> : null}
-          <Box maxWidth="form">
-            <Field>
-              <FieldLabel htmlFor="hyperlab-flag-description">
-                <FormattedMessage {...createFlagDialogMessages.description} />
-              </FieldLabel>
-              <Input
-                id="hyperlab-flag-description"
-                value={store.description}
-                onChange={(event) => store.setDescription(event.target.value)}
-                disabled={!canWrite}
-              />
-            </Field>
-          </Box>
+          <ViewOnlyFields when={!canWrite}>
+            <Box maxWidth="form">
+              <Field>
+                <FieldLabel htmlFor="hyperlab-flag-description">
+                  <FormattedMessage {...createFlagDialogMessages.description} />
+                </FieldLabel>
+                <Input
+                  id="hyperlab-flag-description"
+                  value={store.description}
+                  onChange={(event) => store.setDescription(event.target.value)}
+                />
+              </Field>
+            </Box>
+          </ViewOnlyFields>
           {flag.kind === "config" ? (
             <Rows tagName="section" spacing="1.5u">
               <Title tagName="h2" typographyRole="section-title" id="hyperlab-flag-config-label">
@@ -200,15 +208,16 @@ export const HyperlabFlagPage = observer(function HyperlabFlagPage({
                   <FormattedMessage {...messages.configNotice} />
                 </AlertDescription>
               </Alert>
-              <HyperlabJsonEditor
-                id="hyperlab-flag-config"
-                labelledBy="hyperlab-flag-config-label"
-                value={store.configText}
-                result={store.config}
-                disabled={!canWrite}
-                onChange={(text) => store.setConfigText(text)}
-                onFormat={() => store.formatConfig()}
-              />
+              <ViewOnlyFields when={!canWrite}>
+                <HyperlabJsonEditor
+                  id="hyperlab-flag-config"
+                  labelledBy="hyperlab-flag-config-label"
+                  value={store.configText}
+                  result={store.config}
+                  onChange={(text) => store.setConfigText(text)}
+                  onFormat={() => store.formatConfig()}
+                />
+              </ViewOnlyFields>
               {store.configDirty ? (
                 <TypographyP size="xsmall" tone="subtle" breakBehavior="all">
                   <FormattedMessage

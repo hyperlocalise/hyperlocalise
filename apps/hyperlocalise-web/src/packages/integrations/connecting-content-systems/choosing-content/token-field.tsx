@@ -29,7 +29,6 @@ export function TokenField({
   showLabel,
   hideLabel,
   value,
-  disabled,
   onValueChange,
 }: {
   label: MessageDescriptor;
@@ -38,7 +37,6 @@ export function TokenField({
   showLabel: MessageDescriptor;
   hideLabel: MessageDescriptor;
   value: string;
-  disabled: boolean;
   onValueChange: (token: string) => void;
 }) {
   const intl = useIntl();
@@ -57,7 +55,6 @@ export function TokenField({
           id={id}
           type={isShown ? "text" : "password"}
           value={value}
-          disabled={disabled}
           autoComplete="off"
           onChange={(event) => onValueChange(event.currentTarget.value)}
           placeholder={placeholder ? intl.formatMessage(placeholder) : undefined}
@@ -66,7 +63,6 @@ export function TokenField({
           type="button"
           variant="outline"
           size="icon"
-          disabled={disabled}
           aria-label={intl.formatMessage(isShown ? hideLabel : showLabel)}
           onClick={() => setIsShown((current) => !current)}
         >

@@ -226,7 +226,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
               distributions={distributions}
               current={ota}
               value={ota?.distributionId ?? ""}
-              disabled={!canEdit || isBusy}
+              disabled={isBusy}
               onChange={(distributionId) => {
                 if (distributionId !== (ota?.distributionId ?? "")) {
                   change.start({

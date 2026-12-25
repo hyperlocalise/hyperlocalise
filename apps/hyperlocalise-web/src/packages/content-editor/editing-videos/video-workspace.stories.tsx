@@ -75,6 +75,7 @@ function TextOnScreen() {
       frameReady
       extracting={false}
       canEdit
+      isBusy={false}
       targetLocale="de"
       timestamp={1.5}
       tab={tab}

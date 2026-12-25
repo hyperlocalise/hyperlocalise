@@ -14,6 +14,8 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
+
 import { HyperlabRolloutControl } from "./rollout-control";
 
 const meta = {
@@ -50,4 +52,13 @@ export const Default: Story = {
   },
 };
 
-export const Disabled: Story = { args: { disabled: true } };
+/** For people who may only look at it. */
+export const ViewOnly: Story = {
+  decorators: [
+    (Story) => (
+      <ViewOnlyFields>
+        <Story />
+      </ViewOnlyFields>
+    ),
+  ],
+};

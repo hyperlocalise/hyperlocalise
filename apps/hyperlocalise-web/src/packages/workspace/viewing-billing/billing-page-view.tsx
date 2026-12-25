@@ -24,6 +24,7 @@ import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
+import { LockedNote } from "@/components/ui/locked";
 import { Meter } from "@/components/ui/meter";
 import { PageHeader } from "@/components/ui/page-header";
 import { Text } from "@/components/ui/typography";
@@ -125,28 +126,30 @@ export function BillingPageView({
     <Rows spacing="3u" data-testid="page-billing">
       <BillingPageHeading
         action={
-          <Button
-            variant="outline"
-            size="sm"
-            pending={actionPending === "portal"}
-            pendingLabel={<FormattedMessage {...messages.openingPortal} />}
-            disabled={!canManageBilling || action.isPending}
-            onClick={() =>
-              action.start({ id: "portal", failed: messages.portalFailed, run: onOpenPortal })
-            }
-          >
-            <>
-              <FormattedMessage {...messages.manageBilling} />
-              <ArrowSquareOutIcon data-icon="inline-end" />
-            </>
-          </Button>
+          canManageBilling ? (
+            <Button
+              variant="outline"
+              size="sm"
+              pending={actionPending === "portal"}
+              pendingLabel={<FormattedMessage {...messages.openingPortal} />}
+              disabled={action.isPending}
+              onClick={() =>
+                action.start({ id: "portal", failed: messages.portalFailed, run: onOpenPortal })
+              }
+            >
+              <>
+                <FormattedMessage {...messages.manageBilling} />
+                <ArrowSquareOutIcon data-icon="inline-end" />
+              </>
+            </Button>
+          ) : null
         }
       />
       {failedAction === "portal" ? failure.notice : null}
       {!canManageBilling ? (
-        <Text size="xsmall" tone="subtle">
-          <FormattedMessage {...messages.adminOnlyPortal} />
-        </Text>
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.viewOnly} />
+        </LockedNote>
       ) : null}
 
       <Row spacing="2u" collapseBelow="large">
@@ -345,11 +348,11 @@ export function BillingPageView({
                     <Badge variant="secondary">
                       <FormattedMessage {...messages.currentPlan} />
                     </Badge>
-                  ) : (
+                  ) : canManageBilling ? (
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={!canManageBilling || action.isPending}
+                      disabled={action.isPending}
                       onClick={() =>
                         action.start({
                           id: `attach-${offer.id}`,
@@ -364,7 +367,7 @@ export function BillingPageView({
                         <FormattedMessage {...messages.selectPlan} />
                       )}
                     </Button>
-                  )}
+                  ) : null}
                 </Row>
                 {failedAction === `attach-${offer.id}` && failure.notice ? (
                   <Box paddingTop="1u">{failure.notice}</Box>

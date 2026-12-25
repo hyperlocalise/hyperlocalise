@@ -101,7 +101,6 @@ export const AssignmentRow = observer(function AssignmentRow({
               )
             }
             placeholder={intl.formatMessage(experimentWordsMessages.flagValuePlaceholder)}
-            disabled={!canEdit}
             aria-invalid={!parsed.ok}
           />
           {parsed.ok ? null : (
@@ -134,7 +133,7 @@ export const AssignmentRow = observer(function AssignmentRow({
           {done.markAt(assignment.flagId)}
           <Switch
             checked={assignment.enabled}
-            disabled={!canEdit || change.isPending}
+            disabled={change.isPending}
             aria-label={intl.formatMessage(experimentWordsMessages.flagEnabledLabel, {
               flag: name,
             })}

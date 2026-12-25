@@ -387,7 +387,7 @@ export const ReadOnly: Story = {
   play: async ({ args }) => {
     const body = within(document.body);
     const hint = await body.findByText(
-      "You can view the tags on this screenshot but not change them.",
+      "Ask an admin or localization manager to change these tags.",
     );
     await waitFor(() => expect(hint).toBeVisible());
     await expect(body.queryByRole("button", { name: "Replace image" })).not.toBeInTheDocument();

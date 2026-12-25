@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Switch } from "@/components/ui/switch";
 import { Title, TypographyP } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 
 import type { DictionaryVariantGroup } from "./dictionary-variants";
 import { dictionaryVariantsPanelMessages as messages } from "./dictionary-variants-panel.messages";
@@ -52,35 +53,37 @@ export function DictionaryVariantsPanel({
           <FormattedMessage {...messages.help} />
         </TypographyP>
       </Box>
-      <List variant="divided" frame="outline">
-        {groups.map((group) => (
-          <Box
-            tagName="li"
-            key={group.key}
-            display="flex"
-            alignY="start"
-            alignX="spaceBetween"
-            spacing="1.5u"
-            paddingX="1.5u"
-            paddingY="1u"
-          >
-            <Label htmlFor={`${id}-${group.key}`} weight="regular">
-              {group.variants.length > 0
-                ? intl.formatMessage(messages.share, {
-                    base: group.base,
-                    variants: intl.formatList(group.variants, { type: "conjunction" }),
-                  })
-                : intl.formatMessage(messages.shareWithoutVariants, { base: group.base })}
-            </Label>
-            <Switch
-              id={`${id}-${group.key}`}
-              checked={group.shared}
-              disabled={!canEdit || pending}
-              onCheckedChange={(checked) => onChange(group.base, checked)}
-            />
-          </Box>
-        ))}
-      </List>
+      <ViewOnlyFields when={!canEdit}>
+        <List variant="divided" frame="outline">
+          {groups.map((group) => (
+            <Box
+              tagName="li"
+              key={group.key}
+              display="flex"
+              alignY="start"
+              alignX="spaceBetween"
+              spacing="1.5u"
+              paddingX="1.5u"
+              paddingY="1u"
+            >
+              <Label htmlFor={`${id}-${group.key}`} weight="regular">
+                {group.variants.length > 0
+                  ? intl.formatMessage(messages.share, {
+                      base: group.base,
+                      variants: intl.formatList(group.variants, { type: "conjunction" }),
+                    })
+                  : intl.formatMessage(messages.shareWithoutVariants, { base: group.base })}
+              </Label>
+              <Switch
+                id={`${id}-${group.key}`}
+                checked={group.shared}
+                disabled={pending}
+                onCheckedChange={(checked) => onChange(group.base, checked)}
+              />
+            </Box>
+          ))}
+        </List>
+      </ViewOnlyFields>
       {failure}
     </section>
   );

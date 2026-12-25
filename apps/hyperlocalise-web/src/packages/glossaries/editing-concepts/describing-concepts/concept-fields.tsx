@@ -24,13 +24,11 @@ import type { ConceptDraft } from "../glossary-concept-store";
 export function ConceptFields({
   primaryTerm,
   draft,
-  disabled,
   onChange,
 }: {
   /** Follows the source term, so people can't type here. */
   primaryTerm: string;
   draft: ConceptDraft;
-  disabled: boolean;
   onChange: (patch: Partial<ConceptDraft>) => void;
 }) {
   return (
@@ -39,7 +37,7 @@ export function ConceptFields({
         <FieldLabel>
           <FormattedMessage {...messages.primaryTermLabel} />
         </FieldLabel>
-        <Input value={primaryTerm} disabled={disabled} readOnly />
+        <Input value={primaryTerm} readOnly />
       </Field>
       <Field density="compact">
         <FieldLabel>
@@ -48,7 +46,6 @@ export function ConceptFields({
         <Input
           value={draft.subject}
           onChange={(event) => onChange({ subject: event.target.value })}
-          disabled={disabled}
         />
       </Field>
       <Field density="compact">
@@ -58,14 +55,12 @@ export function ConceptFields({
         <Textarea
           value={draft.definition}
           onChange={(event) => onChange({ definition: event.target.value })}
-          disabled={disabled}
         />
       </Field>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
           checked={draft.translatable}
           onCheckedChange={(checked) => onChange({ translatable: Boolean(checked) })}
-          disabled={disabled}
         />
         <FormattedMessage {...messages.translatableLabel} />
       </label>
@@ -73,21 +68,13 @@ export function ConceptFields({
         <FieldLabel>
           <FormattedMessage {...messages.noteLabel} />
         </FieldLabel>
-        <Textarea
-          value={draft.note}
-          onChange={(event) => onChange({ note: event.target.value })}
-          disabled={disabled}
-        />
+        <Textarea value={draft.note} onChange={(event) => onChange({ note: event.target.value })} />
       </Field>
       <Field density="compact">
         <FieldLabel>
           <FormattedMessage {...messages.urlLabel} />
         </FieldLabel>
-        <Input
-          value={draft.url}
-          onChange={(event) => onChange({ url: event.target.value })}
-          disabled={disabled}
-        />
+        <Input value={draft.url} onChange={(event) => onChange({ url: event.target.value })} />
       </Field>
     </div>
   );

@@ -27,6 +27,8 @@ import { Text, Title } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { LockedNote } from "@/components/ui/locked";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
@@ -506,13 +508,13 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                     </Title>
                     <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                       {props.actions}
-                      {props.onRegenerate ? (
+                      {props.onRegenerate && props.canEdit ? (
                         <Button
                           size="xs"
                           variant={props.targetSrc ? "outline" : "default"}
                           pending={generating || props.isBusy}
                           pendingLabel={intl.formatMessage(generateImageMessages.localising)}
-                          disabled={!props.canEdit || !props.sourceSrc || busy || conflict}
+                          disabled={!props.sourceSrc || busy || conflict}
                           onClick={() => setGenerateOpen(true)}
                         >
                           {intl.formatMessage(
@@ -611,11 +613,11 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                         {generationRefusal ??
                           intl.formatMessage(generateImageMessages.generationError)}
                       </Text>
-                      {generationRefusal ? null : (
+                      {generationRefusal || !props.canEdit ? null : (
                         <Button
                           size="xs"
                           variant="outline"
-                          disabled={!props.canEdit || busy || conflict}
+                          disabled={busy || conflict}
                           onClick={() => void generate(failedInstructions).catch(() => undefined)}
                         >
                           {intl.formatMessage(messages.retry)}
@@ -686,13 +688,13 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   </Box>
                 ) : null}
               </Title>
-              {layers ? (
+              {layers && props.canEdit ? (
                 <Button
                   size="xs"
                   variant="outline"
                   pending={status === "saving"}
                   pendingLabel={intl.formatMessage(messages.saving)}
-                  disabled={!dirty || busy || !props.canEdit || conflict}
+                  disabled={!dirty || busy || conflict}
                   onClick={() => void persist("save")}
                 >
                   {intl.formatMessage(messages.save)}
@@ -700,9 +702,14 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               ) : null}
             </Box>
             <Box display="flex" flexDirection="column" spacing="2u" padding="2u">
+              {props.canEdit ? null : (
+                <LockedNote kind="viewOnly">
+                  <FormattedMessage {...messages.askToChange} />
+                </LockedNote>
+              )}
               {status === "loading" ? (
                 <Spinner />
-              ) : !layers ? (
+              ) : !layers && !props.canEdit ? null : !layers ? (
                 <>
                   <Text size="small" tone="subtle">
                     {intl.formatMessage(requests ? messages.intro : messages.external)}
@@ -711,7 +718,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                     size="sm"
                     pending={status === "extracting"}
                     pendingLabel={intl.formatMessage(messages.extracting)}
-                    disabled={!requests || !props.canEdit || busy || Boolean(error)}
+                    disabled={!requests || busy || Boolean(error)}
                     onClick={() => void persist("extract")}
                   >
                     {intl.formatMessage(messages.extract)}
@@ -751,46 +758,54 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                     </ScrollArea>
                   </Box>
                   {selected ? (
-                    <>
+                    <ViewOnlyFields when={!props.canEdit}>
                       <label className="flex flex-col gap-2 text-xs font-medium">
                         {intl.formatMessage(messages.sourceText)}
                         <Textarea
                           value={selected.text}
                           maxLength={4000}
-                          disabled={!props.canEdit || busy}
+                          disabled={busy}
                           onChange={(event) => editRegion({ text: event.target.value })}
                           minHeight="medium"
                         />
                       </label>
                       <label className="flex flex-col gap-2 text-xs font-medium">
-                        <FormattedMessage
-                          {...messages.replacement}
-                          values={{ locale: <Language locale={props.targetLocale} show="code" /> }}
-                        />
+                        <Text tagName="span" size="inherit">
+                          <FormattedMessage
+                            {...messages.replacement}
+                            values={{
+                              locale: <Language locale={props.targetLocale} show="code" />,
+                            }}
+                          />
+                        </Text>
                         <Textarea
                           value={selected.translations[props.targetLocale]?.text ?? ""}
                           maxLength={4000}
-                          disabled={!props.canEdit || busy}
+                          disabled={busy}
                           placeholder={intl.formatMessage(messages.replacementHint)}
                           onChange={(event) => editTranslation("text", event.target.value)}
                           minHeight="medium"
                         />
                       </label>
                       <label className="flex flex-col gap-2 text-xs font-medium">
-                        <FormattedMessage
-                          {...messages.instructions}
-                          values={{ locale: <Language locale={props.targetLocale} show="code" /> }}
-                        />
+                        <Text tagName="span" size="inherit">
+                          <FormattedMessage
+                            {...messages.instructions}
+                            values={{
+                              locale: <Language locale={props.targetLocale} show="code" />,
+                            }}
+                          />
+                        </Text>
                         <Textarea
                           value={selected.translations[props.targetLocale]?.instructions ?? ""}
                           maxLength={2000}
-                          disabled={!props.canEdit || busy}
+                          disabled={busy}
                           placeholder={intl.formatMessage(messages.instructionsHint)}
                           onChange={(event) => editTranslation("instructions", event.target.value)}
                           minHeight="medium"
                         />
                       </label>
-                    </>
+                    </ViewOnlyFields>
                   ) : null}
                 </>
               )}
@@ -799,7 +814,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   <Text role="alert" size="small" tone="critical">
                     {error}
                   </Text>
-                  {errorRefused ? null : (
+                  {errorRefused || (!props.canEdit && !conflict) ? null : (
                     <Button
                       size="xs"
                       variant="outline"

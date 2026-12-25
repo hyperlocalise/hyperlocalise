@@ -81,4 +81,10 @@ export const dictionaryHeaderMessages = defineMessages({
     id: "ezDOv6N55F",
     description: "Chip for locales not shown in the dictionary header",
   },
+  viewOnly: {
+    defaultMessage: "Ask an admin or localization manager to change this dictionary.",
+    id: "0qn/gFmUB1",
+    description:
+      "Follows 'View only.' under the name of a dictionary, for people who can't change it",
+  },
 });

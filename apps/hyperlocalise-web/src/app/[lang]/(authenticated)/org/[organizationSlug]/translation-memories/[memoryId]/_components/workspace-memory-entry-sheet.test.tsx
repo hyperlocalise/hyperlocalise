@@ -181,7 +181,7 @@ describe("WorkspaceMemoryEntrySheet", () => {
     renderSheet();
 
     await waitFor(() => {
-      expect(screen.getByText("This entry is read-only.")).toBeInTheDocument();
+      expect(screen.getByText("Change this entry in the connected TMS.")).toBeInTheDocument();
     });
     expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
   });

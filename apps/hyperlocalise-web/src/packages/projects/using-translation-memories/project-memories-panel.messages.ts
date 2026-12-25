@@ -104,4 +104,11 @@ export const projectTranslationMemoriesMessages = defineMessages({
     id: "030LCB+u0+",
     description: "Error in the promote confirmation when the memory's projects fail to load",
   },
+  viewOnly: {
+    defaultMessage:
+      "Ask an admin or localization manager to change how this project uses its memories.",
+    id: "2Y69hL8m1O",
+    description:
+      "Follows 'View only.' under the title of a project's translation memories, for people who can't change them",
+  },
 });

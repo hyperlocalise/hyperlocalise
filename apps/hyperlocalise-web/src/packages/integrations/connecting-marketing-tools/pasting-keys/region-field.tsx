@@ -18,6 +18,7 @@ import { FormattedMessage, type MessageDescriptor } from "react-intl";
 import { Field, FieldTitle } from "@/components/ui/field";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Text } from "@/components/ui/typography";
+import { useViewOnly, ViewOnlyValue } from "@/components/ui/view-only-fields";
 
 /** Which of a product's data centers has the account. */
 export function RegionField<Region extends string>({
@@ -38,24 +39,29 @@ export function RegionField<Region extends string>({
   onValueChange: (region: Region) => void;
 }) {
   const labelId = useId();
+  const isViewOnly = useViewOnly();
   return (
     <Field>
       <FieldTitle id={labelId}>
         <FormattedMessage {...label} />
       </FieldTitle>
-      <SegmentedControl
-        aria-labelledby={labelId}
-        variant="outline"
-        value={value}
-        disabled={disabled}
-        onValueChange={onValueChange}
-      >
-        {regions.map((region) => (
-          <SegmentedControlItem key={region} value={region}>
-            {regionLabel(region)}
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
+      {isViewOnly ? (
+        <ViewOnlyValue>{value ? regionLabel(value) : null}</ViewOnlyValue>
+      ) : (
+        <SegmentedControl
+          aria-labelledby={labelId}
+          variant="outline"
+          value={value}
+          disabled={disabled}
+          onValueChange={onValueChange}
+        >
+          {regions.map((region) => (
+            <SegmentedControlItem key={region} value={region}>
+              {regionLabel(region)}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      )}
       <Text size="small" tone="subtle">
         <FormattedMessage {...hint} />
       </Text>

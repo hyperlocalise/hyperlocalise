@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
+import { useViewOnly } from "@/components/ui/view-only-fields";
 import type {
   ExperimentCriterionAttributeNode,
   ExperimentCriterionMatch,
@@ -58,16 +59,15 @@ function keepNumber(previous: ExperimentCriterionAttributeNode["value"], text: s
 export function HyperlabCriterionBuilder({
   group,
   onChange,
-  disabled,
   showProblems = false,
 }: {
   group: HyperlabRuleGroup;
   onChange: (next: HyperlabRuleGroup) => void;
-  disabled?: boolean;
   /** Marks rules that cannot be saved. Off until the first try, so a new rule is not an error. */
   showProblems?: boolean;
 }) {
   const intl = useIntl();
+  const viewOnly = useViewOnly();
   const combinerItems = [
     { value: "and", label: intl.formatMessage(messages.matchAll) },
     { value: "or", label: intl.formatMessage(messages.matchAny) },
@@ -84,7 +84,6 @@ export function HyperlabCriterionBuilder({
               onChange({ ...group, type: next });
             }
           }}
-          disabled={disabled}
         >
           <SelectTrigger aria-label={intl.formatMessage(messages.matchModeLabel)} width="sm">
             <SelectValue />
@@ -99,7 +98,7 @@ export function HyperlabCriterionBuilder({
             </SelectGroup>
           </SelectContent>
         </Select>
-        {disabled ? null : (
+        {viewOnly ? null : (
           <Button
             type="button"
             variant="outline"
@@ -146,7 +145,6 @@ export function HyperlabCriterionBuilder({
                             nextRules[index] = { ...rule, name };
                             onChange({ ...group, rules: nextRules });
                           }}
-                          disabled={disabled}
                         >
                           <SelectTrigger width="full">
                             <SelectValue />
@@ -180,7 +178,6 @@ export function HyperlabCriterionBuilder({
                             nextRules[index] = { ...rule, match };
                             onChange({ ...group, rules: nextRules });
                           }}
-                          disabled={disabled}
                         >
                           <SelectTrigger width="full">
                             <SelectValue />
@@ -207,7 +204,6 @@ export function HyperlabCriterionBuilder({
                             aria-label={intl.formatMessage(messages.ruleValueLabel)}
                             aria-invalid={problem === "value" || problem === "number"}
                             value={attributeValueToInput(rule)}
-                            disabled={disabled}
                             onChange={(event) => {
                               const nextRules = group.rules.slice();
                               nextRules[index] = {
@@ -246,7 +242,6 @@ export function HyperlabCriterionBuilder({
                         id={`hyperlab-custom-attribute-${index}`}
                         value={rule.name}
                         aria-invalid={problem === "name"}
-                        disabled={disabled}
                         onChange={(event) => {
                           const nextRules = group.rules.slice();
                           nextRules[index] = { ...rule, name: event.target.value };
@@ -260,7 +255,7 @@ export function HyperlabCriterionBuilder({
                       ) : null}
                     </Field>
                   ) : null}
-                  {disabled ? null : (
+                  {viewOnly ? null : (
                     <Button
                       type="button"
                       variant="ghost"

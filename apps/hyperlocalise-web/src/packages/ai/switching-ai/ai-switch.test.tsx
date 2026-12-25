@@ -71,6 +71,8 @@ describe("AiSwitch", () => {
   it("can only be read by people who may not change it", () => {
     renderSwitch({ canChange: false });
 
-    expect(screen.getByRole("switch", { name: "Use AI" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByText("View only.")).toBeVisible();
+    expect(screen.getByText("On")).toBeVisible();
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 });

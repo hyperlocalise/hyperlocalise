@@ -21,10 +21,12 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
+import { LockedNote } from "@/components/ui/locked";
 import { PageHeader } from "@/components/ui/page-header";
 import { SearchField } from "@/components/ui/search-field";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
+import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
@@ -141,7 +143,9 @@ export const GlossaryConceptEditor = observer(function GlossaryConceptEditor({
           isCreatingConcept ? <FormattedMessage {...messages.addTermPageTitle} /> : sourceTermText
         }
         description={
-          isCreatingConcept ? null : <FormattedMessage {...messages.editTermPageTitle} />
+          isCreatingConcept || !canContribute ? null : (
+            <FormattedMessage {...messages.editTermPageTitle} />
+          )
         }
         actions={
           <>
@@ -173,6 +177,11 @@ export const GlossaryConceptEditor = observer(function GlossaryConceptEditor({
           </>
         }
       />
+      {canContribute ? null : (
+        <LockedNote kind="viewOnly">
+          <FormattedMessage {...messages.viewOnly} />
+        </LockedNote>
+      )}
       {saveFailure.notice}
       <Box
         tagName="section"
@@ -182,141 +191,145 @@ export const GlossaryConceptEditor = observer(function GlossaryConceptEditor({
         border="standard"
         padding="2u"
       >
-        <div className={cn("grid gap-5", showReviewPanel && "xl:grid-cols-[minmax(0,1fr)_16rem]")}>
-          <div className="grid min-h-0 gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
-            <ConceptFields
-              primaryTerm={sourceTermText}
-              draft={store.conceptDraft}
-              disabled={!canContribute}
-              onChange={(patch) => store.updateConceptDraft(patch)}
-            />
-            <Box minHeight="0" minWidth="0">
-              <Box
-                paddingBottom="2u"
-                display="flex"
-                spacing="1u"
-                alignY="center"
-                alignX="spaceBetween"
-                collapseBelow="small"
-              >
-                <Box minWidth="0" flexSize="grow">
-                  <SearchField
-                    label={intl.formatMessage(messages.filterLanguages)}
-                    placeholder={intl.formatMessage(messages.filterLanguages)}
-                    value={store.languageFilter}
-                    disabled={isDirty}
-                    onValueChange={(value) => store.setLanguageFilter(value)}
-                  />
-                </Box>
-                <Button
-                  type="button"
-                  variant="outline"
-                  width="full-on-mobile"
-                  disabled={!canContribute || locales.length === 0}
-                  onClick={() => store.setLocalePickerOpen(true)}
-                >
-                  <PlusIcon />
-                  <FormattedMessage {...messages.addTerm} />
-                </Button>
-              </Box>
-              {!isCreatingConcept && termsPage && (termsPage.hasMore || store.termCursor) ? (
+        <ViewOnlyFields when={!canContribute}>
+          <div
+            className={cn("grid gap-5", showReviewPanel && "xl:grid-cols-[minmax(0,1fr)_16rem]")}
+          >
+            <div className="grid min-h-0 gap-5 lg:grid-cols-[15rem_minmax(0,1fr)]">
+              <ConceptFields
+                primaryTerm={sourceTermText}
+                draft={store.conceptDraft}
+                onChange={(patch) => store.updateConceptDraft(patch)}
+              />
+              <Box minHeight="0" minWidth="0">
                 <Box
+                  paddingBottom="2u"
                   display="flex"
+                  spacing="1u"
                   alignY="center"
                   alignX="spaceBetween"
-                  spacing="1u"
-                  border="bottom"
-                  paddingBottom="1.5u"
+                  collapseBelow="small"
                 >
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={!store.termCursor || isDirty || termsPage.loading}
-                    onClick={() => store.goToPreviousTermPage()}
-                  >
-                    <FormattedMessage {...messages.previousTerms} />
-                  </Button>
-                  <Text size="xsmall" tone="subtle" numeric="tabular">
-                    <FormattedMessage
-                      {...messages.termsShownOfTotal}
-                      values={{
-                        shown: termsPage.returned,
-                        total: termsPage.total,
-                      }}
+                  <Box minWidth="0" flexSize="grow">
+                    <SearchField
+                      label={intl.formatMessage(messages.filterLanguages)}
+                      placeholder={intl.formatMessage(messages.filterLanguages)}
+                      value={store.languageFilter}
+                      disabled={isDirty}
+                      onValueChange={(value) => store.setLanguageFilter(value)}
                     />
-                  </Text>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={!termsPage.nextCursor || isDirty || termsPage.loading}
-                    onClick={() => store.goToNextTermPage(termsPage.nextCursor)}
-                  >
-                    <FormattedMessage {...messages.nextTerms} />
-                  </Button>
+                  </Box>
+                  {canContribute ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      width="full-on-mobile"
+                      disabled={locales.length === 0}
+                      onClick={() => store.setLocalePickerOpen(true)}
+                    >
+                      <PlusIcon />
+                      <FormattedMessage {...messages.addTerm} />
+                    </Button>
+                  ) : null}
                 </Box>
-              ) : null}
-              <TermLanguageDialog
-                open={store.localePickerOpen}
-                onOpenChange={(open) => store.setLocalePickerOpen(open)}
-                locales={locales}
-                onPick={addTerm}
-              />
-              <Box display="grid" spacing="2u">
-                {isCreatingConcept
-                  ? store.creatingTermGroups.map((group) => (
-                      <LanguageTerms
-                        key={group.locale}
-                        locale={group.locale}
-                        isSource={group.locale === sourceLocale}
-                        onAddTerm={canContribute ? () => addTerm(group.locale) : undefined}
-                      >
-                        {group.terms.map((term) => (
-                          <CreatingTerm
-                            key={term.id}
-                            store={store}
-                            termId={term.id}
-                            isSource={term.locale === sourceLocale}
-                            canContribute={canContribute}
-                            matchingDefaults={matchingDefaults}
-                          />
-                        ))}
-                      </LanguageTerms>
-                    ))
-                  : null}
-                {termGroups.map((group) => (
-                  <LanguageTerms
-                    key={group.locale}
-                    locale={group.locale}
-                    isSource={group.locale === sourceLocale}
-                    onAddTerm={canContribute ? () => store.startNewTerm(group.locale) : undefined}
+                {!isCreatingConcept && termsPage && (termsPage.hasMore || store.termCursor) ? (
+                  <Box
+                    display="flex"
+                    alignY="center"
+                    alignX="spaceBetween"
+                    spacing="1u"
+                    border="bottom"
+                    paddingBottom="1.5u"
                   >
-                    {group.terms.map((term) => (
-                      <SavedTerm
-                        key={term.id}
-                        store={store}
-                        term={term}
-                        canContribute={canContribute}
-                        matchingDefaults={matchingDefaults}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={!store.termCursor || isDirty || termsPage.loading}
+                      onClick={() => store.goToPreviousTermPage()}
+                    >
+                      <FormattedMessage {...messages.previousTerms} />
+                    </Button>
+                    <Text size="xsmall" tone="subtle" numeric="tabular">
+                      <FormattedMessage
+                        {...messages.termsShownOfTotal}
+                        values={{
+                          shown: termsPage.returned,
+                          total: termsPage.total,
+                        }}
                       />
-                    ))}
-                    {store.newTermLocale === group.locale && canContribute ? (
-                      <AddedTerm store={store} matchingDefaults={matchingDefaults} />
-                    ) : null}
-                  </LanguageTerms>
-                ))}
+                    </Text>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={!termsPage.nextCursor || isDirty || termsPage.loading}
+                      onClick={() => store.goToNextTermPage(termsPage.nextCursor)}
+                    >
+                      <FormattedMessage {...messages.nextTerms} />
+                    </Button>
+                  </Box>
+                ) : null}
+                <TermLanguageDialog
+                  open={store.localePickerOpen}
+                  onOpenChange={(open) => store.setLocalePickerOpen(open)}
+                  locales={locales}
+                  onPick={addTerm}
+                />
+                <Box display="grid" spacing="2u">
+                  {isCreatingConcept
+                    ? store.creatingTermGroups.map((group) => (
+                        <LanguageTerms
+                          key={group.locale}
+                          locale={group.locale}
+                          isSource={group.locale === sourceLocale}
+                          onAddTerm={canContribute ? () => addTerm(group.locale) : undefined}
+                        >
+                          {group.terms.map((term) => (
+                            <CreatingTerm
+                              key={term.id}
+                              store={store}
+                              termId={term.id}
+                              isSource={term.locale === sourceLocale}
+                              matchingDefaults={matchingDefaults}
+                            />
+                          ))}
+                        </LanguageTerms>
+                      ))
+                    : null}
+                  {termGroups.map((group) => (
+                    <LanguageTerms
+                      key={group.locale}
+                      locale={group.locale}
+                      isSource={group.locale === sourceLocale}
+                      onAddTerm={canContribute ? () => store.startNewTerm(group.locale) : undefined}
+                    >
+                      {group.terms.map((term) => (
+                        <SavedTerm
+                          key={term.id}
+                          store={store}
+                          term={term}
+                          canContribute={canContribute}
+                          matchingDefaults={matchingDefaults}
+                        />
+                      ))}
+                      {store.newTermLocale === group.locale && canContribute ? (
+                        <AddedTerm store={store} matchingDefaults={matchingDefaults} />
+                      ) : null}
+                    </LanguageTerms>
+                  ))}
+                </Box>
               </Box>
-            </Box>
+            </div>
+            {showReviewPanel && reviewTerm ? (
+              <TermReviewPanel
+                locale={reviewTerm.locale}
+                draft={store.termDraftFor(reviewTerm)}
+                onStatusChange={(status) => store.updateTermDraft(reviewTerm.id, { status })}
+              />
+            ) : null}
           </div>
-          {showReviewPanel && reviewTerm ? (
-            <TermReviewPanel
-              locale={reviewTerm.locale}
-              draft={store.termDraftFor(reviewTerm)}
-              onStatusChange={(status) => store.updateTermDraft(reviewTerm.id, { status })}
-            />
-          ) : null}
-        </div>
+        </ViewOnlyFields>
         {canContribute ? (
           <Box display="flex" width="full" alignX="end" border="top" paddingTop="2u">
             <DeleteDialog
@@ -360,13 +373,11 @@ const CreatingTerm = observer(function CreatingTerm({
   store,
   termId,
   isSource,
-  canContribute,
   matchingDefaults,
 }: {
   store: GlossaryConceptStore;
   termId: string;
   isSource: boolean;
-  canContribute: boolean;
   matchingDefaults: TermMatchingDefaults;
 }) {
   const term = store.creatingTermDrafts.find(({ id }) => id === termId);
@@ -392,7 +403,6 @@ const CreatingTerm = observer(function CreatingTerm({
             <TermDetails
               draft={term}
               defaults={matchingDefaults}
-              disabled={!canContribute}
               onChange={(patch) => store.updateCreatingTermDraft(termId, patch)}
             >
               {!isSource ? (
@@ -443,7 +453,6 @@ const SavedTerm = observer(function SavedTerm({
             <TermDetails
               draft={draft}
               defaults={matchingDefaults}
-              disabled={!canContribute}
               onChange={(patch) => store.updateTermDraft(term.id, patch)}
             >
               <Box
@@ -504,7 +513,6 @@ const AddedTerm = observer(function AddedTerm({
           <TermDetails
             draft={store.newTermDraft}
             defaults={matchingDefaults}
-            disabled={false}
             onChange={(patch) => store.updateNewTermDraft(patch)}
           />
         </TableCell>

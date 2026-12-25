@@ -31,6 +31,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton } from "./input-group";
 import { inputVariants } from "./input";
 import { useTopLayerContainer } from "./popout-document";
 import { POPUP_MOTION_CLASS_NAME } from "./popup-motion";
+import { useViewOnly, ViewOnlyValue } from "./view-only-fields";
 
 type DateRules = {
   /** The first and the last day allowed, as ISO days. */
@@ -222,6 +223,14 @@ export function DateInput({
   >) {
   const intl = useIntl();
   const { root, onClear } = useDatePicker(date);
+  const viewOnly = useViewOnly();
+  if (viewOnly) {
+    return (
+      <ViewOnlyValue id={id} label={label}>
+        {date.value ? formatDay(intl, date.value) : null}
+      </ViewOnlyValue>
+    );
+  }
   return (
     <SDK.DatePicker {...root} className="flex w-full min-w-0 flex-col gap-1">
       {({ invalid: wrong }) => (
