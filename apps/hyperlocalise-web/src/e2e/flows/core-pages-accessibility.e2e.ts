@@ -30,7 +30,7 @@ import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(aut
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
-import { projectCapturesSectionMessages as captureMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-captures-section.messages";
+import { capturesSectionMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures-section.messages";
 import { contentEditorSyncStatusMessages } from "@/components/content-editor/sync-status/content-editor-sync-status.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";

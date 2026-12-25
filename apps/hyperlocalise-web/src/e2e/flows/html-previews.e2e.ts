@@ -21,7 +21,7 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { projectCapturesSectionMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-captures-section.messages";
+import { capturesSectionMessages as messages } from "@/packages/screenshots/managing-captures/captures-section.messages";
 import { contentEditorHtmlPreviewMessages as previewMessages } from "@/components/content-editor/intelligence/content-editor-html-preview.messages";
 import { db, schema } from "@/lib/database/client";
 
