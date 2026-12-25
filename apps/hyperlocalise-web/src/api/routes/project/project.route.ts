@@ -311,6 +311,7 @@ import {
 } from "./project-translation-build-access";
 import { createJobRoutes } from "./job.route";
 import { createJobCostEstimateRoutes } from "./job-cost-estimate.route";
+import { createFileMatchAnalysisRoutes } from "./file-match-analysis.route";
 import { createProjectAssetRoutes } from "./project-assets.route";
 import { createTranslationAsSourceRoutes } from "./translation-as-source.route";
 import {
@@ -1312,6 +1313,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
     })
     .route("/:projectId/jobs", createJobRoutes({ jobQueue }))
     .route("/:projectId/job-cost-estimates", createJobCostEstimateRoutes())
+    .route("/:projectId/match-analysis", createFileMatchAnalysisRoutes())
     .route("/:projectId/qa-reports", createProjectQaReportScanRoutes({ translationQaScanQueue }))
     .route(
       "/:projectId/content-sync",
