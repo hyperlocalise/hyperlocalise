@@ -14,7 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { ContentEditorSegmentComment } from "@/packages/strings/describing-strings/string-types";
 
-import { groupCommentThreads } from "./content-editor-editor-comments-section";
+import { groupCommentThreads } from "./group-comment-threads";
 
 function comment(id: string, parentId: string | null = null): ContentEditorSegmentComment {
   return { id, parentId, type: "comment", status: null, text: id, createdAt: null, locale: "fr" };

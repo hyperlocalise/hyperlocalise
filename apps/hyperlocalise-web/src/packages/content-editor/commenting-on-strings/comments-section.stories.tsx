@@ -20,11 +20,13 @@ import type {
   ContentEditorSegmentCommentInput,
 } from "@/packages/strings/describing-strings/string-types";
 
-import { ContentEditorEditorCommentsSection } from "./content-editor-editor-comments-section";
+import { ContentEditorCommentMentionComposer } from "./comment-box";
+import { ContentEditorCommentThreadsProvider } from "./comment-threads-context";
+import { ContentEditorEditorCommentsSection } from "./comments-section";
 import {
   contentEditorEditorCommentsFixture,
   createCatEditorCommentsSegment,
-} from "./content-editor-editor-comments-section.fixture";
+} from "./comments.fixture";
 
 type CommentsStoryHostProps = {
   initialSegment: ContentEditorSegment;
@@ -324,4 +326,82 @@ export const RaiseIssueInteraction: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Manage queries" }));
     await expect(args.onOpenIssueSheet).toHaveBeenCalledTimes(1);
   },
+};
+
+const mentions = {
+  search: async () => ({
+    users: [
+      {
+        kind: "user" as const,
+        id: "user:grace",
+        userId: "grace",
+        displayName: "Grace Hopper",
+        email: "grace@example.com",
+        avatarUrl: null,
+        isAgent: false,
+      },
+    ],
+    issues: [],
+  }),
+};
+
+const reopenComment = fn().mockResolvedValue(undefined);
+
+/** Projects of our own have threads: a comment with replies, and one that is resolved. */
+export const Threads: Story = {
+  args: {
+    supportsIssueComments: false,
+    initialSegment: createCatEditorCommentsSegment({
+      comments: [
+        { ...contentEditorEditorCommentsFixture[0]!, id: "tone", canResolve: true },
+        {
+          ...contentEditorEditorCommentsFixture[0]!,
+          id: "tone-reply",
+          parentId: "tone",
+          text: "Done, it now matches the landing page.",
+          author: "Mina Translator",
+        },
+        {
+          ...contentEditorEditorCommentsFixture[0]!,
+          id: "length",
+          text: "This has to fit in 20 characters.",
+          canResolve: true,
+          resolvedAt: "2026-06-12T09:00:00.000Z",
+          resolvedBy: "Alex Reviewer",
+        },
+      ],
+    }),
+  },
+  decorators: [
+    (Story) => (
+      <ContentEditorCommentThreadsProvider
+        value={{ mentions, onReopenComment: reopenComment, canResolve: () => true }}
+      >
+        <Story />
+      </ContentEditorCommentThreadsProvider>
+    ),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText("Resolved by Alex Reviewer")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Reopen" }));
+    await expect(reopenComment).toHaveBeenCalledWith(
+      createCatEditorCommentsSegment().id,
+      "length",
+      { targetLocale: "ja-JP" },
+    );
+  },
+};
+
+/** Typing @ in the box suggests people in the project. */
+export const CommentBox: Story = {
+  render: () => (
+    <div className="max-w-xl bg-background p-8 text-foreground">
+      <ContentEditorCommentMentionComposer
+        mentions={mentions}
+        value=""
+        onChange={fn()}
+        placeholder="Add a comment. Type @ to mention someone."
+      />
+    </div>
+  ),
 };

@@ -27,7 +27,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 
-import { contentEditorMqmErrorSectionMessages as m } from "./content-editor-editor-mqm-error-section.messages";
+import { contentEditorMqmErrorSectionMessages as m } from "./mark-error-section.messages";
 
 /**
  * Lets a reviewer mark an MQM error on the open translation, including one every QA check

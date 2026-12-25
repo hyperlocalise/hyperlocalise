@@ -32,7 +32,7 @@ import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-st
 import { qaSettingsDialogMessages } from "@/packages/qa/setting-checks/qa-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { capturesSectionMessages as captureMessages } from "@/packages/screenshots/managing-captures/captures-section.messages";
-import { contentEditorSyncStatusMessages } from "@/components/content-editor/sync-status/content-editor-sync-status.messages";
+import { contentEditorSyncStatusMessages } from "@/packages/content-editor/showing-unsent-edits/unsent-edits.messages";
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { db, schema } from "@/lib/database/client";

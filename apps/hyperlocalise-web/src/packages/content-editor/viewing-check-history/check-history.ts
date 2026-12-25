@@ -10,13 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { TranslationRevisionQaCheck } from "@/lib/qa/revision-qa-check";
 import type {
+  QaSaveCheck,
   QaSegmentHistoryFinding,
   QaSegmentHistoryPage,
   QaSegmentHistoryRevision,
   QaSegmentHistoryRun,
-} from "@/lib/qa/segment-history";
+} from "./check-history-page";
 
 /**
  * Turns pages of a string's QA history into what the editor's QA tab shows: one group per
@@ -26,25 +26,6 @@ import type {
  */
 
 export type QaHistoryFilter = "all" | "issues" | "reviews";
-
-/** Every cached QA history in a project, for saves that touch several strings. */
-export function qaHistoryQueryKeyRoot(organizationSlug: string, projectId: string) {
-  return ["cat-qa-segment-history", organizationSlug, projectId] as const;
-}
-
-/** One string's QA history in one locale. */
-export function qaHistoryQueryKey(
-  organizationSlug: string,
-  projectId: string,
-  translationKeyId: string,
-  targetLocale: string,
-) {
-  return [
-    ...qaHistoryQueryKeyRoot(organizationSlug, projectId),
-    translationKeyId,
-    targetLocale,
-  ] as const;
-}
 
 export type QaHistoryRunEntry = {
   kind: "run";
@@ -59,7 +40,7 @@ export type QaHistorySaveCheckEntry = {
   at: string;
   revision: QaSegmentHistoryRevision;
   /** Null when the revision was written without a check (import, restore, older write). */
-  check: TranslationRevisionQaCheck | null;
+  check: QaSaveCheck | null;
 };
 
 export type QaHistoryReviewEntry = {
@@ -189,7 +170,7 @@ export function buildQaHistoryTimeline(pages: readonly QaSegmentHistoryPage[]): 
     });
 }
 
-function saveCheckHasIssues(check: TranslationRevisionQaCheck | null) {
+function saveCheckHasIssues(check: QaSaveCheck | null) {
   return Boolean(check && (check.failed.length > 0 || (check.editorReported?.length ?? 0) > 0));
 }
 

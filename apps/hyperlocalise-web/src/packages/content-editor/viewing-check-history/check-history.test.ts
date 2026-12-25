@@ -17,13 +17,13 @@ import type {
   QaSegmentHistoryPage,
   QaSegmentHistoryRevision,
   QaSegmentHistoryRun,
-} from "@/lib/qa/segment-history";
+} from "./check-history-page";
 
 import {
   buildQaHistoryTimeline,
   checkTypeForRevisionCheckId,
   filterQaHistory,
-} from "./content-editor-qa-history-model";
+} from "./check-history";
 
 function finding(overrides: Partial<QaSegmentHistoryFinding> = {}): QaSegmentHistoryFinding {
   return {
@@ -187,10 +187,7 @@ describe("filterQaHistory", () => {
       revisions: [
         revision("v1", "2026-12-01T00:00:00Z", {
           qaCheck: {
-            version: 1,
             checkedBy: "server",
-            trigger: "editor_save",
-            modes: [],
             failed: [{ id: "length", status: "fail" }],
             overridden: true,
           },

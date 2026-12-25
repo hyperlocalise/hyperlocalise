@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ContentEditorCommentThreadsProvider } from "@/components/content-editor/editor/content-editor-comment-threads-context";
+import { ContentEditorCommentThreadsProvider } from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
+import { useStringCommentMentions } from "./use-string-comment-mentions";
 import { toast } from "sonner";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
 import { invalidateContentEditorGoogleDrivePushQueries } from "@/components/content-editor/page/content-editor-google-drive-push-queries";
@@ -227,7 +228,7 @@ import {
 import { useProjectSpellcheckDictionary } from "./spellcheck-dictionary-context";
 import { SpellcheckDictionaryProvider } from "@/packages/content-editor/showing-checks/spellcheck-dictionary";
 import { useCatScanFindings } from "./use-cat-scan-findings";
-import { contentEditorMqmErrorSectionMessages as mqmErrorSectionMessages } from "@/components/content-editor/editor/content-editor-editor-mqm-error-section.messages";
+import { contentEditorMqmErrorSectionMessages as mqmErrorSectionMessages } from "@/packages/content-editor/showing-checks/mark-error-section.messages";
 import {
   qaMqmAnnotationBody,
   type QaMqmFormValues,
@@ -1707,19 +1708,19 @@ export function ProjectFileContentEditorWorkspace({
     [resolveComment],
   );
 
+  const commentMentions = useStringCommentMentions(organizationSlug, projectId);
   const commentThreads = useMemo(
     () =>
       isNativeProject
         ? {
-            organizationSlug,
-            projectId,
+            mentions: commentMentions,
             onReopenComment: handleReopenComment,
             // A go-svc that does not send the flag yet still refuses what it must.
             canResolve: (comment: { canResolve?: boolean }) =>
               !taskScoped && (comment.canResolve ?? canEditFile),
           }
         : null,
-    [canEditFile, handleReopenComment, isNativeProject, organizationSlug, projectId, taskScoped],
+    [canEditFile, commentMentions, handleReopenComment, isNativeProject, taskScoped],
   );
 
   const handleSetStringsHidden = useCallback(
