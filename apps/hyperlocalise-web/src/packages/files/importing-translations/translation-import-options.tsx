@@ -28,7 +28,7 @@ import { StatusMark } from "@/components/ui/status-badge";
 import type {
   TranslationImportProtections,
   TranslationImportStatus,
-} from "./importing-translations.types";
+} from "@/lib/projects/files/translation-file-import-state-schema";
 import { translationImportOptionsMessages as messages } from "./translation-import-options.messages";
 
 const APPROVE_HELP = {
