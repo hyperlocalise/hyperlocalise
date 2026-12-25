@@ -1286,6 +1286,28 @@ export type RenderTranslationFileRequest = {
    * answers `422 skip_untranslated_unsupported` for formats it cannot do this for.
    */
   skipUntranslated?: boolean;
+  /** The approved keys of `values`. Trados and memoQ files record it on the segment. */
+  approvedKeys?: string[];
+};
+
+/** A segment of a Trados or memoQ file that is translated or locked. */
+export type BilingualDocumentSegment = {
+  key: string;
+  /** Empty for a locked segment without a translation. */
+  target: string;
+  /** A translator or reviewer confirmed the translation in their tool. */
+  confirmed: boolean;
+  locked: boolean;
+};
+
+export type ReadTranslationFileResponse = {
+  entries: unknown;
+  /** Only for Trados and memoQ files. */
+  bilingual?: {
+    sourceLocale: string;
+    targetLocale: string;
+    segments: BilingualDocumentSegment[];
+  };
 };
 
 /** The "request" part of an extract; the file's bytes go in their own part. */
