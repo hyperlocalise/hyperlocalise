@@ -17,22 +17,17 @@ import { defineMessages } from "react-intl";
 export const domainPromptsMessages = defineMessages({
   promptLabel: {
     defaultMessage: "Prompt",
-    id: "KzpahbggTa",
-    description: "Prompt explorer input label",
-  },
-  run: {
-    defaultMessage: "Run prompt",
-    id: "7mHM45p5Gr",
-    description: "Run the prompt across engines",
+    id: "cLYjlhwQ80",
+    description: "Heading above the prompt that AI assistants answered",
   },
   emptyTitle: {
-    defaultMessage: "No prompt sampled yet",
-    id: "4w/GI31xOr",
-    description: "Empty prompt explorer title",
+    defaultMessage: "Prompts can’t be run yet",
+    id: "WMxv9KaXDp",
+    description: "Title of a domain's prompts page while there are no answers from AI assistants",
   },
   emptyDescription: {
-    defaultMessage: "Ask how buyers describe this category, then compare engine answers.",
-    id: "88S+ZbXuL7",
-    description: "Empty prompt explorer description",
+    defaultMessage: "Hyperlocalise doesn’t ask AI assistants about this domain yet.",
+    id: "2PDvb6wg1j",
+    description: "Under the title of a domain's prompts page while there are no answers",
   },
 });
