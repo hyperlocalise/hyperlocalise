@@ -27,14 +27,13 @@ import { contentEditorQueueEmptyStateMessages as emptyStateMessages } from "@/pa
 import { contentEditorQueueFilterCategoryMessages as categoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
 import { contentEditorTagSearchMessages as tagMessages } from "@/packages/content-editor/filtering-strings/tag-search.messages";
 import { contentEditorTranslatedByMessages } from "@/packages/content-editor/filtering-strings/translated-by.messages";
-import {
-  contentEditorBulkBarMessages,
-  contentEditorOverflowMenuMessages,
-  contentEditorViewMenuMessages,
-} from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorViewMenuMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
+import { contentEditorOverflowMenuMessages } from "../../packages/content-editor/using-toolbar/more-menu.messages";
+import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorExportDialogMessages } from "../../packages/content-editor/importing-and-exporting/export-dialog.messages";
-import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
+import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { noMatchingStringsMessages } from "../../packages/content-editor/browsing-strings/no-strings-reason.messages";
 import { stringListMessages } from "../../packages/content-editor/browsing-strings/string-list.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
@@ -378,7 +377,7 @@ async function applySort(page: Page, sort: QuickSort, ask: Omit<QueueAsk, "sort"
 }
 
 function searchBox(page: Page) {
-  return page.getByLabel(uiText(queueMessages.searchAria));
+  return page.getByLabel(uiText(stringsToolbarMessages.searchAria));
 }
 
 /** Switches the editor's language with the picker in its header. */
@@ -736,7 +735,7 @@ describe("quick filters, search, sort and links in the editor", () => {
         expect(skipped.hidden).toBe(false);
         await tickRows(page, [skipped.sourceText]);
         await page
-          .getByRole("button", { name: uiText(queueMessages.bulkSkip), exact: true })
+          .getByRole("button", { name: uiText(bulkActionMessages.bulkSkip), exact: true })
           .click();
         // Skip clears the ticks, which takes the bulk bar (and its Done) away: Select turns the
         // selection mode off.

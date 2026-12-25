@@ -32,7 +32,7 @@ import { contentEditorSegmentRevisionsMessages } from "@/packages/content-editor
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-editor/filtering-strings/filter-categories.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { filterNameMessages } from "../../packages/content-editor/filtering-strings/filter-names.messages";
 import { contentEditorLockedStringMessages } from "../../packages/strings/describing-strings/locked-string.messages";
 import { db, schema } from "@/lib/database/client";
@@ -708,7 +708,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     }, SAVED);
 
     await tickRows(page, Object.values(LEGAL));
-    await chooseBulkAction(page, contentEditorQueuePanelMessages.bulkLock);
+    await chooseBulkAction(page, bulkActionMessages.bulkLock);
     await leaveSelection(page);
     const legalIds = Object.keys(LEGAL)
       .map((key) => keyIds[key]!)

@@ -32,9 +32,10 @@ import { contentEditorKeyTagsDialogMessages } from "@/components/content-editor/
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorBulkBarMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
+import { bulkActionMessages } from "../../packages/content-editor/changing-selected-strings/bulk-actions.messages";
 import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { translationActionsMessages } from "../../packages/content-editor/writing-translations/translation-actions.messages";
 import { suggestionsMessages } from "../../packages/content-editor/suggesting-translations/suggestions.messages";
@@ -127,7 +128,7 @@ export async function editTagsOfSelected(
   page: Page,
   { add = [], remove = [] }: { add?: readonly string[]; remove?: readonly string[] },
 ) {
-  await chooseBulkAction(page, contentEditorQueuePanelMessages.bulkEditTags);
+  await chooseBulkAction(page, bulkActionMessages.bulkEditTags);
   const dialog = page.getByRole("dialog").filter({
     has: page.getByRole("textbox", {
       name: uiText(contentEditorKeyTagsDialogMessages.addLabel),
@@ -157,7 +158,7 @@ export async function addTagsToSelected(page: Page, tags: readonly string[]) {
 
 /** Opens More → Add to a task… for the ticked strings, and returns its dialog. */
 export async function openTaskDialog(page: Page) {
-  await chooseBulkAction(page, contentEditorQueuePanelMessages.bulkCreateTask);
+  await chooseBulkAction(page, bulkActionMessages.bulkCreateTask);
   const dialog = page.getByRole("dialog", {
     name: uiText(contentEditorKeyTaskDialogMessages.title),
   });
@@ -242,7 +243,7 @@ export async function createTask(
 /** Types `tag:name ` in the queue's search box, which turns it into a tag filter. */
 export async function filterByTag(page: Page, tag: string) {
   const search = page.getByRole("combobox", {
-    name: uiText(contentEditorQueuePanelMessages.searchAria),
+    name: uiText(stringsToolbarMessages.searchAria),
   });
   // Click first: a menu closed just before hands the focus back to its button, which would take
   // the keys after the first.
@@ -418,7 +419,7 @@ export async function skipRow(page: Page, sourceText: string) {
   const select = button(page, contentEditorBulkBarMessages.select);
   if ((await select.getAttribute("aria-pressed")) === "false") await select.click();
   await editorRow(page, sourceText).getByRole("checkbox").check();
-  await button(page, contentEditorQueuePanelMessages.bulkSkip).click();
+  await button(page, bulkActionMessages.bulkSkip).click();
   await leaveSelection(page);
 }
 
@@ -435,7 +436,7 @@ export async function sendBackString(page: Page, row: Locator, reason: string) {
 
 /** Approves the ticked strings and waits for the toast that counts them. */
 export async function bulkApprove(page: Page, toast: string) {
-  await button(page, contentEditorQueuePanelMessages.bulkApprove).click();
+  await button(page, bulkActionMessages.bulkApprove).click();
   await page.getByText(toast, { exact: true }).first().waitFor({ timeout: SAVED.timeout });
 }
 

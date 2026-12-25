@@ -22,7 +22,7 @@ import { contentEditorQueueFilterCategoryMessages } from "@/packages/content-edi
 import { jobDetailEditableTitleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
 import { contentEditorCommentThreadsMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorKeyContextEditorMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { stringsToolbarMessages } from "../../packages/content-editor/using-toolbar/strings-toolbar.messages";
 import { commentsMessages } from "../../packages/content-editor/commenting-on-strings/comments.messages";
 import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
 
@@ -252,7 +252,7 @@ describe.skipIf(e2eBrowserName() !== "chromium")("typing with an input method", 
       await seedTranslations(project, JAPANESE, { pay: { text: "支払う", status: "draft" } });
       await openJapaneseEditor(world);
       await openRow(editorRow(page, PAY.sourceText));
-      const search = page.getByLabel(uiText(contentEditorQueuePanelMessages.searchAria));
+      const search = page.getByLabel(uiText(stringsToolbarMessages.searchAria));
       await search.click();
 
       await ime.compose("しはらう");

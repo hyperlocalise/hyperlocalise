@@ -17,7 +17,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { importFiltersDialogMessages as importMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
 import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/packages/projects/setting-editor-behavior/editor-behavior-settings.messages";
-import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
+import { groupingOptionMessages } from "../../packages/content-editor/using-toolbar/view-menu.messages";
 import { copyNotesMessages } from "../../packages/content-editor/translating-identical-strings/copy-notes.messages";
 import { differentTranslationsMessages } from "../../packages/content-editor/translating-identical-strings/different-translations.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
@@ -376,7 +376,7 @@ describe("merged rows", () => {
       await chooseDisplayOption(
         page,
         viewToolbarMessages.groupingLabel,
-        uiText(groupMessages.projectDefault),
+        uiText(groupingOptionMessages.projectDefault),
       );
       await waitForMergedRow(page, 2);
       await reopen();
