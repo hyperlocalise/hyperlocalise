@@ -34,7 +34,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { IconTile } from "@/components/ui/icon-tile";
 import { Box } from "@/components/ui/layout/box";
-import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Meter } from "@/components/ui/meter";
@@ -185,9 +184,10 @@ export function OverviewGetStartedSection({
       <Row spacing="2u" alignX="spaceBetween" alignY="center">
         <Row spacing="1.5u" alignY="center" width="auto">
           <OverviewSectionLabel>{intl.formatMessage(messages.setupLabel)}</OverviewSectionLabel>
-          <Box hideBelow="small">
-            <ProgressMeter value={doneCount} max={steps.length} />
-          </Box>
+          {/* oxlint-disable-next-line hyperlocalise/no-raw-html -- a set width that leaves on phones, which Column can't do */}
+          <div className="w-28 shrink-0 max-sm:hidden">
+            <Meter value={doneCount} max={steps.length} tone="positive" />
+          </div>
           <Text size="small" weight="medium" numeric="tabular">
             <FormattedMessage
               {...messages.setupProgress}
@@ -221,14 +221,6 @@ export function OverviewGetStartedSection({
         </Rows>
       </Box>
     </Rows>
-  );
-}
-
-function ProgressMeter({ value, max }: { value: number; max: number }) {
-  return (
-    <Column width="7rem" alignY="center">
-      <Meter value={value} max={max} tone="positive" />
-    </Column>
   );
 }
 
