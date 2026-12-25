@@ -40,9 +40,4 @@ export const groupedTableMessages = defineMessages({
     id: "+LfdxWGRXO",
     description: "Button to retry loading a grouped workspace table section",
   },
-  missingValue: {
-    defaultMessage: "No value",
-    id: "2zLRkFegBv",
-    description: "Screen reader text for an empty cell in a grouped workspace table",
-  },
 });

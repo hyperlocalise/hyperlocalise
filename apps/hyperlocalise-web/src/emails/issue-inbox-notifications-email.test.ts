@@ -133,6 +133,26 @@ describe("issue inbox notifications email strings sent back", () => {
     );
   });
 
+  it.each([
+    [
+      { type: "project_due_soon", dueAt: "2026-12-28T17:00:00Z", openJobCount: 12 },
+      "This project is due Dec 28, 5:00 PM UTC, and 12 jobs are still open.",
+    ],
+    [
+      { type: "project_overdue", dueAt: "2026-12-21T17:00:00Z", openJobCount: 1 },
+      "This project was due Dec 21, 5:00 PM UTC, and 1 job is still open.",
+    ],
+    [{ type: "ai_credit_low" }, "Less than 20% of this workspace's AI credit is left"],
+    [{ type: "ai_credit_used_up" }, "This workspace has used all of its AI credit"],
+    [{ type: "webhook_stopped" }, "this webhook was switched off"],
+    [{ type: "content_sync_failed" }, "The latest sync failed"],
+  ] as const)("says what happened for %j", (item, words) => {
+    // Intl puts a narrow no-break space before "PM".
+    const text = issueInboxNotificationsPlainText(props([qaItem(item)])).replaceAll("\u202f", " ");
+    expect(text).toContain(words);
+    expect(text).not.toContain("Someone");
+  });
+
   it("says a query was answered, with the answer", async () => {
     const item = qaItem({
       type: "query_answered",

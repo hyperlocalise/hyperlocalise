@@ -16,6 +16,7 @@ import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { inboxBellMessages } from "@/packages/inbox/following-updates/inbox-bell.messages";
 import {
   formatNewDueDate,
+  formatSyncFailed,
   formatUrgent,
 } from "@/packages/inbox/following-updates/inbox-update-row";
 import {
@@ -196,6 +197,30 @@ export function notificationPreviewText(
       });
     case "run_failed":
       return intl.formatMessage(inboxBellMessages.runFailed);
+    case "project_due_soon":
+    case "project_overdue":
+      return intl.formatMessage(
+        notification.type === "project_due_soon"
+          ? inboxNotificationsMessages.projectDueSummary
+          : inboxNotificationsMessages.projectOverdueSummary,
+        {
+          dueAt: intl.formatDate(notification.payload.dueAt ?? undefined, {
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+          }),
+          count: notification.payload.openJobCount ?? 1,
+        },
+      );
+    case "ai_credit_low":
+      return intl.formatMessage(inboxBellMessages.aiCreditLow);
+    case "ai_credit_used_up":
+      return intl.formatMessage(inboxBellMessages.aiCreditUsedUp);
+    case "webhook_stopped":
+      return intl.formatMessage(inboxBellMessages.webhookStopped);
+    case "content_sync_failed":
+      return formatSyncFailed(notification.payload, intl);
     case "guideline_source_failed":
       return intl.formatMessage(inboxBellMessages.guidelineSourceFailed);
     default:

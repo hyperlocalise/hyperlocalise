@@ -21,6 +21,16 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Windows has no flag emoji, so Chrome and Edge there show two letters. `--font-flag` names this
+ * font after the ones that have flags, so only devices without them download it.
+ */
+@font-face {
+  font-family: "Twemoji Country Flags";
+  src: url("/fonts/twemoji-country-flags.woff2") format("woff2");
+  font-display: swap;
+}
+
+/*
  * Palette (--ds-*) in oklch: light values in :root, dark values in .dark. Product UI uses the
  * semantic tokens below (intents, categories, surfaces); see DESIGN-TOKENS.md for when to use
  * which. A `light` or `dark` class pins either palette on a surface that must not follow the theme.
@@ -207,6 +217,8 @@
   --shadow-floating: var(--surface-floating-shadow);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
+  --font-flag:
+    "Apple Color Emoji", "Noto Color Emoji", "Twemoji Mozilla", "Twemoji Country Flags", sans-serif;
   --font-mono: var(--font-google-sans-code);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);

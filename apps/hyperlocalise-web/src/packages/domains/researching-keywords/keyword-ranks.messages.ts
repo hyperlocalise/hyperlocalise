@@ -97,9 +97,10 @@ export const keywordRanksMessages = defineMessages({
     description: "Empty rank tracking description",
   },
   unranked: {
-    defaultMessage: "—",
-    id: "bnmPX9ah2A",
-    description: "Shown when a tracked keyword has no position",
+    defaultMessage: "No position",
+    id: "FmiZ7uOw2/",
+    description:
+      "Read by screen readers for the dash that stands where a tracked keyword has no position",
   },
   loading: {
     defaultMessage: "Loading rank tracking…",

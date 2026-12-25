@@ -45,9 +45,4 @@ export const jobDetailViewMessages = defineMessages({
     id: "O9HkCEOzPy",
     description: "Back link label from job detail to the jobs list",
   },
-  emptyValue: {
-    defaultMessage: "—",
-    id: "1RfCN9F8ux",
-    description: "Placeholder shown when a job property value is empty",
-  },
 });

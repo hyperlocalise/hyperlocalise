@@ -12,19 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { useDoneMark } from "@/components/ui/done-mark";
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Stat } from "@/components/ui/stat";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import {
   Table,
   TableBody,
@@ -36,7 +30,6 @@ import {
 } from "@/components/ui/table";
 import { Title } from "@/components/ui/typography";
 
-import { AddLinesDialog } from "./add-lines-dialog";
 import { domainBrandMessages as messages } from "./domain-brand.messages";
 import type { AiEngine, BrandCompetitor } from "./domain-research";
 import { DomainResearchEmpty } from "./domain-research-empty";
@@ -59,27 +52,24 @@ function sentimentMessage(sentiment: BrandCompetitor["sentiment"]) {
 export function DomainBrand({
   engineMentions,
   competitors,
-  onAddCompetitors,
 }: {
-  /** The share of answers that name the brand, from 0 to 100. */
-  engineMentions: Record<AiEngine, number>;
+  /** The share of answers that name the brand, from 0 to 100. Null when nobody has measured it. */
+  engineMentions: Record<AiEngine, number> | null;
   competitors: readonly BrandCompetitor[];
-  /** Gets the competitors as they were typed, one on each line. */
-  onAddCompetitors: (lines: string) => void;
 }) {
   const intl = useIntl();
-  const [addOpen, setAddOpen] = useState(false);
-  const done = useDoneMark();
+
+  if (!engineMentions) {
+    return (
+      <DomainResearchEmpty
+        title={<FormattedMessage {...messages.notMeasuredTitle} />}
+        description={<FormattedMessage {...messages.notMeasuredDescription} />}
+      />
+    );
+  }
 
   return (
     <Box display="grid" spacing="3u">
-      <Row spacing="0" alignX="end" width="auto">
-        <Button size="sm" variant="outline" done={done.labelAt()} onClick={() => setAddOpen(true)}>
-          <PlusIcon />
-          <FormattedMessage {...messages.addCta} />
-        </Button>
-      </Row>
-
       <Box tagName="section" display="grid" spacing="1.5u">
         <Title tagName="h2" typographyRole="section-title">
           <FormattedMessage {...messages.enginesHeading} />
@@ -101,18 +91,7 @@ export function DomainBrand({
         </Grid>
       </Box>
 
-      {competitors.length === 0 ? (
-        <DomainResearchEmpty
-          firstUse
-          title={<FormattedMessage {...messages.emptyTitle} />}
-          description={<FormattedMessage {...messages.emptyDescription} />}
-          action={
-            <Button size="sm" onClick={() => setAddOpen(true)}>
-              <FormattedMessage {...messages.addCta} />
-            </Button>
-          }
-        />
-      ) : (
+      {competitors.length > 0 ? (
         <Table
           frame="outline"
           layout="fixed"
@@ -156,22 +135,7 @@ export function DomainBrand({
             ))}
           </TableBody>
         </Table>
-      )}
-
-      <AddLinesDialog
-        open={addOpen}
-        title={intl.formatMessage(messages.addTitle)}
-        description={intl.formatMessage(messages.addDescription)}
-        label={intl.formatMessage(messages.addLabel)}
-        placeholder={intl.formatMessage(messages.addPlaceholder)}
-        submitLabel={intl.formatMessage(messages.addSubmit)}
-        countLabel={(count) => intl.formatMessage(messages.addCount, { count })}
-        onOpenChange={setAddOpen}
-        onSubmit={(lines) => {
-          onAddCompetitors(lines);
-          done.show(intl.formatMessage(doneMarkMessages.added));
-        }}
-      />
+      ) : null}
     </Box>
   );
 }

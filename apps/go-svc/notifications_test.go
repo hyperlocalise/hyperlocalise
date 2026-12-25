@@ -315,3 +315,18 @@ func TestNotificationsFailedRunIsForWorkspaceOperators(t *testing.T) {
 	api.membership = scope.Membership("translator")
 	require.Empty(t, listApprovalNotifications(t, api, scope))
 }
+
+// AI credit belongs to the workspace alone: no project, and no other subject.
+func TestNotificationsAICreditIsForWorkspaceOperators(t *testing.T) {
+	api, scope := notificationsTestAPI(t, "admin")
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into issue_notifications (organization_id, recipient_user_id, type, dedupe_key, payload)
+        values ($1, $2, 'ai_credit_low', 'ai_credit_low:1', '{"issueTitle":"Acme"}'::jsonb)`,
+		scope.OrganizationID, scope.UserID)
+	require.NoError(t, err)
+	require.Len(t, listApprovalNotifications(t, api, scope), 1)
+
+	scope.SetRole(t, "translator")
+	api.membership = scope.Membership("translator")
+	require.Empty(t, listApprovalNotifications(t, api, scope))
+}

@@ -352,15 +352,15 @@ export const EveryScript: Story = {
 /** Text on one line is cut at its end only, so the marks above and below its letters stay. */
 export const CutOffKeepsMarks: Story = {
   render: () => (
-          <div style={{ width: 96 }}>
-        {scriptSamples.map(({ lang, text }) => (
-          <Row key={lang} spacing="0">
-            <Text size="small" lang={lang} lineClamp={1} data-testid={lang}>
-              {text} {text}
-            </Text>
-          </Row>
-        ))}
-      </div>
+    <div style={{ width: 96 }}>
+      {scriptSamples.map(({ lang, text }) => (
+        <Row key={lang} spacing="0">
+          <Text size="small" lang={lang} lineClamp={1} data-testid={lang}>
+            {text} {text}
+          </Text>
+        </Row>
+      ))}
+    </div>
   ),
   play: async ({ canvas }) => {
     for (const { lang } of scriptSamples) {

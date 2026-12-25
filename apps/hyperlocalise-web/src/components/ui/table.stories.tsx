@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "./no-value";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
@@ -271,7 +272,9 @@ export const Groups: Story = {
             <TableRowHeader mono weight="regular">
               cart.title
             </TableRowHeader>
-            <TableCell>—</TableCell>
+            <TableCell>
+              <NoValue />
+            </TableCell>
             <TableCell>カート</TableCell>
           </TableRow>
         </TableBody>

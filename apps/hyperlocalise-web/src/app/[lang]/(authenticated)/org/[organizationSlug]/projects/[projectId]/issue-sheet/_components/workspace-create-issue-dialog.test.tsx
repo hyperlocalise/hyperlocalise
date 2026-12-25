@@ -188,7 +188,6 @@ describe("WorkspaceCreateIssueDialog", () => {
     await openMoreProperties(user);
     await openSubmenuItem(user, "Set locale");
     expect(await screen.findByRole("menuitemradio", { name: /French \(France\)/ })).toBeChecked();
-    await openSubmenuItem(user, "Set source path");
     expect(await screen.findByLabelText("Source path")).toHaveValue("marketing/home.json");
   });
 
@@ -530,11 +529,11 @@ describe("WorkspaceCreateIssueDialog", () => {
     await openMoreProperties(user);
     await openSubmenuItem(user, "Set Sprint");
     await user.click(await screen.findByRole("menuitemradio", { name: "Sprint 25" }));
-    await openSubmenuItem(user, "Set Component");
+    screen.getByRole("menuitem", { name: "Set Component" }).focus();
+    await user.keyboard("{Enter}");
     const componentInput = await screen.findByLabelText("Component");
+    await waitFor(() => expect(componentInput).toHaveFocus());
     fireEvent.change(componentInput, { target: { value: "  checkout  " } });
-    // Out of the submenu, then the menu. The dialog stays open.
-    await user.keyboard("{Escape}{Escape}");
     await user.click(screen.getByRole("button", { name: "Create query" }));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalled());

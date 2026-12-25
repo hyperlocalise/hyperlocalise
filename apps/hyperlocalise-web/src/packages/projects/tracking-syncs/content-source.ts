@@ -138,6 +138,6 @@ export function serviceName(service: SourceService): string {
   return SERVICE_NAMES[service];
 }
 
-export function isService(origin: FileOrigin): origin is SourceService {
+export function isService(origin: string): origin is SourceService {
   return Object.hasOwn(SERVICE_NAMES, origin);
 }

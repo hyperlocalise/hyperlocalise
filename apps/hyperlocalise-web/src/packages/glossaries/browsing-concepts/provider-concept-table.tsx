@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { NoValue } from "@/components/ui/no-value";
 import type { MouseEvent, ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
@@ -79,9 +80,9 @@ export function ProviderConceptTable({
               })}
             </TableRowHeader>
             <TableCell tone="subtle" overflow="truncate" maxWidth="large">
-              {concept.definition || "—"}
+              {concept.definition || <NoValue />}
             </TableCell>
-            <TableCell tone="subtle">{concept.subject || "—"}</TableCell>
+            <TableCell tone="subtle">{concept.subject || <NoValue />}</TableCell>
           </TableRow>
         ))}
       </TableBody>

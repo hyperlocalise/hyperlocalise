@@ -303,6 +303,61 @@ export const guidelineSourceFailedNotificationFixture = createInboxIssueNotifica
   createdAt: fromNow(-0.75 * HOUR_MS),
 });
 
+/** News about a project or the workspace: what it is about, its type, hours ago and the rest. */
+const workspaceUpdate = (
+  title: string,
+  type: InboxIssueNotification["type"],
+  hoursAgo: number,
+  payload: Partial<InboxIssueNotification["payload"]> = {},
+  projectId = "",
+) =>
+  createInboxIssueNotification({
+    id: `notification_${type}_001`,
+    type,
+    projectId,
+    issueId: null,
+    actor: null,
+    payload: { issueTitle: title, ...payload },
+    createdAt: fromNow(-hoursAgo * HOUR_MS),
+  });
+
+export const workspaceUpdateFixtures = {
+  projectDueSoon: workspaceUpdate(
+    "Spring launch website",
+    "project_due_soon",
+    0.5,
+    {
+      dueAt: fromNow(50 * HOUR_MS),
+      openJobCount: 12,
+    },
+    "project_spring",
+  ),
+  projectOverdue: workspaceUpdate(
+    "Help center",
+    "project_overdue",
+    1.5,
+    {
+      dueAt: fromNow(-27 * HOUR_MS),
+      openJobCount: 3,
+    },
+    "project_help",
+  ),
+  aiCreditLow: workspaceUpdate("Acme", "ai_credit_low", 20),
+  aiCreditUsedUp: workspaceUpdate("Acme", "ai_credit_used_up", 2),
+  webhookStopped: workspaceUpdate("Release notes to Slack", "webhook_stopped", 3),
+  contentSyncFailed: workspaceUpdate(
+    "Marketing site",
+    "content_sync_failed",
+    4,
+    {
+      contentSyncId: "sync_1",
+      syncProvider: "bitbucket",
+      errorCode: "content_sync_bitbucket_needs_reconnect",
+    },
+    "project_marketing",
+  ),
+};
+
 const APPROVAL_INTERACTION_ID = "conversation_approval_001";
 
 export const approvalConversationFixture = createConversation({

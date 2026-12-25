@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { NoValue } from "@/components/ui/no-value";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
@@ -113,7 +114,7 @@ export function MatchBandTable<Row extends { bands: BandCounts }>({
             </TableCell>
             {bands.map((bucket) => (
               <TableCell key={bucket} numeric tone="subtle">
-                {beforeRows.bands[bucket] ?? "—"}
+                {beforeRows.bands[bucket] ?? <NoValue />}
               </TableCell>
             ))}
             {trailing.map((column) => (

@@ -256,6 +256,14 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the Almost Done And Just Started story in [`meter.stories.tsx`](apps/hyperlocalise-web/src/components/ui/meter.stories.tsx).
   <!-- 2026-12-25: "4 and 5 too" about five suggested patterns, then "Ok approve" about the mock-ups (HL-2443) -->
 
+- **Where there is no value, show [`NoValue`](apps/hyperlocalise-web/src/components/ui/no-value.tsx): a grey "—" that screen readers call "No value", or by what is missing, such as "No due date". Zero is a value and stays 0.**
+  While a value loads, show a `Skeleton`. When it did not load, show `ValueLoadError`: an amber warning, "Couldn't load" and a button to try again.
+  Why: a dash for "none", "still loading" and "failed" alike hides the failure, and a dash with no name is silent in a screen reader.
+  Not for: a place where a word says why there is nothing, such as "Not scanned" or "Not priced", or a field people can fill, which says what to do, such as "Set due date".
+  Lint: `hyperlocalise/no-hand-typed-dash`.
+  Example: the In A Table story in [`no-value.stories.tsx`](apps/hyperlocalise-web/src/components/ui/no-value.stories.tsx).
+  <!-- 2026-12-25: "4 and 5 too", about one way to show numbers, then "Ok approve" about the mock-ups of percent done and no value -->
+
 - **Who wrote a translation is an icon and a word: [`WrittenBy`](apps/hyperlocalise-web/src/components/ui/written-by.tsx). There are four writers, with the same icon, color and word on every screen.**
 
   | Writer             | Looks like           | Means                                                       |

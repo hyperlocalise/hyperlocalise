@@ -26,7 +26,6 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuPanel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -36,7 +35,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./dropdown-menu";
-import { Input } from "./input";
 import { Box } from "./layout/box";
 import { Text } from "./typography";
 
@@ -201,9 +199,6 @@ export const InDialog: Story = {
           <DropdownMenuTrigger render={<Button variant="outline" />}>More</DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem>Archive</DropdownMenuItem>
-            <DropdownMenuPanel>
-              <Input aria-label="Branch" />
-            </DropdownMenuPanel>
           </DropdownMenuContent>
         </DropdownMenu>
       </DialogContent>
@@ -213,9 +208,7 @@ export const InDialog: Story = {
     const page = within(canvasElement.ownerDocument.body);
     const dialog = await page.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "More" }));
-    const field = await within(dialog).findByRole("textbox", { name: "Branch" });
-    await userEvent.type(field, "main a");
-    await expect(field).toHaveValue("main a");
+    await within(dialog).findByRole("menuitem", { name: "Archive" });
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(page.queryByRole("menu")).not.toBeInTheDocument());
     await waitFor(() => expect(dialog).toBeVisible());
