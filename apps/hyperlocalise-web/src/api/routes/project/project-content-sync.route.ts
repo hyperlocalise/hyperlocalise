@@ -40,7 +40,7 @@ import { getBitbucketRepository, listBitbucketRepositories } from "@/lib/bitbuck
 import { loadBitbucketAccess } from "@/lib/bitbucket/pipes";
 import { env } from "@/lib/env";
 import { PROJECT_ARCHIVED_ERROR } from "@/lib/projects/archived-project";
-import { reconcileBitbucketPushWebhook } from "@/lib/projects/content-sync/bitbucket-push-webhook";
+import { reconcilePushWebhook } from "@/lib/projects/content-sync/push-webhook";
 import type { BitbucketRepository } from "@/lib/bitbucket/types";
 import { db, schema } from "@/lib/database/client";
 import {
@@ -734,8 +734,8 @@ async function saveSync(input: {
     return err({ ...clash, message: CLASH_MESSAGES[clash.code] });
   }
 
-  // A Bitbucket sync that runs on push needs its webhook on the repository before it is saved.
-  const withWebhook = await reconcileBitbucketPushWebhook({
+  // A sync that runs on push needs its webhook on the repository before it is saved.
+  const withWebhook = await reconcilePushWebhook({
     ...owner,
     previous,
     next: config.value,
@@ -1018,7 +1018,7 @@ export function createProjectContentSyncRoutes(
           : notFoundResponse(c, deleted.error.code);
       }
       // The repository's push webhook goes with the sync; one that can't be removed is ignored.
-      await reconcileBitbucketPushWebhook({
+      await reconcilePushWebhook({
         organizationId: resolved.project.organizationId,
         projectId: resolved.project.id,
         previous: existing ? normalizeContentSyncConfig(existing.syncConfig) : null,

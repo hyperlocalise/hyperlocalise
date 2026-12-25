@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/memorymatch"
 )
 
 // editorCatTmBestMatchMaxSegments matches the targets rectangle, so one page of the editor grid
@@ -217,7 +218,7 @@ func (api *editorCatAPI) scoreTmFuzzyMatches(ctx context.Context, memories edito
 		sources[i] = segment.source
 		lengths[i] = int32(utf8.RuneCountInString(segment.source))
 	}
-	queries, err := loadEditorCatMemoryQueries(ctx, api.Pool, sources)
+	queries, err := memorymatch.LoadWordQueries(ctx, api.Pool, sources)
 	if err != nil {
 		return err
 	}
@@ -231,11 +232,11 @@ func (api *editorCatAPI) scoreTmFuzzyMatches(ctx context.Context, memories edito
         cross join lateral (
             select e.memory_id, e.source_text, e.context_key
             `+editorCatTmBestMatchEntriesSQL+`
-              and `+editorCatMemoryFuzzyCandidateSQL("r.search", "r.length")+`
+              and `+memorymatch.WordCandidateSQL("r.search", "r.length")+`
             order by ts_rank(e.search_vector, r.rank) desc, e.updated_at desc, e.id
             limit $8
         ) candidate`, memories.ids, sourceLocale, targetLocale,
-		positions, queries.search, queries.rank, lengths, editorCatTmBestMatchCandidateLimit)
+		positions, queries.Search, queries.Rank, lengths, editorCatTmBestMatchCandidateLimit)
 }
 
 // scoreTmCandidates runs a query returning candidate entries as (index into segments, memory

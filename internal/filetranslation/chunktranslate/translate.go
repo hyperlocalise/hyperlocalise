@@ -1,6 +1,10 @@
-package main
+// Package chunktranslate translates a chunk's strings with a model and checks the answers: the
+// format's checks, the chunk's glossary terms and the custom placeholders. File translation jobs
+// and evals both use it, so an eval measures what a job would do.
+package chunktranslate
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -11,6 +15,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 )
@@ -18,15 +23,68 @@ import (
 // These follow `hl run`, so an answer here is checked and corrected the same way as in the
 // sandbox: up to three calls per answer, and up to two corrections after a failed check.
 const (
-	translationAPIMaxAttempts        = 3
-	translationValidationMaxAttempts = 3
-	translationRetryBaseDelay        = 250 * time.Millisecond
-	translationRetryMaxDelay         = 5 * time.Second
-	maxEntryKeyLength                = 200
+	translationAPIMaxAttempts = 3
+	// MaxValidationAttempts is how many answers a string may get that break the format's checks.
+	MaxValidationAttempts     = 3
+	translationRetryBaseDelay = 250 * time.Millisecond
+	translationRetryMaxDelay  = 5 * time.Second
+	maxEntryKeyLength         = 200
 )
 
-// translateFunc is translator.Tool.Translate; tests replace it.
-type translateFunc func(ctx context.Context, req translator.Request) (string, error)
+// Func calls the model, as translator.Tool.Translate does; tests replace it.
+type Func func(ctx context.Context, req translator.Request) (string, error)
+
+// StopError is what a Func returns when no more calls may be made. The string fails with Code and
+// is not asked again.
+type StopError struct{ Code string }
+
+func (e *StopError) Error() string { return "no more model calls: " + e.Code }
+
+// ErrAIDisabled means that AI was switched off while the chunk was being translated.
+var ErrAIDisabled error = &StopError{Code: aipolicy.CodeDisabled}
+
+// Work is what the strings of one chunk have in common.
+type Work struct {
+	Locale       string
+	SourceLocale string
+	// SourceExtension is the source file's, such as ".json".
+	SourceExtension string
+	// Model is the AI Gateway's name for it.
+	Model  string
+	Prompt promptctx.ChunkPrompt
+	// RetryFeedback is what earlier deliveries of the chunk learned.
+	RetryFeedback     []string
+	StrictTerminology bool
+}
+
+// PendingString is one string of a chunk that still needs an answer. A string with attempts was
+// sent back once with feedback; its next answer is final.
+type PendingString struct {
+	Key             string
+	SourceText      string
+	Attempts        int
+	GlossaryRetried bool
+	// ContextKey replaces Key in what the model is told, for a caller whose keys are not the file's.
+	ContextKey string
+	// SourceExtension replaces the chunk's for a string from another kind of file.
+	SourceExtension string
+	// Examples are approved translations of similar strings to show the model.
+	Examples []promptctx.TranslationExample
+}
+
+// Decision is the new state of one string of the chunk.
+type Decision struct {
+	Key    string
+	Status string
+	// Text is the model's answer, or the source text for a string held for people.
+	Text            string
+	FromSource      bool
+	GlossaryRetried bool
+	// FailureCode is why a failed string has no usable answer.
+	FailureCode string
+	// Asked is how many times the model was asked for this string in this invocation.
+	Asked int
+}
 
 // chunkAnswers is what the model returned for a chunk's strings.
 type chunkAnswers struct {
@@ -43,7 +101,8 @@ type chunkAnswers struct {
 	OutputTokens int
 }
 
-var sleepWithContext = func(ctx context.Context, delay time.Duration) error {
+// Sleep waits between two calls after a model error; tests replace it.
+var Sleep = func(ctx context.Context, delay time.Duration) error {
 	timer := time.NewTimer(delay)
 	defer timer.Stop()
 	select {
@@ -54,7 +113,7 @@ var sleepWithContext = func(ctx context.Context, delay time.Duration) error {
 	}
 }
 
-func translateChunk(ctx context.Context, translate translateFunc, work chunkWork, systemPrompt string, items []pendingString, concurrency int) chunkAnswers {
+func translateChunk(ctx context.Context, translate Func, work Work, systemPrompt string, items []PendingString, concurrency int) chunkAnswers {
 	answers := chunkAnswers{Translated: map[string]string{}, Rejected: map[string]string{}, Unanswered: map[string]string{}}
 	if concurrency < 1 {
 		concurrency = 1
@@ -62,10 +121,9 @@ func translateChunk(ctx context.Context, translate translateFunc, work chunkWork
 	var mu sync.Mutex
 	sem := make(chan struct{}, concurrency)
 	var wg sync.WaitGroup
-	sourcePath := "source" + work.SourceExtension
 	for _, item := range items {
 		wg.Add(1)
-		go func(item pendingString) {
+		go func(item PendingString) {
 			defer wg.Done()
 			select {
 			case sem <- struct{}{}:
@@ -85,21 +143,22 @@ func translateChunk(ctx context.Context, translate translateFunc, work chunkWork
 				Model:          work.Model,
 				SystemPrompt:   systemPrompt,
 				UserPrompt:     renderUserPrompt(work.SourceLocale, work.Locale, item.SourceText),
-				RuntimeContext: entryKeyContext(item.Key),
-			}, sourcePath)
+				RuntimeContext: runtimeContext(item),
+			}, "source"+cmp.Or(item.SourceExtension, work.SourceExtension))
 
 			mu.Lock()
 			defer mu.Unlock()
 			answers.InputTokens += usage.InputTokens
 			answers.OutputTokens += usage.OutputTokens
 			var rejected *validationError
+			var stopped *StopError
 			switch {
 			case err == nil:
 				answers.Translated[item.Key] = translated
 			case errors.As(err, &rejected):
 				answers.Rejected[item.Key] = joblifecycle.CauseValidationFailed
-			case errors.Is(err, errAIDisabled):
-				answers.Rejected[item.Key] = aipolicy.CodeDisabled
+			case errors.As(err, &stopped):
+				answers.Rejected[item.Key] = stopped.Code
 			default:
 				failure := translator.ClassifyFailure(err)
 				answers.Failure = firstFailure(answers.Failure, failure)
@@ -128,8 +187,13 @@ func renderUserPrompt(sourceLocale, targetLocale, source string) string {
 	return "Translate from " + sourceLocale + " to " + targetLocale + ".\n\n" + source
 }
 
-// entryKeyContext is the runtime context `hl run` sends: the entry key, as guidance only.
-func entryKeyContext(key string) string {
+// runtimeContext is what a call says about its own string only.
+func runtimeContext(item PendingString) string {
+	return promptctx.JoinInstructions(EntryKeyContext(cmp.Or(item.ContextKey, item.Key)), promptctx.ExampleInstructions(item.Examples))
+}
+
+// EntryKeyContext is the runtime context `hl run` sends: the entry key, as guidance only.
+func EntryKeyContext(key string) string {
 	cleaned := strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) {
 			return -1
@@ -150,11 +214,11 @@ type validationError struct{ cause error }
 func (e *validationError) Error() string { return "translation validation failed: " + e.cause.Error() }
 func (e *validationError) Unwrap() error { return e.cause }
 
-func translateString(ctx context.Context, translate translateFunc, request translator.Request, sourcePath string) (string, error) {
+func translateString(ctx context.Context, translate Func, request translator.Request, sourcePath string) (string, error) {
 	baseRuntime := strings.TrimSpace(request.RuntimeContext)
 	var lastErr error
 	var lastOut string
-	for attempt := 0; attempt < translationValidationMaxAttempts; attempt++ {
+	for attempt := 0; attempt < MaxValidationAttempts; attempt++ {
 		req := request
 		if attempt > 0 {
 			req.RuntimeContext = validationFixContext(baseRuntime, lastErr, lastOut)
@@ -185,7 +249,7 @@ func validationFixContext(baseRuntime string, validationErr error, previous stri
 	return strings.TrimSpace(b.String())
 }
 
-func translateWithAPIRetries(ctx context.Context, translate translateFunc, request translator.Request) (string, error) {
+func translateWithAPIRetries(ctx context.Context, translate Func, request translator.Request) (string, error) {
 	var lastErr error
 	for attempt := 0; attempt < translationAPIMaxAttempts; attempt++ {
 		translated, err := translate(ctx, request)
@@ -200,7 +264,7 @@ func translateWithAPIRetries(ctx context.Context, translate translateFunc, reque
 		if delay > translationRetryMaxDelay {
 			delay = translationRetryMaxDelay
 		}
-		if sleepWithContext(ctx, delay) != nil {
+		if Sleep(ctx, delay) != nil {
 			// Out of time while waiting: the model's last error says why, not the deadline.
 			break
 		}

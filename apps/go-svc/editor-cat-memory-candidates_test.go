@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/memorymatch"
 	"github.com/stretchr/testify/require"
 )
 
@@ -33,22 +34,22 @@ func TestEditorCatMemorySearchLeavesOutCommonWords(t *testing.T) {
 	_, err = scope.Pool.Exec(t.Context(), `analyze memory_entries`)
 	require.NoError(t, err)
 
-	queries, err := loadEditorCatMemoryQueries(t.Context(), scope.Pool, []string{
+	queries, err := memorymatch.LoadWordQueries(t.Context(), scope.Pool, []string{
 		"Save " + common + " " + rare,
 		// One in three words at most is left out, so none of two.
 		common + " " + rare,
 		"...",
 	})
 	require.NoError(t, err)
-	require.Len(t, queries.search, 3)
-	require.NotContains(t, queries.search[0], common)
-	require.Contains(t, queries.search[0], "'save'")
-	require.Contains(t, queries.search[0], rare)
-	require.Contains(t, queries.rank[0], common, "every word counts for the order")
-	require.Contains(t, queries.search[1], common)
-	require.Contains(t, queries.search[1], rare)
-	require.Empty(t, queries.search[2])
-	require.Empty(t, queries.rank[2])
+	require.Len(t, queries.Search, 3)
+	require.NotContains(t, queries.Search[0], common)
+	require.Contains(t, queries.Search[0], "'save'")
+	require.Contains(t, queries.Search[0], rare)
+	require.Contains(t, queries.Rank[0], common, "every word counts for the order")
+	require.Contains(t, queries.Search[1], common)
+	require.Contains(t, queries.Search[1], rare)
+	require.Empty(t, queries.Search[2])
+	require.Empty(t, queries.Rank[2])
 
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"),
 		`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Save `+common+` `+rare+`"}`)

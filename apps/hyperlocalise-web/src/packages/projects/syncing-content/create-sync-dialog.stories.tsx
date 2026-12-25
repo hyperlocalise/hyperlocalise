@@ -88,7 +88,7 @@ export const CreateFails: Story = {
       branch: "release/2026-12-holiday-campaign-and-checkout",
       pathTemplate: "**/{{locale}}/*.json",
       gitlabConnectionId: "",
-      syncOnPush: false,
+      syncOnPush: true,
       importExistingTranslations: true,
       approveExistingTranslations: false,
       schedule: "daily",
@@ -99,6 +99,8 @@ export const CreateFails: Story = {
   },
   play: async () => {
     const dialog = await openDialog();
+    await expect(dialog.getByRole("checkbox", { name: /pushes to the branch/ })).toBeChecked();
+    await expect(dialog.getByText(/at least the Maintainer role/)).toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
     await expect(await dialog.findByText(/uses this project folder/)).toBeInTheDocument();
   },

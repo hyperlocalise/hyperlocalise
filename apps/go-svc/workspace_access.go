@@ -16,6 +16,7 @@ import (
 const (
 	workspaceDomainsFlag  = "workspace-domains"
 	workspaceHyperlabFlag = "workspace-hyperlab"
+	workspaceEvalsFlag    = "workspace-evals"
 	gscPipesSlug          = "google-search-console"
 	workspaceBodyLimit    = 1 << 20
 )
