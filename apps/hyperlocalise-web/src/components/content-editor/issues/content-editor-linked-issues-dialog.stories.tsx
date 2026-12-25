@@ -23,6 +23,7 @@ import {
 import {
   contentEditorLinkedIssuesEmptyMswHandlers,
   contentEditorLinkedIssuesErrorMswHandlers,
+  contentEditorLinkedIssuesLinkFailsMswHandlers,
   contentEditorLinkedIssuesLoadingMswHandlers,
   contentEditorLinkedIssuesMswHandlers,
 } from "./content-editor-linked-issues-dialog-msw-handlers";
@@ -96,6 +97,28 @@ export const WithLinkedIssues: Story = {
   },
 };
 
+export const LinkExisting: Story = {
+  parameters: { msw: { handlers: contentEditorLinkedIssuesMswHandlers } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("button", { name: "Link existing query" }));
+    const candidate = await body.findByRole("option", { name: /Checkout pay button too long/ });
+    await expect(candidate).toHaveTextContent("Now linked to checkout.pay.button");
+  },
+};
+
+export const LinkFails: Story = {
+  parameters: { msw: { handlers: contentEditorLinkedIssuesLinkFailsMswHandlers } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("button", { name: "Link existing query" }));
+    await userEvent.click(
+      await body.findByRole("option", { name: /Checkout pay button too long/ }),
+    );
+    await waitFor(() => expect(body.getByText("Couldn't link the query")).toBeVisible());
+  },
+};
+
 export const Empty: Story = {
   parameters: {
     msw: {
@@ -127,7 +150,7 @@ export const LinkingUnavailable: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await expect(body.getByText("Queries")).toBeInTheDocument();
     await expect(
-      body.getByText("Linking queries requires a native project string."),
+      body.getByText(/Queries can only be linked to strings kept in Hyperlocalise/),
     ).toBeInTheDocument();
     await expect(body.getByRole("button", { name: "Create query" })).toBeInTheDocument();
     await expect(

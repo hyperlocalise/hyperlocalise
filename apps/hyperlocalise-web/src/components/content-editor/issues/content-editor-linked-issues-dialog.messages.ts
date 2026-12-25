@@ -52,13 +52,13 @@ export const contentEditorLinkedIssuesDialogMessages = defineMessages({
   },
   linkFailed: {
     defaultMessage: "Couldn't link the query.",
-    id: "qrDCgCyGig",
-    description: "Toast when linking an existing query fails",
+    id: "BaXjeSvZuN",
+    description: "Title of the notice when linking an existing query fails",
   },
   unlinkFailed: {
     defaultMessage: "Couldn't unlink the query.",
-    id: "I50ABIoL53",
-    description: "Toast when unlinking a query fails",
+    id: "cMLWBAW35H",
+    description: "Title of the notice when unlinking a query fails",
   },
   linked: {
     defaultMessage: "Query linked",
@@ -80,14 +80,31 @@ export const contentEditorLinkedIssuesDialogMessages = defineMessages({
     id: "xixmTqHWvz",
     description: "Button to open a linked issue detail page",
   },
+  close: {
+    defaultMessage: "Close",
+    id: "pb53bytxYy",
+    description: "Closes the dialog of queries linked to a string",
+  },
+  linkedElsewhere: {
+    defaultMessage: "Now linked to {key}",
+    id: "etrNxwSx4J",
+    description:
+      "Under a query in the list to link one, when it is linked to another string. Choosing it moves the link here. {key} is the key of that string",
+  },
+  searchError: {
+    defaultMessage: "Couldn't load the queries.",
+    id: "NafYEVg5EF",
+    description: "In the list to link an existing query, when the search fails",
+  },
   noMatches: {
     defaultMessage: "No matching queries.",
     id: "SxB5bmPaaR",
     description: "Empty state when query search returns no results",
   },
   linkingUnavailable: {
-    defaultMessage: "Linking queries requires a native project string.",
-    id: "CkeBaA5l+k",
+    defaultMessage:
+      "Queries can only be linked to strings kept in Hyperlocalise. You can still create one.",
+    id: "7LFi3Lgpwh",
     description: "Shown when query linking is unavailable for external CAT",
   },
   requestFailed: {

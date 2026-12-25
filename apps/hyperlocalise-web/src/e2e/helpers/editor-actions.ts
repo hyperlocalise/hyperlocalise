@@ -129,13 +129,22 @@ export async function editTagsOfSelected(
 ) {
   await chooseBulkAction(page, contentEditorQueuePanelMessages.bulkEditTags);
   const dialog = page.getByRole("dialog").filter({
-    has: page.getByLabel(uiText(contentEditorKeyTagsDialogMessages.addLabel), { exact: true }),
+    has: page.getByRole("textbox", {
+      name: uiText(contentEditorKeyTagsDialogMessages.addLabel),
+      exact: true,
+    }),
   });
   await dialog
-    .getByLabel(uiText(contentEditorKeyTagsDialogMessages.addLabel), { exact: true })
+    .getByRole("textbox", {
+      name: uiText(contentEditorKeyTagsDialogMessages.addLabel),
+      exact: true,
+    })
     .fill(add.join(", "));
   await dialog
-    .getByLabel(uiText(contentEditorKeyTagsDialogMessages.removeLabel), { exact: true })
+    .getByRole("textbox", {
+      name: uiText(contentEditorKeyTagsDialogMessages.removeLabel),
+      exact: true,
+    })
     .fill(remove.join(", "));
   await button(dialog, contentEditorKeyTagsDialogMessages.save).click();
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
