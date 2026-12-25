@@ -144,6 +144,11 @@ export const apiKeysPageContentMessages = defineMessages({
     id: "AWOgw3sak3",
     description: "Reports resource in permission selector",
   },
+  evals: {
+    defaultMessage: "Evals",
+    id: "RU18vnFPK7",
+    description: "Evals (comparisons of AI models and prompts) resource in permission selector",
+  },
   neverUsed: {
     defaultMessage: "Never",
     id: "RcUcWXknuU",
