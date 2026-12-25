@@ -216,6 +216,7 @@ GET /v1/orgs/{}/projects/{}/content-editor-behavior
 PATCH /v1/orgs/{}/projects/{}/content-editor-behavior
 GET /v1/orgs/{}/projects/{}/dictionaries/resolved
 GET /v1/orgs/{}/projects/{}/file-progress
+DELETE /v1/orgs/{}/projects/{}/files
 GET /v1/orgs/{}/projects/{}/files
 POST /v1/orgs/{}/projects/{}/files
 GET /v1/orgs/{}/projects/{}/files/branches
@@ -288,10 +289,14 @@ POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/screenshots/{}/matc
 POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/screenshots/{}/replacement
 POST /v1/orgs/{}/projects/{}/files/detail/cat/visual-context/screenshots/{}/replacement/{}/finalize
 GET /v1/orgs/{}/projects/{}/files/download
+POST /v1/orgs/{}/projects/{}/files/move
 GET /v1/orgs/{}/projects/{}/files/settings
 POST /v1/orgs/{}/projects/{}/files/settings
 POST /v1/orgs/{}/projects/{}/files/string-context
 POST /v1/orgs/{}/projects/{}/files/translate
+POST /v1/orgs/{}/projects/{}/files/translations/builds
+GET /v1/orgs/{}/projects/{}/files/translations/builds/{}
+GET /v1/orgs/{}/projects/{}/files/translations/builds/{}/download
 GET /v1/orgs/{}/projects/{}/files/translations/download
 POST /v1/orgs/{}/projects/{}/files/translations/import
 POST /v1/orgs/{}/projects/{}/files/use-translation-as-source

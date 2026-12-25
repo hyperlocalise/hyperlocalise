@@ -59,6 +59,7 @@ import { createJobChangeEventsCronRoutes } from "./routes/cron/job-change-events
 import { createLocalisationAuditRoutes } from "./routes/localisation-audit/localisation-audit.route";
 import {
   createLocalisationAuditQueue,
+  createTranslationBuildQueue,
   createTranslationFileImportQueue,
   createTranslationQaScanQueue,
   createIssueAgentReplyQueue,
@@ -148,6 +149,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
         qaQueue: options.translationQaScanQueue ?? createTranslationQaScanQueue(),
         importQueue: options.translationFileImportQueue ?? createTranslationFileImportQueue(),
         issueAgentReplyQueue: createIssueAgentReplyQueue(),
+        translationBuildQueue: createTranslationBuildQueue(),
       }),
     )
     .route("/internal/webhooks", createInternalWebhookRoutes())
