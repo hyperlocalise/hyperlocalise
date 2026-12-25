@@ -4984,7 +4984,7 @@ components:
         importStatus: { type: string, enum: [needs_review, approve_changed, approved], description: How imported translations are saved. }
     Pretranslation:
       type: object
-      required: [memoryThreshold, confirmExactMatches, lockExactMatches, aiFill, strictTerminology]
+      required: [memoryThreshold, confirmExactMatches, lockExactMatches, aiFill, strictTerminology, memoryExamples]
       properties:
         memoryThreshold:
           type: integer
@@ -5005,6 +5005,11 @@ components:
           description: >-
             A string whose translation still breaks a glossary term after its retry is left empty
             for people. `false` saves it for review instead.
+        memoryExamples:
+          type: boolean
+          description: >-
+            The model sees up to three approved translations of similar strings from the project's
+            translation memories while it translates.
     PretranslationInput:
       type: object
       additionalProperties: false
@@ -5018,6 +5023,7 @@ components:
         lockExactMatches: { type: boolean }
         aiFill: { type: boolean }
         strictTerminology: { type: boolean }
+        memoryExamples: { type: boolean }
     ProjectTemplateFields:
       type: object
       additionalProperties: false

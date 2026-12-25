@@ -27,6 +27,7 @@ import {
   GO_SVC_SERVICE_TOKEN_HEADER,
   mintGoSvcServiceToken,
 } from "@/lib/go-svc/go-svc-service-token";
+import { initialPreferences } from "@/lib/providers/shared/model-preferences";
 import { upsertExternalTmsJobRecords } from "@/lib/projects/external-tms/external-tms-sync-service";
 import { defaultRepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
@@ -1153,6 +1154,68 @@ describe("project job create", () => {
       .from(schema.usageEvents)
       .where(eq(schema.usageEvents.operationKey, `job:${body.job.id}:translation_jobs`));
     expect(reserved).toHaveLength(1);
+  });
+
+  it("pins the workspace's model of each language, unless the job names one", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const sourceFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+    });
+    await db
+      .update(schema.projects)
+      .set({ targetLocales: ["fr-FR", "ja-JP"] })
+      .where(eq(schema.projects.id, project.id));
+    const luna = { source: "managed", provider: "openai", id: "gpt-6-luna" } as const;
+    const claude = { source: "managed", provider: "anthropic", id: "claude-sonnet-4-6" } as const;
+    await db.insert(schema.organizationModelPreferences).values({
+      organizationId: organization.id,
+      preferences: { ...initialPreferences(luna), translationByLocale: { ja: claude } },
+    });
+    const pinned = async (model?: typeof luna) => {
+      const response = await createClient.api.orgs[":organizationSlug"].projects[
+        ":projectId"
+      ].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "file",
+            assignToAgent: true,
+            model,
+            fileInput: {
+              sourceFileId: sourceFile.id,
+              fileFormat: "json",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR", "ja-JP"],
+            },
+          },
+        },
+        { headers },
+      );
+      expect(response.status).toBe(201);
+      const { job } = (await response.json()) as { job: { id: string } };
+      const [stored] = await db
+        .select({ inputPayload: schema.jobs.inputPayload })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.id, job.id));
+      return (stored!.inputPayload as { metadata: Record<string, string> }).metadata;
+    };
+
+    const mixed = await pinned();
+    expect(mixed.modelId).toBe("gpt-6-luna");
+    expect(JSON.parse(mixed.languageModels!)).toEqual([
+      { model: luna, locales: ["fr-FR"] },
+      { model: claude, locales: ["ja-JP"] },
+    ]);
+    const single = await pinned(luna);
+    expect(single).toMatchObject({ modelProvider: "openai", modelId: "gpt-6-luna" });
+    expect(single).not.toHaveProperty("languageModels");
   });
 
   it("creates a job for a machine translation engine only while the workspace has its key", async () => {

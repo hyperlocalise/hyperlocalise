@@ -31,6 +31,7 @@ const SHARED_SETTINGS = [
   "pretranslationLockExactMatches",
   "pretranslationAiFill",
   "pretranslationStrictTerminology",
+  "pretranslationMemoryExamples",
   "qaCheckPolicy",
   "qaScoringPolicy",
   "placeholderPatterns",

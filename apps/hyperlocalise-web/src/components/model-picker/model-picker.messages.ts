@@ -89,6 +89,11 @@ export const modelMessages = defineMessages({
     id: "xUUeklfrB9",
     description: "AI engine and job model selection · model",
   },
+  models: {
+    defaultMessage: "Models",
+    id: "EyzLBTR29C",
+    description: "Property of a job whose languages use different AI models: the list of them",
+  },
   connection: {
     defaultMessage: "Connection",
     id: "vuseDcIbZV",
@@ -113,6 +118,12 @@ export const modelMessages = defineMessages({
     defaultMessage: "You do not have permission to manage AI providers in this workspace.",
     id: "9K0GPXNq96",
     description: "AI engine and job model selection · noAccess",
+  },
+  modelsByLanguage: {
+    defaultMessage: "Models by language",
+    id: "L/fFWar45J",
+    description:
+      "Above the languages of a new job that have a model of their own, each with the name of its AI model or translation engine",
   },
   unavailable: {
     defaultMessage: "Model selection is unavailable. This job will use the translation default.",

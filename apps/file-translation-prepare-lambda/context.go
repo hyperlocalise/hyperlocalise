@@ -7,6 +7,7 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 )
 
@@ -59,7 +60,10 @@ func (p *preparer) assembleContext(ctx context.Context, job jobRef, project proj
 		GuidelineTrace:    guidelines.Trace,
 	}
 
-	model := joblifecycle.GenerationModelFromGatewayID(p.model, joblifecycle.CredentialSourceGateway)
+	models := joblifecycle.GroupLanguageModels(input.TargetLocales, func(locale string) (joblifecycle.GenerationModel, bool) {
+		plan := pipeline.RunPlan{LocaleModels: input.LocaleModels}
+		return joblifecycle.GenerationModelFromGatewayID(plan.ModelFor(locale, p.model), joblifecycle.CredentialSourceGateway), true
+	})
 	refs := make([]joblifecycle.GlossaryTermRef, len(matched))
 	for i, pair := range matched {
 		refs[i] = joblifecycle.GlossaryTermRef{GlossaryID: pair.GlossaryID, GlossaryName: pair.GlossaryName}
@@ -72,7 +76,7 @@ func (p *preparer) assembleContext(ctx context.Context, job jobRef, project proj
 		}
 	}
 	if _, err := p.lifecycle.RecordGenerationProvenance(ctx, job.JobID, joblifecycle.GenerationProvenance{
-		Model:               &model,
+		LanguageModels:      models,
 		Guidelines:          joblifecycle.GuidelinesUsed{Documents: documents},
 		Glossaries:          joblifecycle.GlossaryUses(refs),
 		TranslationMemories: []joblifecycle.TranslationMemoryUse{},

@@ -58,6 +58,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 import { getJobName, getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
+import { percentDone, percentOf } from "@/lib/primitives/percent-done";
 
 import type {
   AttentionItem,
@@ -604,7 +605,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
       const progress = props.agentProgress;
       const percent =
         progress && progress.total > 0
-          ? Math.min(99, Math.floor((progress.translated / progress.total) * 100))
+          ? Math.min(99, percentOf(progress.translated, progress.total))
           : null;
       const started = focus.jobs
         .map((job) => job.createdAt)
@@ -649,7 +650,10 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               </Text>
               {percent !== null ? (
                 <Text tagName="span" size="small" tone="subtle" numeric="tabular">
-                  <FormattedMessage {...messages.percent} values={{ percent }} />
+                  <FormattedMessage
+                    {...messages.percent}
+                    values={{ percent: percentDone(percent) }}
+                  />
                 </Text>
               ) : null}
             </Row>

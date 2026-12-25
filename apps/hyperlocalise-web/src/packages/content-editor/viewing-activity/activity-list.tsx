@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { RevisionDiffText } from "@/packages/strings/showing-messages/changed-message-text";
-import { CommentIcon } from "@/components/ui/app-icons";
+import { CommentIcon, PadlockIcon } from "@/components/ui/app-icons";
 import { List } from "@/components/ui/list";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +23,6 @@ import {
   ArrowUUpLeftIcon,
   CheckCircleIcon,
   EyeSlashIcon,
-  LockSimpleIcon,
   PencilSimpleIcon,
   ShieldWarningIcon,
   TextTIcon,
@@ -96,7 +95,7 @@ function kindVisual(kind: SegmentActivityKind): KindVisual {
       };
     case "lock":
       return {
-        icon: LockSimpleIcon,
+        icon: PadlockIcon,
         iconTone: "content",
         badgeIntent: "neutral",
         label: messages.kindLock,

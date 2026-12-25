@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Row } from "@/components/ui/layout/row";
+import { LockedMark } from "@/components/ui/locked";
 import { Text } from "@/components/ui/typography";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
@@ -42,13 +44,22 @@ export function useGlossariesTableColumns(
       label: intl.formatMessage(glossariesTableMessages.sourceLabel),
       width: "compact",
       cell: (glossary) => (
-        <Badge variant="secondary" maxWidth="full">
-          <Text tagName="span" size="inherit" lineClamp={1}>
-            {glossary.source === "native"
-              ? intl.formatMessage(glossariesTableMessages.sourceWorkspace)
-              : `${providerLabel(glossary.externalProviderKind ?? "") || intl.formatMessage(glossariesTableMessages.sourceExternalTms)} · ${intl.formatMessage(glossariesTableMessages.sourceReadOnly)}`}
-          </Text>
-        </Badge>
+        <Row spacing="0.5u" alignY="center">
+          <Badge variant="secondary" maxWidth="full">
+            <Text tagName="span" size="inherit" lineClamp={1}>
+              {glossary.source === "native"
+                ? intl.formatMessage(glossariesTableMessages.sourceWorkspace)
+                : providerLabel(glossary.externalProviderKind ?? "") ||
+                  intl.formatMessage(glossariesTableMessages.sourceExternalTms)}
+            </Text>
+          </Badge>
+          {glossary.source === "native" ? null : (
+            <LockedMark
+              kind="viewOnly"
+              reason={intl.formatMessage(glossariesTableMessages.sourceViewOnly)}
+            />
+          )}
+        </Row>
       ),
     },
     {

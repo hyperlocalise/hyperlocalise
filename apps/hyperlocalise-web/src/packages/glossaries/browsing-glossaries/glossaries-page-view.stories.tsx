@@ -93,8 +93,9 @@ export const Default: Story = {
     await expect(canvas.getAllByRole("columnheader", { name: "Projects" })).toHaveLength(1);
     await expect(canvas.getByRole("columnheader", { name: "Updated" })).toBeInTheDocument();
     await expect(canvas.getAllByText("Workspace")).toHaveLength(2);
-    await expect(canvas.getByText("Phrase · Read-only")).toBeInTheDocument();
-    await expect(canvas.getByText("Crowdin · Read-only")).toBeInTheDocument();
+    await expect(canvas.getByText("Phrase")).toBeInTheDocument();
+    await expect(canvas.getByText("Crowdin")).toBeInTheDocument();
+    await expect(canvas.getAllByRole("img", { name: /^View only\./ })).toHaveLength(2);
     await expect(canvas.getByText("Product UI")).toBeInTheDocument();
     await expect(canvas.getByText("Product team terms")).toBeInTheDocument();
     await expect(canvas.getByText("Phrase Term Base")).toBeInTheDocument();
@@ -134,7 +135,8 @@ export const LiveProviderGlossary: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Live Crowdin Glossary")).toBeInTheDocument();
-    await expect(canvas.getByText("Crowdin · Read-only")).toBeInTheDocument();
+    await expect(canvas.getByText("Crowdin")).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: /^View only\./ })).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Live Crowdin Glossary" })).toHaveAttribute(
       "href",
       "/org/acme/glossaries/crowdin:glossary:99",

@@ -11,15 +11,19 @@
  * Version 2.0 or later.
  */
 import { ModelNoOutputError, NO_TRANSLATION_PROBLEM } from "./model-failure";
+import { combineStringResults } from "./string-translation-by-model";
 import {
+  groupLocalesByPreference,
   MACHINE_TRANSLATION_NOT_SUPPORTED,
   TRANSLATION_MODEL_KEY_MISSING,
   withModelSource,
+  withoutTranslationModelMetadata,
   type TranslationModelChoice,
 } from "./translation-model-choice";
 import {
   defaultChoice,
   gatewayId,
+  languageModelFor,
   machineTranslationModelId,
   type MachineTranslationChoice,
 } from "@/lib/providers/shared/model-preferences";
@@ -46,6 +50,7 @@ import { normalizePlaceholderPatterns } from "@/lib/i18n/placeholder-patterns";
 import { loadMachineTranslationKey } from "@/lib/providers/credentials/organization-machine-translation-keys";
 import { getManagedLaraClient } from "@/lib/providers/lara/managed-lara-client";
 import { OwnKeyEngineClient } from "@/lib/providers/machine-translation/own-key-engine-client";
+import { storedPreferences } from "@/lib/providers/model-preferences";
 import { loadLatestOrganizationProviderCredential } from "@/lib/providers/organization-language-model";
 import { providerModelAcceptsImages } from "@/lib/providers/shared/catalog";
 import { toVercelAiGatewayModelId } from "@/lib/providers/shared/vercel-ai-gateway-model-id";
@@ -53,14 +58,17 @@ import type {
   ContentEditorAiRecommendationInput,
   ContentEditorAiRecommendationResult,
   SandboxTranslationContext,
+  StringTranslationFailure,
   StringTranslationGenerator,
   StringTranslationGeneratorInput,
   StringTranslationJobResult,
   StringTranslationVisualContext,
 } from "@/lib/translation/domain";
+import { classifyModelFailure } from "@/lib/translation/model-failure";
 import { laraBackend } from "@/lib/translation/lara-string-translation";
 import {
   MachineTranslationStringEngine,
+  MachineTranslationStringError,
   type MachineTranslationBackend,
 } from "@/lib/translation/machine-translation-string-engine";
 import { ownKeyEngineBackend } from "@/lib/translation/own-key-engine-backend";
@@ -458,7 +466,10 @@ export class OrganizationModelResolver {
   async resolve(
     projectId: string,
     organizationId?: string,
-    choice?: TranslationModelChoice | null,
+    /** The model to use; the workspace's setting when missing. */
+    pinned?: TranslationModelChoice | null,
+    /** The language to translate into, which can have a model of its own in the setting. */
+    targetLocale?: string,
   ) {
     const [project] = await db
       .select({
@@ -499,6 +510,14 @@ export class OrganizationModelResolver {
       };
     }
 
+    const choice =
+      pinned ??
+      (targetLocale
+        ? languageModelFor(
+            (await storedPreferences(project.organizationId))?.translationByLocale ?? {},
+            targetLocale,
+          )
+        : null);
     const loadedCredential = await loadLatestOrganizationProviderCredential(
       project.organizationId,
       choice ? { choice: withModelSource(choice) } : undefined,
@@ -598,15 +617,18 @@ export class OrganizationModelResolver {
   }
 
   /**
-   * What an editor suggestion runs on: the workspace's translation model. A request that a machine
+   * What an editor suggestion runs on: the model the workspace has set for the language. A request that a machine
    * translation can't answer, such as one to shorten a passage, needs an LLM, so there a workspace
    * on such an engine gets the managed model.
    */
   async resolveSuggestionModel(
     projectId: string,
-    { acceptsMachineTranslation = false }: { acceptsMachineTranslation?: boolean } = {},
+    {
+      acceptsMachineTranslation = false,
+      targetLocale,
+    }: { acceptsMachineTranslation?: boolean; targetLocale?: string } = {},
   ) {
-    let setup = await this.resolve(projectId);
+    let setup = await this.resolve(projectId, undefined, null, targetLocale);
     if (acceptsMachineTranslation && (!setup.ok || setup.engine === "machine_translation")) {
       return setup;
     }
@@ -695,7 +717,7 @@ export function stringTranslationPrompt(
     `Project: ${input.projectName}`,
     `Source locale: ${input.jobInput.sourceLocale}`,
     `Target locales: ${input.jobInput.targetLocales.join(", ")}`,
-    `Metadata: ${JSON.stringify(input.jobInput.metadata ?? {})}`,
+    `Metadata: ${JSON.stringify(withoutTranslationModelMetadata(input.jobInput.metadata) ?? {})}`,
     ...(input.visualContext ? [describeStringScreenshot(input.visualContext)] : []),
     "Source text:",
     input.jobInput.sourceText,
@@ -857,6 +879,7 @@ export const translateStringJobWithOpenAI: StringTranslationGenerator = async (i
 
 const defaultModelResolver = new OrganizationModelResolver();
 
+/** Translates a string on the models the workspace has set, one call for each model it needs. */
 export async function loadOrganizationTranslationGenerator(
   projectId: string,
   organizationId?: string,
@@ -870,13 +893,57 @@ export async function loadOrganizationTranslationGenerator(
     ok: true as const,
     engine: setup.engine,
     project: setup.project,
-    translateStringJob: setup.translateStringJob,
+    translateStringJob: await translateByLanguageModel(projectId, setup),
+  };
+}
+
+async function translateByLanguageModel(
+  projectId: string,
+  workspace: { organizationId: string; translateStringJob: StringTranslationGenerator },
+): Promise<StringTranslationGenerator> {
+  const preferences = await storedPreferences(workspace.organizationId);
+  if (!preferences || Object.keys(preferences.translationByLocale).length === 0) {
+    return workspace.translateStringJob;
+  }
+  return async (input) => {
+    const groups = groupLocalesByPreference(preferences, input.jobInput.targetLocales);
+    const results: StringTranslationJobResult[] = [];
+    const failures: StringTranslationFailure[] = [];
+    const errors: unknown[] = [];
+    for (const { model, locales } of groups) {
+      try {
+        const setup = await defaultModelResolver.resolve(
+          projectId,
+          workspace.organizationId,
+          model,
+        );
+        if (!setup.ok) throw new Error(setup.message);
+        results.push(
+          await setup.translateStringJob({
+            ...input,
+            jobInput: { ...input.jobInput, targetLocales: locales },
+          }),
+        );
+      } catch (error) {
+        errors.push(error);
+        failures.push(
+          ...(error instanceof MachineTranslationStringError
+            ? error.failures
+            : locales.map((locale) => ({ locale, cause: classifyModelFailure(error) }))),
+        );
+      }
+    }
+    if (results.length > 0) return combineStringResults(results, failures);
+    if (errors.every((error) => error instanceof MachineTranslationStringError)) {
+      throw new MachineTranslationStringError(failures);
+    }
+    throw errors.find((error) => !(error instanceof MachineTranslationStringError));
   };
 }
 
 export async function loadContentEditorSuggestionModel(
   projectId: string,
-  options?: { acceptsMachineTranslation?: boolean },
+  options?: { acceptsMachineTranslation?: boolean; targetLocale?: string },
 ) {
   return defaultModelResolver.resolveSuggestionModel(projectId, options);
 }

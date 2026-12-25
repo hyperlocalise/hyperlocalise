@@ -547,7 +547,7 @@ const templateColumns = `
 	t.approved_translations_on_source_change, t.delivery_requirement,
 	t.pretranslation_memory_threshold, t.pretranslation_confirm_exact_matches,
 	t.pretranslation_lock_exact_matches, t.pretranslation_ai_fill,
-	t.pretranslation_strict_terminology,
+	t.pretranslation_strict_terminology, t.pretranslation_memory_examples,
 	coalesce((select jsonb_agg(m.memory_id::text order by m.priority, m.memory_id)
 		from project_template_memories m where m.template_id = t.id), '[]'::jsonb),
 	coalesce((select jsonb_object_agg(m.memory_id::text, jsonb_build_object('role', m.role, 'autoPromote', m.auto_promote))
@@ -566,6 +566,7 @@ func scan(row pgx.Row) (Template, error) {
 		&t.ApprovedTranslationsOnSourceChange, &t.DeliveryRequirement,
 		&t.Pretranslation.MemoryThreshold, &t.Pretranslation.ConfirmExactMatches,
 		&t.Pretranslation.LockExactMatches, &t.Pretranslation.AIFill, &t.Pretranslation.StrictTerminology,
+		&t.Pretranslation.MemoryExamples,
 		&memories, &memoryRoles, &glossaries,
 		&t.DefaultJobTemplateID, &checkPolicy, &scoringPolicy, &placeholderPatterns,
 		&t.CreatedAt, &t.UpdatedAt); err != nil {
@@ -666,9 +667,10 @@ func Create(ctx context.Context, tx DB, organizationID, userID string, f Fields)
 			approved_translations_on_source_change, default_job_template_id,
 			pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
 			pretranslation_lock_exact_matches, pretranslation_ai_fill, pretranslation_strict_terminology,
-			qa_check_policy, qa_scoring_policy, placeholder_patterns, delivery_requirement, source_review_required
+			qa_check_policy, qa_scoring_policy, placeholder_patterns, delivery_requirement, source_review_required,
+			pretranslation_memory_examples
 		) values ($1,$2,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
-			$19::jsonb,$20::jsonb,$21::jsonb,$22,$23)
+			$19::jsonb,$20::jsonb,$21::jsonb,$22,$23,$24)
 		returning id::text`,
 		organizationID, userID, f.Name, f.Description, f.SourceLocale, targets,
 		f.ProjectDescription, f.TranslationContext, f.TeamID,
@@ -677,6 +679,7 @@ func Create(ctx context.Context, tx DB, organizationID, userID string, f Fields)
 		f.Pretranslation.MemoryThreshold, f.Pretranslation.ConfirmExactMatches,
 		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill, f.Pretranslation.StrictTerminology,
 		jsonbArg(f.QACheckPolicy), jsonbArg(f.QAScoringPolicy), placeholders, f.DeliveryRequirement, f.SourceReviewRequired,
+		f.Pretranslation.MemoryExamples,
 	).Scan(&id)
 	if isUniqueViolation(err) {
 		return Template{}, ErrNameTaken
@@ -730,7 +733,7 @@ func Update(ctx context.Context, tx DB, organizationID, userID, templateID strin
 			pretranslation_lock_exact_matches=$17, pretranslation_ai_fill=$18,
 			pretranslation_strict_terminology=$19,
 			qa_check_policy=$20::jsonb, qa_scoring_policy=$21::jsonb, placeholder_patterns=$22::jsonb,
-			delivery_requirement=$23, source_review_required=$24,
+			delivery_requirement=$23, source_review_required=$24, pretranslation_memory_examples=$25,
 			updated_at=now()
 		where organization_id=$1 and id=$2`,
 		organizationID, templateID, f.Name, f.Description, f.SourceLocale, targets,
@@ -739,7 +742,8 @@ func Update(ctx context.Context, tx DB, organizationID, userID, templateID strin
 		f.DefaultJobTemplateID,
 		f.Pretranslation.MemoryThreshold, f.Pretranslation.ConfirmExactMatches,
 		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill, f.Pretranslation.StrictTerminology,
-		jsonbArg(f.QACheckPolicy), jsonbArg(f.QAScoringPolicy), placeholders, f.DeliveryRequirement, f.SourceReviewRequired)
+		jsonbArg(f.QACheckPolicy), jsonbArg(f.QAScoringPolicy), placeholders, f.DeliveryRequirement, f.SourceReviewRequired,
+		f.Pretranslation.MemoryExamples)
 	if isUniqueViolation(err) {
 		return Template{}, ErrNameTaken
 	}
@@ -790,7 +794,7 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 			p.approved_translations_on_source_change, p.delivery_requirement,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-			p.pretranslation_strict_terminology,
+			p.pretranslation_strict_terminology, p.pretranslation_memory_examples,
 			coalesce((select jsonb_agg(m.memory_id::text order by m.priority, m.created_at)
 				from project_memories m where m.project_id = p.id), '[]'::jsonb),
 			coalesce((select jsonb_object_agg(m.memory_id::text, jsonb_build_object(
@@ -810,6 +814,7 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 		&f.AutomaticallyGroupIdenticalStrings, &f.SourceTextEditable, &f.SourceReviewRequired, &f.ApprovedTranslationsOnSourceChange, &f.DeliveryRequirement,
 		&f.Pretranslation.MemoryThreshold, &f.Pretranslation.ConfirmExactMatches,
 		&f.Pretranslation.LockExactMatches, &f.Pretranslation.AIFill, &f.Pretranslation.StrictTerminology,
+		&f.Pretranslation.MemoryExamples,
 		&memories, &memoryRoles, &glossaries, &f.DefaultJobTemplateID, &checkPolicy, &scoring, &placeholders)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Fields{}, ErrNotFound

@@ -2,6 +2,7 @@ package joblifecycle
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
@@ -44,7 +45,12 @@ const (
 // input metadata, or "" when it pinned no model and runs on the workspace preference. Jobs made
 // before modelSource existed stored only modelProvider and modelId, and always used a workspace
 // key. Any other modelSource value is treated as managed, so the credit check is not skipped.
+// A job whose languages use different models lists them in languageModels: it is managed as soon as
+// one of them is, or when the list cannot be read.
 func ModelSourceFromMetadata(metadata map[string]string) string {
+	if stored, ok := metadata["languageModels"]; ok {
+		return languageModelsSource(stored)
+	}
 	if source, ok := metadata["modelSource"]; ok {
 		if source == ModelSourceBYOK {
 			return ModelSourceBYOK
@@ -55,6 +61,23 @@ func ModelSourceFromMetadata(metadata map[string]string) string {
 		return ModelSourceBYOK
 	}
 	return ""
+}
+
+func languageModelsSource(stored string) string {
+	var groups []struct {
+		Model struct {
+			Source string `json:"source"`
+		} `json:"model"`
+	}
+	if err := json.Unmarshal([]byte(stored), &groups); err != nil || len(groups) == 0 {
+		return ModelSourceManaged
+	}
+	for _, group := range groups {
+		if group.Model.Source != ModelSourceBYOK {
+			return ModelSourceManaged
+		}
+	}
+	return ModelSourceBYOK
 }
 
 // CheckAIFeatures ports ensureAiFeaturesAllowed for translation: Autumn ai_features must be on the

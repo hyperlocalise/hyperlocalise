@@ -23,6 +23,10 @@ import {
 } from "@/lib/projects/branches/project-branch-name";
 import * as schema from "@/lib/database/schema";
 import { supportedTranslationFileFormats } from "@/lib/translation/file-formats";
+import {
+  LANGUAGE_MODELS_METADATA_KEY,
+  MAX_LANGUAGE_MODELS_METADATA_LENGTH,
+} from "@/lib/translation/translation-model-choice";
 
 export const maxTranslationTargetLocales = 40;
 
@@ -76,7 +80,14 @@ export const workspaceJobParamsSchema = z.object({
 });
 
 const metadataSchema = z
-  .record(z.string().max(100), z.string().max(1000))
+  .record(z.string().max(100), z.string().max(MAX_LANGUAGE_MODELS_METADATA_LENGTH))
+  .refine(
+    (metadata) =>
+      Object.entries(metadata).every(
+        ([key, value]) => value.length <= 1000 || key === LANGUAGE_MODELS_METADATA_KEY,
+      ),
+    { message: "metadata values must be at most 1000 characters" },
+  )
   .refine((metadata) => Object.keys(metadata).length <= maxTranslationMetadataEntries, {
     message: `metadata must contain at most ${maxTranslationMetadataEntries} entries`,
   })

@@ -614,6 +614,7 @@ function buildLiveProviderProject(input: {
     pretranslationLockExactMatches: DEFAULT_PRETRANSLATION_POLICY.lockExactMatches,
     pretranslationAiFill: DEFAULT_PRETRANSLATION_POLICY.aiFill,
     pretranslationStrictTerminology: DEFAULT_PRETRANSLATION_POLICY.strictTerminology,
+    pretranslationMemoryExamples: DEFAULT_PRETRANSLATION_POLICY.memoryExamples,
     contentEditorGroupingRevision: 0,
     qaScanCadence: "off",
     qaCheckPolicy: DEFAULT_QA_POLICY,

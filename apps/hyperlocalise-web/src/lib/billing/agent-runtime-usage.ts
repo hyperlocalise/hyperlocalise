@@ -20,6 +20,7 @@ import {
   trackAiCreditUsageInAutumn,
   usageFeatureIds,
   type AiTokenUsage,
+  type ModelTokenUsage,
 } from "@/lib/billing/usage-control";
 import type { AiCreditCredentialSource } from "@/lib/billing/managed-ai-credit";
 import { serializeErrorForLog } from "@/lib/log";
@@ -360,29 +361,26 @@ export async function trackAiCallTokenUsage(
   await recordAiCallTokenUsage({ ...input, tokenUsage });
 }
 
-/** Bills a string translation result, whose token usage carries the model that served it. */
+/** Bills a string translation result, whose token usages carry the models that served it. */
 export async function trackStringTranslationTokenUsage(input: {
   organizationId: string;
   source: string;
   projectId?: string | null;
-  tokenUsage:
-    | (AiTokenUsage & { modelId?: string; credentialSource?: AiCreditCredentialSource })
-    | null
-    | undefined;
+  tokenUsage: ModelTokenUsage | null | undefined;
+  /** Tokens of the other models, when the languages used more than one. */
+  otherModelUsage?: readonly ModelTokenUsage[];
 }) {
-  const { tokenUsage } = input;
-  if (!tokenUsage?.modelId || !tokenUsage.credentialSource) {
-    return;
+  for (const tokenUsage of [input.tokenUsage, ...(input.otherModelUsage ?? [])]) {
+    if (!tokenUsage?.modelId || !tokenUsage.credentialSource) continue;
+    await trackAiCallTokenUsage({
+      organizationId: input.organizationId,
+      source: input.source,
+      tokenUsage,
+      modelId: tokenUsage.modelId,
+      credentialSource: tokenUsage.credentialSource,
+      projectId: input.projectId,
+    });
   }
-
-  await trackAiCallTokenUsage({
-    organizationId: input.organizationId,
-    source: input.source,
-    tokenUsage,
-    modelId: tokenUsage.modelId,
-    credentialSource: tokenUsage.credentialSource,
-    projectId: input.projectId,
-  });
 }
 
 async function recordAiCallTokenUsage(input: AiCallTokenUsageInput & { tokenUsage: AiTokenUsage }) {

@@ -211,6 +211,14 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the Kinds story in [`status-badge.stories.tsx`](apps/hyperlocalise-web/src/components/ui/status-badge.stories.tsx).
   <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384); 2026-12-25: "Let do the linear way, more subtle", which took the box away -->
 
+- **Something people can't change has one icon, a filled padlock, and says why. "Locked" is amber: work on a string stopped, and a person can open it again. "View only" is dark: the person's role, or a connected TMS, doesn't let them change it. On a page or in a settings section the reason is one visible line under the title ([`LockedNote`](apps/hyperlocalise-web/src/components/ui/locked.tsx)), and it says who to ask or where to change it: "View only. Ask an admin or localization manager to change these settings."**
+  Values people can't change are dark plain text, and a switch becomes On or Off ([`SwitchValue`](apps/hyperlocalise-web/src/components/ui/switch.tsx)). Never a faded control. Where there is no room for the line, as in a table cell or a row in the content editor, `LockedMark` is the padlock alone, with the reason on hover. Opening a locked string in the Compact view says who locked it, in a note that floats, so the row keeps its height. An empty string that can't be edited never says "Click to translate".
+  Why: a faded control doesn't say if it is broken, still loading or not allowed, and grey text is hard to read for people who only came to read it. A reason with a name tells them what to do next.
+  Not for: a button that can't be used yet because a field is empty or something is running (`disabled`, `pending`), and a locked branch or a private item, which say so in their own words.
+  Lint: `hyperlocalise/one-icon-per-meaning` stops other padlocks. Nothing checks the faded controls.
+  Example: [`locked.stories.tsx`](apps/hyperlocalise-web/src/components/ui/locked.stories.tsx).
+  <!-- 2026-12-25: chose "Build it, amber padlock on strings" from mock-ups for "Locked and read-only: one icon and a short reason why you can't edit" -->
+
 - **A file is a colored tile for its kind, its name, where it is, and what is left to do. The tile is [`FileKindIcon`](apps/hyperlocalise-web/src/components/ui/file-kind-icon.tsx): app text, document, PDF, slides, spreadsheet, web page, subtitles, image or video. Lists of a project's files are [`ProjectFilesTree`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.tsx), with two lines for each file. Where there is room, [`ProjectFilesTable`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-table.tsx) gives each file one line with columns. One file on its own, or a short list next to other facts, is [`FileLabel`](apps/hyperlocalise-web/src/components/ui/file-label.tsx), and a file people just chose is `FileRow`.**
   The second line is a status circle with a count of strings ("84 left", "3 to review"), or "Approved". Never a percentage alone: 0% is the same for one string and for nine thousand. A folder that holds a single file gets no row, and the file's row names the folder. A name that doesn't fit is cut in the middle.
   Why: translators ask what a file is and how much of it is left. Icons for file formats, code folders and version control states answer a developer's questions.
@@ -232,6 +240,13 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Not for: a sentence about a deadline, such as an update in the Inbox, and forms where people pick a date.
   Example: the Urgency story in [`due-date.stories.tsx`](apps/hyperlocalise-web/src/components/ui/due-date.stories.tsx).
   <!-- 2026-12-24: "work on all 5", about five suggested patterns; this is the third -->
+
+- **Percent done is a whole number, rounded down: 99.6% reads as 99%, and 100% means nothing is left. Work that has started reads as "<1%", never 0%. Use `percentDone` in a message with a percent sign and `formatPercentDone` elsewhere, both from [`percent-done.ts`](apps/hyperlocalise-web/src/lib/primitives/percent-done.ts).**
+  [`Meter`](apps/hyperlocalise-web/src/components/ui/meter.tsx) keeps a gap at its end until everything is done. When the parts of one whole stand side by side, what is left gets the rest, so that they add up to 100%.
+  Why: French with 10 of 2,500 words left read 99%, 99.6% or 100%, depending on the screen. A translator who sees 100% stops looking for the last strings.
+  Not for: shares that are not progress, such as matches in a report.
+  Example: the Almost Done And Just Started story in [`meter.stories.tsx`](apps/hyperlocalise-web/src/components/ui/meter.stories.tsx).
+  <!-- 2026-12-25: "4 and 5 too" about five suggested patterns, then "Ok approve" about the mock-ups (HL-2443) -->
 
 - **Who wrote a translation is an icon and a word: [`WrittenBy`](apps/hyperlocalise-web/src/components/ui/written-by.tsx). There are four writers, with the same icon, color and word on every screen.**
 
@@ -270,7 +285,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the One Solid Button story in [`composition.stories.tsx`](apps/hyperlocalise-web/src/components/ui/composition.stories.tsx).
   <!-- 2026-12-24: same request as the type pairs -->
 
-- **A field changes where it is shown, and each field appears once on a page. A side panel is never a read-only summary with the same fields repeated below it. People who may not change a field see the same row as plain text.**
+- **A field changes where it is shown, and each field appears once on a page. A side panel is never a read-only summary with the same fields repeated below it. People who may not change a field see the same row as plain text, with a `LockedNote` above that says why.**
   Why: people act where they look, and two copies of one field leave them to work out which one counts.
   Example: [`issue-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.tsx) and [`job-properties-group.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-properties-group.tsx).
   <!-- 2026-12-23: "users should be able to update Status, People / Agent Links, don't need to repeat in Properties", approved with "write all" -->

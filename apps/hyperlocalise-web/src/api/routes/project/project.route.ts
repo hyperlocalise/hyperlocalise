@@ -27,7 +27,10 @@ import {
   taskRouteAccessHasSourceText,
 } from "@/lib/projects/jobs/task-access";
 import { workosAuthMiddleware, type ApiAuthContext, type AuthVariables } from "@/api/auth/workos";
-import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
+import {
+  rejectIfAiFeaturesUnavailable,
+  rejectIfTranslationUnavailable,
+} from "@/api/billing/ai-features-response";
 import {
   apiErrorResponse,
   badRequestResponse,
@@ -2183,13 +2186,11 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return projectForbiddenResponse(c);
         }
 
-        const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
-          c,
-          c.var.auth.organization.localOrganizationId,
-          c.req.valid("param").projectId,
-          undefined,
-          "translation",
-        );
+        const aiFeaturesDenied = await rejectIfTranslationUnavailable(c, {
+          organizationId: c.var.auth.organization.localOrganizationId,
+          projectId: c.req.valid("param").projectId,
+          targetLocales: [c.req.valid("json").targetLocale],
+        });
         if (aiFeaturesDenied) {
           return aiFeaturesDenied;
         }

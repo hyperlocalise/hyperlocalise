@@ -26,11 +26,14 @@ import type {
 import { EXACT_MEMORY_MATCH_SCORE } from "@/lib/translation/memory-match-score";
 import {
   INVALID_TRANSLATION_MODEL_MESSAGE,
-  translationModelSource,
+  translationModelGroupsSource,
+  type TranslationModelChoice,
 } from "@/lib/translation/translation-model-choice";
 import {
-  KEY_TRANSLATION_BATCH_SIZE,
+  itemsForLocales,
+  keyTranslationBatches,
   mergeKeyTranslationBatchResults,
+  type KeyTranslationBatch,
   type KeyTranslationBatchResult,
   type KeyTranslationJobOutcome,
   type KeyTranslationTokenUsage,
@@ -80,7 +83,9 @@ async function holdKeyTranslationCreditStep(input: {
   projectId: string;
   organizationId: string;
   sourceLocale: string;
-  model?: KeyTranslationJobPlan["model"];
+  /** Which of the job's models this is, when its languages use several. */
+  part: number;
+  model: TranslationModelChoice | null;
   pretranslation?: PretranslationPolicy;
   items: KeyTranslationJobPlan["items"];
 }): Promise<HoldLaraCreditStepResult> {
@@ -89,8 +94,10 @@ async function holdKeyTranslationCreditStep(input: {
   const { countKeyJobCharacters } = await import("@/lib/translation/key-translation-job");
   const held = await holdLaraCredit({
     organizationId: input.organizationId,
-    workKey: `job:${input.jobId}:run:${input.workflowRunId}`,
-    model: input.model ?? null,
+    workKey: [`job:${input.jobId}:run:${input.workflowRunId}`, input.part || null]
+      .filter(Boolean)
+      .join(":"),
+    model: input.model,
     characters: () => countKeyJobCharacters(input),
   });
   return held.ok ? { ok: true, holdId: held.value } : { ok: false, error: held.error };
@@ -112,7 +119,7 @@ async function findKeyTranslationMemoryFuzzyMatchesStep(input: {
 }
 
 async function translateKeyBatchStep(input: {
-  model?: KeyTranslationJobPlan["model"];
+  model: TranslationModelChoice | null;
   jobId: string;
   workflowRunId: string;
   plannedAt: string;
@@ -126,6 +133,7 @@ async function translateKeyBatchStep(input: {
   pretranslation?: PretranslationPolicy;
   fuzzyMatches?: Record<string, KeyMemoryFuzzyMatches>;
   recordProvenance: boolean;
+  provenanceLocales?: string[];
   items: KeyTranslationJobPlan["items"];
 }): Promise<KeyTranslationBatchResult> {
   "use step";
@@ -139,6 +147,7 @@ async function chargeFailedKeyTranslationRunStep(input: {
   organizationId: string;
   projectId: string;
   tokenUsage: KeyTranslationTokenUsage | null;
+  otherModelUsage?: KeyTranslationTokenUsage[];
   laraCharacters?: KeyTranslationBatchResult["laraCharacters"];
   reason: "failed" | "cancelled";
 }) {
@@ -154,6 +163,7 @@ async function completeKeyTranslationJobStep(input: {
   organizationId: string;
   outcome: KeyTranslationJobOutcome;
   tokenUsage: KeyTranslationTokenUsage | null;
+  otherModelUsage?: KeyTranslationTokenUsage[];
   laraCharacters?: KeyTranslationBatchResult["laraCharacters"];
   madeModelCalls: boolean;
 }) {
@@ -221,8 +231,9 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
 
   let plan: KeyTranslationJobPlan | null = null;
   let totals: KeyTranslationBatchResult = { translated: {}, failed: {}, tokenUsage: null };
-  let nextStart = 0;
-  let creditHoldId: string | null = null;
+  // The batches that did not run yet.
+  let batchesLeft: KeyTranslationBatch[] = [];
+  const creditHoldIds: string[] = [];
   // Named on the job when something nobody expected stops the run.
   let stage: "plan" | "translate" | "save" = "plan";
 
@@ -239,6 +250,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
       organizationId: current.organizationId,
       projectId: job.projectId,
       tokenUsage: totals.tokenUsage,
+      ...(totals.otherModelUsage ? { otherModelUsage: totals.otherModelUsage } : {}),
       ...(totals.laraCharacters ? { laraCharacters: totals.laraCharacters } : {}),
       reason,
     });
@@ -328,6 +340,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
         ...(sumCounts(stale) > 0 ? { stale } : {}),
       },
       tokenUsage,
+      ...(totals.otherModelUsage ? { otherModelUsage: totals.otherModelUsage } : {}),
       ...(totals.laraCharacters ? { laraCharacters: totals.laraCharacters } : {}),
       madeModelCalls: tokenUsage !== null || modelTranslatedTotal > 0,
     });
@@ -362,25 +375,28 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
     const aiFeatures = await ensureAiFeaturesAllowedStep({
       organizationId: plan.organizationId,
       projectId: job.projectId,
-      modelSource: translationModelSource(plan.model ?? null),
+      modelSource: translationModelGroupsSource(plan.modelGroups),
     });
     if (!aiFeatures.ok) {
       return fail(aiFeatures.error.code, aiFeatures.error.message);
     }
-    const credit = await holdKeyTranslationCreditStep({
-      jobId: job.id,
-      workflowRunId: job.workflowRunId,
-      projectId: job.projectId,
-      organizationId: plan.organizationId,
-      sourceLocale: plan.sourceLocale,
-      model: plan.model,
-      pretranslation: plan.pretranslation,
-      items: plan.items,
-    });
-    if (!credit.ok) {
-      return fail(credit.error.code, credit.error.message);
+    for (const [part, { model, locales }] of plan.modelGroups.entries()) {
+      const credit = await holdKeyTranslationCreditStep({
+        jobId: job.id,
+        workflowRunId: job.workflowRunId,
+        projectId: job.projectId,
+        organizationId: plan.organizationId,
+        sourceLocale: plan.sourceLocale,
+        part,
+        model,
+        pretranslation: plan.pretranslation,
+        items: itemsForLocales(plan.items, locales),
+      });
+      if (!credit.ok) {
+        return fail(credit.error.code, credit.error.message);
+      }
+      if (credit.holdId) creditHoldIds.push(credit.holdId);
     }
-    creditHoldId = credit.holdId;
 
     await recordEvents([
       { type: "job_started", payload: { targetLocales: plan.targetLocales } },
@@ -418,10 +434,11 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
     }
 
     stage = "translate";
-    for (let start = 0; start < plan.items.length; start += KEY_TRANSLATION_BATCH_SIZE) {
-      const items = plan.items.slice(start, start + KEY_TRANSLATION_BATCH_SIZE);
+    batchesLeft = keyTranslationBatches(plan.items, plan.modelGroups);
+    while (batchesLeft.length > 0) {
+      const { items, ...batchInput } = batchesLeft[0]!;
       const batch = await translateKeyBatchStep({
-        model: plan.model,
+        ...batchInput,
         jobId: job.id,
         workflowRunId: job.workflowRunId,
         plannedAt: plan.plannedAt,
@@ -434,11 +451,10 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
         strictTerminology: plan.strictTerminology,
         pretranslation: plan.pretranslation,
         fuzzyMatches: fuzzyMatches && fuzzyMatchesForItems(fuzzyMatches, items),
-        recordProvenance: start === 0,
         items,
       });
       totals = mergeKeyTranslationBatchResults([totals, batch]);
-      nextStart = start + KEY_TRANSLATION_BATCH_SIZE;
+      batchesLeft = batchesLeft.slice(1);
       if (totals.stopped) {
         return await stop(plan);
       }
@@ -456,7 +472,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
     // Strings saved before the error stay saved, so the job succeeds with them and is charged.
     if (plan && sumCounts(totals.translated) > 0) {
       const unfinished: Record<string, number> = {};
-      for (const item of plan.items.slice(nextStart)) {
+      for (const item of batchesLeft.flatMap((batch) => batch.items)) {
         for (const locale of item.targetLocales) {
           unfinished[locale] = (unfinished[locale] ?? 0) + 1;
         }
@@ -483,8 +499,10 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
     );
   } finally {
     // Last, so that what the job used is recorded before the credit can be spent on other work.
-    if (plan && creditHoldId) {
-      await releaseLaraCreditStep({ organizationId: plan.organizationId, holdId: creditHoldId });
+    if (plan) {
+      for (const holdId of creditHoldIds) {
+        await releaseLaraCreditStep({ organizationId: plan.organizationId, holdId });
+      }
     }
   }
 }

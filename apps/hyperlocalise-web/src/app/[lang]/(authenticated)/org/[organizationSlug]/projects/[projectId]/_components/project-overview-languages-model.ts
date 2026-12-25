@@ -12,6 +12,7 @@
  */
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { percentDone, percentOf } from "@/lib/primitives/percent-done";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 
@@ -258,15 +259,15 @@ export type WordProgressTotals = {
   approved: number;
   awaitingReview: number;
   untranslated: number;
-  /** Whole percent of words translated; 100 only when nothing is left. */
-  translatedPercent: number;
-  approvedPercent: number;
+  /** As shown; 100 only when nothing is left. */
+  translatedPercent: ReturnType<typeof percentDone>;
+  approvedPercent: ReturnType<typeof percentDone>;
 };
 
-function wholePercent(part: number, total: number, hasWorkLeft: boolean) {
-  if (total <= 0) return 0;
-  const percent = Math.floor((part / total) * 100);
-  return part < total || hasWorkLeft ? Math.min(percent, 99) : 100;
+/** Strings without words can be left when every word is done. */
+function shareOfWords(part: number, total: number, hasWorkLeft: boolean) {
+  const percent = percentDone(percentOf(part, total));
+  return percent === 100 && hasWorkLeft ? 99 : percent;
 }
 
 export function wordProgressTotals(
@@ -285,8 +286,8 @@ export function wordProgressTotals(
     approved,
     awaitingReview: Math.max(0, translated - approved),
     untranslated: Math.max(0, total - translated),
-    translatedPercent: wholePercent(translated, total, locales.some(hasUntranslatedWork)),
-    approvedPercent: wholePercent(
+    translatedPercent: shareOfWords(translated, total, locales.some(hasUntranslatedWork)),
+    approvedPercent: shareOfWords(
       approved,
       total,
       locales.some((row) => hasUntranslatedWork(row) || hasWorkAwaitingReview(row)),

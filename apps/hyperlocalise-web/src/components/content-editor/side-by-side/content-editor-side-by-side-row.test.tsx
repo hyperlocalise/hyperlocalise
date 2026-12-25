@@ -1334,6 +1334,7 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
       isFocused: false,
     });
     expect(screen.getByRole("button", { name: "Source to review" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /The source text waits for review/ })).toBeVisible();
     expect(screen.queryByText("Click to translate")).not.toBeInTheDocument();
     unmount();
 
@@ -1342,29 +1343,31 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
         {row}
       </ContentEditorSourceReviewContext.Provider>
     ));
-    expect(screen.getByText("Source to review")).toBeInTheDocument();
+    expect(screen.getByText(/The source text waits for review/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Approve source" }));
     expect(approve).toHaveBeenCalledWith(["seg-02"]);
   });
 
-  it("says that an open string is locked at the end of the row, and unlocks it there", async () => {
+  it("says who locked an open string, and unlocks it there", async () => {
     const user = userEvent.setup();
     const onToggleLocked = vi.fn();
     const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
-    const segment = { ...state.segments!.find((item) => item.id === "seg-02")!, isLocked: true };
-    const { container } = renderRow({
+    const segment = {
+      ...state.segments!.find((item) => item.id === "seg-02")!,
+      isLocked: true,
+      lockedBy: { name: "Mai Tran", at: "2026-12-18T09:00:00.000Z" },
+    };
+    renderRow({
       segment,
       density: "compact",
       isDirty: false,
       onToggleLocked,
     });
 
-    // A line under the text would make the row taller.
-    expect(screen.queryByText("This string is locked. Unlock it to edit.")).not.toBeInTheDocument();
+    expect(screen.getByText(/Locked by Mai Tran on Dec 18/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Approve/i })).not.toBeInTheDocument();
-    const actions = container.querySelector<HTMLElement>('[data-slot="cell-actions"]')!;
-    await user.click(within(actions).getByRole("button", { name: "Unlock string to allow edits" }));
+    await user.click(screen.getByRole("button", { name: /^Unlock/ }));
 
     expect(onToggleLocked).toHaveBeenCalledTimes(1);
   });
@@ -1383,7 +1386,7 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
     renderRow({ segment, density: "compact", isDirty: false, onToggleLocked: vi.fn() });
 
     expect(
-      screen.getByRole("button", {
+      screen.getByRole("img", {
         name: "This string isn't in your task for this language, so you can only read it.",
       }),
     ).toBeInTheDocument();

@@ -25,7 +25,7 @@ vi.mock("@/lib/billing/ai-features", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/billing/ai-features")>();
   return {
     ...actual,
-    ensureAiFeaturesAllowed: ensureAiFeaturesAllowedMock,
+    ensureTranslationAiFeaturesAllowed: ensureAiFeaturesAllowedMock,
   };
 });
 
@@ -136,8 +136,8 @@ describe("publicJobRoutes", () => {
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: project.organizationId,
       projectId: project.id,
-      modelSource: undefined,
-      capability: "translation",
+      metadata: null,
+      targetLocales: ["fr-FR"],
     });
   });
   it("rejects job creation with 402 when the AI credit is used up", async () => {

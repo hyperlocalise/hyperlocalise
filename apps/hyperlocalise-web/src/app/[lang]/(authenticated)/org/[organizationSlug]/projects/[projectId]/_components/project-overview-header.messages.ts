@@ -140,14 +140,10 @@ export const projectOverviewHeaderMessages = defineMessages({
     id: "+/AcJY7tZS",
     description: "Opens project settings",
   },
-  viewOnly: {
-    defaultMessage: "View only",
-    id: "xDam6374I+",
-    description: "Badge for people who can view but not change the project",
-  },
   viewOnlyHint: {
-    defaultMessage: "You can view this project. Ask an admin for edit access to start jobs.",
-    id: "TYtAsq0NzQ",
-    description: "Tooltip on the view-only badge",
+    defaultMessage: "Ask an admin for edit access to start jobs.",
+    id: "QPmhp+10f6",
+    description:
+      "Follows 'View only.' under a project's title, for people who can look but not change it",
   },
 });

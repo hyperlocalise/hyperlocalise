@@ -143,9 +143,23 @@ export function machineTranslationModelId(choice: MachineTranslationChoice): str
 }
 
 export const defaultChoice: LlmModelChoice = { ...managedModels[0], source: "managed" };
-export type ModelPreferences = { translation: ModelChoice } & Record<LlmCapability, LlmModelChoice>;
+/** Models for single languages, by the language they were saved for. */
+export type LanguageModels = Record<string, ModelChoice>;
+export type ModelPreferences = {
+  translation: ModelChoice;
+  /** Languages that translate on a model of their own, instead of `translation`. */
+  translationByLocale: LanguageModels;
+} & Record<LlmCapability, LlmModelChoice>;
+/** Most languages a workspace can give a model of their own. */
+export const MAX_LANGUAGE_MODELS = 200;
 export function initialPreferences(model: LlmModelChoice = defaultChoice): ModelPreferences {
-  return { translation: model, ask: model, coding: model, proofreading: defaultChoice };
+  return {
+    translation: model,
+    translationByLocale: {},
+    ask: model,
+    coding: model,
+    proofreading: defaultChoice,
+  };
 }
 /**
  * A workspace's own-key choice of that provider's default model, or the managed default when the
@@ -178,6 +192,20 @@ export function validChoiceOr(
   return fallback;
 }
 
+/** The stored models of single languages, without the ones that no longer validate. */
+function readLanguageModels(stored: unknown): LanguageModels {
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {};
+  return Object.fromEntries(
+    Object.entries(stored).flatMap(([locale, model]) => {
+      const choice = modelChoiceSchema.safeParse(model);
+      if (choice.success) return [[locale, choice.data] as const];
+      // An own-key choice keeps its key, as the other preferences do.
+      const isOwnKey = (model as { source?: unknown } | null)?.source === "byok";
+      return isOwnKey ? [[locale, validChoiceOr(model)] as const] : [];
+    }),
+  );
+}
+
 /** Stored preferences, each capability checked on its own so one stale model breaks nothing else. */
 export function readPreferences(stored: unknown): ModelPreferences {
   const record =
@@ -189,15 +217,57 @@ export function readPreferences(stored: unknown): ModelPreferences {
     translation: machineTranslation.success
       ? machineTranslation.data
       : validChoiceOr(record.translation),
+    translationByLocale: readLanguageModels(record.translationByLocale),
     ask: validChoiceOr(record.ask),
     coding: validChoiceOr(record.coding),
     proofreading: validChoiceOr(record.proofreading),
   };
 }
 
-/** A change to one capability's preference. Only translation takes a machine translation engine. */
+function localeKey(locale: string): string {
+  return locale.trim().replaceAll("_", "-").toLowerCase();
+}
+
+/** Whether two spellings name one language, such as `pt_br` and `pt-BR`. */
+export function isSameLocale(left: string, right: string): boolean {
+  return localeKey(left) === localeKey(right);
+}
+
+/**
+ * The model saved for a language, or null when it has none. A language without its own model uses
+ * that of its base language, so `fr` covers `fr-CA`, and `zh-Hant` covers `zh-Hant-TW`.
+ */
+export function languageModelFor(models: LanguageModels, locale: string): ModelChoice | null {
+  const byKey = new Map(Object.entries(models).map(([key, model]) => [localeKey(key), model]));
+  const subtags = localeKey(locale).split("-");
+  for (let length = subtags.length; length > 0; length--) {
+    const model = byKey.get(subtags.slice(0, length).join("-"));
+    if (model) return model;
+  }
+  return null;
+}
+
+/** The model a language translates on: its own, or the workspace's translation model. */
+export function translationModelFor(
+  preferences: Pick<ModelPreferences, "translation" | "translationByLocale">,
+  locale: string,
+): ModelChoice {
+  return languageModelFor(preferences.translationByLocale, locale) ?? preferences.translation;
+}
+
+/** Every model the workspace has chosen, for each capability and each language. */
+export function chosenModels(preferences: ModelPreferences): ModelChoice[] {
+  const { translationByLocale, ...models } = preferences;
+  return [...Object.values(models), ...Object.values(translationByLocale)];
+}
+
+/**
+ * A change to one capability's preference, or to the model of one language, where null goes back to
+ * the translation model. Only translation takes a machine translation engine.
+ */
 export type ModelPreferenceUpdate =
   | { capability: "translation"; choice: ModelChoice }
+  | { capability: "translationByLocale"; locale: string; choice: ModelChoice | null }
   | { capability: LlmCapability; choice: LlmModelChoice };
 
 /** The provider's product name, which stays in English. */

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Box } from "@/components/ui/layout/box";
+import { LockedIcon } from "@/components/ui/locked";
 import { CopyIcon, EraserIcon } from "@phosphor-icons/react";
 import { useMemo, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -20,7 +20,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
-import { Title } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Language } from "@/components/ui/language";
@@ -29,7 +29,7 @@ import { analyzeCatMessageFormat } from "@/packages/strings/showing-messages/mes
 import { parsePluralMessage } from "@/packages/strings/showing-messages/plural-forms";
 import { textHeadingsMessages } from "@/packages/content-editor/writing-translations/text-headings.messages";
 import { stringTextActionsMessages } from "@/packages/content-editor/changing-strings/string-actions.messages";
-import { contentEditorLockedStringMessages } from "@/packages/strings/describing-strings/locked-string.messages";
+import { LockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorSourceReviewNotice } from "@/packages/strings/describing-strings/source-review";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
@@ -97,9 +97,12 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
           />
         </Title>
         {segment.isLocked ? (
-          <Box tagName="p" width="full" textSize="xsmall" textTone="subtle">
-            <FormattedMessage {...contentEditorLockedStringMessages.lockedBanner} />
-          </Box>
+          <Row spacing="0.5u" alignY="center">
+            <LockedIcon kind="locked" size="sm" />
+            <Text tagName="p" size="xsmall">
+              <LockedStringReason segment={segment} />
+            </Text>
+          </Row>
         ) : null}
         <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           {changesButton}

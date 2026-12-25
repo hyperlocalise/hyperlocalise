@@ -3,6 +3,7 @@
 The parts of the AI engine page: which model each task uses, and whose API keys are connected.
 
 - `default-models.tsx`: `DefaultModels`, a model picker for each task, with "Saved" or the failure beside it
+- `language-models.tsx`: `LanguageModels`, the languages that translate on a model of their own
 - `model-providers.tsx`: `ModelProviders`, the companies whose key a workspace can use
 - `included-models.tsx`: `IncludedModels`, the models that can't be changed
 
