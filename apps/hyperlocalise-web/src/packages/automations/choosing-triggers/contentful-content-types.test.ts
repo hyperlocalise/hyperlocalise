@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { resolveContentfulTriggerContentTypes } from "./workspace-automation-contentful-trigger";
+import { resolveContentfulTriggerContentTypes } from "./contentful-content-types";
 
 const CONNECTION_ID = "contentful_conn_001";
 
