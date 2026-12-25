@@ -27,8 +27,8 @@ import {
 import { contentEditorActivityLogMswHandlers } from "@/components/content-editor/activity-log/content-editor-activity-log-msw-handlers";
 import { contentEditorMultilingualStoryMswHandlers } from "@/components/content-editor/multilingual/content-editor-multilingual-story-msw-handlers";
 import { contentEditorGlossaryConceptsMswHandlers } from "@/components/content-editor/intelligence/content-editor-glossary-concepts-msw-handlers";
-import { contentEditorDocumentMswHandlers } from "@/components/content-editor/file-view/content-editor-document-msw-handlers";
-import { contentEditorOfficeMswHandlers } from "@/components/content-editor/file-view/content-editor-office-msw-handlers";
+import { contentEditorDocumentMswHandlers } from "@/packages/content-editor/editing-text-files/document-msw-handlers";
+import { contentEditorOfficeMswHandlers } from "@/packages/content-editor/editing-office-files/office-msw-handlers";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { mockValidateFormat } from "@/components/content-editor/shared/content-editor.fixture";
 

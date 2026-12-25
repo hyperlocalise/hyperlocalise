@@ -14,7 +14,8 @@ import JSZip from "jszip";
 import type { Locator, Page, Request as PlaywrightRequest, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import { showingFilesMessages } from "../../packages/content-editor/showing-files/showing-files.messages";
+import { contentEditorDocumentPaneMessages } from "../../packages/content-editor/editing-text-files/document-pane.messages";
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
 import { db, schema } from "@/lib/database/client";
@@ -70,7 +71,7 @@ const DOCUMENTS = [
 
 /** The label of the translated document's pane, for one language. */
 function translatedLabel(locale: string) {
-  return uiText(contentEditorFileViewMessages.targetHeading, { locale });
+  return uiText(showingFilesMessages.targetHeading, { locale });
 }
 
 /**
@@ -468,7 +469,7 @@ describe("document preview, grid and All languages views", () => {
           },
         });
         await page
-          .getByText(uiText(contentEditorFileViewMessages.documentLoadFailed))
+          .getByText(uiText(contentEditorDocumentPaneMessages.documentLoadFailed))
           .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
 
         await showView(page, "grid");

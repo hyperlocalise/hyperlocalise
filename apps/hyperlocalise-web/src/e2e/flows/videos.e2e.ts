@@ -27,7 +27,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { projectCaptureVideoDialogMessages as dialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-capture-video-dialog.messages";
 import { projectCapturesSectionMessages as captureMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-captures-section.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
-import { videoWorkspaceMessages } from "@/components/content-editor/file-view/content-editor-video-workspace.messages";
+import { videoWorkspaceMessages } from "@/packages/content-editor/editing-videos/video-workspace.messages";
 import { contentEditorVideoPreviewMessages as previewMessages } from "@/components/content-editor/intelligence/content-editor-video-preview.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";

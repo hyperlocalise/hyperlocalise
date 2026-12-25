@@ -23,7 +23,7 @@ import {
   type DocumentEditorSyntax,
 } from "@/packages/documents/editing-documents/document-syntax";
 
-import { splitContentEditorDocument } from "./content-editor-document-frontmatter";
+import { splitContentEditorDocument } from "@/packages/content-editor/editing-text-files/document-frontmatter";
 
 let editor: Editor | null = null;
 afterEach(() => {
