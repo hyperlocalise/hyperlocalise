@@ -15,8 +15,8 @@
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { List } from "@/components/ui/list";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import { type FormEvent, useId, useState, type ReactNode } from "react";
-import { PlusIcon, TrashIcon, UserMinusIcon } from "@phosphor-icons/react";
+import { useState, type ReactNode } from "react";
+import { PaperPlaneRightIcon, PlusIcon, TrashIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useDoneMark } from "@/components/ui/done-mark";
@@ -25,30 +25,17 @@ import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
+import { OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { WORKSPACE_ROLE_ICONS } from "@/components/role-icons/role-icons";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { VendorTeamMember, VendorTeamRole } from "@/lib/go-svc/go-svc-member-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { parseEmails } from "@/lib/primitives/parse-emails";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
@@ -59,6 +46,11 @@ const VENDOR_TEAM_ROLES: VendorTeamRole[] = ["translator", "reviewer"];
 const ROLE_LABELS = {
   translator: messages.roleTranslator,
   reviewer: messages.roleReviewer,
+} as const satisfies Record<VendorTeamRole, typeof messages.roleTranslator>;
+
+const ROLE_HELP = {
+  translator: messages.roleTranslatorHelp,
+  reviewer: messages.roleReviewerHelp,
 } as const satisfies Record<VendorTeamRole, typeof messages.roleTranslator>;
 
 function roleLabel(role: string) {
@@ -279,97 +271,62 @@ function VendorTeamInviteDialog({
   onSubmit: (input: { email: string; role: VendorTeamRole }) => void;
 }) {
   const intl = useIntl();
-  const emailId = useId();
-  const roleId = useId();
   const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string>();
   const [role, setRole] = useState<VendorTeamRole>("translator");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmed = email.trim();
-    if (!trimmed) return;
-    onSubmit({ email: trimmed, role });
-  }
-
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open) => {
-        if (!open && isSaving) return;
-        onOpenChange(open);
+        if (open || !isSaving) onOpenChange(open);
+      }}
+      title={<FormattedMessage {...messages.inviteTitle} />}
+      description={<FormattedMessage {...messages.inviteDescription} />}
+      showDescription
+      submitIcon={<PaperPlaneRightIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.send} />}
+      pending={isSaving}
+      failure={failure}
+      onSubmit={() => {
+        const { emails, invalid } = parseEmails(email);
+        if (emails.length !== 1 || invalid.length > 0) {
+          setEmailError(intl.formatMessage(messages.emailInvalid));
+          return;
+        }
+        onSubmit({ email: emails[0]!, role });
       }}
     >
-      <DialogContent>
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.inviteTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.inviteDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor={emailId}>
-              <FormattedMessage {...messages.emailLabel} />
-            </FieldLabel>
-            <Input
-              id={emailId}
-              type="email"
-              autoComplete="off"
-              required
-              value={email}
-              disabled={isSaving}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="name@company.com"
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={roleId}>
-              <FormattedMessage {...messages.roleLabel} />
-            </FieldLabel>
-            <Select
-              value={role}
-              onValueChange={(value) => {
-                if (value) setRole(value as VendorTeamRole);
-              }}
-              disabled={isSaving}
-            >
-              <SelectTrigger id={roleId}>
-                <SelectValue>{intl.formatMessage(ROLE_LABELS[role])}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {VENDOR_TEAM_ROLES.map((option) => (
-                  <SelectItem
-                    key={option}
-                    value={option}
-                    label={intl.formatMessage(ROLE_LABELS[option])}
-                  >
-                    {intl.formatMessage(ROLE_LABELS[option])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FieldDescription>
-              <FormattedMessage {...messages.roleHint} />
-            </FieldDescription>
-          </Field>
-          {failure}
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSaving}
-              onClick={() => onOpenChange(false)}
-            >
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button type="submit" pending={isSaving} disabled={!email.trim()}>
-              <FormattedMessage {...messages.send} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <FormDialogName
+        label={intl.formatMessage(messages.emailLabel)}
+        placeholder="name@company.com"
+        value={email}
+        error={emailError}
+        disabled={isSaving}
+        onValueChange={(next) => {
+          setEmail(next);
+          setEmailError(undefined);
+        }}
+      />
+      <OptionRow
+        label={<FormattedMessage {...messages.roleLabel} />}
+        help={intl.formatMessage(ROLE_HELP[role])}
+      >
+        <OptionSelect
+          label={intl.formatMessage(messages.roleLabel)}
+          value={role}
+          disabled={isSaving}
+          onValueChange={setRole}
+          options={VENDOR_TEAM_ROLES.map((option) => {
+            const Icon = WORKSPACE_ROLE_ICONS[option];
+            return {
+              value: option,
+              label: intl.formatMessage(ROLE_LABELS[option]),
+              icon: <Icon />,
+            };
+          })}
+        />
+      </OptionRow>
+    </FormDialog>
   );
 }
