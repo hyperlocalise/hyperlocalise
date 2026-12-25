@@ -16,7 +16,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
-import { ProjectFilesBranchFilterView } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-branch-filter-view";
+import { BranchFilter } from "@/packages/projects/managing-branches/branch-filter";
 import { nativeProjectBranchesFixture } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files.fixture";
 import {
   CAT_STORY_IMAGE_SOURCE_URL,
@@ -493,7 +493,7 @@ export const NativeBranch: Story = {
   args: {
     ...Default.args,
     headerTrailing: (
-      <ProjectFilesBranchFilterView
+      <BranchFilter
         allowAllBranches={false}
         branches={nativeProjectBranchesFixture}
         selectedBranch="main"

@@ -49,6 +49,8 @@ const FOUNDATION = [
   // What the settings of a file can be: import filters and the rules that split strings.
   /^src\/lib\/projects\/files\/source-file-import-settings-schema$/,
   /^src\/lib\/i18n\/srx\/srx-(document|template-samples)$/,
+  // What a file with translations says about itself, read in the browser.
+  /^src\/lib\/projects\/files\/bilingual-file-inspection$/,
   // What a translation import may replace, and how it went.
   /^src\/lib\/projects\/files\/translation-file-import-state-schema$/,
   // The locales of a pseudo-translation, which import no app code.

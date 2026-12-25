@@ -17,7 +17,7 @@ import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
 import { branchesPageMessages } from "@/packages/projects/managing-branches/branches-page.messages";
-import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
+import { filesToUploadMessages } from "@/packages/files/uploading-files/files-to-upload.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "./done-mark";
@@ -146,7 +146,7 @@ export async function startSourceUpload(
   );
   if (deleteMissing) {
     await page
-      .getByRole("checkbox", { name: uiText(projectFilesPageContentMessages.deleteMissingKeys) })
+      .getByRole("checkbox", { name: uiText(filesToUploadMessages.deleteMissingKeys) })
       .check();
   }
   await uploadPickedFile(page, SOURCE_FILE_NAME);
