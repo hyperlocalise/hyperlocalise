@@ -19,7 +19,7 @@ import Link from "next/link";
 import { ArrowSquareOutIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
 
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -121,6 +121,7 @@ export function HyperlabKeysSection({
   onCreate: () => void;
 }) {
   const intl = useIntl();
+  const done = useDoneMark();
   const [revoking, setRevoking] = useState<HyperlabClientKey | null>(null);
   const keysQuery = useHyperlabKeysQuery(organizationSlug, true);
   const keys = keysQuery.data;
@@ -165,7 +166,7 @@ export function HyperlabKeysSection({
         ]}
       >
         {keys.map((key) => (
-          <HyperlabTableRow key={key.id}>
+          <HyperlabTableRow key={key.id} flash={done.labelAt(key.id) !== null}>
             <HyperlabTableCell>
               <Text tagName="span" weight="medium" breakBehavior="word" size="inherit">
                 {key.name}
@@ -239,6 +240,12 @@ export function HyperlabKeysSection({
           organizationSlug={organizationSlug}
           apiKey={revoking}
           onClose={() => setRevoking(null)}
+          onRevoked={() =>
+            done.show(
+              intl.formatMessage(messages.revokedToast, { name: revoking.name }),
+              revoking.id,
+            )
+          }
         />
       ) : null}
     </Rows>
@@ -448,10 +455,13 @@ export function RevokeHyperlabKeyDialog({
   organizationSlug,
   apiKey,
   onClose,
+  onRevoked,
 }: {
   organizationSlug: string;
   apiKey: HyperlabClientKey;
   onClose: () => void;
+  /** Runs once the list has the key's new status. */
+  onRevoked: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -463,12 +473,13 @@ export function RevokeHyperlabKeyDialog({
       });
       await readHyperlabJson(response, intl.formatMessage(messages.revokeFailedDescription));
     },
-    onSuccess: () => {
-      toast.success(intl.formatMessage(messages.revokedToast, { name: apiKey.name }));
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.keys(organizationSlug) });
+      onRevoked();
       onClose();
     },
     // After a failure too: the list must show the status the server has, never a guess.
-    onSettled: () =>
+    onError: () =>
       queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.keys(organizationSlug) }),
   });
 

@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import type { VendorTeamMember } from "@/lib/go-svc/go-svc-member-api";
 
@@ -106,5 +106,55 @@ export const RemoveFailed: Story = {
     await expect(await dialog.findByRole("alert")).toHaveTextContent(
       "Couldn't remove them from the team",
     );
+  },
+};
+
+function savingHandlers() {
+  let members = [
+    member("user_1", "Ana Souza", { teamRole: "manager", isCurrentUser: true, canRemove: false }),
+    member("user_2", "Lena Vogel", { role: "reviewer" }),
+    member("user_3", "Marc Petit", { status: "invited" }),
+  ];
+  return [
+    http.get(BASE, () =>
+      HttpResponse.json({
+        team: { id: "team_1", name: "Lingua Partners" },
+        members,
+        roles: ["translator", "reviewer"],
+      }),
+    ),
+    http.post(BASE, async ({ request }) => {
+      const { email } = (await request.json()) as { email: string };
+      const invited = member("user_4", email, { email, status: "invited" });
+      members = [...members, invited];
+      return HttpResponse.json({ member: invited }, { status: 201 });
+    }),
+    http.delete(`${BASE}/:workosUserId`, ({ params }) => {
+      members = members.filter((item) => item.workosUserId !== params.workosUserId);
+      return new HttpResponse(null, { status: 204 });
+    }),
+  ];
+}
+
+export const Removed: Story = {
+  parameters: { msw: { handlers: savingHandlers() } },
+  play: async ({ canvas }) => {
+    const dialog = await askToRemove(canvas);
+    await userEvent.click(dialog.getByRole("button", { name: "Remove from team" }));
+    const removed = await canvas.findByText("Removed");
+    await waitFor(() => expect(removed).toBeVisible());
+    await expect(canvas.getByText("Lena Vogel")).toBeInTheDocument();
+  },
+};
+
+export const Invited: Story = {
+  parameters: { msw: { handlers: savingHandlers() } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Invite person" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.type(dialog.getByRole("textbox"), "noor.haddad@example.com");
+    await userEvent.keyboard("{Enter}");
+    const sent = await canvas.findByText("Invitation sent");
+    await waitFor(() => expect(sent).toBeVisible());
   },
 };

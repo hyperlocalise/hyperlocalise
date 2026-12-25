@@ -492,6 +492,14 @@ export function ApiKeySettingsPageContent({
           organizationSlug={organizationSlug}
           apiKey={revokingHyperlabKey}
           onClose={() => setRevokingHyperlabKey(null)}
+          onRevoked={() =>
+            done.show(
+              intl.formatMessage(hyperlabKeysMessages.revokedToast, {
+                name: revokingHyperlabKey.name,
+              }),
+              revokingHyperlabKey.id,
+            )
+          }
         />
       ) : null}
 

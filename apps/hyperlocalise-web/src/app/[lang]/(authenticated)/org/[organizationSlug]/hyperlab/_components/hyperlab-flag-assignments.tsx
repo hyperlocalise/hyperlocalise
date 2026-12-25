@@ -13,11 +13,13 @@
  * Version 2.0 or later.
  */
 import { DeleteDialog } from "@/components/ui/delete-dialog";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark, type DoneMarkState } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow, type RemovedRowState } from "@/hooks/use-removed-row";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -72,6 +74,24 @@ import { ExperimentLink, ExperimentProjects, SaveErrorAlert } from "./hyperlab-u
 
 type AssignmentTarget = { experiment: HyperlabUsageExperiment; variant: HyperlabUsageVariant };
 
+const targetKey = ({ variant }: AssignmentTarget) => variant.assignmentId ?? variant.id;
+
+function targetsOf(usage: HyperlabUsage): AssignmentTarget[] {
+  return usage.experiments.flatMap((experiment) =>
+    experiment.variants.map((variant) => ({ experiment, variant })),
+  );
+}
+
+/** The other way round, so that a removed variant stays in its experiment for a moment. */
+function groupByExperiment(targets: AssignmentTarget[]) {
+  const groups = new Map<string, HyperlabUsageExperiment>();
+  for (const { experiment, variant } of targets) {
+    const variants = groups.get(experiment.id)?.variants ?? [];
+    groups.set(experiment.id, { ...experiment, variants: [...variants, variant] });
+  }
+  return [...groups.values()];
+}
+
 /** The variants that turn a flag on, by experiment, with the dialogs that change them. */
 export function HyperlabFlagAssignments({
   organizationSlug,
@@ -84,6 +104,11 @@ export function HyperlabFlagAssignments({
   usage: HyperlabUsage;
   canWrite: boolean;
 }) {
+  const intl = useIntl();
+  const done = useDoneMark();
+  const targets = useMemo(() => targetsOf(usage), [usage]);
+  const removed = useRemovedRow(targets, targetKey);
+  const experiments = groupByExperiment(removed.rows);
   const [editing, setEditing] = useState<AssignmentTarget | "new" | null>(null);
   const [removing, setRemoving] = useState<AssignmentTarget | null>(null);
   const running = usage.experiments.filter(
@@ -110,18 +135,20 @@ export function HyperlabFlagAssignments({
           </AlertDescription>
         </Alert>
       ) : null}
-      {usage.experiments.length === 0 ? (
+      {experiments.length === 0 ? (
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.assignmentsEmpty} />
         </TypographyP>
       ) : (
         <>
-          {usage.experiments.map((experiment) => (
+          {experiments.map((experiment) => (
             <ExperimentAssignments
               key={experiment.id}
               organizationSlug={organizationSlug}
               experiment={experiment}
               canWrite={canWrite}
+              done={done}
+              removed={removed}
               onEdit={(variant) => setEditing({ experiment, variant })}
               onRemove={(variant) => setRemoving({ experiment, variant })}
             />
@@ -137,6 +164,14 @@ export function HyperlabFlagAssignments({
           flag={flag}
           target={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
+          onSaved={(variantId) =>
+            done.show(
+              intl.formatMessage(
+                editing === "new" ? doneMarkMessages.added : doneMarkMessages.saved,
+              ),
+              variantId,
+            )
+          }
         />
       ) : null}
       {removing ? (
@@ -145,6 +180,7 @@ export function HyperlabFlagAssignments({
           flag={flag}
           target={removing}
           onClose={() => setRemoving(null)}
+          onRemoved={() => removed.remove(removing, intl.formatMessage(doneMarkMessages.removed))}
         />
       ) : null}
     </Rows>
@@ -155,12 +191,17 @@ function ExperimentAssignments({
   organizationSlug,
   experiment,
   canWrite,
+  done,
+  removed,
   onEdit,
   onRemove,
 }: {
   organizationSlug: string;
   experiment: HyperlabUsageExperiment;
   canWrite: boolean;
+  /** What was just added or saved, by variant id. */
+  done: DoneMarkState;
+  removed: RemovedRowState<AssignmentTarget>;
   onEdit: (variant: HyperlabUsageVariant) => void;
   onRemove: (variant: HyperlabUsageVariant) => void;
 }) {
@@ -203,9 +244,13 @@ function ExperimentAssignments({
         ]}
       >
         {experiment.variants.map((variant) => {
+          const removedMark = removed.markAt(targetKey({ experiment, variant }));
           const names = { variant: variant.key, experiment: experiment.name };
           return (
-            <HyperlabTableRow key={variant.assignmentId ?? variant.id}>
+            <HyperlabTableRow
+              key={variant.assignmentId ?? variant.id}
+              flash={done.labelAt(variant.id) !== null}
+            >
               <HyperlabTableCell>
                 <span className="flex flex-wrap items-center gap-2 break-all">
                   {variant.key}
@@ -214,6 +259,7 @@ function ExperimentAssignments({
                       <FormattedMessage {...messages.control} />
                     </Badge>
                   ) : null}
+                  {removedMark ?? done.markAt(variant.id)}
                 </span>
               </HyperlabTableCell>
               <HyperlabTableCell>
@@ -259,26 +305,28 @@ function ExperimentAssignments({
               )}
               {canWrite ? (
                 <HyperlabTableCell>
-                  <Row tagName="span" spacing="0.5u" alignX="end" width="auto">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      aria-label={intl.formatMessage(messages.editLabel, names)}
-                      onClick={() => onEdit(variant)}
-                    >
-                      <FormattedMessage {...messages.edit} />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      aria-label={intl.formatMessage(messages.removeLabel, names)}
-                      onClick={() => onRemove(variant)}
-                    >
-                      <FormattedMessage {...messages.remove} />
-                    </Button>
-                  </Row>
+                  {removedMark ? null : (
+                    <Row tagName="span" spacing="0.5u" alignX="end" width="auto">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        aria-label={intl.formatMessage(messages.editLabel, names)}
+                        onClick={() => onEdit(variant)}
+                      >
+                        <FormattedMessage {...messages.edit} />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        aria-label={intl.formatMessage(messages.removeLabel, names)}
+                        onClick={() => onRemove(variant)}
+                      >
+                        <FormattedMessage {...messages.remove} />
+                      </Button>
+                    </Row>
+                  )}
                 </HyperlabTableCell>
               ) : null}
             </HyperlabTableRow>
@@ -324,12 +372,15 @@ function AssignmentDialog({
   flag,
   target,
   onClose,
+  onSaved,
 }: {
   organizationSlug: string;
   flag: HyperlabFlag;
   /** Null adds the flag to a variant. */
   target: AssignmentTarget | null;
   onClose: () => void;
+  /** Runs once the list has the new value. */
+  onSaved: (variantId: string) => void;
 }) {
   const intl = useIntl();
   const client = useHyperlabClient();
@@ -369,8 +420,8 @@ function AssignmentDialog({
       await refresh(experimentId);
     },
     onSuccess: () => {
-      toast.success(intl.formatMessage(messages.assignmentSaved));
       onClose();
+      if (variantId) onSaved(variantId);
     },
   });
 
@@ -602,11 +653,14 @@ function RemoveAssignmentDialog({
   flag,
   target: { experiment, variant },
   onClose,
+  onRemoved,
 }: {
   organizationSlug: string;
   flag: HyperlabFlag;
   target: AssignmentTarget;
   onClose: () => void;
+  /** Runs before the list is fetched again, so that the row keeps its place. */
+  onRemoved: () => void;
 }) {
   const intl = useIntl();
   const client = useHyperlabClient();
@@ -619,11 +673,11 @@ function RemoveAssignmentDialog({
       if (!response.ok) {
         await readHyperlabJson(response, intl.formatMessage(messages.saveFailed));
       }
-      await refresh(experiment.id);
     },
-    onSuccess: () => {
-      toast.success(intl.formatMessage(messages.assignmentRemoved));
+    onSuccess: async () => {
+      onRemoved();
       onClose();
+      await refresh(experiment.id);
     },
   });
   return (

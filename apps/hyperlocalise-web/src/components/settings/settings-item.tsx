@@ -18,12 +18,15 @@ import { Text } from "@/components/ui/typography";
 
 export function SettingsItem({
   label,
+  done,
   description,
   htmlFor,
   children,
   className,
 }: {
   label: string;
+  /** The `markAt()` of `useDoneMark`, beside the label so that the control keeps its width. */
+  done?: ReactNode;
   description?: string;
   htmlFor?: string;
   children?: ReactNode;
@@ -37,15 +40,18 @@ export function SettingsItem({
       )}
     >
       <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.5u">
-        {htmlFor ? (
-          <label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
-            {label}
-          </label>
-        ) : (
-          <Text tagName="span" size="small" weight="medium" tone="content">
-            {label}
-          </Text>
-        )}
+        <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u">
+          {htmlFor ? (
+            <label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
+              {label}
+            </label>
+          ) : (
+            <Text tagName="span" size="small" weight="medium" tone="content">
+              {label}
+            </Text>
+          )}
+          {done}
+        </Box>
         {description ? (
           <Text size="small" tone="subtle">
             {description}

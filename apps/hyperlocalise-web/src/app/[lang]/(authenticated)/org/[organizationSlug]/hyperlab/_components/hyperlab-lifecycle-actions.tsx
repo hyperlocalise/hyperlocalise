@@ -17,6 +17,8 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { FailureNotice } from "@/components/ui/failure-notice";
 import {
@@ -103,6 +105,7 @@ export function HyperlabLifecycleActions({
   const intl = useIntl();
   const client = useHyperlabClient();
   const queryClient = useQueryClient();
+  const done = useDoneMark();
   const [open, setOpen] = useState(false);
   // Kept while the dialog closes, so its text does not change on the way out.
   const [action, setAction] = useState<LifecycleAction>("activate");
@@ -133,16 +136,21 @@ export function HyperlabLifecycleActions({
         queryKey: hyperlabQueryKeys.experiments(organizationSlug),
       });
       if (next === "delete") {
+        // The experiment's page is about to close.
         toast.success(intl.formatMessage(sharedMessages.deleteSuccess));
         onDeleted();
         return;
       }
-      toast.success(
+      await onChanged();
+      done.show(
         intl.formatMessage(
-          next === "activate" ? messages.experimentOn : sharedMessages.saveSuccess,
+          next === "archive"
+            ? doneMarkMessages.archived
+            : next === "restore"
+              ? doneMarkMessages.restored
+              : doneMarkMessages.updated,
         ),
       );
-      await onChanged();
     },
   });
 
@@ -164,6 +172,7 @@ export function HyperlabLifecycleActions({
 
   return (
     <>
+      {done.markAt()}
       {LIFECYCLE_ACTIONS[experimentState(experiment)].map((item) => (
         <Button
           key={item}

@@ -16,7 +16,8 @@ import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark, type DoneMarkState } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,16 +54,17 @@ function useCardSave<T>(
 ) {
   const intl = useIntl();
   const failure = useHyperlabFailure();
+  const done = useDoneMark();
   const save = useMutation({
     onMutate: failure.clear,
     mutationFn: async (draft: T) => readHyperlabJson(await send(draft), ""),
     onSuccess: async (_result, draft) => {
-      toast.success(intl.formatMessage(messages.saveSuccess));
       await onSaved(draft);
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => failure.show(experimentMessages.changeFailed, error),
   });
-  return { save, failure: failure.notice };
+  return { save, failure: failure.notice, done };
 }
 
 function SettingsCard({
@@ -71,6 +73,7 @@ function SettingsCard({
   canEdit,
   canSave = true,
   isSaving,
+  done,
   failure,
   onSave,
   saveLabel,
@@ -81,6 +84,8 @@ function SettingsCard({
   canEdit: boolean;
   canSave?: boolean;
   isSaving: boolean;
+  /** What its button says once the card is saved. */
+  done: DoneMarkState;
   /** Says that the card was not saved, above its button. */
   failure: ReactNode;
   onSave: () => void;
@@ -103,6 +108,7 @@ function SettingsCard({
             onClick={onSave}
             pending={isSaving}
             pendingLabel={<FormattedMessage {...messages.saving} />}
+            done={done.labelAt()}
             disabled={!isDirty || !canSave}
           >
             {saveLabel}
@@ -132,7 +138,11 @@ export const HyperlabTrafficTab = observer(function HyperlabTrafficTab({
   const param = { organizationSlug, experimentId: experiment.id };
   const resource = client.experiments[":experimentId"];
 
-  const { save: saveDetails, failure: detailsFailure } = useCardSave(
+  const {
+    save: saveDetails,
+    failure: detailsFailure,
+    done: detailsDone,
+  } = useCardSave(
     (_draft: typeof store.detailsDraft) =>
       resource.$put({
         param,
@@ -152,7 +162,11 @@ export const HyperlabTrafficTab = observer(function HyperlabTrafficTab({
       await onRefresh();
     },
   );
-  const { save: saveRollout, failure: rolloutFailure } = useCardSave(
+  const {
+    save: saveRollout,
+    failure: rolloutFailure,
+    done: rolloutDone,
+  } = useCardSave(
     (draft: typeof store.rolloutDraft) =>
       resource.$put({
         param,
@@ -166,7 +180,11 @@ export const HyperlabTrafficTab = observer(function HyperlabTrafficTab({
       await onRefresh();
     },
   );
-  const { save: saveSplits, failure: splitsFailure } = useCardSave(
+  const {
+    save: saveSplits,
+    failure: splitsFailure,
+    done: splitsDone,
+  } = useCardSave(
     (splits: Record<string, number>) =>
       resource.rollouts.$put({
         param,
@@ -196,6 +214,7 @@ export const HyperlabTrafficTab = observer(function HyperlabTrafficTab({
         canEdit={canEdit}
         canSave={Boolean(store.name.trim()) && (!store.scheduleDirty || store.scheduleReady)}
         isSaving={saveDetails.isPending}
+        done={detailsDone}
         failure={detailsFailure}
         onSave={() => saveDetails.mutate(store.detailsDraft)}
         saveLabel={<FormattedMessage {...messages.save} />}
@@ -226,6 +245,7 @@ export const HyperlabTrafficTab = observer(function HyperlabTrafficTab({
         isDirty={store.rolloutDirty}
         canEdit={canEdit}
         isSaving={saveRollout.isPending}
+        done={rolloutDone}
         failure={rolloutFailure}
         onSave={() => saveRollout.mutate(store.rolloutDraft)}
         saveLabel={<FormattedMessage {...messages.saveRollout} />}
@@ -257,6 +277,7 @@ export const HyperlabTrafficTab = observer(function HyperlabTrafficTab({
           canEdit={canEdit}
           canSave={store.splitTotal === FULL_ROLLOUT}
           isSaving={saveSplits.isPending}
+          done={splitsDone}
           failure={splitsFailure}
           onSave={() => saveSplits.mutate({ ...store.variantSplits })}
           saveLabel={<FormattedMessage {...messages.saveVariantSplits} />}
@@ -335,7 +356,7 @@ const VariantAudience = observer(function VariantAudience({
   const client = useHyperlabClient();
   const { experiment: store } = useHyperlabWorkspace();
   const audienceId = store.variantAudience(variant);
-  const { save, failure } = useCardSave(
+  const { save, failure, done } = useCardSave(
     (draft: string) =>
       client.variants[":variantId"].$put({
         param: { organizationSlug, variantId: variant.id },
@@ -345,9 +366,12 @@ const VariantAudience = observer(function VariantAudience({
   );
   return (
     <Rows spacing="1u">
-      <TypographyP size="small" weight="medium">
-        {variant.key}
-      </TypographyP>
+      <Row spacing="1u" alignY="center">
+        <TypographyP size="small" weight="medium">
+          {variant.key}
+        </TypographyP>
+        {done.markAt()}
+      </Row>
       <HyperlabAudienceSelector
         organizationSlug={organizationSlug}
         value={audienceId}
