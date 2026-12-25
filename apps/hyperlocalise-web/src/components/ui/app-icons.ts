@@ -21,6 +21,7 @@
 
 /** Features, as the left menu shows them. */
 export {
+  ArrowsClockwiseIcon as SyncIcon,
   BellIcon as InboxIcon,
   BookBookmarkIcon as DictionariesIcon,
   BookOpenTextIcon as GlossariesIcon,

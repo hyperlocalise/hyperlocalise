@@ -7,6 +7,12 @@ Content sync moves files between a connected repository and a native project. A 
 
 Connecting GitHub, GitLab or Bitbucket gives Platform access to repositories. It does not start a file sync or generate translations.
 
+## See everything that feeds a project
+
+A project's **Sync** page, under **Files** in the project sidebar, lists each place that content comes from or goes back to: the project's repository sync, GitHub repositories, automations, **Content sync** steps of active visual workflows, and files that people, plugins, the CLI and the API added. Each row shows the project folder, what goes back, when it runs, what happens to new content and how the last run went. The **CLI and API** row names the API keys that sent files. Select a row's name to change it where it was set up, or **Add content** to add another place.
+
+Everyone with access to the project can open the page. Only admins and localization managers see GitHub repositories, automations, workflows and API key names on it. The page is for native projects.
+
 ## Configure content sync
 
 1. [Connect GitLab](/platform/integrations#connect-gitlab-for-the-workspace) under **Integrations**.

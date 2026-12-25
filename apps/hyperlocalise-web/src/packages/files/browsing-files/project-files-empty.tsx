@@ -12,9 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactElement } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { SyncIcon } from "@/components/ui/app-icons";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
 
 import { projectFilesEmptyMessages as messages } from "./project-files-empty.messages";
@@ -23,9 +32,12 @@ import { projectFilesEmptyMessages as messages } from "./project-files-empty.mes
 export function ProjectFilesEmpty({
   isProviderProject,
   canUpload,
+  syncLink,
 }: {
   isProviderProject: boolean;
   canUpload: boolean;
+  /** An empty link to the project's Sync page, for people who may add files. */
+  syncLink?: ReactElement;
 }) {
   return (
     <Empty>
@@ -42,6 +54,14 @@ export function ProjectFilesEmpty({
           </EmptyDescription>
         ) : null}
       </EmptyHeader>
+      {syncLink && canUpload && !isProviderProject ? (
+        <EmptyContent>
+          <Button variant="outline" size="sm" render={syncLink}>
+            <SyncIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.openSync} />
+          </Button>
+        </EmptyContent>
+      ) : null}
     </Empty>
   );
 }

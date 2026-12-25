@@ -19,7 +19,7 @@ const meta = {
   title: "Packages/Files/Browsing files/No Files",
   component: ProjectFilesEmpty,
   parameters: { layout: "padded" },
-  args: { isProviderProject: false, canUpload: true },
+  args: { isProviderProject: false, canUpload: true, syncLink: <a href="#sync" /> },
 } satisfies Meta<typeof ProjectFilesEmpty>;
 
 export default meta;
@@ -38,5 +38,6 @@ export const CannotUpload: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No files yet")).toBeVisible();
     await expect(canvas.queryByText(/Use Add files above/)).toBeNull();
+    await expect(canvas.queryByRole("link")).toBeNull();
   },
 };

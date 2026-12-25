@@ -31,4 +31,9 @@ export const projectFilesEmptyMessages = defineMessages({
     id: "fBUXcsxgXO",
     description: "Empty-state description for native projects with no uploaded files",
   },
+  openSync: {
+    defaultMessage: "Or bring files in from a repository or another service",
+    id: "GBGhM68dJq",
+    description: "Link from a project without files to its Sync page",
+  },
 });

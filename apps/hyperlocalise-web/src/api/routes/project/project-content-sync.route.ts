@@ -16,6 +16,7 @@ import { validator } from "hono/validator";
 import { z } from "zod";
 
 import { isProjectMutationAllowed } from "@/api/auth/capability-guards";
+import { isWorkspaceOperatorRole } from "@/api/auth/roles";
 import { workosAuthMiddleware, type AuthVariables } from "@/api/auth/workos";
 import { validationErrorResponse } from "@/api/errors";
 import {
@@ -65,6 +66,7 @@ import {
   type ProjectContentSyncRow,
   type ProjectContentSyncRunRow,
 } from "@/lib/projects/content-sync/project-content-sync";
+import { getProjectContentSources } from "@/lib/projects/content-sync/project-content-sources";
 import type { ProjectContentSyncQueue } from "@/lib/workflow/types";
 import { createProjectContentSyncQueue } from "@/workflows/adapters";
 
@@ -698,6 +700,19 @@ export function createProjectContentSyncRoutes(
         },
         200,
       );
+    })
+    .get("/sources", validateParams, async (c) => {
+      const resolved = await requireNativeProject(c.var.auth, c.req.valid("param").projectId);
+      if (resolved.kind !== "ok") {
+        return projectUnavailableResponse(c, resolved.kind);
+      }
+
+      const contentSources = await getProjectContentSources({
+        organizationId: resolved.project.organizationId,
+        projectId: resolved.project.id,
+        includeManaged: isWorkspaceOperatorRole(c.var.auth.membership.role),
+      });
+      return c.json({ contentSources }, 200);
     })
     .get("/connections", validateParams, validateConnectionsQuery, async (c) => {
       if (!isProjectMutationAllowed(c.var.auth.membership.role)) {

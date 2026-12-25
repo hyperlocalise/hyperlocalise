@@ -22,6 +22,8 @@ import type {
   ProjectFileProgressRecord,
   ProjectFileRecord,
 } from "@/api/routes/project/project.schema";
+import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiResponseError } from "@/lib/api-error";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -442,6 +444,7 @@ export function ProjectFilesTreePanel({
             error={filesQuery.isError ? filesQuery.error : null}
             isProviderProject={getProjectWorkspaceCapabilities({ projectId }).isProviderProject}
             canUpload={canUploadSources}
+            syncLink={<OrgNavLink href={buildProjectPath(organizationSlug, projectId, "sync")} />}
             files={shownFiles}
             selectedSourcePath={selectedSourcePath}
             onSelectFile={onSelectSourcePath}
