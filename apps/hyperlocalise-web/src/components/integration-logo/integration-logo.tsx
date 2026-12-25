@@ -21,7 +21,6 @@ const DARK_MARKS = ["braze-logo.svg", "intercom-logo.svg", "iterable-logo.png"];
 
 type IntegrationLogoProps = {
   src: string;
-  muted?: boolean;
   className?: string;
 };
 
@@ -30,12 +29,11 @@ const DARK_FILES: Partial<Record<string, string>> = {
   "/images/tms/phrase-mark.png": "/images/tms/phrase-mark-dark.png",
 };
 
-export function IntegrationLogo({ src, muted = false, className }: IntegrationLogoProps) {
+export function IntegrationLogo({ src, className }: IntegrationLogoProps) {
   const darkSrc = DARK_FILES[src];
   const classes = cn(
     "size-5 object-contain",
     DARK_MARKS.some((mark) => src.includes(mark)) && "dark:invert",
-    muted && "opacity-75",
     className,
   );
 

@@ -49,7 +49,7 @@ export type TypographyFont = (typeof typographyFonts)[number];
 export const typographyNumerics = ["proportional", "tabular"] as const;
 export type TypographyNumeric = (typeof typographyNumerics)[number];
 
-export const typographyBreaks = ["normal", "word", "anywhere", "all"] as const;
+export const typographyBreaks = ["normal", "word", "anywhere"] as const;
 export type TypographyBreak = (typeof typographyBreaks)[number];
 
 export const typographyFlexSizes = ["fixed", "grow"] as const;
@@ -239,7 +239,6 @@ const breakClasses = {
   normal: undefined,
   word: "wrap-break-word",
   anywhere: "wrap-anywhere",
-  all: "break-all",
 } as const satisfies Record<TypographyBreak, string | undefined>;
 
 const flexSizeClasses = {

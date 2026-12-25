@@ -77,15 +77,13 @@ export function ContentEditorEditorFormatChecksSection({
           {showLoadingSpinner ? <Spinner size="xs" tone="subtle" /> : null}
         </Row>
       ) : null}
-      <div className={showLoadingSpinner ? "opacity-80 transition-opacity" : undefined}>
-        <ContentEditorFormatChecks
-          checks={formatChecks}
-          scope={scope}
-          empty={isLoading ? <FormatChecksSkeleton /> : empty}
-          explainingCheckId={explainingCheckId}
-          onExplain={onExplain}
-        />
-      </div>
+      <ContentEditorFormatChecks
+        checks={formatChecks}
+        scope={scope}
+        empty={isLoading ? <FormatChecksSkeleton /> : empty}
+        explainingCheckId={explainingCheckId}
+        onExplain={onExplain}
+      />
     </section>
   );
 }

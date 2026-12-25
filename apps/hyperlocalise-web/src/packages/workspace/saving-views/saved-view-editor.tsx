@@ -83,7 +83,7 @@ const SavedViewForm = observer(function SavedViewForm({
         event.preventDefault();
         savedViews.cancelDraft();
       }}
-      className="mt-3 mb-2 flex flex-col gap-2 rounded-xl border border-border bg-muted/50 p-3"
+      className="mt-3 mb-2 flex flex-col gap-2 rounded-xl border border-border bg-muted-faint p-3"
     >
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <ProjectIconPicker

@@ -829,7 +829,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     return (
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         {handledRow.markAt(handled.id)}
-        <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
+        <Text tagName="span" font="mono" size="xsmall" breakBehavior="anywhere">
           {handled.key}
         </Text>
         {undoButton(handled)}

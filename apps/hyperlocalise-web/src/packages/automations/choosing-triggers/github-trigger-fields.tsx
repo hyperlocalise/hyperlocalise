@@ -101,7 +101,7 @@ function BranchPatternSelector({
         <Text tagName="span" lineClamp={1} size="inherit">
           {formatBranchPatternLabel(intl, branches)}
         </Text>
-        <CaretDownIcon className="size-3.5 shrink-0 opacity-60" />
+        <CaretDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent
         align="start"

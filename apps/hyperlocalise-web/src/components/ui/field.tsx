@@ -188,8 +188,8 @@ function FieldLabel({
 }: PartProps<typeof SDK.FieldLabel> & {
   size?: keyof typeof TEXT_SIZE_CLASS_NAMES;
   tone?: "default" | "subtle";
-  /** `all` breaks a long key or identifier anywhere, so it stays inside a narrow field. */
-  breakBehavior?: "normal" | "all";
+  /** `anywhere` breaks a long key or identifier, so it stays inside a narrow field. */
+  breakBehavior?: "normal" | "anywhere";
   /** Only screen readers get the label. For a field whose placeholder or column already names it. */
   visuallyHidden?: boolean;
 }) {
@@ -204,7 +204,7 @@ function FieldLabel({
         "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
         TEXT_SIZE_CLASS_NAMES[size],
         tone === "subtle" && "text-muted-foreground",
-        breakBehavior === "all" && "break-all",
+        breakBehavior === "anywhere" && "wrap-anywhere",
       )}
     />
   );

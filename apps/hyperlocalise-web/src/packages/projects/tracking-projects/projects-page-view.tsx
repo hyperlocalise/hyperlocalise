@@ -512,7 +512,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
               paddingX="2u"
               paddingY="1.5u"
             >
-              <dt className="text-2xs leading-3 font-medium tracking-[0.08em] text-muted-foreground uppercase">
+              <dt className="text-xs font-medium text-muted-foreground">
                 <FormattedMessage {...metric.label} />
               </dt>
               <dd

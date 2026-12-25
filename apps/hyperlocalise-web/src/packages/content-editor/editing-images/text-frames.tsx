@@ -95,8 +95,10 @@ export function TextFrames({
         onClick={(event) => onSelect(id, event.detail > 0)}
         className={cn(
           // Faint, and only where it helps: the text under a frame has to stay readable.
+          // oxlint-disable-next-line hyperlocalise/semantic-colors -- The picture shows through.
           "pointer-events-auto absolute border duration-feedback hover:bg-primary-solid/10 hover:transition-[background-color] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           FRAME_CLASS_NAMES[look].frame,
+          // oxlint-disable-next-line hyperlocalise/semantic-colors -- The picture shows through.
           isSelected && "bg-primary-solid/10 ring-2 ring-primary-solid",
         )}
         style={{

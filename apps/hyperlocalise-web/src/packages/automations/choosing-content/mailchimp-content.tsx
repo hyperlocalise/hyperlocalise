@@ -149,7 +149,7 @@ function MailchimpContentGroup({
                 }
               >
                 <Checkbox checked={false} disabled aria-label={resource.name} />
-                <FileIcon className={cn(TREE_ICON_CLASS, "opacity-50")} />
+                <FileIcon className={cn(TREE_ICON_CLASS, "text-subtle-foreground")} />
                 <Text tagName="span" minWidth="0" size="small">
                   <Text tagName="span" display="block" lineClamp={1} size="inherit">
                     {resource.name}

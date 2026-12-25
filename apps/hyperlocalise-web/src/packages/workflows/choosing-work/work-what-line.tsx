@@ -982,7 +982,10 @@ function WorkWhatCount({
     >
       <p
         data-testid="vw-what-count"
-        className={cn("font-mono text-xs text-foreground", count.stale && "opacity-60")}
+        className={cn(
+          "font-mono text-xs",
+          count.stale ? "text-muted-foreground" : "text-foreground",
+        )}
       >
         {parts.join(" · ")}
       </p>

@@ -83,7 +83,7 @@ export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: L
       renderFlagLink={({ id, key }) => (
         <Link
           href={paths.item(id)}
-          className="font-mono text-xs font-medium break-all underline-offset-4 hover:underline"
+          className="font-mono text-xs font-medium wrap-anywhere underline-offset-4 hover:underline"
         >
           {key}
         </Link>

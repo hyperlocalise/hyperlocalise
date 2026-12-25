@@ -205,7 +205,7 @@ export function AutomationStatusFilter({
               {...messages.filterCount}
               values={{
                 label: intl.formatMessage(STATUS_FILTER_MESSAGES[status]),
-                count: <span className="tabular-nums opacity-80">{counts[status]}</span>,
+                count: <span className="tabular-nums">{counts[status]}</span>,
               }}
             />
           </ToggleGroupItem>

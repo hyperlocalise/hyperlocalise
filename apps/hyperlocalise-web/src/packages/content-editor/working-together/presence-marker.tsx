@@ -57,6 +57,7 @@ export const ContentEditorPresenceMarker = observer(function ContentEditorPresen
       aria-hidden
       data-slot="change-highlight"
       className={cn(
+        // oxlint-disable-next-line hyperlocalise/motion-tokens, hyperlocalise/semantic-colors -- It lies over the text and fades slowly, so people see what changed.
         "pointer-events-none absolute inset-0 z-10 animate-out rounded-lg bg-primary/20 delay-700 duration-1000 fill-mode-forwards fade-out-0",
         className,
       )}
