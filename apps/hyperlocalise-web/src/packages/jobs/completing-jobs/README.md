@@ -9,6 +9,7 @@ it, and choose who does it.
 - `task-audience-dialog.tsx`: `TaskAudienceDialog`, who a task is for: one person, whoever claims it first, or one of a group picked automatically
 - `task-audience-list.tsx`: `TaskAudienceList`, the people and teams in that dialog, each with the roles it is narrowed to. Job templates use it too
 - `task-assignment-options.tsx`: the ways to give out a task, with their icons and words
+- `job-open-queries-notice.tsx`: `JobOpenQueriesNotice`, the queries still open on a task's languages, for the person finishing it
 - `job-properties-group.tsx`: `JobPropertiesGroup`, the job's status, assignee, due date and urgency at the top of its side panel
 
 ```tsx

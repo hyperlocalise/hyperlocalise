@@ -15,7 +15,7 @@ import {
   analyzeCatMessageFormat,
   compareCatMessageFormats,
   type ContentEditorMessageParityIssue,
-} from "@/components/content-editor/message-format/content-editor-message-format";
+} from "@/packages/strings/showing-messages/message-format";
 import {
   enqueueStringSegmentApprovedActivity,
   enqueueStringSegmentTranslationUpdatedActivity,

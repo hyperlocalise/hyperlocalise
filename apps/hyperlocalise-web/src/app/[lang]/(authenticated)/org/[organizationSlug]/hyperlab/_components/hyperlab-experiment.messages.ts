@@ -126,20 +126,10 @@ export const hyperlabExperimentMessages = defineMessages({
     id: "gIGgKzhU8E",
     description: "Button that turns the experiment on when its start time has passed",
   },
-  draftSaved: {
-    defaultMessage: "Draft saved",
-    id: "S00k5QLryk",
-    description: "Toast after an experiment is saved without running",
-  },
   draftNeedsReview: {
     defaultMessage: "Saved as a draft. Check the notes below before you turn it on.",
     id: "/JuhhIdp6U",
     description: "Toast when the draft was saved but not turned on",
-  },
-  experimentOn: {
-    defaultMessage: "Experiment is on",
-    id: "kEySArRRC0",
-    description: "Toast after the experiment is turned on",
   },
   problemName: {
     defaultMessage: "Give the experiment a name.",

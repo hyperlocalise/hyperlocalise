@@ -17,7 +17,6 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -90,7 +89,6 @@ export const HyperlabCreateFlagDialog = observer(function HyperlabCreateFlagDial
       return body.flag;
     },
     onSuccess: async (flag) => {
-      toast.success(intl.formatMessage(messages.createSuccess));
       ui.resetCreateFlagDialog();
       await queryClient.invalidateQueries({ queryKey: hyperlabQueryKeys.flags(organizationSlug) });
       router.push(libraryPaths(organizationSlug, "flags", projectId).item(flag.id));

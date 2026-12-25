@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -21,7 +21,7 @@ import { useIntl, type IntlShape } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 
-import { pluralExamplesFor } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { pluralExamplesFor } from "@/packages/strings/showing-messages/plural-forms";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";

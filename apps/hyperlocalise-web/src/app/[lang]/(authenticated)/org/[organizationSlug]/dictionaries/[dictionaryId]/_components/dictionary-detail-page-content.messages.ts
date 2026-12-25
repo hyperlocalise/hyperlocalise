@@ -20,36 +20,10 @@ export const dictionaryDetailMessages = defineMessages({
     id: "DKK7hY7xly",
     description: "Error when a dictionary detail page cannot load",
   },
-  backToDictionaries: {
-    defaultMessage: "Dictionaries",
-    id: "BfRP/nBJGO",
-    description: "Back link from dictionary detail to the list page",
-  },
-  descriptionFallback: {
-    defaultMessage:
-      "Words listed here are skipped by spellcheck in the projects that use this dictionary.",
-    id: "vQbuGXT3Ma",
-    description: "Fallback description when a dictionary has no description",
-  },
   wordsTitle: {
     defaultMessage: "Accepted words",
     id: "EWqf+wk5hx",
     description: "Heading for the dictionary word list",
-  },
-  wordLabel: {
-    defaultMessage: "Word or phrase",
-    id: "wWKN3a1R6q",
-    description: "Label for the dictionary word field",
-  },
-  wordPlaceholder: {
-    defaultMessage: "Add a word or phrase, like Node.js or AT&T",
-    id: "ybKLC/M4Qc",
-    description: "Placeholder for the dictionary word field",
-  },
-  addWord: {
-    defaultMessage: "Add word",
-    id: "hT8TORYOoH",
-    description: "Button to add a word to a dictionary",
   },
   importWords: {
     defaultMessage: "Import",
@@ -76,16 +50,6 @@ export const dictionaryDetailMessages = defineMessages({
     id: "AC0sYEPIur",
     description: "Error when attaching a dictionary to a project fails",
   },
-  moreActions: {
-    defaultMessage: "More actions",
-    id: "RhmlCVOrxz",
-    description: "Accessible label for the dictionary detail overflow menu",
-  },
-  deleteDictionary: {
-    defaultMessage: "Delete dictionary",
-    id: "iDirbS65Em",
-    description: "Button to delete the current dictionary",
-  },
   deleteDictionaryFailed: {
     defaultMessage: "Couldn't delete the dictionary",
     id: "bSAbhodrxD",
@@ -106,55 +70,10 @@ export const dictionaryDetailMessages = defineMessages({
     id: "qPbHzaZVPS",
     description: "Help text for the locale input on a read-only dictionary",
   },
-  headerWordCount: {
-    defaultMessage: "{count, plural, one {# word} other {# words}}",
-    id: "Ovc+wyCNou",
-    description: "Total words in a dictionary, under its name",
-  },
-  headerLocaleCount: {
-    defaultMessage: "{count, plural, one {# locale} other {# locales}}",
-    id: "kJWLcuYqX6",
-    description: "Number of locales with words, under the dictionary name",
-  },
-  moreLocales: {
-    defaultMessage: "+{count} more",
-    id: "ezDOv6N55F",
-    description: "Chip for locales not shown in the dictionary header",
-  },
   addMany: {
     defaultMessage: "Add many",
     id: "3Yet9b+/H5",
     description: "Opens the dialog for pasting many words",
-  },
-  editDetails: {
-    defaultMessage: "Rename and edit description",
-    id: "EfbRxA6A+J",
-    description: "More menu: edit the dictionary name and description",
-  },
-  duplicate: {
-    defaultMessage: "Duplicate",
-    id: "BxkrpO2PDA",
-    description: "More menu: copy the dictionary with its words",
-  },
-  exportAll: {
-    defaultMessage: "Export all locales (.csv)",
-    id: "MC94D5YsJr",
-    description: "More menu: download every locale's words",
-  },
-  activity: {
-    defaultMessage: "Activity",
-    id: "JA4aHy/SWy",
-    description: "More menu: open the dictionary's activity",
-  },
-  archive: {
-    defaultMessage: "Archive",
-    id: "8Ozc4bYhlg",
-    description: "More menu: archive the dictionary",
-  },
-  restore: {
-    defaultMessage: "Restore",
-    id: "5GNP/DDQBq",
-    description: "More menu: make an archived dictionary active again",
   },
   updateFailed: {
     defaultMessage: "Couldn't save the dictionary.",
@@ -175,21 +94,6 @@ export const dictionaryDetailMessages = defineMessages({
     defaultMessage: "{name} (copy)",
     id: "ast1jF9sRP",
     description: "Name of a duplicated dictionary",
-  },
-  wordTooLong: {
-    defaultMessage: "Keep words and phrases to {max} characters or fewer.",
-    id: "rIe7953Y6r",
-    description: "Error when a typed word or phrase is too long",
-  },
-  wordInvalidCharacters: {
-    defaultMessage: "Use only letters, digits, spaces, apostrophes, hyphens, dots and ampersands.",
-    id: "TA5dsqcZL6",
-    description: "Error when a typed word has other characters",
-  },
-  wordLength: {
-    defaultMessage: "{length}/{max}",
-    id: "c3+cbEFhrt",
-    description: "Character counter under the word field",
   },
   wordsRemoved: {
     defaultMessage: "{count, plural, one {Removed # word} other {Removed # words}} from {locale}",

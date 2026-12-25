@@ -114,8 +114,15 @@ export function HyperlabTable({
   );
 }
 
-export function HyperlabTableRow({ children }: { children: ReactNode }) {
-  return <TableRow>{children}</TableRow>;
+export function HyperlabTableRow({
+  children,
+  flash,
+}: {
+  children: ReactNode;
+  /** Tints a row that was just added or changed. */
+  flash?: boolean;
+}) {
+  return <TableRow flash={flash}>{children}</TableRow>;
 }
 
 export function HyperlabTableCell({

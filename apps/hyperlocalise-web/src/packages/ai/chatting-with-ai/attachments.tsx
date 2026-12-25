@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import {
   PaperclipIcon,
   XIcon,
@@ -270,6 +271,10 @@ export const AttachmentPreview = ({
 
     if (mediaCategory === "video" && data.type === "file" && data.url) {
       return <video className="size-full object-cover" muted src={data.url} />;
+    }
+
+    if (!fallbackIcon && mediaCategory === "document" && data.filename) {
+      return <FileKindIcon path={data.filename} size={variant === "inline" ? "small" : "medium"} />;
     }
 
     const Icon = mediaCategoryIcons[mediaCategory];

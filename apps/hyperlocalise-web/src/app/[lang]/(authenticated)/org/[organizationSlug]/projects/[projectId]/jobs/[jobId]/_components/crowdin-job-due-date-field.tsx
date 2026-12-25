@@ -21,8 +21,8 @@ import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-not
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { JobDueDateInput } from "./job-due-date-input";
-import { nativeJobDueDateFieldMessages as messages } from "./native-job-due-date-field.messages";
+import { JobDueDateInput } from "@/packages/jobs/editing-jobs/job-due-date-input";
+import { jobDueDateInputMessages as messages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 
 /**
  * A Crowdin task's deadline, saved in Crowdin. It can be moved but not removed: Crowdin does not

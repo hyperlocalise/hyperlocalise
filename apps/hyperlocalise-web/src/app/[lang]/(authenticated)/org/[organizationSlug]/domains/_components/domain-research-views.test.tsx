@@ -190,6 +190,7 @@ describe("keyword research", () => {
         keywords: [expect.objectContaining({ keyword: firstKeyword!.keyword })],
       }),
     );
+    expect(await screen.findByText("1 keyword saved")).toBeInTheDocument();
   });
 
   it("says next to the search that it failed, and clears it on the next one", async () => {

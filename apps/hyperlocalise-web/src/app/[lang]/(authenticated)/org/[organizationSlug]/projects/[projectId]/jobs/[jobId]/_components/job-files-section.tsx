@@ -29,8 +29,8 @@ import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-bra
 import { UrgentBadge } from "@/packages/jobs/tracking-jobs/urgent-badge";
 
 import type { JobFile } from "./job-detail-types";
-import { JobUrgentField } from "./job-urgent-field";
-import { jobUrgentFieldMessages as messages } from "./job-urgent-field.messages";
+import { WorkspaceJobUrgentField } from "./workspace-job-urgent-field";
+import { jobUrgentFieldMessages as messages } from "@/packages/jobs/editing-jobs/job-urgent-field.messages";
 
 const SHOWN_FILES = 50;
 
@@ -117,7 +117,7 @@ export function JobFilesSection({
                 </FileLabel>
                 {canMarkUrgent ? (
                   <Column tagName="span" width="9rem" alignY="center">
-                    <JobUrgentField
+                    <WorkspaceJobUrgentField
                       organizationSlug={organizationSlug}
                       jobId={jobId}
                       urgent={file.urgent}

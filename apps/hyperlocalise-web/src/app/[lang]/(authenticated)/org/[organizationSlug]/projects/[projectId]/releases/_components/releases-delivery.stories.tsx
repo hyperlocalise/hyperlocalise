@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 
 import type { OtaAccessCheck, OtaIntegration } from "@/lib/ota/integration";
 
@@ -180,6 +180,20 @@ export const MappingRemoved: Story = {
     await remove();
     await expect(await canvas.findByText("Removed")).toBeInTheDocument();
     await expect(canvas.getByText(/^After the next release, apps/)).toBeInTheDocument();
+  },
+};
+
+export const MappingAdded: Story = {
+  parameters: at("mapping"),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add mapping" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.type(dialog.getByRole("textbox", { name: "App requests" }), "ES_419");
+    await userEvent.click(dialog.getByRole("button", { name: /^Use translations from/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /French/ }));
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await expect(await dialog.findByText(/matches the existing rule/)).toBeInTheDocument();
+    await expect(dialog.getByRole("button", { name: "Edit existing" })).toBeInTheDocument();
   },
 };
 

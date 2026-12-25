@@ -53,7 +53,7 @@ import { useContentEditorSegmentTarget } from "@/components/content-editor/proje
 import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorPresenceMarker } from "@/components/content-editor/presence/content-editor-presence-marker";
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import {
   ContentEditorSegmentCheckbox,
   type ContentEditorSegmentCheckHandler,

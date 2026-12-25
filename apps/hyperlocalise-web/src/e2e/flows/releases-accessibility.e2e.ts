@@ -119,7 +119,7 @@ describe("Releases: keyboard and announcements", () => {
 
     await page.getByRole("button", { name: uiText(tabMessages.addButton) }).click();
     const create = page.getByRole("dialog", { name: uiText(tabMessages.dialogTitle) });
-    await create.getByRole("button", { name: uiText(createMessages.continue) }).click();
+    await create.getByRole("button", { name: uiText(createMessages.create) }).click();
     for (const problem of [
       createMessages.nameRequired,
       createMessages.filesRequired,

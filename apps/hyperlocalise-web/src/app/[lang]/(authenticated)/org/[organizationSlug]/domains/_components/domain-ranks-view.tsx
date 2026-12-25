@@ -16,7 +16,8 @@ import { useState } from "react";
 import { PlusIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,9 @@ import { formatSignedDelta } from "./domain-research-format";
 import { DomainResearchTextareaDialog } from "./domain-research-textarea-dialog";
 import { domainRanksViewMessages as messages } from "./domain-ranks-view.messages";
 import { liveDomainResearchQueryKey, useLiveDomainResearch } from "./use-live-domain-research";
+
+/** Where a keyword's mark shows. The server may answer with another letter case. */
+const rowPlace = (keyword: string) => `keyword:${keyword.toLowerCase()}`;
 
 function parseKeywordLines(value: string) {
   const unique = new Map<string, string>();
@@ -75,6 +79,7 @@ export function DomainRanksView({
     });
   }
 
+  const done = useDoneMark();
   const addFailure = useFailureNotice();
   const refreshFailure = useFailureNotice();
 
@@ -87,7 +92,11 @@ export function DomainRanksView({
       });
       await reloadResearch();
     },
-    onSuccess: () => toast.success(intl.formatMessage(messages.addSuccess)),
+    onSuccess: (_result, keywords) =>
+      done.show(
+        intl.formatMessage(doneMarkMessages.added),
+        keywords.map(({ keyword }) => rowPlace(keyword)),
+      ),
     onError: (error) => {
       const title = intl.formatMessage(messages.addError);
       addFailure.show(title, goSvcErrorMessage(error, title));
@@ -99,7 +108,7 @@ export function DomainRanksView({
       await goSvcClient.domains.refreshRanks(organizationSlug!, linkedDomainId);
       await reloadResearch();
     },
-    onSuccess: () => toast.success(intl.formatMessage(messages.refreshSuccess)),
+    onSuccess: () => done.show(intl.formatMessage(doneMarkMessages.updated), "refresh"),
     onError: (error) => {
       const title = intl.formatMessage(messages.refreshError);
       refreshFailure.show(title, goSvcErrorMessage(error, title));
@@ -118,7 +127,7 @@ export function DomainRanksView({
       return false;
     }
     if (!organizationSlug || !liveResearch.live) {
-      toast.success(intl.formatMessage(messages.addSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.added), "add");
       return true;
     }
     try {
@@ -137,6 +146,7 @@ export function DomainRanksView({
             size="sm"
             variant="outline"
             pending={refreshMutation.isPending}
+            done={done.labelAt("refresh")}
             disabled={ranks.length === 0}
             onClick={() => {
               refreshMutation.mutate();
@@ -146,7 +156,12 @@ export function DomainRanksView({
             <FormattedMessage {...messages.refreshCta} />
           </Button>
         ) : null}
-        <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}>
+        <Button
+          size="sm"
+          variant="outline"
+          done={done.labelAt("add")}
+          onClick={() => setAddOpen(true)}
+        >
           <PlusIcon />
           <FormattedMessage {...messages.addCta} />
         </Button>
@@ -201,8 +216,15 @@ export function DomainRanksView({
                   ? row.previousPosition - row.position
                   : 0;
               return (
-                <TableRow key={row.id}>
-                  <TableRowHeader overflow="truncate">{row.keyword}</TableRowHeader>
+                <TableRow key={row.id} flash={done.labelAt(rowPlace(row.keyword)) !== null}>
+                  <TableRowHeader overflow="truncate">
+                    <Row spacing="1u" alignY="center">
+                      <Text tagName="span" size="inherit" weight="medium" lineClamp={1}>
+                        {row.keyword}
+                      </Text>
+                      {done.markAt(rowPlace(row.keyword))}
+                    </Row>
+                  </TableRowHeader>
                   <TableCell
                     label={<FormattedMessage {...messages.columnPosition} />}
                     numeric

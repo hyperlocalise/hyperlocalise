@@ -74,10 +74,10 @@ import {
   ContentEditorIcuStructureSummary,
   ContentEditorTargetEditor,
 } from "@/components/content-editor/editor/content-editor-target-editor";
-import { ContentEditorMessagePreview } from "@/components/content-editor/message-format/content-editor-message-preview";
-import { useTranslationsToCompare } from "@/components/content-editor/message-format/use-translations-to-compare";
-import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
-import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
+import { useTranslationsToCompare } from "@/components/content-editor/segment/use-translations-to-compare";
+import { analyzeCatMessageFormat } from "@/packages/strings/showing-messages/message-format";
+import { parsePluralMessage } from "@/packages/strings/showing-messages/plural-forms";
 import {
   ContentEditorPluralSourceForms,
   PLURAL_FORM_FIELD_ATTRIBUTE,

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { PencilSimpleIcon } from "@phosphor-icons/react";

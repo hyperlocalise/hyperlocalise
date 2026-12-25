@@ -12,39 +12,35 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FileLabel } from "@/components/ui/file-label";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
-import { WarningIcon } from "@phosphor-icons/react";
+import { FloppyDiskIcon, InfoIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { BranchesIcon, ReleasesIcon } from "@/components/ui/app-icons";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CopyButton } from "@/components/ui/copy-button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { FileLabel } from "@/components/ui/file-label";
+import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
+import { LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Title, TypographyP } from "@/components/ui/typography";
-import { Language, LanguageList } from "@/components/ui/language";
+import { Rows } from "@/components/ui/layout/rows";
+import { OptionRow, OptionSection } from "@/components/ui/option-row";
+import { PropertyPill } from "@/components/ui/property-menu";
+import { Text, TypographyP } from "@/components/ui/typography";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
+import { createDistributionDialogMessages as createMessages } from "./create-distribution-dialog.messages";
+import {
+  DistributionDestinationMenu,
+  DistributionFilesMenu,
+  DistributionFormatIcon,
+  DistributionFormatSelect,
+  DistributionLocalesMenu,
+} from "./distribution-fields";
+import { distributionFieldsMessages as fieldMessages } from "./distribution-fields.messages";
+import { DISTRIBUTION_FORMAT_MESSAGES } from "./distribution-formats";
 import { distributionSettingsDialogMessages as messages } from "./distribution-settings-dialog.messages";
 import {
   draftFromDistribution,
@@ -63,14 +59,6 @@ import type {
   OtaUnreleasedChange,
 } from "./releases-overview-model";
 
-const HOSTED_DESTINATION = "hosted";
-
-export const DISTRIBUTION_FORMAT_MESSAGES = {
-  json: tabMessages.formatJson,
-  android_xml: tabMessages.formatAndroid,
-  ios_strings: tabMessages.formatIos,
-} as const satisfies Record<OtaDistributionFormat, MessageDescriptor>;
-
 const CHANGE_MESSAGES = {
   format: messages.changeFormat,
   locales: messages.changeLocales,
@@ -80,10 +68,6 @@ const CHANGE_MESSAGES = {
 
 type FileOption = { id: string; sourcePath: string; branchName: string };
 type DestinationOption = { id: string; name: string };
-
-function toggleValue(current: string[], value: string) {
-  return current.includes(value) ? current.filter((item) => item !== value) : [...current, value];
-}
 
 /**
  * Edits a distribution's saved settings with the PATCH route. Saving never
@@ -131,9 +115,9 @@ export function DistributionSettingsDialog({
 
   const fileById = new Map(files.map((file) => [file.id, file]));
   const branchFiles = files.filter((file) => file.branchName === distribution.branchName);
-  const missingFileIds = draft.fileIds.filter((fileId) => !fileById.has(fileId));
+  const missingCount = draft.fileIds.filter((fileId) => !fileById.has(fileId)).length;
   const fileLabel = (fileId: string) =>
-    fileById.get(fileId)?.sourcePath ?? intl.formatMessage(messages.missingFile);
+    fileById.get(fileId)?.sourcePath ?? intl.formatMessage(fieldMessages.missingFile);
   const removedFiles = removedValues(saved.fileIds, draft.fileIds).map(fileLabel);
   const removedLocales = removedValues(saved.locales, draft.locales);
   const localeOptions = [
@@ -178,339 +162,218 @@ export function DistributionSettingsDialog({
   const formatName = (format: OtaDistributionFormat) =>
     intl.formatMessage(DISTRIBUTION_FORMAT_MESSAGES[format]);
 
+  const invalid = !isDraftValid(draft);
+  const nameError =
+    draft.name.trim() === "" ? intl.formatMessage(createMessages.nameRequired) : undefined;
+  const filesError =
+    draft.fileIds.length === 0 ? intl.formatMessage(createMessages.filesRequired) : null;
+  const localesError =
+    draft.locales.length === 0 ? intl.formatMessage(createMessages.localesRequired) : null;
+  const formatChanges = published && formatChangesFromPublished(distribution, draft.format);
+  const localeNames = removedLocales.map((locale) => formatLocaleDisplayName(intl, locale));
+
   return (
     <>
-      <Dialog open={open} onOpenChange={requestClose}>
-        <DialogContent scroll="content">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.title} />
-            </DialogTitle>
-            <DialogDescription>
-              {isEditable ? (
-                <FormattedMessage {...messages.description} />
-              ) : (
-                <FormattedMessage {...messages.readOnlyDescription} />
-              )}
-            </DialogDescription>
-          </DialogHeader>
-
-          <Box display="grid" spacing="2u">
-            {isRevoked ? (
-              <Alert announce="static" intent="neutral">
-                <AlertTitle>
-                  <FormattedMessage {...messages.revokedTitle} />
-                </AlertTitle>
-                <AlertDescription>
-                  <FormattedMessage {...messages.revokedDescription} />
-                </AlertDescription>
-              </Alert>
-            ) : null}
-
-            {!isRevoked && unreleasedChanges.length > 0 ? (
-              <Alert announce="static" intent="info">
-                <AlertTitle>
-                  <FormattedMessage {...messages.unreleasedTitle} />
-                </AlertTitle>
-                <AlertDescription>
+      <FormDialog
+        open={open}
+        onOpenChange={requestClose}
+        title={<FormattedMessage {...messages.title} />}
+        description={
+          <FormattedMessage
+            {...(isEditable ? messages.description : messages.readOnlyDescription)}
+          />
+        }
+        showDescription
+        failure={
+          saveError ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.saveFailedTitle)}
+              reason={saveError}
+              onDismiss={() => setSaveError(null)}
+            />
+          ) : null
+        }
+        warning={
+          formatChanges || removedFiles.length > 0 || removedLocales.length > 0 ? (
+            <Rows spacing="0.5u">
+              {formatChanges ? (
+                <Text size="inherit" tone="inherit">
                   <FormattedMessage
-                    {...messages.unreleasedDescription}
+                    {...messages.formatChangeWarning}
                     values={{
-                      changes: intl.formatList(
-                        unreleasedChanges.map((change) =>
-                          intl.formatMessage(CHANGE_MESSAGES[change]),
-                        ),
-                        { type: "conjunction" },
-                      ),
+                      published: formatName(published.format),
+                      next: formatName(draft.format),
                     }}
                   />
-                </AlertDescription>
-              </Alert>
-            ) : null}
-
-            <Box
-              tagName="section"
-              display="grid"
-              spacing="1u"
-              borderRadius="medium"
-              border="standard"
-              background="faint"
-              paddingX="2u"
-              paddingY="1.5u"
-              aria-labelledby="distribution-published-heading"
-            >
-              <Row
-                spacing="1u"
-                alignX="spaceBetween"
-                alignY="center"
-                wrap="wrap"
-                constrainChildren={false}
-                width="auto"
-              >
-                <Title
-                  tagName="h3"
-                  id="distribution-published-heading"
-                  typographyRole="group-title"
-                >
-                  <FormattedMessage {...messages.publishedTitle} />
-                </Title>
-                {distribution.manifestUrl ? (
-                  <CopyButton value={distribution.manifestUrl}>
-                    <FormattedMessage {...messages.copyManifestUrl} />
-                  </CopyButton>
-                ) : null}
-              </Row>
-              {published && distribution.latestRelease ? (
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                  <dt className="col-span-2 text-muted-foreground">
-                    <FormattedMessage
-                      {...messages.publishedReleasedAt}
-                      values={{
-                        date: intl.formatDate(distribution.latestRelease.releasedAt, {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        }),
-                      }}
-                    />
-                  </dt>
-                  <dt className="text-muted-foreground">
-                    <FormattedMessage {...messages.publishedFormat} />
-                  </dt>
-                  <dd>{formatName(published.format)}</dd>
-                  <dt className="text-muted-foreground">
-                    <FormattedMessage {...messages.publishedLocales} />
-                  </dt>
-                  <dd>{intl.formatList(published.locales, { type: "unit" })}</dd>
-                  <dt className="text-muted-foreground">
-                    <FormattedMessage {...messages.publishedFiles} />
-                  </dt>
-                  <dd className="font-mono text-xs break-all">
-                    {intl.formatList(published.files, { type: "unit" })}
-                  </dd>
-                </dl>
-              ) : (
-                <TypographyP size="small" tone="subtle">
-                  <FormattedMessage {...messages.notPublished} />
-                </TypographyP>
-              )}
-            </Box>
-
-            <Field density="compact">
-              <FieldLabel htmlFor="cdn-distribution-settings-name">
-                <FormattedMessage {...tabMessages.nameLabel} />
-              </FieldLabel>
-              <Input
-                id="cdn-distribution-settings-name"
-                value={draft.name}
-                disabled={fieldsDisabled}
-                onChange={(event) => update({ name: event.target.value })}
-              />
-            </Field>
-
-            <Field density="compact">
-              <FieldLabel htmlFor="cdn-distribution-settings-branch">
-                <FormattedMessage {...tabMessages.branchLabel} />
-              </FieldLabel>
-              <Input
-                id="cdn-distribution-settings-branch"
-                value={distribution.branchName}
-                disabled
-              />
-              <FieldDescription>
-                <FormattedMessage {...messages.branchLockedHint} />
-              </FieldDescription>
-            </Field>
-
-            <Field density="compact">
-              <FieldLabel>
-                <FormattedMessage {...tabMessages.formatLabel} />
-              </FieldLabel>
-              <Select
-                value={draft.format}
-                disabled={fieldsDisabled}
-                onValueChange={(value) => {
-                  if (value) {
-                    update({ format: value as OtaDistributionFormat });
-                  }
-                }}
-              >
-                <SelectTrigger aria-label={intl.formatMessage(tabMessages.formatLabel)}>
-                  <SelectValue>{formatName(draft.format)}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {(Object.keys(DISTRIBUTION_FORMAT_MESSAGES) as OtaDistributionFormat[]).map(
-                    (format) => (
-                      <SelectItem key={format} value={format}>
-                        {formatName(format)}
-                      </SelectItem>
-                    ),
-                  )}
-                </SelectContent>
-              </Select>
-              {published && formatChangesFromPublished(distribution, draft.format) ? (
-                <FieldDescription tone="warning">
-                  <Row tagName="span" spacing="1u" alignY="start">
-                    <WarningIcon className="mt-0.5 shrink-0" aria-hidden />
-                    <FormattedMessage
-                      {...messages.formatChangeWarning}
-                      values={{
-                        published: formatName(published.format),
-                        next: formatName(draft.format),
-                      }}
-                    />
-                  </Row>
-                </FieldDescription>
+                </Text>
               ) : null}
-            </Field>
-
-            <FieldSet density="compact">
-              <FieldLegend variant="label">
-                <FormattedMessage {...tabMessages.filesLabel} />
-              </FieldLegend>
-              <Box display="grid" spacing="1u">
-                {branchFiles.length === 0 && missingFileIds.length === 0 ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...tabMessages.noFilesOnBranch} />
-                  </TypographyP>
-                ) : null}
-                {branchFiles.map((file) => (
-                  <label key={file.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      aria-label={file.sourcePath}
-                      checked={draft.fileIds.includes(file.id)}
-                      disabled={fieldsDisabled}
-                      onCheckedChange={() =>
-                        update({ fileIds: toggleValue(draft.fileIds, file.id) })
-                      }
-                    />
-                    <FileLabel path={file.sourcePath} />
-                  </label>
-                ))}
-                {missingFileIds.map((fileId) => (
-                  <label key={fileId} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked
-                      disabled={fieldsDisabled}
-                      onCheckedChange={() =>
-                        update({ fileIds: toggleValue(draft.fileIds, fileId) })
-                      }
-                    />
-                    <Badge variant="outline">
-                      <FormattedMessage {...messages.missingFile} />
-                    </Badge>
-                  </label>
-                ))}
-              </Box>
               {removedFiles.length > 0 ? (
-                <FieldDescription tone="warning">
+                <Text size="inherit" tone="inherit">
                   <FormattedMessage
                     {...messages.removedFiles}
                     values={{ files: intl.formatList(removedFiles, { type: "conjunction" }) }}
                   />
-                </FieldDescription>
+                </Text>
               ) : null}
-            </FieldSet>
-
-            <FieldSet density="compact">
-              <FieldLegend variant="label">
-                <FormattedMessage {...tabMessages.localesLabel} />
-              </FieldLegend>
-              <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                {localeOptions.map((locale) => (
-                  <label key={locale} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={draft.locales.includes(locale)}
-                      disabled={fieldsDisabled}
-                      onCheckedChange={() =>
-                        update({ locales: toggleValue(draft.locales, locale) })
-                      }
-                    />
-                    <Language locale={locale} />
-                  </label>
-                ))}
-              </Row>
               {removedLocales.length > 0 ? (
-                <FieldDescription tone="warning">
+                <Text size="inherit" tone="inherit">
                   <FormattedMessage
                     {...messages.removedLocales}
-                    values={{ locales: <LanguageList locales={removedLocales} /> }}
+                    values={{ locales: intl.formatList(localeNames, { type: "conjunction" }) }}
                   />
-                </FieldDescription>
+                </Text>
               ) : null}
-            </FieldSet>
-
-            <Field density="compact">
-              <FieldLabel>
-                <FormattedMessage {...tabMessages.destinationLabel} />
-              </FieldLabel>
-              <Select
-                value={draft.destinationId ?? HOSTED_DESTINATION}
-                disabled={fieldsDisabled || destinationLocked}
-                onValueChange={(value) => {
-                  if (value) {
-                    update({ destinationId: value === HOSTED_DESTINATION ? null : value });
-                  }
+            </Rows>
+          ) : undefined
+        }
+        submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+        submitLabel={<FormattedMessage {...messages.save} />}
+        submitDisabled={!isDirty || invalid}
+        pending={isSaving}
+        closeOnly={isEditable ? undefined : <FormattedMessage {...messages.close} />}
+        onSubmit={() => void handleSave()}
+      >
+        {isRevoked ? (
+          <Alert announce="static" intent="neutral" size="compact">
+            <ProhibitIcon />
+            <AlertTitle>
+              <FormattedMessage {...messages.revokedTitle} />
+            </AlertTitle>
+            <AlertDescription>
+              <FormattedMessage {...messages.revokedDescription} />
+            </AlertDescription>
+          </Alert>
+        ) : unreleasedChanges.length > 0 ? (
+          <Alert announce="static" intent="info" size="compact">
+            <InfoIcon />
+            <AlertTitle>
+              <FormattedMessage {...messages.unreleasedTitle} />
+            </AlertTitle>
+            <AlertDescription>
+              <FormattedMessage
+                {...messages.unreleasedDescription}
+                values={{
+                  changes: intl.formatList(
+                    unreleasedChanges.map((change) => intl.formatMessage(CHANGE_MESSAGES[change])),
+                    { type: "conjunction" },
+                  ),
                 }}
-              >
-                <SelectTrigger aria-label={intl.formatMessage(tabMessages.destinationLabel)}>
-                  <SelectValue>
-                    {draft.destinationId === null
-                      ? intl.formatMessage(tabMessages.hostedCdn)
-                      : (destinations.find((item) => item.id === draft.destinationId)?.name ??
-                        distribution.destinationName ??
-                        draft.destinationId)}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={HOSTED_DESTINATION}>
-                    <FormattedMessage {...tabMessages.hostedCdn} />
-                  </SelectItem>
-                  {destinations.map((destination) => (
-                    <SelectItem key={destination.id} value={destination.id}>
-                      {destination.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {destinationLocked && !isRevoked ? (
-                <FieldDescription>
-                  <FormattedMessage {...messages.destinationLockedHint} />
-                </FieldDescription>
-              ) : null}
-            </Field>
+              />
+            </AlertDescription>
+          </Alert>
+        ) : null}
 
-            {saveError ? (
-              <Alert announce="urgent" intent="destructive">
-                <AlertTitle>
-                  <FormattedMessage {...messages.saveFailedTitle} />
-                </AlertTitle>
-                <AlertDescription>{saveError}</AlertDescription>
-              </Alert>
-            ) : null}
-          </Box>
+        <FormDialogName
+          label={intl.formatMessage(tabMessages.nameLabel)}
+          placeholder={intl.formatMessage(tabMessages.nameLabel)}
+          value={draft.name}
+          disabled={fieldsDisabled}
+          error={nameError}
+          onValueChange={(name) => update({ name })}
+        />
+        <OptionRow
+          label={<FormattedMessage {...tabMessages.branchLabel} />}
+          help={isEditable ? <FormattedMessage {...messages.branchLockedHint} /> : null}
+        >
+          <PropertyPill disabled icon={<BranchesIcon />}>
+            {distribution.branchName}
+          </PropertyPill>
+        </OptionRow>
+        <OptionRow
+          label={<FormattedMessage {...tabMessages.filesLabel} />}
+          error={filesError}
+          help={
+            missingCount > 0 ? (
+              <FormattedMessage {...messages.missingFiles} values={{ count: missingCount }} />
+            ) : null
+          }
+        >
+          <DistributionFilesMenu
+            files={branchFiles}
+            value={draft.fileIds}
+            disabled={fieldsDisabled}
+            onValueChange={(fileIds) => update({ fileIds })}
+          />
+        </OptionRow>
+        <OptionRow label={<FormattedMessage {...tabMessages.localesLabel} />} error={localesError}>
+          <DistributionLocalesMenu
+            locales={localeOptions}
+            value={draft.locales}
+            disabled={fieldsDisabled}
+            onValueChange={(next) => update({ locales: next })}
+          />
+        </OptionRow>
+        <OptionRow label={<FormattedMessage {...tabMessages.formatLabel} />}>
+          <DistributionFormatSelect
+            value={draft.format}
+            disabled={fieldsDisabled}
+            onValueChange={(format) => update({ format })}
+          />
+        </OptionRow>
+        <OptionRow
+          label={<FormattedMessage {...tabMessages.destinationLabel} />}
+          help={
+            destinationLocked && !isRevoked ? (
+              <FormattedMessage {...messages.destinationLockedHint} />
+            ) : null
+          }
+        >
+          <DistributionDestinationMenu
+            destinations={destinations}
+            value={draft.destinationId}
+            valueName={distribution.destinationName}
+            disabled={fieldsDisabled || destinationLocked}
+            onValueChange={(destinationId) => update({ destinationId })}
+          />
+        </OptionRow>
 
-          <DialogFooter>
-            {isEditable ? (
-              <>
-                <Button type="button" variant="outline" onClick={() => requestClose(false)}>
-                  <FormattedMessage {...tabMessages.cancel} />
-                </Button>
-                <Button
-                  type="button"
-                  disabled={isSaving || !isDirty || !isDraftValid(draft)}
-                  onClick={() => void handleSave()}
-                >
-                  <FormattedMessage {...messages.save} />
-                </Button>
-              </>
-            ) : (
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                <FormattedMessage {...messages.close} />
-              </Button>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <OptionSection
+          title={<FormattedMessage {...messages.publishedTitle} />}
+          actions={
+            distribution.manifestUrl ? (
+              <CopyButton value={distribution.manifestUrl}>
+                <FormattedMessage {...messages.copyManifestUrl} />
+              </CopyButton>
+            ) : undefined
+          }
+        >
+          {published && distribution.latestRelease ? (
+            <>
+              <OptionRow label={<FormattedMessage {...messages.publishedReleased} />}>
+                <PropertyPill disabled icon={<ReleasesIcon />}>
+                  {intl.formatDate(distribution.latestRelease.releasedAt, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </PropertyPill>
+              </OptionRow>
+              <OptionRow label={<FormattedMessage {...messages.publishedFiles} />}>
+                <Box paddingX="1u" paddingY="0.5u">
+                  <Rows spacing="0.5u">
+                    {published.files.map((path) => (
+                      <FileLabel key={path} path={path} />
+                    ))}
+                  </Rows>
+                </Box>
+              </OptionRow>
+              <OptionRow label={<FormattedMessage {...messages.publishedLocales} />}>
+                <Box paddingX="1u" paddingY="0.5u">
+                  <LanguageList locales={published.locales} />
+                </Box>
+              </OptionRow>
+              <OptionRow label={<FormattedMessage {...messages.publishedFormat} />}>
+                <PropertyPill disabled icon={<DistributionFormatIcon format={published.format} />}>
+                  {formatName(published.format)}
+                </PropertyPill>
+              </OptionRow>
+            </>
+          ) : (
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...messages.notPublished} />
+            </TypographyP>
+          )}
+        </OptionSection>
+      </FormDialog>
 
       <ConfirmDialog
         open={isDiscardOpen}

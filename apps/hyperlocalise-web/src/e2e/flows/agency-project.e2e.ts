@@ -27,7 +27,7 @@ import type { Page } from "playwright";
 import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
-import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
+import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { contributorsTabMessages } from "@/components/reports/contributors-tab.messages";
 import { costEstimateTabMessages } from "@/components/reports/cost-estimate-tab.messages";
 import { quoteDialogMessages } from "@/components/reports/quote-dialog.messages";

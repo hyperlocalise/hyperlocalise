@@ -288,6 +288,19 @@ function distributionsBody(
   };
 }
 
+/** Ticks or unticks one row of a field that holds several, and closes its list. */
+async function tick(
+  user: ReturnType<typeof userEvent.setup>,
+  dialog: HTMLElement,
+  field: RegExp,
+  option: RegExp | string,
+) {
+  await user.click(within(dialog).getByRole("button", { name: field }));
+  await user.click(await screen.findByRole("option", { name: option }));
+  await user.keyboard("{Escape}");
+  await vi.waitFor(() => expect(screen.queryByRole("option")).toBeNull());
+}
+
 describe("ReleaseDistributionsTab", () => {
   it("lists a distribution and releases it", async () => {
     getMock.mockResolvedValue({
@@ -498,26 +511,20 @@ describe("ReleaseDistributionsTab", () => {
       const dialog = await screen.findByRole("dialog");
       expect(within(dialog).getByText("Published version")).toBeTruthy();
       expect((within(dialog).getByLabelText("Name") as HTMLInputElement).value).toBe("Mobile JSON");
-      const branch = within(dialog).getByLabelText("Branch") as HTMLInputElement;
-      expect(branch.value).toBe("main");
-      expect(branch.disabled).toBe(true);
-      expect(within(dialog).queryByText("other.json")).toBeNull();
       expect(
-        within(dialog).getByRole("combobox", { name: "Destination" }).hasAttribute("disabled") ||
-          within(dialog)
-            .getByRole("combobox", { name: "Destination" })
-            .getAttribute("aria-disabled") === "true" ||
-          within(dialog)
-            .getByRole("combobox", { name: "Destination" })
-            .hasAttribute("data-disabled"),
-      ).toBe(true);
+        within(within(dialog).getByRole("group", { name: "Branch" })).getByRole("button", {
+          name: "main",
+        }),
+      ).toBeDisabled();
+      expect(within(dialog).queryByText("other.json")).toBeNull();
+      expect(within(dialog).getByRole("button", { name: /^Destination/ })).toBeDisabled();
 
       const save = within(dialog).getByRole("button", { name: "Save changes" });
       expect((save as HTMLButtonElement).disabled).toBe(true);
 
-      await user.click(within(dialog).getByRole("checkbox", { name: "German (Germany) de-DE" }));
+      await tick(user, dialog, /^Locales/, /German/);
       expect(within(dialog).getByText(/^Removed:/)).toHaveTextContent("German (Germany)");
-      await user.click(within(dialog).getByRole("checkbox", { name: "checkout.json" }));
+      await tick(user, dialog, /^Source files/, "checkout.json");
 
       await user.click(save);
       await vi.waitFor(() => expect(patchMock).toHaveBeenCalled());
@@ -604,7 +611,7 @@ describe("ReleaseDistributionsTab", () => {
 
       await user.click(await screen.findByRole("button", { name: "Settings of Mobile JSON" }));
       const dialog = await screen.findByRole("dialog");
-      await user.click(within(dialog).getByRole("checkbox", { name: "German (Germany) de-DE" }));
+      await tick(user, dialog, /^Locales/, /German/);
 
       // Another member renames the distribution and the list refreshes.
       getMock.mockResolvedValue(settingsBody({ ...liveDistribution, name: "Renamed elsewhere" }));
@@ -617,11 +624,7 @@ describe("ReleaseDistributionsTab", () => {
       expect(patchMock.mock.calls[0]?.[0].json).not.toHaveProperty("name");
 
       expect((within(dialog).getByLabelText("Name") as HTMLInputElement).disabled).toBe(true);
-      expect(
-        within(dialog)
-          .getByRole("checkbox", { name: "French (France) fr-FR" })
-          .hasAttribute("data-disabled"),
-      ).toBe(true);
+      expect(within(dialog).getByRole("button", { name: /^Locales/ })).toBeDisabled();
 
       finishSave({ ok: true, json: async () => ({}) });
       await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -1034,7 +1037,7 @@ describe("release review", () => {
   describe("creating", () => {
     async function openCreate(user: ReturnType<typeof userEvent.setup>) {
       await user.click(await screen.findByRole("button", { name: "New distribution" }));
-      return within(await screen.findByTestId("create-distribution-dialog"));
+      return screen.findByRole("dialog", { name: "New distribution" });
     }
 
     it("creates a hosted JSON distribution and shows it as unreleased", async () => {
@@ -1045,21 +1048,17 @@ describe("release review", () => {
       impactMock.mockResolvedValue(ok({ impact: { live: null, experiments: [] } }));
       const user = userEvent.setup();
       renderPanel();
-      const dialog = await openCreate(user);
+      const element = await openCreate(user);
+      const dialog = within(element);
 
-      await user.click(dialog.getByRole("button", { name: "Continue" }));
+      await user.click(dialog.getByRole("button", { name: "Create distribution" }));
       expect(dialog.getByText("Enter a name.")).toBeTruthy();
       expect(dialog.getByText("Select at least one source file.")).toBeTruthy();
       expect(dialog.getByText("Select at least one locale.")).toBeTruthy();
 
       await user.type(dialog.getByLabelText("Name"), "Mobile JSON");
-      await user.click(dialog.getByRole("checkbox", { name: "messages.json" }));
-      await user.click(dialog.getByRole("checkbox", { name: "French (France) fr-FR" }));
-      await user.click(dialog.getByRole("button", { name: "Continue" }));
-      // Going back keeps every choice.
-      await user.click(dialog.getByRole("button", { name: "Back" }));
-      expect(dialog.getByLabelText<HTMLInputElement>("Name").value).toBe("Mobile JSON");
-      await user.click(dialog.getByRole("button", { name: "Continue" }));
+      await tick(user, element, /^Source files/, "messages.json");
+      await tick(user, element, /^Locales/, /French/);
       await user.click(dialog.getByRole("button", { name: "Create distribution" }));
 
       expect(postMock).toHaveBeenCalledWith(
@@ -1105,28 +1104,28 @@ describe("release review", () => {
       postMock.mockResolvedValue(refused(503, { error: "unavailable", message: "Try later." }));
       const user = userEvent.setup();
       renderPanel();
-      const dialog = await openCreate(user);
+      const element = await openCreate(user);
+      const dialog = within(element);
       await user.type(dialog.getByLabelText("Name"), "Android");
-      await user.click(dialog.getByRole("checkbox", { name: "English (United States) en-US" }));
+      await tick(user, element, /^Locales/, /English/);
       await user.click(dialog.getByRole("combobox", { name: "Format" }));
       await user.click(await screen.findByRole("option", { name: "Android XML" }));
-      await user.click(dialog.getByRole("checkbox", { name: "messages.json" }));
+      await tick(user, element, /^Source files/, "messages.json");
       expect(await dialog.findByText("a.b and a/b become a_b (messages.json)")).toBeTruthy();
-      expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Continue" }).disabled).toBe(
-        true,
-      );
+      expect(
+        dialog.getByRole<HTMLButtonElement>("button", { name: "Create distribution" }).disabled,
+      ).toBe(true);
 
       checkMock.mockResolvedValue(ok({ check: { resourceNameCollisions: [] } }));
-      await user.click(dialog.getByRole("checkbox", { name: "messages.json" }));
-      await user.click(dialog.getByRole("checkbox", { name: "app/checkout.json" }));
+      await tick(user, element, /^Source files/, "messages.json");
+      await tick(user, element, /^Source files/, "app/checkout.json");
       await vi.waitFor(() =>
-        expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Continue" }).disabled).toBe(
-          false,
-        ),
+        expect(
+          dialog.getByRole<HTMLButtonElement>("button", { name: "Create distribution" }).disabled,
+        ).toBe(false),
       );
-      await user.click(dialog.getByRole("button", { name: "Continue" }));
-
-      await user.click(dialog.getByRole("button", { name: "Connect S3 storage" }));
+      await user.click(dialog.getByRole("button", { name: /^Destination/ }));
+      await user.click(await screen.findByRole("option", { name: "Connect S3 storage" }));
       const storage = within(await screen.findByRole("dialog", { name: "Connect storage" }));
       await user.type(storage.getByLabelText("Destination name"), "EU bucket");
       await user.type(storage.getByLabelText("Bucket"), "acme-eu");
@@ -1137,11 +1136,13 @@ describe("release review", () => {
       expect(await storage.findByText(/do not have enough access to this bucket/)).toBeTruthy();
       await user.click(storage.getByRole("button", { name: "Try again" }));
 
-      expect(await dialog.findByRole("radio", { name: /EU bucket/, checked: true })).toBeTruthy();
-      expect(dialog.getByText(/EU bucket is selected/)).toBeTruthy();
+      expect(
+        await dialog.findByRole("button", { name: /^Destination:\s*EU bucket/ }),
+      ).toBeInTheDocument();
+      expect(dialog.getByText("Bucket verified")).toBeInTheDocument();
       await user.click(dialog.getByRole("button", { name: "Create distribution" }));
       expect(await dialog.findByText("Try later.")).toBeTruthy();
-      await user.click(dialog.getByRole("button", { name: "Try again" }));
+      await user.click(dialog.getByRole("button", { name: "Create distribution" }));
       expect(postMock).toHaveBeenCalledTimes(2);
       expect(postMock).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -1161,23 +1162,28 @@ describe("release review", () => {
       getMock.mockResolvedValue(listBody([]));
       const user = userEvent.setup();
       renderPanel();
-      const dialog = await openCreate(user);
-      await user.click(dialog.getByRole("checkbox", { name: "app/checkout.json" }));
-      await user.click(dialog.getByRole("checkbox", { name: "web/checkout.json" }));
-      expect(dialog.getByText("2 files export as checkout.json")).toBeTruthy();
-      expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Continue" }).disabled).toBe(
-        true,
-      );
+      const element = await openCreate(user);
+      const dialog = within(element);
+      await tick(user, element, /^Source files/, "app/checkout.json");
+      await tick(user, element, /^Source files/, "web/checkout.json");
+      expect(
+        dialog.getByText(/^app\/checkout.json and web\/checkout.json export as checkout.json/),
+      ).toBeTruthy();
+      expect(
+        dialog.getByRole<HTMLButtonElement>("button", { name: "Create distribution" }).disabled,
+      ).toBe(true);
 
       await user.click(dialog.getByRole("button", { name: "Cancel" }));
       const confirm = within(await screen.findByRole("alertdialog"));
       await user.click(confirm.getByRole("button", { name: "Keep editing" }));
-      expect(dialog.getByText("2 files export as checkout.json")).toBeTruthy();
+      expect(
+        dialog.getByText(/^app\/checkout.json and web\/checkout.json export as checkout.json/),
+      ).toBeTruthy();
       await user.click(dialog.getByRole("button", { name: "Cancel" }));
       await user.click(
         within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard" }),
       );
-      await vi.waitFor(() => expect(screen.queryByTestId("create-distribution-dialog")).toBeNull());
+      await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(postMock).not.toHaveBeenCalled();
     });
   });

@@ -286,8 +286,8 @@ describe("LanguageMapping", () => {
     const user = showMapping();
     await user.click(await screen.findByRole("button", { name: "Add mapping" }));
     const dialog = within(await screen.findByRole("dialog"));
-    await user.type(dialog.getByLabelText("App requests"), "ES_419");
-    await user.click(dialog.getByRole("combobox", { name: "Use translations from" }));
+    await user.type(dialog.getByRole("textbox", { name: "App requests" }), "ES_419");
+    await user.click(dialog.getByRole("button", { name: /^Use translations from/ }));
     await user.click(await screen.findByRole("option", { name: /fr-FR/ }));
     await user.click(dialog.getByRole("button", { name: "Save" }));
     expect(dialog.getByText(/ES_419 matches the existing rule for es-419/)).toBeInTheDocument();
@@ -295,12 +295,12 @@ describe("LanguageMapping", () => {
 
     await user.click(dialog.getByRole("button", { name: "Edit existing" }));
     const edit = within(await screen.findByRole("dialog", { name: "Edit language mapping" }));
-    expect(edit.getByLabelText("App requests")).toHaveValue("es-419");
+    expect(edit.getByRole("textbox", { name: "App requests" })).toHaveValue("es-419");
     mocks.saveMapping.mockResolvedValueOnce(refused(500, "internal_error", "Try later."));
     await user.click(edit.getByRole("button", { name: "Save" }));
     expect(await edit.findByText("Try later.")).toBeInTheDocument();
     mocks.saveMapping.mockResolvedValueOnce(ok({ delivery: deliveryFixture }));
-    await user.click(edit.getByRole("button", { name: "Try again" }));
+    await user.click(edit.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(mocks.saveMapping).toHaveBeenLastCalledWith({
       param: { ...scope, distributionId: "dist_1" },
