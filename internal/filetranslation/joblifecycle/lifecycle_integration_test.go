@@ -416,3 +416,38 @@ func memoryRegistry(t *testing.T) *objectstore.Registry {
 	require.NoError(t, err)
 	return registry
 }
+
+func TestBillingChargesEachModelApart(t *testing.T) {
+	pool := integrationPool(t)
+	f := seed(t, pool)
+	ctx := context.Background()
+	store := &Store{Pool: pool}
+	jobID := f.seedJob(t, nil)
+	key := "job:" + jobID + ":translation_jobs"
+	_, err := store.CompleteAndTrackBillableUsage(ctx, pool, BillableUsageInput{
+		OrganizationID: f.orgID, OperationKey: key, AutumnEventName: translationJobCompletedEvent, JobID: jobID,
+		TokenUsage: WithBillingMetadata(&TokenUsage{InputTokens: 5, OutputTokens: 5, TotalTokens: 10}, nil),
+		OtherModelUsage: []TokenUsage{
+			{InputTokens: 20, OutputTokens: 10, TotalTokens: 30, ModelID: "anthropic/claude-sonnet-4.6", CredentialSource: CredentialSourceGateway},
+			{ModelID: "google/gemini-3-pro"},
+		},
+	})
+	require.NoError(t, err)
+	charged := map[string]int{}
+	rows, err := pool.Query(ctx, `select operation_key || ' ' || model_id, quantity from usage_events where job_id = $1 and feature_id = 'ai_tokens'`, jobID)
+	require.NoError(t, err)
+	for rows.Next() {
+		var row string
+		var quantity int
+		require.NoError(t, rows.Scan(&row, &quantity))
+		charged[row] = quantity
+	}
+	require.NoError(t, rows.Err())
+	require.Equal(t, map[string]int{
+		key + ":ai_tokens " + sandboxGatewayModelID:                                        10,
+		key + ":ai_tokens:gateway:anthropic/claude-sonnet-4.6 anthropic/claude-sonnet-4.6": 30,
+	}, charged)
+	var inputTokens int
+	require.NoError(t, pool.QueryRow(ctx, `select (dimensions->>'input_tokens')::int from usage_events where operation_key = $1`, key).Scan(&inputTokens))
+	require.Equal(t, 25, inputTokens)
+}

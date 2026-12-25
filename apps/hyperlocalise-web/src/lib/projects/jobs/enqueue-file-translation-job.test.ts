@@ -625,6 +625,7 @@ describe("enqueueFileTranslationJob", () => {
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: "org_1",
       projectId: "project_1",
+      targetLocales: ["fr-FR"],
       metadata: undefined,
     });
     expect(getStoredFileForJobScopeMock).not.toHaveBeenCalled();
@@ -673,6 +674,7 @@ describe("enqueueExistingFileTranslationJob", () => {
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: "org_1",
       projectId: "project_1",
+      targetLocales: [],
       metadata,
     });
     expect(updateSetMock).not.toHaveBeenCalled();

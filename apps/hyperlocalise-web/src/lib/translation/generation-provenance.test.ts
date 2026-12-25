@@ -13,9 +13,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  generationModelForLocale,
   generationModelFromGatewayId,
   generationTriggerFromJobSource,
   glossaryUses,
+  mergeModelProvenance,
   parseGenerationProvenance,
   parseGenerationTrigger,
   translationMemoryUses,
@@ -191,5 +193,41 @@ describe("glossaryUses and translationMemoryUses", () => {
       { memoryId: "tm-1", name: "Product", matchCount: 2 },
       { memoryId: "tm-2", name: "Support", matchCount: 1 },
     ]);
+  });
+});
+
+describe("mergeModelProvenance", () => {
+  const given = {
+    guidelines: { documents: [] },
+    translationMemories: [],
+    customInstructions: false,
+  };
+  const luna = { provider: "openai", model: "gpt-6-luna", credentialSource: "gateway" } as const;
+  const lara = { provider: "lara", model: "lara", credentialSource: "gateway" } as const;
+
+  it("keeps which model translated which language, whichever comes first", () => {
+    const first = mergeModelProvenance(null, { ...given, model: lara, glossaries: [] }, ["ja-JP"]);
+    const both = mergeModelProvenance(
+      first,
+      {
+        ...given,
+        model: luna,
+        glossaries: [{ glossaryId: "glossary_1", name: "Terms", termCount: 2 }],
+      },
+      ["fr-FR"],
+    );
+
+    expect(generationModelForLocale(both, "ja-JP")).toEqual(lara);
+    expect(generationModelForLocale(both, "fr-FR")).toEqual(luna);
+    // Readers that know one model per job see the LLM.
+    expect(both.model).toEqual(luna);
+    expect(both.glossaries).toHaveLength(1);
+    expect(parseGenerationProvenance(both)).toEqual(both);
+
+    // A retry of Japanese on the LLM.
+    const retried = mergeModelProvenance(both, { ...given, model: luna, glossaries: [] }, [
+      "ja-JP",
+    ]);
+    expect(generationModelForLocale(retried, "ja-JP")).toEqual(luna);
   });
 });

@@ -308,6 +308,28 @@ func TestEditorCatRecommendationFromMachineTranslation(t *testing.T) {
 		})
 	}
 
+	const luna = `{"source":"managed","provider":"openai","id":"gpt-6-luna"}`
+	for name, tc := range map[string]struct {
+		saved string
+		asked bool
+	}{
+		"the language's own model":      {"fr-FR", true},
+		"its base language's own model": {"FR", true},
+		"another region's own model":    {"fr-CA", false},
+		"another language's own model":  {"f", false},
+	} {
+		t.Run("needs the web app for "+name, func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, "translator")
+			_, err := scope.Pool.Exec(t.Context(), `insert into organization_model_preferences (organization_id, preferences)
+            values ($1, jsonb_build_object('translation', $2::text::jsonb, 'translationByLocale', jsonb_build_object($3::text, $2::text::jsonb)))`,
+				scope.OrganizationID, luna, tc.saved)
+			require.NoError(t, err)
+			onWebApp, err := api.needsWebAppModel(t.Context(), scope.OrganizationID, "fr-FR")
+			require.NoError(t, err)
+			require.Equal(t, tc.asked, onWebApp)
+		})
+	}
+
 	t.Run("does not ask for someone who cannot edit", func(t *testing.T) {
 		web := &webApp{status: 200, answer: `{"result":{"aiSuggestion":"Bonjour"}}`}
 		require.Equal(t, http.StatusForbidden, recommend(t, "member", laraThink, web).Code)

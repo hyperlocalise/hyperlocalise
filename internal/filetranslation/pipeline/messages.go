@@ -25,6 +25,10 @@ type PrepareMessage struct {
 	// TargetLocales limits the run to some of the job's languages, for a retry of the ones that
 	// did not finish. Empty runs them all.
 	TargetLocales []string `json:"targetLocales,omitempty"`
+	// LocaleModels is the model of each language, as the AI Gateway names it. The web app works
+	// them out from the job's pick and the workspace's settings when the job starts. A language
+	// without one uses the Lambda's default model.
+	LocaleModels map[string]string `json:"localeModels,omitempty"`
 }
 
 // ChunkMessage asks for one chunk to be translated. The field keeps its first name,

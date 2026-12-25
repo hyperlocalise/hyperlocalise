@@ -125,7 +125,7 @@ func (s *postgresStore) AIDisabledBy(ctx context.Context, work chunkWork) (aipol
 var loadChunkSQL = `
 select c.job_id, c.id::text, c.locale, c.status, c.prompt_input, c.retry_feedback,
        r.workflow_run_id, r.status, coalesce(j.status::text, ''), coalesce(j.workflow_run_id, ''),
-       r.organization_id::text, r.model, r.source_locale, r.source_extension, r.strict_terminology,
+       r.organization_id::text, coalesce(nullif(r.plan->'localeModels'->>c.locale, ''), r.model), r.source_locale, r.source_extension, r.strict_terminology,
        coalesce((r.plan->'pretranslation'->>'memoryExamples')::boolean, false)
          and not coalesce((r.plan->>'ignoreTranslationMemory')::boolean, false),
        coalesce(j.project_id::text, ''), coalesce(r.plan->>'sourceFileId', ''), coalesce(r.plan->>'repositorySourceFileId', ''),

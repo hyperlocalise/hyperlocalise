@@ -10,10 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  readTranslationModelChoice,
-  type TranslationModelChoice,
-} from "./translation-model-choice";
+import type { TranslationModelChoice, TranslationModelGroup } from "./translation-model-choice";
+import { loadTranslationModelGroups } from "./translation-model-groups";
 import {
   sumFailureCounts,
   workspaceKeyFailureCause,
@@ -27,6 +25,7 @@ import { z } from "zod";
 import {
   completeAndTrackBillableUsage,
   formatUsageControlError,
+  modelUsageKeySuffix,
   trackAiCreditUsageInAutumn,
 } from "@/lib/billing/usage-control";
 import { enqueueAgentTranslationActivities } from "@/lib/activity-log/file-segment-events";
@@ -111,7 +110,7 @@ import {
   generationModelFromGatewayId,
   machineTranslationProvenance,
 } from "@/lib/translation/generation-provenance";
-import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
+import { recordModelGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 import { awaitsSourceReviewSql } from "@/lib/projects/source-review/source-review";
 import { tagSyncChanges } from "@/lib/sync/sync-changes";
 
@@ -130,7 +129,8 @@ const keyTranslationJobInputSchema = z.object({
 });
 
 export type KeyTranslationJobPlan = {
-  model?: TranslationModelChoice;
+  /** The models the job translates on, with the languages of each. */
+  modelGroups: TranslationModelGroup[];
   organizationId: string;
   sourceLocale: string;
   targetLocales: string[];
@@ -243,6 +243,11 @@ export async function planKeyTranslationJob(input: {
     return null;
   }
   const { sourceLocale, targetLocales } = parsed.data;
+  const modelGroups = await loadTranslationModelGroups({
+    organizationId: job.organizationId,
+    metadata: parsed.data.metadata,
+    targetLocales,
+  });
   const overwriteUnapproved = parsed.data.overwriteUnapproved === true;
   const replaceRejected = parsed.data.replaceRejected === true;
   const plannedAt = (await db.execute<{ now: string }>(sql`select now()::text as now`)).rows[0]!
@@ -283,6 +288,7 @@ export async function planKeyTranslationJob(input: {
   const keyIds = rows.map((row) => row.id);
   if (keyIds.length === 0) {
     return {
+      modelGroups,
       organizationId: job.organizationId,
       sourceLocale,
       targetLocales,
@@ -350,7 +356,7 @@ export async function planKeyTranslationJob(input: {
   }
 
   return {
-    model: readTranslationModelChoice(parsed.data.metadata) ?? undefined,
+    modelGroups,
     organizationId: job.organizationId,
     sourceLocale,
     targetLocales,
@@ -900,7 +906,8 @@ export function joinStringContext(
  * A string that fails counts as failed in its languages; the others carry on.
  */
 export async function translateKeyBatch(input: {
-  model?: TranslationModelChoice;
+  /** The model for all the batch's languages; the workspace's setting when missing. */
+  model?: TranslationModelChoice | null;
   jobId: string;
   workflowRunId: string;
   plannedAt: string;
@@ -920,6 +927,8 @@ export async function translateKeyBatch(input: {
    */
   fuzzyMatches?: Record<string, KeyMemoryFuzzyMatches>;
   recordProvenance: boolean;
+  /** The languages this model translates, when the job uses other models for the rest. */
+  provenanceLocales?: string[];
   items: KeyTranslationJobPlan["items"];
   /** Whether bound screenshots go with short strings; the workspace flag by default. Tests replace it. */
   visualContextEnabled?: (input: { organizationId: string }) => Promise<boolean>;
@@ -1193,7 +1202,7 @@ export async function translateKeyBatch(input: {
       }
       if (provenancePending) {
         provenancePending = false;
-        await recordJobGenerationProvenance(
+        await recordModelGenerationProvenance(
           input.jobId,
           generator.engine === "machine_translation"
             ? machineTranslationProvenance(generator.modelId, generator.credentialSource)
@@ -1202,6 +1211,7 @@ export async function translateKeyBatch(input: {
                 ...context.use,
                 customInstructions: false,
               },
+          input.provenanceLocales,
         );
       }
 
@@ -1580,6 +1590,7 @@ export async function completeKeyTranslationJob(input: {
   organizationId: string;
   outcome: KeyTranslationJobOutcome;
   tokenUsage: KeyTranslationTokenUsage | null;
+  otherModelUsage?: KeyTranslationTokenUsage[];
   laraCharacters?: LaraCharacters;
   madeModelCalls: boolean;
 }): Promise<{ completed: boolean }> {
@@ -1620,6 +1631,7 @@ export async function completeKeyTranslationJob(input: {
     tokenUsage: input.tokenUsage,
     aiCreditModelId: input.tokenUsage?.modelId,
     aiCreditCredentialSource: input.tokenUsage?.credentialSource,
+    otherModelUsage: input.otherModelUsage,
     jobId: input.jobId,
     aiCreditSource: "translation_job_complete",
   });
@@ -1660,27 +1672,34 @@ export async function chargeFailedKeyTranslationRun(input: {
   organizationId: string;
   projectId?: string;
   tokenUsage: KeyTranslationTokenUsage | null;
+  otherModelUsage?: KeyTranslationTokenUsage[];
   laraCharacters?: LaraCharacters;
   reason?: "failed" | "cancelled";
 }) {
   await billLaraUsage(db, keyJobLaraUsage(input));
-  if (!input.tokenUsage) return;
   const parentOperationKey = `job:${input.jobId}:run:${input.workflowRunId}`;
-  const result = await trackAiCreditUsageInAutumn({
-    organizationId: input.organizationId,
-    parentOperationKey,
-    tokenUsage: input.tokenUsage,
-    source: input.reason === "cancelled" ? "translation_job_cancelled" : "translation_job_failed",
-    modelId: input.tokenUsage.modelId,
-    credentialSource: input.tokenUsage.credentialSource,
-    jobId: input.jobId,
-  });
-  if (isErr(result)) {
-    console.error("[key-translation-job] AI credit tracking failed for an unfinished run", {
+  const usages = [
+    ...(input.tokenUsage ? [input.tokenUsage] : []),
+    ...(input.otherModelUsage ?? []),
+  ];
+  for (const [index, tokenUsage] of usages.entries()) {
+    const result = await trackAiCreditUsageInAutumn({
+      organizationId: input.organizationId,
+      parentOperationKey,
+      ...(index > 0 ? { operationKeySuffix: modelUsageKeySuffix(tokenUsage) } : {}),
+      tokenUsage,
+      source: input.reason === "cancelled" ? "translation_job_cancelled" : "translation_job_failed",
+      modelId: tokenUsage.modelId,
+      credentialSource: tokenUsage.credentialSource,
       jobId: input.jobId,
-      reason: input.reason ?? "failed",
-      operationKey: parentOperationKey,
-      error: formatUsageControlError(result.error),
     });
+    if (isErr(result)) {
+      console.error("[key-translation-job] AI credit tracking failed for an unfinished run", {
+        jobId: input.jobId,
+        reason: input.reason ?? "failed",
+        operationKey: parentOperationKey,
+        error: formatUsageControlError(result.error),
+      });
+    }
   }
 }
