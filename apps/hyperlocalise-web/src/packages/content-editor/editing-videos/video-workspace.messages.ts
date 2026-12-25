@@ -101,30 +101,15 @@ export const videoWorkspaceMessages = defineMessages({
     description: "Video refinement workspace: extracting",
   },
   textHint: {
-    id: "wyP/Eip1fe",
-    defaultMessage: "Pause on a frame with text, then extract the elements you want to refine.",
-    description: "Video refinement workspace: textHint",
-  },
-  frameHint: {
-    id: "SILSg8DOrV",
     defaultMessage:
-      "Extracts the original frame only. Review the wording and timestamp before generating.",
-    description: "Video refinement workspace: frameHint",
+      "Pause on a frame with text, then extract it. Every text gets a row here, with room for your translation.",
+    id: "FjPIyPk30N",
+    description: "Video refinement workspace: textHint",
   },
   add: {
     id: "VDvLBw/7C6",
     defaultMessage: "Add text manually",
     description: "Video refinement workspace: add",
-  },
-  sourceText: {
-    id: "wkANc2ZtGc",
-    defaultMessage: "Original text",
-    description: "Video refinement workspace: sourceText",
-  },
-  replacement: {
-    id: "vQcc6WlwJ/",
-    defaultMessage: "Exact replacement ({locale})",
-    description: "Video refinement workspace: replacement",
   },
   replacementHint: {
     id: "nGhHgq3gXR",
@@ -136,16 +121,6 @@ export const videoWorkspaceMessages = defineMessages({
     defaultMessage: "Keep this text unchanged",
     description: "Video refinement workspace: keep",
   },
-  remove: {
-    id: "UFkjoS7NyA",
-    defaultMessage: "Remove element",
-    description: "Video refinement workspace: remove",
-  },
-  element: {
-    id: "YjdAJSrtAi",
-    defaultMessage: "Text element {index}",
-    description: "Video refinement workspace: element",
-  },
   emptyText: {
     id: "J4A3eYJ5tj",
     defaultMessage: "No text elements yet",
@@ -155,6 +130,57 @@ export const videoWorkspaceMessages = defineMessages({
     id: "G8i44iyOrO",
     defaultMessage: "No visible text found in this frame. Try another moment or add text manually.",
     description: "Video refinement workspace: noText",
+  },
+  noNewText: {
+    defaultMessage: "All the text of this frame is in the list already. Try another moment.",
+    id: "8aB9xJeqNN",
+    description: "Video refinement workspace: the frame has text, but nothing new",
+  },
+  panel: {
+    defaultMessage: "Text and sound",
+    id: "GKvQGKsAvx",
+    description: "Accessible name of the panel beside a video, with its texts and its sound",
+  },
+  save: {
+    defaultMessage: "Save",
+    id: "QQU08GdMG1",
+    description: "Saves the texts and the sound directions of a video for one language",
+  },
+  saving: {
+    defaultMessage: "Saving…",
+    id: "ckHikwHq1Y",
+    description: "The Save button of a video while it saves",
+  },
+  saveError: {
+    defaultMessage: "Couldn't save your changes. They are still here.",
+    id: "6px74Ae4Gi",
+    description: "Below the texts of a video, after saving went wrong",
+  },
+  loadError: {
+    defaultMessage: "Couldn't load the texts of this video.",
+    id: "Dmv1vWgj/r",
+    description: "In place of the texts of a video, after loading went wrong",
+  },
+  conflict: {
+    defaultMessage:
+      "Couldn't save: someone else changed this video. Load their version to continue. Your unsaved changes will be lost.",
+    id: "IeQpMRjBOH",
+    description: "Below the texts of a video, when another person saved first",
+  },
+  reload: {
+    defaultMessage: "Load their version",
+    id: "fazhfpKqap",
+    description: "Replaces the changes to a video here with those another person saved",
+  },
+  unsavedHint: {
+    defaultMessage: "Unsaved changes. Generating a new version saves them too.",
+    id: "0x4muutPDi",
+    description: "Below the generate button of a video, when some changes are not saved",
+  },
+  savedHint: {
+    defaultMessage: "Saved, but not in the video yet. Generate a new version to apply them.",
+    id: "FZyj0C39ZJ",
+    description: "Below the generate button of a video, when changes are saved but not applied",
   },
   extractError: {
     id: "+xob1mw1Mo",
@@ -245,11 +271,6 @@ export const videoWorkspaceMessages = defineMessages({
     defaultMessage: "Review timeline",
     description: "Video refinement workspace: timeline",
   },
-  timelineHint: {
-    id: "SpUDjYg0OG",
-    defaultMessage: "Select a text element to jump to its reference frame.",
-    description: "Video refinement workspace: timelineHint",
-  },
   download: {
     id: "DoGk1GPTBy",
     defaultMessage: "Download video",
@@ -267,12 +288,6 @@ export const videoWorkspaceMessages = defineMessages({
       "These refinements are too long. Shorten the text or directions before generating.",
     description: "Video refinement workspace: length",
   },
-  listenHint: {
-    id: "bmkBpNPbnu",
-    defaultMessage:
-      "Player volume changes your preview only. Use Sound to direct the generated audio.",
-    description: "Video refinement workspace: listenHint",
-  },
   pending: {
     id: "naIxnIgyHB",
     defaultMessage: "Review after generation",
@@ -283,10 +298,5 @@ export const videoWorkspaceMessages = defineMessages({
     defaultMessage: "Ask an admin or localization manager for access to change this video.",
     description:
       "Follows 'View only.' below the video's directions, for people who can't change them",
-  },
-  at: {
-    id: "q4WnfaCzcx",
-    defaultMessage: "At {time}",
-    description: "Video refinement workspace: at",
   },
 });

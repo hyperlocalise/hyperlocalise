@@ -16,7 +16,8 @@ import { Column } from "@/components/ui/layout/column";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import { ImageCanvas, imageTextFrameId } from "./image-canvas";
+import { ImageCanvas } from "./image-canvas";
+import { textFrameId } from "./text-frames";
 import { ContentEditorFileGenerateDialog } from "@/packages/content-editor/generating-files/file-generate-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -831,7 +832,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   onTranslationChange={editTranslation}
                   onNext={(id) => openText(id, false)}
                   onLeave={(id) => {
-                    const frame = document.getElementById(imageTextFrameId(listId, id));
+                    const frame = document.getElementById(textFrameId(listId, id));
                     // With the frames hidden there is nothing to go to, only the field to leave.
                     if (frame) frame.focus();
                     else document.getElementById(imageTextFieldId(listId, id))?.blur();

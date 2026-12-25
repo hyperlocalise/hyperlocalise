@@ -16,40 +16,12 @@ import { useState, type ReactNode } from "react";
 import { Slider, SliderControl, SliderThumb } from "@ui-sdk/react/slider";
 import { useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
-import { STATUS_STYLES } from "@/components/ui/status-badge";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 import type { ImageTextRegion } from "@/lib/projects/files/image-text-layers";
-import { IMAGE_TEXT_STATUS } from "./image-text-list";
-import { imageTextListMessages } from "./image-text-list.messages";
 import type { ImageTextState } from "./image-text-state";
 import { imageViewerMessages as messages } from "./image-viewer.messages";
-
-/** The color of a frame and its number. Only what needs a person stands out from the others. */
-const FRAME_CLASS_NAMES = {
-  plain: { frame: "border-primary/60", number: "bg-primary-solid text-primary-foreground" },
-  outdated: { frame: "border-warning-solid", number: "bg-warning-solid text-warning-foreground" },
-  mismatch: {
-    frame: "border-destructive-solid",
-    number: "bg-destructive-solid text-destructive-foreground",
-  },
-  matches: { frame: "border-success-solid", number: "bg-success-solid text-success-foreground" },
-} as const;
-
-function frameLook(state: ImageTextState | null) {
-  return state === null || state === "unchecked" || state === "adapted" ? "plain" : state;
-}
-
-/** Smaller frames go on top, or a card's own frame would keep people from the texts on it. */
-function stackingOf(region: ImageTextRegion, regions: ImageTextRegion[]) {
-  const area = ({ bounds }: ImageTextRegion) => bounds.width * bounds.height;
-  return regions.filter((other) => area(other) > area(region)).length;
-}
-
-/** The id of the frame of one text, to come back to it from the list. */
-export function imageTextFrameId(listId: string, regionId: string) {
-  return `${listId}-frame-${regionId}`;
-}
+import { TextFrames } from "./text-frames";
 
 export function ImageCanvas({
   src,
@@ -185,54 +157,17 @@ export function ImageCanvas({
             )}
             style={compareSrc ? { clipPath: `inset(0 ${100 - reveal}% 0 0)` } : undefined}
           >
-            {regions.map((region, index) => {
-              const state = stateOf?.(region) ?? null;
-              const look = frameLook(state);
-              const status = look === "plain" ? null : IMAGE_TEXT_STATUS[look];
-              const StateIcon = status && STATUS_STYLES[status].icon;
-              const isSelected = selectedId === region.id;
-              const name = intl.formatMessage(messages.select, { index: index + 1 });
-              return (
-                <button
-                  key={region.id}
-                  id={frameIds && imageTextFrameId(frameIds, region.id)}
-                  type="button"
-                  aria-label={
-                    state === null
-                      ? name
-                      : intl.formatMessage(messages.selectWithState, {
-                          name,
-                          state: intl.formatMessage(imageTextListMessages[state]),
-                        })
-                  }
-                  aria-pressed={isSelected}
-                  onClick={(event) => onSelect(region.id, event.detail > 0)}
-                  className={cn(
-                    // Faint, and only where it helps: the text under a frame has to stay readable.
-                    "pointer-events-auto absolute border duration-feedback hover:bg-primary-solid/10 hover:transition-[background-color] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                    FRAME_CLASS_NAMES[look].frame,
-                    isSelected && "bg-primary-solid/10 ring-2 ring-primary-solid",
-                  )}
-                  style={{
-                    left: `${region.bounds.x * 100}%`,
-                    top: `${region.bounds.y * 100}%`,
-                    width: `${region.bounds.width * 100}%`,
-                    height: `${region.bounds.height * 100}%`,
-                    zIndex: stackingOf(region, regions),
-                  }}
-                >
-                  <span
-                    className={cn(
-                      "absolute -top-4 left-0 flex items-center gap-0.5 rounded-sm px-1 text-2xs tabular-nums sm:-top-5 sm:text-xs",
-                      FRAME_CLASS_NAMES[look].number,
-                    )}
-                  >
-                    {index + 1}
-                    {StateIcon ? <StateIcon aria-hidden className="size-3" /> : null}
-                  </span>
-                </button>
-              );
-            })}
+            <TextFrames
+              frames={regions.map((region, index) => ({
+                id: region.id,
+                number: index + 1,
+                bounds: region.bounds,
+                state: stateOf?.(region) ?? null,
+              }))}
+              selectedId={selectedId}
+              frameIds={frameIds}
+              onSelect={onSelect}
+            />
           </div>
         ) : null}
         {overlay}

@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useId, type ReactNode } from "react";
+import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/typography";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -25,44 +25,42 @@ import {
   FieldContent,
 } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Language } from "@/components/ui/language";
-import { contentLang } from "@/lib/i18n/content-language";
 import { EditOnly, ViewOnlyFields } from "@/components/ui/view-only-fields";
 import {
   MAX_VIDEO_TEXT_ELEMENTS,
-  videoTimecode,
   type VideoRefinements,
-  type VideoTextElement,
 } from "@/lib/projects/files/video-refinements";
+import { ImageTextSummary } from "@/packages/content-editor/editing-images/image-text-list";
+import { VideoTextKeys, VideoTextList, type VideoTextListProps } from "./video-text-list";
 import { videoWorkspaceMessages as messages } from "./video-workspace.messages";
 
+/** The wishes for the text on screen, with every text open, and those for the sound. */
 export function ContentEditorVideoInspector({
   draft,
   onChange,
-  selectedId,
-  onSelect,
+  texts,
   onExtract,
+  onAdd,
   canExtract,
   frameReady,
   extracting,
   canEdit,
   isBusy,
-  targetLocale,
-  timestamp,
   tab,
   onTabChange,
+  action,
 }: {
   draft: VideoRefinements;
   onChange: (draft: VideoRefinements) => void;
-  selectedId: string | null;
-  onSelect: (id: string) => void;
+  /** What the list of texts needs beside the texts themselves. */
+  texts: Omit<VideoTextListProps, "elements" | "disabled">;
   onExtract: () => void;
+  onAdd: () => void;
   canExtract: boolean;
   frameReady: boolean;
   extracting: boolean;
@@ -70,24 +68,14 @@ export function ContentEditorVideoInspector({
   canEdit: boolean;
   /** A new version is on its way, so the fields wait. */
   isBusy: boolean;
-  targetLocale: string;
-  timestamp: number;
   tab: string;
   onTabChange: (tab: string) => void;
+  /** Beside the tabs, such as the Save button. */
+  action?: ReactNode;
 }) {
   const intl = useIntl();
   const id = useId();
-  const selected = draft.elements.find((element) => element.id === selectedId);
   const full = draft.elements.length >= MAX_VIDEO_TEXT_ELEMENTS;
-  function editElement(update: Partial<VideoTextElement>) {
-    if (!selected) return;
-    onChange({
-      ...draft,
-      elements: draft.elements.map((element) =>
-        element.id === selected.id ? { ...element, ...update } : element,
-      ),
-    });
-  }
   return (
     <ViewOnlyFields when={!canEdit}>
       <Tabs
@@ -97,15 +85,74 @@ export function ContentEditorVideoInspector({
         height="fill"
       >
         <Box paddingX="2u" paddingY="1.5u">
-          <TabsList variant="line">
-            <TabsTrigger value="sound">{intl.formatMessage(messages.sound)}</TabsTrigger>
-            <TabsTrigger value="text">
-              {intl.formatMessage(messages.text)}
-              {draft.elements.length ? ` · ${draft.elements.length}` : ""}
-            </TabsTrigger>
-          </TabsList>
+          <Row
+            spacing="1u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+          >
+            <TabsList variant="line">
+              <TabsTrigger value="text">
+                {intl.formatMessage(messages.text)}
+                {draft.elements.length ? ` · ${intl.formatNumber(draft.elements.length)}` : ""}
+              </TabsTrigger>
+              <TabsTrigger value="sound">{intl.formatMessage(messages.sound)}</TabsTrigger>
+            </TabsList>
+            {action}
+          </Row>
         </Box>
         <Separator />
+        <TabsContent value="text" overflow="auto">
+          {canEdit || !draft.elements.length ? (
+            <Box padding="2u" border="bottom" borderTone="faint">
+              <Rows spacing="1u">
+                {draft.elements.length ? null : (
+                  <Text wrapStyle="pretty" size="small">
+                    {intl.formatMessage(
+                      !canEdit
+                        ? messages.emptyText
+                        : canExtract
+                          ? messages.textHint
+                          : messages.external,
+                    )}
+                  </Text>
+                )}
+                <EditOnly>
+                  <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      pending={extracting}
+                      pendingLabel={intl.formatMessage(messages.extracting)}
+                      disabled={isBusy || !canExtract || !frameReady || full}
+                      onClick={onExtract}
+                    >
+                      {intl.formatMessage(messages.extract)}
+                    </Button>
+                    <Button variant="outline" size="sm" disabled={isBusy || full} onClick={onAdd}>
+                      {intl.formatMessage(messages.add)}
+                    </Button>
+                  </Row>
+                </EditOnly>
+                {full ? (
+                  <Text role="status" size="small">
+                    {intl.formatMessage(messages.limit, { count: MAX_VIDEO_TEXT_ELEMENTS })}
+                  </Text>
+                ) : null}
+                <Row spacing="1.5u" wrap="wrap" constrainChildren={false}>
+                  <ImageTextSummary states={draft.elements.map(texts.stateOf)} />
+                </Row>
+              </Rows>
+            </Box>
+          ) : null}
+          <VideoTextList {...texts} elements={draft.elements} disabled={isBusy} />
+          {canEdit && draft.elements.length ? (
+            <Box paddingX="2u" paddingY="1.5u">
+              <VideoTextKeys />
+            </Box>
+          ) : null}
+        </TabsContent>
         <TabsContent value="sound" padding="2u" overflow="auto">
           <FieldGroup>
             <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
@@ -152,149 +199,6 @@ export function ContentEditorVideoInspector({
               />
             </Field>
           </FieldGroup>
-        </TabsContent>
-        <TabsContent value="text" spacing="2u" padding="2u" overflow="auto">
-          <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
-            {intl.formatMessage(messages.textHint)}
-          </Text>
-          <EditOnly>
-            <Button
-              variant="outline"
-              pending={extracting}
-              pendingLabel={intl.formatMessage(messages.extracting)}
-              disabled={isBusy || !canExtract || !frameReady || full}
-              onClick={onExtract}
-            >
-              {intl.formatMessage(messages.extract)}
-            </Button>
-            <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
-              {intl.formatMessage(canExtract ? messages.frameHint : messages.external)}
-            </Text>
-          </EditOnly>
-          {draft.elements.length ? (
-            <Box flexSize="fixed">
-              <ScrollArea maxHeight="small">
-                <Rows spacing="0.5u" role="group" aria-label={intl.formatMessage(messages.text)}>
-                  {draft.elements.map((element, index) => (
-                    <Button
-                      key={element.id}
-                      variant={element.id === selectedId ? "secondary" : "ghost"}
-                      align="start"
-                      onClick={() => onSelect(element.id)}
-                      aria-pressed={element.id === selectedId}
-                    >
-                      <Text tagName="span" flexSize="fixed" numeric="tabular" size="inherit">
-                        {videoTimecode(element.timestamp)}
-                      </Text>
-                      <Text tagName="span" lineClamp={1} size="inherit">
-                        {element.text || intl.formatMessage(messages.element, { index: index + 1 })}
-                      </Text>
-                    </Button>
-                  ))}
-                </Rows>
-              </ScrollArea>
-            </Box>
-          ) : (
-            <Empty size="compact">
-              <EmptyHeader>
-                <EmptyTitle>{intl.formatMessage(messages.emptyText)}</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
-          )}
-          <EditOnly>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={isBusy || full}
-              onClick={() => {
-                const element: VideoTextElement = {
-                  id: crypto.randomUUID(),
-                  timestamp,
-                  text: "",
-                  replacement: "",
-                  keepOriginal: false,
-                };
-                onChange({ ...draft, elements: [...draft.elements, element] });
-                onSelect(element.id);
-              }}
-            >
-              {intl.formatMessage(messages.add)}
-            </Button>
-          </EditOnly>
-          {full ? (
-            <Text role="status" size="xsmall" tone="subtle">
-              {intl.formatMessage(messages.limit, { count: MAX_VIDEO_TEXT_ELEMENTS })}
-            </Text>
-          ) : null}
-          {selected ? (
-            <>
-              <Separator />
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor={`${id}-source`}>
-                    {intl.formatMessage(messages.sourceText)}
-                  </FieldLabel>
-                  <Textarea
-                    id={`${id}-source`}
-                    dir="auto"
-                    lang=""
-                    maxLength={4000}
-                    rows={2}
-                    value={selected.text}
-                    disabled={isBusy}
-                    onChange={(event) => editElement({ text: event.target.value })}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`${id}-replacement`}>
-                    <FormattedMessage
-                      {...messages.replacement}
-                      values={{ locale: <Language locale={targetLocale} show="code" /> }}
-                    />
-                  </FieldLabel>
-                  <Textarea
-                    id={`${id}-replacement`}
-                    dir="auto"
-                    lang={contentLang(targetLocale)}
-                    maxLength={4000}
-                    rows={2}
-                    value={selected.replacement}
-                    disabled={isBusy || selected.keepOriginal}
-                    onChange={(event) => editElement({ replacement: event.target.value })}
-                  />
-                  <FieldDescription>
-                    {intl.formatMessage(messages.replacementHint)}
-                  </FieldDescription>
-                </Field>
-                <Field orientation="horizontal">
-                  <FieldLabel htmlFor={`${id}-keep`}>
-                    {intl.formatMessage(messages.keep)}
-                  </FieldLabel>
-                  <Switch
-                    id={`${id}-keep`}
-                    checked={selected.keepOriginal}
-                    disabled={isBusy}
-                    onCheckedChange={(keepOriginal) => editElement({ keepOriginal })}
-                  />
-                </Field>
-              </FieldGroup>
-              <EditOnly>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={isBusy}
-                  onClick={() =>
-                    onChange({
-                      ...draft,
-                      elements: draft.elements.filter((element) => element.id !== selected.id),
-                    })
-                  }
-                >
-                  {intl.formatMessage(messages.remove)}
-                </Button>
-              </EditOnly>
-            </>
-          ) : null}
         </TabsContent>
       </Tabs>
     </ViewOnlyFields>

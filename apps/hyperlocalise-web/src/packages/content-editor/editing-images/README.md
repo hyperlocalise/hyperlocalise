@@ -3,7 +3,8 @@
 Translates a picture: finds its text, generates the translated picture and edits it with AI.
 
 - `image-workspace.tsx`: `ContentEditorImageWorkspace`, the whole screen for one picture
-- `image-canvas.tsx`: the picture with a frame around each text, and the comparison slider
+- `image-canvas.tsx`: the picture and the comparison slider
+- `text-frames.tsx`: the frame around each text, which videos use too
 - `image-text-list.tsx`: every text with its translation, beside the picture. The numbers are those
   of the frames
 - `image-text-state.ts`: where each wording stands against the localised image. "Matches" and
