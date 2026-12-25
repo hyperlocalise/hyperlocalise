@@ -213,7 +213,6 @@ vi.mock("../../_components/project-page-shell", () => ({
       {actions}
     </header>
   ),
-  ProjectSectionTitle: ({ children }: { children: React.ReactNode }) => <h3>{children}</h3>,
   useProjectPageQuery: () => ({
     isLoading: false,
     isError: false,

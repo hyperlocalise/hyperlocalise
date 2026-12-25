@@ -28,8 +28,8 @@ import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tm
 
 import { projectFilesErrorBoundaryMessages as messages } from "./project-files-error-boundary.messages";
 
-function logProjectFilesPanelError(scope: "tree" | "detail", error: Error, info: ErrorInfo) {
-  console.error(`[project-files:${scope}]`, {
+function logProjectFilesPanelError(error: Error, info: ErrorInfo) {
+  console.error("[project-files:tree]", {
     name: error.name,
     message: error.message,
     stack: error.stack,
@@ -41,11 +41,9 @@ function ProjectFilesPanelFallback({
   error,
   resetErrorBoundary,
   organizationSlug,
-  scope,
   className,
 }: FallbackProps & {
   organizationSlug: string;
-  scope: "tree" | "detail";
   className?: string;
 }) {
   const intl = useIntl();
@@ -71,11 +69,7 @@ function ProjectFilesPanelFallback({
         <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
         <Rows spacing="0.5u">
           <TypographyP tone="critical" size="small" weight="medium">
-            {scope === "tree" ? (
-              <FormattedMessage {...messages.treeFailed} />
-            ) : (
-              <FormattedMessage {...messages.detailFailed} />
-            )}
+            <FormattedMessage {...messages.treeFailed} />
           </TypographyP>
           <TypographyP size="small" tone="subtle">
             {errorMessage}
@@ -98,14 +92,12 @@ function ProjectFilesPanelFallback({
 export function ProjectFilesErrorBoundary({
   children,
   organizationSlug,
-  scope,
   className,
   resetKeys,
   onReset,
 }: {
   children: ReactNode;
   organizationSlug: string;
-  scope: "tree" | "detail";
   className?: string;
   resetKeys?: readonly unknown[];
   onReset?: () => void;
@@ -116,13 +108,12 @@ export function ProjectFilesErrorBoundary({
         <ProjectFilesPanelFallback
           {...fallbackProps}
           organizationSlug={organizationSlug}
-          scope={scope}
           className={className}
         />
       )}
       onError={(error, info) => {
         if (error instanceof Error) {
-          logProjectFilesPanelError(scope, error, info);
+          logProjectFilesPanelError(error, info);
         }
         if (isTmsUserConnectionRequiredError(error)) {
           return;

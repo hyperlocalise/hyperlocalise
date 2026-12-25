@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const projectFilesBranchFilterViewMessages = defineMessages({
+export const branchFilterMessages = defineMessages({
   loadingBranches: {
     defaultMessage: "Loading branches…",
     id: "0r2uyKvHbT",

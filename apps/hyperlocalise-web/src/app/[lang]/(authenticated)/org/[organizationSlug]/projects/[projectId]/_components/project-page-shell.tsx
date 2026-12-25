@@ -17,7 +17,6 @@ import { useQuery } from "@tanstack/react-query";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 import { apiClient } from "@/lib/api-client-instance";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
@@ -113,12 +112,3 @@ export function ProjectSectionHeader({ section, actions, meta }: ProjectSectionH
 }
 
 /** In-card section label — not TypographyH3 (avoids responsive display-heading scale). */
-export function ProjectSectionTitle({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return <h2 className={cn("text-sm font-medium text-foreground", className)}>{children}</h2>;
-}

@@ -14,22 +14,26 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect } from "storybook/test";
 
-import { ProjectFilesBranchFilterView } from "./project-files-branch-filter-view";
-import { providerProjectBranchesFixture } from "./project-files.fixture";
+import { BranchFilter } from "./branch-filter";
+
+const BRANCHES = [
+  { name: "main", title: "Main" },
+  { name: "feature-checkout", title: "Feature checkout" },
+];
 
 const meta = {
-  title: "App/Project/Files/Branch Filter",
-  component: ProjectFilesBranchFilterView,
+  title: "Packages/Projects/Managing branches/Branch Filter",
+  component: BranchFilter,
   parameters: {
     layout: "padded",
   },
   args: {
-    branches: providerProjectBranchesFixture,
+    branches: BRANCHES,
     selectedBranch: null,
     onSelectedBranchChange: () => undefined,
     isLoading: false,
   },
-} satisfies Meta<typeof ProjectFilesBranchFilterView>;
+} satisfies Meta<typeof BranchFilter>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -46,7 +50,7 @@ export const BranchSelected: Story = {
     const [selectedBranch, setSelectedBranch] = useState<string | null>("feature-checkout");
 
     return (
-      <ProjectFilesBranchFilterView
+      <BranchFilter
         {...args}
         selectedBranch={selectedBranch}
         onSelectedBranchChange={setSelectedBranch}

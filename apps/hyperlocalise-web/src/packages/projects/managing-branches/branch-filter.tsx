@@ -24,21 +24,23 @@ import {
 } from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
 
-import { projectFilesBranchFilterViewMessages as messages } from "./project-files-branch-filter-view.messages";
+import { branchFilterMessages as messages } from "./branch-filter.messages";
 
-export type ProviderProjectBranchOption = {
+/** A branch as the menu shows it. */
+export type BranchFilterOption = {
   name: string;
   title?: string | null;
 };
 
-export function ProjectFilesBranchFilterView({
+/** Which branch a page shows. */
+export function BranchFilter({
   branches,
   selectedBranch,
   onSelectedBranchChange,
   isLoading = false,
   allowAllBranches = true,
 }: {
-  branches: ProviderProjectBranchOption[];
+  branches: BranchFilterOption[];
   selectedBranch: string | null;
   onSelectedBranchChange: (branch: string | null) => void;
   isLoading?: boolean;

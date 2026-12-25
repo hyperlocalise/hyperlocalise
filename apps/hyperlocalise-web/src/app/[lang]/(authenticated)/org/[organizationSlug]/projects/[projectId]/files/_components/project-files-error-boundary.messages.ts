@@ -20,11 +20,6 @@ export const projectFilesErrorBoundaryMessages = defineMessages({
     id: "VT2Yq1/A1s",
     description: "Error title when the project files tree panel fails",
   },
-  detailFailed: {
-    defaultMessage: "Couldn't load the file preview.",
-    id: "lSKE/GyLrm",
-    description: "Error title when the project file detail panel fails",
-  },
   loadFailedFallback: {
     defaultMessage: "Couldn't load files.",
     id: "cReWM1OhTT",
