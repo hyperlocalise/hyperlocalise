@@ -65,11 +65,6 @@ export const addToGlossaryMessages = defineMessages({
     id: "se+wYPhHUq",
     description: "Button that creates a draft glossary concept from CAT",
   },
-  addToGlossarySuccess: {
-    defaultMessage: "Concept added to the team glossary",
-    id: "VKgVfj+ht+",
-    description: "Toast after a CAT concept is added to a team glossary",
-  },
   addToGlossaryFailed: {
     defaultMessage: "Couldn't add the concept to the glossary",
     id: "V6TMksdoGE",
@@ -109,11 +104,6 @@ export const addToGlossaryMessages = defineMessages({
     defaultMessage: "Create",
     id: "2hGlbn4iZa",
     description: "Button that creates a team glossary from CAT",
-  },
-  addToGlossaryCreateSuccess: {
-    defaultMessage: "Team glossary created",
-    id: "MqGC1CaGM9",
-    description: "Toast after a team glossary is created from CAT",
   },
   addToGlossaryCreateFailed: {
     defaultMessage: "Couldn't create the team glossary",

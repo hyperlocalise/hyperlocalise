@@ -14,12 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const undoToastMessages = defineMessages({
-  undo: {
-    defaultMessage: "Undo",
-    id: "yha2vdzc5o",
-    description: "Toast action that puts back a string detail that was just removed",
-  },
+export const removedValueMessages = defineMessages({
   undoFailed: {
     defaultMessage: "Couldn't put it back.",
     id: "7yw+Qezs+N",

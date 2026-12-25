@@ -16,20 +16,15 @@ import { KeyIcon, PlugIcon } from "@phosphor-icons/react";
 import { useId, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { siCrowdin } from "simple-icons";
 
 import { tmsUserConnectCtaQueryKey } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { Row } from "@/components/ui/layout/row";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { apiClient } from "@/lib/api-client-instance";
 
 import { crowdinUserPatConnectDialogMessages } from "./crowdin-user-pat-connect-dialog.messages";
@@ -54,11 +49,25 @@ export function CrowdinUserPatConnectDialog({
   const tokenFieldId = useId();
   const [personalAccessToken, setPersonalAccessToken] = useState("");
   const [isPending, setIsPending] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
+  /** Why the last try failed. */
+  const [failure, setFailure] = useState<string | null>(null);
+  const missing = showErrors && !personalAccessToken.trim();
   const queryClient = useQueryClient();
+
+  function close() {
+    setPersonalAccessToken("");
+    setShowErrors(false);
+    setFailure(null);
+    onOpenChange(false);
+  }
 
   async function handleConnect() {
     const token = personalAccessToken.trim();
-    if (!token || isPending) {
+    if (isPending) return;
+    setFailure(null);
+    if (!token) {
+      setShowErrors(true);
       return;
     }
 
@@ -76,11 +85,7 @@ export function CrowdinUserPatConnectDialog({
           error?: string;
           message?: string;
         } | null;
-        throw new Error(
-          body?.message ??
-            body?.error ??
-            intl.formatMessage(crowdinUserPatConnectDialogMessages.connectFailed),
-        );
+        throw new Error(body?.message ?? body?.error ?? "");
       }
 
       await Promise.all([
@@ -95,87 +100,77 @@ export function CrowdinUserPatConnectDialog({
         }),
       ]);
 
-      setPersonalAccessToken("");
-      onOpenChange(false);
+      close();
       onConnected();
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(crowdinUserPatConnectDialogMessages.connectFailed),
-      );
+      setFailure(error instanceof Error ? error.message : "");
     } finally {
       setIsPending(false);
     }
   }
 
   return (
-    <Dialog
+    <FormDialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!isPending) {
-          onOpenChange(nextOpen);
-          if (!nextOpen) {
-            setPersonalAccessToken("");
-          }
-        }
+        if (isPending) return;
+        if (nextOpen) onOpenChange(true);
+        else close();
       }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage
-              {...crowdinUserPatConnectDialogMessages.title}
-              values={{ provider: providerDisplayName }}
-            />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...crowdinUserPatConnectDialogMessages.description} />
-          </DialogDescription>
-        </DialogHeader>
-
-        <Field density="compact">
-          <FieldLabel htmlFor={tokenFieldId}>
-            <FormattedMessage {...crowdinUserPatConnectDialogMessages.tokenLabel} />
-          </FieldLabel>
-          <FieldDescription>
-            <FormattedMessage {...crowdinUserPatConnectDialogMessages.tokenHelp} />
-          </FieldDescription>
-          <PasswordInput
-            id={tokenFieldId}
-            autoComplete="off"
-            value={personalAccessToken}
-            onChange={(event) => setPersonalAccessToken(event.target.value)}
-            placeholder={intl.formatMessage(crowdinUserPatConnectDialogMessages.tokenPlaceholder)}
-            icon={<KeyIcon aria-hidden />}
-            showLabel={intl.formatMessage(crowdinUserPatConnectDialogMessages.showToken)}
-            hideLabel={intl.formatMessage(crowdinUserPatConnectDialogMessages.hideToken)}
+      size="lg"
+      title={
+        <Row tagName="span" spacing="1u" alignY="center" width="auto">
+          <SimpleBrandIcon icon={siCrowdin} colored />
+          <FormattedMessage
+            {...crowdinUserPatConnectDialogMessages.title}
+            values={{ provider: providerDisplayName }}
           />
-        </Field>
-
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isPending}
-          >
-            <FormattedMessage {...crowdinUserPatConnectDialogMessages.cancel} />
-          </Button>
-          <Button
-            type="button"
-            onClick={() => {
-              void handleConnect();
-            }}
-            pending={isPending}
-            pendingLabel={<FormattedMessage {...crowdinUserPatConnectDialogMessages.connecting} />}
-            disabled={!personalAccessToken.trim()}
-          >
-            <PlugIcon data-icon="inline-start" />
-            <FormattedMessage {...crowdinUserPatConnectDialogMessages.connect} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </Row>
+      }
+      description={<FormattedMessage {...crowdinUserPatConnectDialogMessages.description} />}
+      showDescription
+      failure={
+        failure === null ? null : (
+          <FailureNotice
+            title={intl.formatMessage(crowdinUserPatConnectDialogMessages.connectFailed)}
+            reason={failure || undefined}
+          />
+        )
+      }
+      submitIcon={<PlugIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...crowdinUserPatConnectDialogMessages.connect} />}
+      pending={isPending}
+      onSubmit={() => void handleConnect()}
+    >
+      <Field density="compact" invalid={missing}>
+        <FieldLabel htmlFor={tokenFieldId}>
+          <FormattedMessage {...crowdinUserPatConnectDialogMessages.tokenLabel} />
+        </FieldLabel>
+        <PasswordInput
+          id={tokenFieldId}
+          autoFocus
+          autoComplete="off"
+          value={personalAccessToken}
+          disabled={isPending}
+          aria-invalid={missing || undefined}
+          onChange={(event) => {
+            setPersonalAccessToken(event.target.value);
+            setFailure(null);
+          }}
+          placeholder={intl.formatMessage(crowdinUserPatConnectDialogMessages.tokenPlaceholder)}
+          icon={<KeyIcon aria-hidden />}
+          showLabel={intl.formatMessage(crowdinUserPatConnectDialogMessages.showToken)}
+          hideLabel={intl.formatMessage(crowdinUserPatConnectDialogMessages.hideToken)}
+        />
+        {missing ? (
+          <FieldError>
+            <FormattedMessage {...crowdinUserPatConnectDialogMessages.tokenRequired} />
+          </FieldError>
+        ) : null}
+        <FieldDescription>
+          <FormattedMessage {...crowdinUserPatConnectDialogMessages.tokenHelp} />
+        </FieldDescription>
+      </Field>
+    </FormDialog>
   );
 }

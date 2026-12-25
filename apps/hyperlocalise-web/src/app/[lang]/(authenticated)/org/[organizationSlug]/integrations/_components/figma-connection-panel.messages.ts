@@ -82,15 +82,21 @@ export const figmaConnectionPanelMessages = defineMessages({
     description: "Error when Figma token regeneration fails",
   },
   tokenDialogTitle: {
-    defaultMessage: "Copy this Figma connection token",
-    id: "y50SdunZtN",
-    description: "Title for the one-time Figma token reveal dialog",
+    defaultMessage: "Figma connection token created",
+    id: "czwrlMHVk0",
+    description: "Title of the dialog that shows a new Figma connection token for the only time",
   },
   tokenDialogDescription: {
     defaultMessage:
-      "Local development only. This token is shown once. Paste it into a locally running Figma app. Production uses Connect Hyperlocalise (OAuth).",
-    id: "Supl3UvqqT",
-    description: "Description for the one-time Figma token reveal dialog",
+      "For local development only. Paste it into a Figma app that runs on your computer. In production, people use Connect Hyperlocalise (OAuth).",
+    id: "O0PJGpDniV",
+    description: "What a new Figma connection token is for, in the dialog that shows it once",
+  },
+  tokenLost: {
+    defaultMessage: "You can't see it again. If you lose it, regenerate the token.",
+    id: "k+n2/PHMrT",
+    description:
+      "Text of the question when people close the dialog with a new Figma connection token that they have not copied",
   },
   tokenFieldName: {
     defaultMessage: "Figma connection token",
@@ -101,11 +107,6 @@ export const figmaConnectionPanelMessages = defineMessages({
     defaultMessage: "Copy token",
     id: "UNu4p11x2h",
     description: "Copy Figma connection token button",
-  },
-  done: {
-    defaultMessage: "Done",
-    id: "Dtr9SPmsqm",
-    description: "Dismiss Figma token dialog button",
   },
   tokenPrefix: {
     defaultMessage: "Token starting with {prefix}",

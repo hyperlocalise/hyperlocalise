@@ -44,6 +44,9 @@ function figmaHandlers({
         { status: 201 },
       ),
     ),
+    http.post("*/v1/orgs/:organizationSlug/figma-connections/:id/regenerate-token", () =>
+      HttpResponse.json({ figmaConnection: connection, connectionToken: "hl_figma_example" }),
+    ),
     http.get("*/v1/orgs/:organizationSlug/api-keys", () =>
       HttpResponse.json({
         apiKeys: hasKey
@@ -107,6 +110,16 @@ export const Connected: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
     await waitFor(() => expect(canvas.getByText("Design team")).toBeVisible());
+  },
+};
+
+/** On a local server people get a token, once. Closing the dialog before copying it asks first. */
+export const NewToken: Story = {
+  parameters: { msw: { handlers: figmaHandlers({ connections: [connection] }) } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Regenerate token" }));
+    await waitFor(() => expect(screen.getByText("hl_figma_example")).toBeVisible());
   },
 };
 

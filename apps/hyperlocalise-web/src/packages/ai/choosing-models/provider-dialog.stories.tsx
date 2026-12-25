@@ -35,7 +35,13 @@ const meta = {
     providers: [
       OPENAI,
       { id: "anthropic", name: "Anthropic", checkedWith: "Claude Haiku 4.5", usedBy: [] },
-      { id: "gemini", name: "Gemini", checkedWith: "Gemini 3.5 Flash", usedBy: [] },
+      {
+        id: "gemini",
+        name: "Gemini",
+        checkedWith: "Gemini 3.5 Flash",
+        usedBy: [],
+        connection: { keyHint: "••••51QX" },
+      },
     ],
     onSave: fn(async () => {}),
     onRemove: fn(async () => {}),
@@ -103,6 +109,8 @@ export const Connect: Story = {
   args: { initialProvider: "openai" },
   play: async ({ args, canvas }) => {
     await openDialog(canvas);
+    await userEvent.click(screen.getByRole("button", { name: "Validate and connect" }));
+    await expect(await screen.findByText("Enter an API key.")).toBeInTheDocument();
     await submitKey(" test-only-1234 ");
     await waitFor(() => expect(screen.getByText("OpenAI connected")).toBeVisible());
     await expect(args.onSave).toHaveBeenCalledWith("openai", "test-only-1234");

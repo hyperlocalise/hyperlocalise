@@ -256,11 +256,14 @@ export function ContentEditorGlossaryConceptCard({
   expanded,
   onToggle,
   renderLink,
+  mark,
 }: {
   concept: ContentEditorGlossaryConcept;
   expanded: boolean;
   onToggle: () => void;
   renderLink: GlossaryLinkRenderer;
+  /** Says that the concept was just added. It takes the place of the glossary's name. */
+  mark?: ReactNode;
 }) {
   const contentId = `glossary-concept-${concept.id.replaceAll(/[^a-zA-Z0-9_-]/g, "-")}`;
   const { isUntranslatable, sourceTerms, targetTerms, collapsedTerms } =
@@ -287,9 +290,11 @@ export function ContentEditorGlossaryConceptCard({
           <Title tagName="span" typographyRole="group-title" tone="content" breakBehavior="word">
             {concept.primaryTerm}
           </Title>
-          <Text tagName="span" lineClamp={1} size="small" tone="subtle">
-            {concept.glossaryName}
-          </Text>
+          {mark ?? (
+            <Text tagName="span" lineClamp={1} size="small" tone="subtle">
+              {concept.glossaryName}
+            </Text>
+          )}
         </Row>
         {createElement(expanded ? CaretUpIcon : CaretDownIcon, {
           className: "size-4 shrink-0 text-muted-foreground",
