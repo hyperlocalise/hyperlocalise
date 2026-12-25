@@ -45,7 +45,7 @@ import { stepLabel } from "@/packages/reports/showing-figures/report-format";
 import { reportsFiltersMessages as messages } from "./reports-filters.messages";
 import type { ReportSettings } from "./report-settings";
 import { taskDetails, unnamedTask, type TaskLookup, type TaskSearch } from "./task-names";
-import { DEFAULT_REPORTS_STATE, type ReportsTab, type ReportsUrlState } from "./reports-url-state";
+import { defaultReportStep, type ReportsTab, type ReportsUrlState } from "./reports-url-state";
 
 /** Which filters each tab uses; the page shows only those. */
 export const TAB_FILTERS: Record<
@@ -237,11 +237,13 @@ export function useReportsFilters({
       options: settings.rateCardNames.map((name) => ({ value: name, label: name })),
     });
 
+  const defaultStep = defaultReportStep(tab);
+  const step = state.step ?? defaultStep;
   const values: Record<ReportsFilterField, string | null | undefined> = {
     project: projectId,
     task: jobId,
     language: state.targetLocale,
-    step: state.step,
+    step,
     person: state.person,
     rateCard: chosenRateCard(state, settings),
     area: state.aiFilters.area,
@@ -251,9 +253,9 @@ export function useReportsFilters({
   const selectedValues: Partial<Record<ReportsFilterField, readonly string[]>> = {};
   for (const { id } of categories) selectedValues[id] = values[id] ? [values[id]] : [];
 
-  // A report always has a step, and an estimate a rate card, so their usual values limit nothing.
+  // A tab's usual step limits nothing, and an estimate always has a rate card.
   const limits = categories.filter(
-    ({ id }) => id !== "rateCard" && !(id === "step" && state.step === DEFAULT_REPORTS_STATE.step),
+    ({ id }) => id !== "rateCard" && !(id === "step" && step === defaultStep),
   );
   const activeFilters = activeFiltersOf(limits, selectedValues).map((filter) =>
     // The chosen task may not be among the ones found.
@@ -279,7 +281,8 @@ export function useReportsFilters({
       case "language":
         return { targetLocale: value };
       case "step":
-        return { step: (value as ReportStep | null) ?? DEFAULT_REPORTS_STATE.step };
+        // The usual step stays unchosen, so it does not narrow another tab.
+        return { step: value === defaultStep ? null : (value as ReportStep | null) };
       case "person":
         return { person: value };
       case "rateCard":

@@ -184,31 +184,29 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
           .toEqual([total]);
       }
 
-      await openReport(page, project.organizationSlug, "contributors");
-      await expect
-        .poll(() => readPeopleTable(page), SHOWN)
-        .toEqual([
-          {
-            person: translator.displayName,
-            languages: [FRENCH],
-            finished: 7,
-            unchanged: 0,
-            minutes: 0,
-          },
-        ]);
+      const translated: PersonLine = {
+        person: translator.displayName,
+        languages: [FRENCH],
+        finished: 7,
+        unchanged: 0,
+        minutes: 0,
+      };
       // The reviewer kept the translator's text.
-      await openReport(page, project.organizationSlug, "contributors", { step: "review" });
-      await expect
-        .poll(() => readPeopleTable(page), SHOWN)
-        .toEqual([
-          {
-            person: reviewer.displayName,
-            languages: [FRENCH],
-            finished: 3,
-            unchanged: 3,
-            minutes: 0,
-          },
-        ]);
+      const reviewed: PersonLine = {
+        ...translated,
+        person: reviewer.displayName,
+        finished: 3,
+        unchanged: 3,
+      };
+      // The report opens on everybody's work, and narrows to a step.
+      for (const [query, people] of [
+        [{}, [translated, reviewed]],
+        [{ step: "translation" }, [translated]],
+        [{ step: "review" }, [reviewed]],
+      ] as const) {
+        await openReport(page, project.organizationSlug, "contributors", query);
+        await expect.poll(() => readPeopleTable(page), SHOWN).toEqual(people);
+      }
     },
     TIMEOUT,
   );

@@ -87,12 +87,6 @@
           "id": "report.cost",
           "title": "See what each person's work costs",
           "who": "Manager",
-          "bugs": [
-            {
-              "ticket": "HL-2466",
-              "title": "Contributors opens on translation work only, and doesn't say so"
-            }
-          ],
           "steps": [
             {
               "id": "report.cost.hidden",

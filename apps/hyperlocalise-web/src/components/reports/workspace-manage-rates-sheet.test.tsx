@@ -69,7 +69,7 @@ beforeEach(() => {
 describe("Rates panel", () => {
   it("shows rates read-only to roles that cannot change them", async () => {
     renderSheet(false);
-    expect(screen.getByText("Only admins can change rates.")).toBeInTheDocument();
+    expect(screen.getByText("Ask an admin to change rates.", { exact: false })).toBeInTheDocument();
     expect(await screen.findByText("$0.12")).toBeInTheDocument();
     expect(screen.getByText("Per hour")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
