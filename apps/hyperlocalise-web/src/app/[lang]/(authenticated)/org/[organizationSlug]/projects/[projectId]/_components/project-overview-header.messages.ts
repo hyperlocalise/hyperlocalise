@@ -76,16 +76,6 @@ export const projectOverviewHeaderMessages = defineMessages({
     id: "ITtQhWheUJ",
     description: "Shown under a new project's name before any source file is imported",
   },
-  synced: {
-    defaultMessage: "Synced {when}",
-    id: "0ua3I7Xtlb",
-    description: "When the project last synced, such as 'Synced 12m ago'",
-  },
-  lastSynced: {
-    defaultMessage: "Last synced {when}",
-    id: "A+790dJ4mU",
-    description: "When a project whose latest sync failed last synced successfully",
-  },
   switchBranchLabel: {
     defaultMessage: "Branch: {branch}. Switch branch",
     id: "X1s2wjZj2S",

@@ -498,7 +498,7 @@ export function ReconnectTmsDialog({
   onOpenChange: (open: boolean) => void;
   organizationSlug: string;
   projectId: string;
-  project: Pick<ProjectListRow, "name" | "lastSyncedAt">;
+  project: Pick<ProjectListRow, "name">;
   providerKind: TmsUserConnectProviderKind;
   providerLabel: string;
   connectMethod: "oauth" | "pat";
@@ -546,12 +546,6 @@ export function ReconnectTmsDialog({
       <FieldList
         fields={[
           { label: <FormattedMessage {...messages.fieldProject} />, value: project.name },
-          {
-            label: <FormattedMessage {...messages.fieldLastSync} />,
-            value: project.lastSyncedAt
-              ? intl.formatDate(project.lastSyncedAt, { dateStyle: "medium", timeStyle: "short" })
-              : intl.formatMessage(messages.neverSynced),
-          },
           {
             label: <FormattedMessage {...messages.fieldDataToRefresh} />,
             value: <FormattedMessage {...messages.dataToRefreshValue} />,
