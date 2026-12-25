@@ -99,6 +99,7 @@ export function StorageIntegrationsSection({
                 </Badge>
               ) : null
             }
+            state={count > 0 ? "connected" : null}
             action={
               listQuery.isPending ? (
                 <Skeleton height={8} width={23} aria-hidden />

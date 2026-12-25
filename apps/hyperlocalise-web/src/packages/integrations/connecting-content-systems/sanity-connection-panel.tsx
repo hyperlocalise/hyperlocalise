@@ -189,6 +189,15 @@ export function SanityConnectionPanel({
       done={done.markAt()}
       icon={service.logo}
       isConnected={isConnected}
+      state={
+        needsReauthorization
+          ? apiKeyLast4
+            ? "key-refused"
+            : "sign-in-expired"
+          : isConnected
+            ? "connected"
+            : null
+      }
       userIsAdmin={canManage}
       expanded={expanded}
       onExpandedChange={onExpandedChange}

@@ -80,7 +80,7 @@ export const WindowBlocked: Story = {
 export const ReadOnly: Story = {
   args: { connection: connectedFixture, canManage: false },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Admins can connect")).toBeVisible();
+    await expect(canvas.getByText("View only")).toBeVisible();
   },
 };
 
