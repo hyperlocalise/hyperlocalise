@@ -2406,8 +2406,15 @@
     {
       "idx": 344,
       "version": "7",
-      "when": 1798164442945,
-      "tag": "0344_scanned_pdf_texts",
+      "when": 1798164575778,
+      "tag": "0344_user_availability_periods",
+      "breakpoints": true
+    },
+    {
+      "idx": 345,
+      "version": "7",
+      "when": 1798169399639,
+      "tag": "0345_scanned_pdf_texts",
       "breakpoints": true
     }
   ]

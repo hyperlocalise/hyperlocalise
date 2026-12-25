@@ -59,6 +59,21 @@ export type CreatedWorkspace = {
   workosOrganizationId: string;
 };
 
+/** When someone is away or has time for more work. The same shape as `AvailabilityPeriod`. */
+export type AccountAvailabilityPeriod = {
+  id: string;
+  kind: "away" | "has_time";
+  /** The first and the last day, as ISO days in the person's own time zone. */
+  startsOn: string;
+  endsOn: string;
+  isNow: boolean;
+};
+
+export type AddAvailabilityBody = Pick<
+  AccountAvailabilityPeriod,
+  "kind" | "startsOn" | "endsOn"
+> & { timezone: string };
+
 export class GoSvcAccountApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -89,6 +104,31 @@ export class GoSvcAccountApi {
       body,
       ...options,
     });
+  }
+
+  /** The person's own periods that are not over, in every workspace. */
+  async availability(options: GoSvcRequestOptions = {}) {
+    const { periods } = await this.request.json<{ periods: AccountAvailabilityPeriod[] }>(
+      "/v1/me/availability",
+      options,
+    );
+    return periods;
+  }
+
+  async addAvailability(body: AddAvailabilityBody, options: GoSvcRequestOptions = {}) {
+    const { periods } = await this.request.json<{ periods: AccountAvailabilityPeriod[] }>(
+      "/v1/me/availability",
+      { method: "POST", body, ...options },
+    );
+    return periods;
+  }
+
+  async deleteAvailability(periodId: string, options: GoSvcRequestOptions = {}) {
+    const { periods } = await this.request.json<{ periods: AccountAvailabilityPeriod[] }>(
+      `/v1/me/availability/${encodeURIComponent(periodId)}`,
+      { method: "DELETE", ...options },
+    );
+    return periods;
   }
 
   async getEditorLayout(family: UserEditorLayoutFamily, options: GoSvcRequestOptions = {}) {

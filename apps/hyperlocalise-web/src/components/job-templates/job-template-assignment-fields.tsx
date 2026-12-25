@@ -29,6 +29,7 @@ import {
   type TaskAudienceChoices,
   type TaskAudienceEntry,
 } from "@/packages/jobs/completing-jobs/task-audience-list";
+import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
 import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { PropertyMenu } from "@/components/ui/property-menu";
@@ -72,12 +73,13 @@ export function useJobTemplateAssigneeOptions(
       return {
         people: members.members
           .filter((member) => member.status === "active")
-          .map(({ workosUserId, userId, displayName, email, avatarUrl }) => ({
+          .map(({ workosUserId, userId, displayName, email, avatarUrl, availability }) => ({
             id: workosUserId,
             name: displayName || email,
             email: displayName ? email : undefined,
             userId,
             avatarUrl,
+            availability,
           })),
         teams: teams.teams.map(({ id, name }) => ({ id, name })),
       };
@@ -206,17 +208,20 @@ export function JobTemplateAssignmentFields({
             groups={[
               {
                 id: "people",
-                options: options.choices.people.map(({ id, name, email, userId, avatarUrl }) => ({
-                  value: id,
-                  label: name,
-                  description: email,
-                  keywords: email ? [email] : undefined,
-                  icon: (
-                    <PersonAvatar name={name} userId={userId} avatarUrl={avatarUrl} size="xs" />
-                  ),
-                  checked: id === value.workosUserId,
-                  onSelect: () => update({ workosUserId: id }),
-                })),
+                options: options.choices.people.map(
+                  ({ id, name, email, userId, avatarUrl, availability }) => ({
+                    value: id,
+                    label: name,
+                    description: email,
+                    note: <AvailabilityBadge periods={availability} />,
+                    keywords: email ? [email] : undefined,
+                    icon: (
+                      <PersonAvatar name={name} userId={userId} avatarUrl={avatarUrl} size="xs" />
+                    ),
+                    checked: id === value.workosUserId,
+                    onSelect: () => update({ workosUserId: id }),
+                  }),
+                ),
               },
             ]}
           />

@@ -417,7 +417,7 @@ describe("ReleaseDistributionsTab", () => {
     const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
     renderPanel();
 
-    await user.click(await screen.findByRole("button", { name: "Copy the hash of Mobile JSON" }));
+    await user.click(await screen.findByRole("button", { name: /Copy the hash of Mobile JSON$/ }));
     expect(screen.getByText("aaaaaa…aaaa")).toBeTruthy();
     expect(writeText).toHaveBeenCalledWith("a".repeat(32));
   });
