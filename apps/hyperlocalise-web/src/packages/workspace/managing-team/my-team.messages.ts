@@ -14,7 +14,7 @@
 
 import { defineMessages } from "react-intl";
 
-export const vendorTeamPageContentMessages = defineMessages({
+export const myTeamMessages = defineMessages({
   pageLabel: {
     defaultMessage: "My team",
     id: "qhg28Cet9W",

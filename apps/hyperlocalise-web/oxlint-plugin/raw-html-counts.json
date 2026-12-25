@@ -7,8 +7,6 @@
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/overview/overview-developer-resources.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/project-access-path.tsx": 3,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-files-shared.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/ai-engine/_components/ai-engine-agent-capability-row.tsx": 2,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/ai-engine/_components/ai-engine-current-setup-panel.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/ai-engine/_components/ai-engine-page-content.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-assistant-panel.tsx": 6,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-assistant-tool-call.tsx": 4,
