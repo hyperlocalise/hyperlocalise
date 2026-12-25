@@ -31,9 +31,9 @@ export const projectsPageContentMessages = defineMessages({
     description: "Error when saving a project as a template fails",
   },
   templateSaved: {
-    defaultMessage: "Template saved. Find it in Settings, Project templates.",
-    id: "abu4wDVfOW",
-    description: "Toast after a project is saved as a template",
+    defaultMessage: "Template saved", id: 'D7cAGsgkka',
+    description:
+      "Shown for two seconds in a project's row after it was saved as a template. Keep it short: there is little room on a phone.",
   },
   createProjectFailed: {
     defaultMessage: "Couldn't create the project",
@@ -52,13 +52,15 @@ export const projectsPageContentMessages = defineMessages({
   },
   projectCreated: {
     defaultMessage: "Project created",
-    id: "rzRd9sk8q6",
-    description: "Toast after a project is created successfully",
+    id: "Us7/RzqK7P",
+    description:
+      "Toast after a project is created while a search or a filter hides it from the list",
   },
   projectCopied: {
     defaultMessage: "Project copied",
-    id: "m7AKPGZsHe",
-    description: "Toast after a new project was made with another project's settings",
+    id: "h3fBfBykKg",
+    description:
+      "Toast after a new project was made with another project's settings while a search or a filter hides it from the list",
   },
   copyProjectFailed: {
     defaultMessage: "Couldn't copy the project.",
@@ -80,16 +82,6 @@ export const projectsPageContentMessages = defineMessages({
     defaultMessage: "{projectName} (copy)",
     id: "33/qw/V6ar",
     description: "Name suggested for the copy of a project",
-  },
-  projectUpdated: {
-    defaultMessage: "Project updated",
-    id: "cgByBDP5Dl",
-    description: "Toast after a project is updated successfully",
-  },
-  projectDeleted: {
-    defaultMessage: "Project deleted",
-    id: "2lMmWOEFYn",
-    description: "Toast after a project is deleted successfully",
   },
   editProjectTitle: {
     defaultMessage: "Edit project",
