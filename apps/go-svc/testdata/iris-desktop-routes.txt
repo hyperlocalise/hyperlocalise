@@ -380,6 +380,7 @@ GET /v1/orgs/{}/projects/{}/files/translations/builds/{}
 GET /v1/orgs/{}/projects/{}/files/translations/builds/{}/download
 GET /v1/orgs/{}/projects/{}/files/translations/download
 POST /v1/orgs/{}/projects/{}/files/translations/import
+GET /v1/orgs/{}/projects/{}/files/translations/import/{}
 POST /v1/orgs/{}/projects/{}/files/use-translation-as-source
 POST /v1/orgs/{}/projects/{}/guidelines/documents
 DELETE /v1/orgs/{}/projects/{}/guidelines/documents/{}
@@ -426,6 +427,8 @@ GET /v1/orgs/{}/projects/{}/qa-reports/latest-findings
 GET /v1/orgs/{}/projects/{}/qa-reports/segments/{}/history
 PATCH /v1/orgs/{}/projects/{}/qa-reports/settings
 GET /v1/orgs/{}/projects/{}/qa-reports/{}
+GET /v1/orgs/{}/projects/{}/source-changes
+GET /v1/orgs/{}/projects/{}/source-review
 GET /v1/orgs/{}/projects/{}/translation-memories
 GET /v1/orgs/{}/qa-reports
 GET /v1/orgs/{}/qa-reports/findings

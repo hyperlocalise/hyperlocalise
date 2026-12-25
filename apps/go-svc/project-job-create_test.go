@@ -244,6 +244,42 @@ func TestNativeJobCreate(t *testing.T) {
 		requireWorkflowFailure(t, err, http.StatusBadRequest, "no_strings_matched")
 	})
 
+	t.Run("takes only the strings that the named file versions changed", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		var version, otherVersion string
+		for key, id := range map[string]*string{f.keyID: &version, f.otherKey: &otherVersion} {
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+                update project_translation_keys k set source_changed_version_id = (
+                    select v.id from repository_source_file_versions v
+                    where v.repository_source_file_id = k.repository_source_file_id limit 1)
+                where k.id = $1 returning source_changed_version_id::text`, key).Scan(id))
+		}
+		body := `{"scope":"untranslated","fileIds":["` + f.path + `","` + f.otherPath + `"],"targetLocales":["fr"],"assignToAgent":true,"sourceVersionIds":["` + version + `"]}`
+		jobs, err := createJobs(t, api, f.scope, body)
+		require.NoError(t, err)
+		require.Len(t, jobs, 1)
+		var keys []string
+		var replacesRejected bool
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+            select (select array_agg(translation_key_id::text) from translation_job_keys where job_id = $1),
+                (select input_payload ? 'replaceRejected' from jobs where id = $1)`, jobs[0]["id"]).Scan(&keys, &replacesRejected))
+		require.Equal(t, []string{f.keyID}, keys)
+		require.False(t, replacesRejected)
+
+		_, err = createJobs(t, api, f.scope, strings.Replace(body, version, uuid.NewString(), 1))
+		requireWorkflowFailure(t, err, http.StatusBadRequest, "no_strings_matched")
+		for _, bad := range []string{
+			strings.Replace(body, version, "nope", 1),
+			strings.Replace(body, `"scope":"untranslated",`, "", 1),
+			strings.Replace(body, `"assignToAgent":true`, `"assignToAgent":false`, 1),
+			strings.Replace(body, `"assignToAgent":true`, `"assignToAgent":true,"reviewStep":true`, 1),
+		} {
+			_, err = createJobs(t, api, f.scope, bad)
+			requireWorkflowFailure(t, err, http.StatusBadRequest, "invalid_request_body")
+		}
+	})
+
 	t.Run("takes rejected strings as untranslated, and has the agent replace them", func(t *testing.T) {
 		f, api := setUp(t)
 		captureJobActions(t, nil)
