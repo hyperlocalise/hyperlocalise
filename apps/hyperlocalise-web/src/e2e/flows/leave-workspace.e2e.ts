@@ -17,8 +17,8 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { leaveWorkspaceDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/leave-workspace-dialog.messages";
-import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
+import { leaveWorkspaceDialogMessages } from "@/packages/workspace/managing-members/leave-dialog.messages";
+import { membersPageContentMessages } from "@/packages/workspace/managing-members/members-page-view.messages";
 import { mapWorkspaceAutomationApiErrorToFieldErrors } from "@/lib/agents/workspace-automation-view-model";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";

@@ -50,6 +50,22 @@ const FOUNDATION = [
   /^src\/lib\/agents\/content-sync\/content-sync-(paths|types)$/,
   // Which addresses from outside are safe to link to.
   /^src\/lib\/security\/safe-external-url$/,
+  // The text of a message, also where there is no page around it.
+  /^src\/lib\/app-i18n\/resolve-message$/,
+  // What each role can do, by the same rules as the server.
+  /^src\/lib\/members\/role-permission-matrix$/,
+  // How a team's name becomes its short name.
+  /^src\/lib\/teams\/team-slug$/,
+  // Which events the activity log has, as the server sends them.
+  /^src\/lib\/activity-log\/activity-log-contract$/,
+  // What the steps of a job template consist of, by the same rules as the server.
+  /^src\/lib\/projects\/job-templates\/job-template-(assignment-draft|types)$/,
+  // Which changes a webhook can hear about, by the same rules as the server.
+  /^src\/lib\/(outbound-webhooks\/webhook-event-types|(job|content)-change-events\/(job|content)-change-events-contract)$/,
+  // Readable names of AI models and time zones.
+  /^src\/lib\/(models\/format-model-name|agents\/automation-time-zones)$/,
+  // The names of the light and dark theme.
+  /^src\/components\/theme-toggle\/theme-toggle\.messages$/,
   // Whether the text of an uploaded file has been read, which imports no app code.
   /^src\/lib\/projects\/files\/source-file-ingest-state$/,
   // What the short code of a project, such as WEB in WEB-12, can be.

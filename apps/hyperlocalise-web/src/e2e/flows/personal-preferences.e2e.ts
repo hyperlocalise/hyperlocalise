@@ -19,8 +19,8 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { overviewPageMessages } from "@/packages/workspace/viewing-overview/overview-page.messages";
 import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
-import { accountProfileFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/account-profile-form.messages";
-import { preferencesFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/preferences-form.messages";
+import { accountProfileFormMessages } from "@/packages/workspace/setting-preferences/account-details.messages";
+import { preferencesFormMessages } from "@/packages/workspace/setting-preferences/app-preferences-form.messages";
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import { localeDialogMessages } from "@/components/locale-toggle/locale-dialog.messages";
@@ -156,7 +156,6 @@ describe("personal preferences", () => {
         page,
         page.getByRole("button", {
           name: uiText(preferencesFormMessages.languageTitle),
-          exact: true,
         }),
         uiText(localeDialogMessages.title),
       );

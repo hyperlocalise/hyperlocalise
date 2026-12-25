@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ActivityLogItem } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
+import type { ActivityLogItem } from "@/packages/workspace/following-activity/activity-log-list";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
 /** How a string's activity entry is shown: its colour, icon and label follow from this. */

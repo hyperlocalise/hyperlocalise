@@ -18,9 +18,9 @@ import { ArticleIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
-  JobTemplateAssignmentFields,
-  type JobTemplateAssigneeOptions,
-} from "@/components/job-templates/job-template-assignment-fields";
+  StepAssignmentFields,
+  type StepAssigneeOptions,
+} from "@/packages/jobs/setting-up-job-templates/step-assignment-fields";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -133,7 +133,7 @@ export function CreateJobHumanStepsSection({
   drafts: Record<string, JobTemplateAssignmentDraft>;
   onDraftsChange: (drafts: Record<string, JobTemplateAssignmentDraft>) => void;
   draftErrors: Record<string, JobTemplateAssignmentDraftError>;
-  assigneeOptions: JobTemplateAssigneeOptions;
+  assigneeOptions: StepAssigneeOptions;
   sourceFileIds: string[];
   sourceLocale: string;
   targetLocales: string[];
@@ -230,7 +230,7 @@ export function CreateJobHumanStepsSection({
       </Text>
 
       {atApplySteps(selectedTemplate).map((step) => (
-        <JobTemplateAssignmentFields
+        <StepAssignmentFields
           key={step.id}
           label={intl.formatMessage(messages.stepAssignmentLabel, { step: stepName(step) })}
           value={drafts[step.id] ?? emptyAssignmentDraft("unassigned")}

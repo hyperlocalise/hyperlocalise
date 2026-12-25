@@ -35,8 +35,8 @@ import { useIntl, type MessageDescriptor } from "react-intl";
 import {
   activityLogEventActions,
   type ActivityLogItem,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list";
-import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
+} from "@/packages/workspace/following-activity/activity-log-list";
+import { activityLogsPageContentMessages } from "@/packages/workspace/following-activity/activity-logs.messages";
 import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
 import { TRANSLATION_ORIGIN_WRITERS } from "@/components/content-editor/shared/translation-origin-writer";
 import { Box } from "@/components/ui/layout/box";

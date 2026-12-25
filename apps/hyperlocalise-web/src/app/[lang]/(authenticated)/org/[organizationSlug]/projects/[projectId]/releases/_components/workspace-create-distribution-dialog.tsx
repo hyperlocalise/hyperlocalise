@@ -24,8 +24,9 @@ import {
   type DistributionDraft,
   type ResourceNameCollision,
 } from "@/packages/releases/setting-up-distributions/distribution-draft";
+import { DestinationFormSheet } from "@/packages/workspace/connecting-storage/destination-form-sheet";
 
-import { CdnDestinationFormSheet } from "../../../../settings/_components/cdn-destination-form-sheet";
+import { withDestinationError } from "../../../../settings/_components/cdn-destination-error";
 import {
   DistributionRequestError,
   distributionsApi,
@@ -122,13 +123,12 @@ export function WorkspaceCreateDistributionDialog({
       renderStorageDialog={
         canConnectStorage
           ? ({ forDistribution, onClose: closeStorage, onConnected }) => (
-              <CdnDestinationFormSheet
+              <DestinationFormSheet
                 forDistribution={forDistribution}
                 onClose={closeStorage}
                 onSubmit={async (input) => {
-                  const destination = await client.settings.createCdnDestination(
-                    scope.organizationSlug,
-                    input,
+                  const destination = await withDestinationError(
+                    client.settings.createCdnDestination(scope.organizationSlug, input),
                   );
                   await onDestinationAdded();
                   onConnected({ id: destination.id, name: destination.name });

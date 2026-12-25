@@ -24,7 +24,7 @@ import { ArrowsOutSimpleIcon, CalendarBlankIcon, PlusIcon } from "@phosphor-icon
 import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
+import { useJobTemplateAssigneeOptions } from "@/components/job-templates/use-job-template-assignee-options";
 import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
 import { Row } from "@/components/ui/layout/row";
