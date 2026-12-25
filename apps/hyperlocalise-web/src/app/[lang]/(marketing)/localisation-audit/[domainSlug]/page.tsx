@@ -16,15 +16,17 @@ import { notFound } from "next/navigation";
 import { LocalisationAuditResultPage } from "@/components/marketing/localisation-audit/localisation-audit-result-page";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
+import {
+  getCachedLocalisationAuditStanding,
+  listCachedLocalisationAuditRelatedScoreEntries,
+} from "@/lib/localisation-audit/cached-scores";
 import { isValidDomainSlug } from "@/lib/localisation-audit/domain-slug";
 import { pickRelatedLocalisationAuditScores } from "@/lib/localisation-audit/related-scores";
 import { asPublishedLocalisationAudit } from "@/lib/localisation-audit/report-coverage";
 import {
   findLocalisationAuditBySlug,
-  getLocalisationAuditStanding,
   isLocalisationAuditRetryable,
   isLocalisationAuditRerunnable,
-  listLocalisationAuditLeaderboard,
   localisationAuditRerunAvailableAt,
 } from "@/lib/localisation-audit/store";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
@@ -93,14 +95,13 @@ export default async function LocalisationAuditResultRoutePage({
   const publicReport = audit.status === "succeeded";
   const standingPromise =
     audit.status === "succeeded" && audit.score != null
-      ? getLocalisationAuditStanding({
-          domainSlug: audit.domainSlug,
+      ? getCachedLocalisationAuditStanding({
           score: audit.score,
           methodologyVersion: audit.teaser?.methodologyVersion ?? 1,
         }).catch(() => null)
       : Promise.resolve(null);
   const leaderboardPromise = publicReport
-    ? listLocalisationAuditLeaderboard().catch(() => [])
+    ? listCachedLocalisationAuditRelatedScoreEntries().catch(() => [])
     : Promise.resolve([]);
   const [standing, leaderboard] = await Promise.all([standingPromise, leaderboardPromise]);
   const relatedScores =
