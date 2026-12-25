@@ -140,6 +140,9 @@ GET /v1/orgs/{}/issue-sheet/search
 GET /v1/orgs/{}/issue-sheet/{}
 GET /v1/orgs/{}/issues
 POST /v1/orgs/{}/issues/bulk-actions
+GET /v1/orgs/{}/jira/projects
+POST /v1/orgs/{}/jira/qa-finding-issues
+POST /v1/orgs/{}/jira/query-issues
 GET /v1/orgs/{}/job-templates
 POST /v1/orgs/{}/job-templates
 GET /v1/orgs/{}/job-templates/{}
@@ -166,6 +169,9 @@ POST /v1/orgs/{}/jobs/{}/release
 POST /v1/orgs/{}/jobs/{}/reopen
 POST /v1/orgs/{}/jobs/{}/retry
 PUT /v1/orgs/{}/jobs/{}/urgent
+POST /v1/orgs/{}/linear/qa-finding-issues
+POST /v1/orgs/{}/linear/query-issues
+GET /v1/orgs/{}/linear/teams
 GET /v1/orgs/{}/members
 POST /v1/orgs/{}/members
 GET /v1/orgs/{}/members/last-active
@@ -385,6 +391,9 @@ PUT /v1/orgs/{}/reports/budgets
 GET /v1/orgs/{}/reports/contributors
 GET /v1/orgs/{}/reports/cost-estimate
 GET /v1/orgs/{}/reports/costs
+GET /v1/orgs/{}/reports/emails
+PUT /v1/orgs/{}/reports/emails
+DELETE /v1/orgs/{}/reports/emails/{}
 GET /v1/orgs/{}/reports/jobs
 GET /v1/orgs/{}/reports/rate-cards
 PUT /v1/orgs/{}/reports/rate-cards
