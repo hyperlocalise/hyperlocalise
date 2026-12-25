@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const projectContentSyncPanelMessages = defineMessages({
   title: {
-    defaultMessage: "Sync",
-    id: "kNzPwDjtB/",
+    defaultMessage: "Repository sync",
+    id: "ThACx3S3gc",
     description: "Heading of the project settings panel that syncs files with a repository",
   },
   description: {
@@ -25,6 +25,45 @@ export const projectContentSyncPanelMessages = defineMessages({
       "Bring source files in from a repository and send finished translations back as a pull request or merge request.",
     id: "bSZGRrVpZH",
     description: "Description of the project Sync panel",
+  },
+  newTitle: {
+    defaultMessage: "New repository sync",
+    id: "ciaeoiadAa",
+    description: "Title of the page that sets up a repository sync for a project",
+  },
+  backToSync: {
+    defaultMessage: "Sync",
+    id: "KYvthihx85",
+    description: "Link from a repository sync back to the project's Sync page",
+  },
+  errorGitHubAutomationOverlap: {
+    defaultMessage:
+      "This repository already syncs into the project from its Automation settings in Integrations. Turn that off first, or choose another repository.",
+    id: "r83Jc3lPDi",
+    description: "Error when a new GitHub sync would repeat the repository's automation settings",
+  },
+  errorFolderTaken: {
+    defaultMessage:
+      "Another sync in this project uses this project folder, or a folder inside or around it. Choose a different project folder.",
+    id: "SL+5hFbcTB",
+    description: "Error when two syncs of a project would keep files in overlapping folders",
+  },
+  errorRepositoryTaken: {
+    defaultMessage:
+      "Another sync in this project already uses this repository folder and branch. Change that sync, or choose a different folder or branch.",
+    id: "TXYoZ1G3+g",
+    description: "Error when two syncs of a project would read the same repository files",
+  },
+  syncOnPushHelp: {
+    defaultMessage: "Runs the sync each time the branch is pushed to.",
+    id: "qNnfrS+poM",
+    description: "Help text of the switch that runs a repository sync on every push",
+  },
+  syncOnPushBitbucketHelp: {
+    defaultMessage:
+      "Runs the sync each time the branch is pushed to. Needs admin access to the repository for the connected Bitbucket account.",
+    id: "X4w45faUB3",
+    description: "Help text of the switch that runs a Bitbucket sync on every push",
   },
   loadError: {
     defaultMessage: "Couldn't load the sync settings.",
@@ -47,9 +86,8 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Placeholder for the repository picker in the project Sync panel",
   },
   noRepositories: {
-    defaultMessage:
-      "Connect GitLab or Bitbucket in Integrations to sync this project. A GitHub repository syncs from its Automation settings there.",
-    id: "59k1Oji7ES",
+    defaultMessage: "Connect GitHub, GitLab or Bitbucket in Integrations to sync this project.",
+    id: "YFiuYLclNW",
     description:
       "Shown in the project Sync panel when the workspace has no GitLab or Bitbucket connection and the project has no sync",
   },
@@ -146,8 +184,8 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Button that removes the project's sync settings",
   },
   removeTitle: {
-    defaultMessage: "Remove this project's sync?",
-    id: "qy3PLCUa/e",
+    defaultMessage: "Remove this sync?",
+    id: "aaZVrMV4FV",
     description: "Title of the dialog confirming removal of the project sync settings",
   },
   removeDescription: {
@@ -350,8 +388,8 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Error shown when removing the project sync while a sync run is going",
   },
   errorSyncRemoved: {
-    defaultMessage: "This sync was removed. Reload the page to set it up again.",
-    id: "/FxKqT7rxo",
+    defaultMessage: "This sync was removed. You can add it again on the Sync page.",
+    id: "ya8ZHNzX6H",
     description:
       "Error shown when Sync now is clicked for a project sync that someone else removed",
   },
@@ -365,18 +403,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "O9WSf08ndF",
     description:
       "Shown next to GitHub or GitLab in the project Sync panel's service picker when that service isn't set up in Integrations",
-  },
-  providerNotAvailable: {
-    defaultMessage: "Not available",
-    id: "hZbM3bN0LI",
-    description:
-      "Shown next to GitHub in the project Sync panel's service picker, where GitHub can't be chosen for now",
-  },
-  githubInIntegrations: {
-    defaultMessage: "Sync a GitHub repository from its Automation settings in Integrations.",
-    id: "XGVaZ97qQ9",
-    description:
-      "Says where GitHub syncs are set up, in place of the project Sync panel; shown under its service picker and when a GitHub sync is refused",
   },
   noGitHubRepositories: {
     defaultMessage: "Enable a GitHub repository in Integrations to sync from GitHub.",
@@ -655,12 +681,6 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "n85DEIe+/F",
     description:
       "Help under the Mark imported translations approved switch in the project Sync panel",
-  },
-  syncOnPushHelp: {
-    defaultMessage:
-      "Runs the sync each time the branch is pushed to. Needs admin access to the repository for the connected Bitbucket account.",
-    id: "OcHjEY/Ksm",
-    description: "Help under the Sync on push switch in the project Sync panel",
   },
 
   runOnPush: {

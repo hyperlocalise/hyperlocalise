@@ -28,7 +28,7 @@ const RUNNING_POLL_MS = 5000;
 // Picks up runs that a schedule or a push starts while the page is open.
 const IDLE_POLL_MS = 60_000;
 
-/** Loads what feeds a project, and starts its repository sync. */
+/** Loads what feeds a project, and starts its repository syncs. */
 export function ProjectSyncPageContent({
   organizationSlug,
   projectId,
@@ -61,12 +61,12 @@ export function ProjectSyncPageContent({
         : IDLE_POLL_MS,
   });
 
-  const settingsPath = `${buildProjectPath(organizationSlug, projectId, "settings")}?section=sync`;
+  const syncPath = buildProjectPath(organizationSlug, projectId, "sync");
   const integrationsPath = `/org/${organizationSlug}/integrations`;
   const sourcePath = (source: ContentSource) => {
     switch (source.setUpIn) {
-      case "project_settings":
-        return settingsPath;
+      case "sync":
+        return `${syncPath}/${source.targetId}`;
       case "github_integration":
         return `${integrationsPath}/github/repositories/${source.targetId}/automation`;
       case "automation":
@@ -89,8 +89,7 @@ export function ProjectSyncPageContent({
       canManageWorkspace={canManageWorkspace}
       links={{
         source: (source) => <OrgNavLink href={sourcePath(source)} />,
-        repositorySync: <OrgNavLink href={settingsPath} />,
-        integrations: <OrgNavLink href={integrationsPath} />,
+        repositorySync: <OrgNavLink href={`${syncPath}/new`} />,
         newAutomation: (
           <OrgNavLink
             href={buildAutomationsPath(organizationSlug, { projectId, section: "new" })}
@@ -98,8 +97,8 @@ export function ProjectSyncPageContent({
         ),
         files: <OrgNavLink href={buildProjectPath(organizationSlug, projectId, "files")} />,
       }}
-      onSyncNow={async () => {
-        const response = await route.runs.$post({ param });
+      onSyncNow={async (source) => {
+        const response = await route.runs.$post({ param, query: { syncId: source.targetId } });
         if (!response.ok) {
           throw await readApiResponseError(
             response,

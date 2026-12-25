@@ -29,7 +29,6 @@ const meta = {
       "content-editor",
       "translation-memories",
       "repositories",
-      "sync",
       "cli",
     ] as const),
     activeItem: "general",

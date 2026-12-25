@@ -13,6 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import type { ContentSource } from "./content-source";
 import { busyProject, emptyProject, unusualProject } from "./sources.fixture";
 import { SyncPage } from "./sync-page";
 
@@ -27,12 +28,11 @@ const meta = {
     canManageWorkspace: true,
     links: {
       source: (source) => <a href={`#${source.setUpIn}-${source.targetId}`} />,
-      repositorySync: <a href="#settings" />,
-      integrations: <a href="#integrations" />,
+      repositorySync: <a href="#new-sync" />,
       newAutomation: <a href="#new-automation" />,
       files: <a href="#files" />,
     },
-    onSyncNow: fn<() => Promise<void>>(async () => undefined),
+    onSyncNow: fn<(source: ContentSource) => Promise<void>>(async () => undefined),
   },
 } satisfies Meta<typeof SyncPage>;
 
@@ -50,18 +50,22 @@ export const Default: Story = {
     await expect(canvas.getByRole("link", { name: "See why: Help center articles" })).toBeVisible();
     await expect(canvas.getByText("Files page, 4 people")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Sync now: acme/storefront" }));
-    await expect(args.onSyncNow).toHaveBeenCalledOnce();
+    await expect(args.onSyncNow).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "acme/storefront" }),
+    );
   },
 };
 
-/** The ways to add content. The project has its one repository sync already. */
+/** The ways to add content. A project can have several repository syncs. */
 export const AddContent: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Add content" }));
     const menu = await within(document.body).findByRole("menu");
     await waitFor(() => expect(menu).toBeVisible());
     await expect(within(menu).getAllByRole("menuitem")).toHaveLength(3);
-    await expect(within(menu).queryByText("GitLab or Bitbucket repository")).toBeNull();
+    await expect(
+      within(menu).getByRole("menuitem", { name: /GitHub, GitLab or Bitbucket repository/ }),
+    ).toHaveAttribute("href", "#new-sync");
   },
 };
 

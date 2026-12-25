@@ -17,7 +17,9 @@ import {
   GITHUB_CONTENT_SYNC_UPLOAD_SURFACE,
   GITLAB_CONTENT_SYNC_UPLOAD_SURFACE,
   normalizeContentSyncConfig,
+  type ContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-types";
+import { normalizeStoredContentSyncConfig } from "@/lib/agents/content-sync/content-sync-config";
 import {
   DEFAULT_GITHUB_REPOSITORY_AUTOMATION_SETTINGS,
   mergeGithubRepositoryAutomationSettings,
@@ -34,8 +36,10 @@ import { listWorkspaceAutomations } from "@/lib/agents/workspace-automations";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
-  getProjectContentSync,
   listProjectContentSyncRuns,
+  listProjectContentSyncs,
+  contentSyncRunsOnPush,
+  type ProjectContentSyncRow,
   type ProjectContentSyncRunRow,
 } from "@/lib/projects/content-sync/project-content-sync";
 import { getVisualWorkflowTriggerNode } from "@/lib/visual-workflows/dispatch/trigger-matching";
@@ -104,8 +108,8 @@ export type ContentSourceStatus =
 export type ContentSource = {
   id: string;
   /** Where it was set up, which is also where people change it. */
-  setUpIn: "project_settings" | "github_integration" | "automation" | "workflow";
-  /** The id of the GitHub repository, automation or workflow, to link to it. */
+  setUpIn: "sync" | "github_integration" | "automation" | "workflow";
+  /** The id of the sync, GitHub repository, automation or workflow, to link to it. */
   targetId: string;
   service: ContentSourceService;
   /** The repository, or the name people gave the automation. */
@@ -224,6 +228,8 @@ export function sharedFolder(first: string, last: string): string | null {
 
 type AddedFiles = {
   origin: ContentFileOrigin;
+  /** The sync whose service and project folder the files are of. */
+  syncId: string | null;
   fileCount: number;
   userIds: Set<string>;
   apiKeyNames: Set<string>;
@@ -234,7 +240,10 @@ type AddedFiles = {
 };
 
 /** The project's files by who added their latest version. */
-async function loadAddedFiles(projectId: string): Promise<AddedFiles[]> {
+async function loadAddedFiles(
+  projectId: string,
+  syncs: { id: string; config: ContentSyncConfig }[],
+): Promise<AddedFiles[]> {
   const files = schema.repositorySourceFiles;
   const versions = schema.repositorySourceFileVersions;
   const apiKeys = schema.organizationApiKeys;
@@ -258,9 +267,25 @@ async function loadAddedFiles(projectId: string): Promise<AddedFiles[]> {
     )
     .orderBy(versions.repositorySourceFileId, desc(versions.createdAt))
     .as("latest");
+  // No two syncs share a project folder, so the folder says which sync a file is of.
+  const folders = syncs.map(({ id, config }) => ({
+    id,
+    prefix: `${normalizeStoredContentSyncConfig(config).projectFolder}/`,
+  }));
+  const syncId =
+    folders.length > 0
+      ? sql<string | null>`case ${sql.join(
+          folders.map(
+            ({ id, prefix }) =>
+              sql`when starts_with(${latest.sourcePath}, ${prefix}::text) then ${id}::text`,
+          ),
+          sql` `,
+        )} end`
+      : sql<string | null>`null::text`;
   const rows = await db
     .select({
       surface: latest.surface,
+      syncId: syncId.as("sync_id"),
       fileCount: sql<number>`count(*)::int`,
       userIds: sql<
         string[]
@@ -273,14 +298,18 @@ async function loadAddedFiles(projectId: string): Promise<AddedFiles[]> {
       lastAddedAt: sql`max(${latest.createdAt})`.mapWith(versions.createdAt),
     })
     .from(latest)
-    .groupBy(latest.surface);
+    .groupBy(latest.surface, sql`sync_id`);
 
-  const byOrigin = new Map<ContentFileOrigin, AddedFiles>();
+  const groups = new Map<string, AddedFiles>();
   for (const row of rows) {
     const origin = (row.surface && ORIGIN_BY_SURFACE[row.surface]) || "other";
-    const known = byOrigin.get(origin);
-    byOrigin.set(origin, {
+    const inFolder = syncs.find(({ id }) => id === row.syncId);
+    const ownSyncId = inFolder?.config.provider === origin ? inFolder.id : null;
+    const key = ownSyncId ?? origin;
+    const known = groups.get(key);
+    groups.set(key, {
       origin,
+      syncId: ownSyncId,
       fileCount: (known?.fileCount ?? 0) + row.fileCount,
       userIds: new Set([...(known?.userIds ?? []), ...row.userIds]),
       apiKeyNames: new Set([...(known?.apiKeyNames ?? []), ...row.apiKeyNames]),
@@ -290,7 +319,7 @@ async function loadAddedFiles(projectId: string): Promise<AddedFiles[]> {
         known && known.lastAddedAt > row.lastAddedAt ? known.lastAddedAt : row.lastAddedAt,
     });
   }
-  return [...byOrigin.values()];
+  return [...groups.values()];
 }
 
 function hasCount(value: unknown, key: string): boolean {
@@ -339,44 +368,43 @@ function sourceStatus(run: RunStatus | null | undefined): ContentSourceStatus {
   }
 }
 
-async function projectSyncSource(input: {
+async function projectSyncSources(input: {
   organizationId: string;
-  projectId: string;
+  syncs: { row: ProjectContentSyncRow; config: ContentSyncConfig }[];
   newContent: NewContentHandling;
 }): Promise<ContentSource[]> {
-  const sync = await getProjectContentSync(input);
-  const config = normalizeContentSyncConfig(sync?.syncConfig);
-  if (!sync || !config) {
-    return [];
-  }
-  const [run] = await listProjectContentSyncRuns({
-    organizationId: input.organizationId,
-    syncId: sync.id,
-    limit: 1,
-  });
-  return [
-    {
-      id: sync.id,
-      setUpIn: "project_settings",
-      targetId: sync.id,
-      service: config.provider,
-      name: config.resourceKey,
-      resource: null,
-      branch: config.branch || null,
-      serviceFolder: trimFolder(config.providerFolder),
-      projectFolder: trimFolder(config.projectFolder),
-      fileCount: null,
-      bringsIn: true,
-      sendsBack: true,
-      trigger: sync.schedule,
-      alsoOnPush: config.syncOnPush === true,
-      nextRunAt: sync.nextRunAt?.toISOString() ?? null,
-      newContent: input.newContent,
-      status:
-        run?.status === "succeeded" && runNeedsLook(run) ? "needs_look" : sourceStatus(run?.status),
-      lastRunAt: (run?.completedAt ?? run?.startedAt)?.toISOString() ?? null,
-    },
-  ];
+  return Promise.all(
+    input.syncs.map(async ({ row, config }) => {
+      const [run] = await listProjectContentSyncRuns({
+        organizationId: input.organizationId,
+        syncId: row.id,
+        limit: 1,
+      });
+      return {
+        id: row.id,
+        setUpIn: "sync",
+        targetId: row.id,
+        service: config.provider,
+        name: config.resourceKey,
+        resource: null,
+        branch: config.branch || null,
+        serviceFolder: trimFolder(config.providerFolder),
+        projectFolder: trimFolder(config.projectFolder),
+        fileCount: null,
+        bringsIn: true,
+        sendsBack: true,
+        trigger: row.schedule === "manual" && contentSyncRunsOnPush(config) ? "push" : row.schedule,
+        alsoOnPush: row.schedule !== "manual" && contentSyncRunsOnPush(config),
+        nextRunAt: row.nextRunAt?.toISOString() ?? null,
+        newContent: input.newContent,
+        status:
+          run?.status === "succeeded" && runNeedsLook(run)
+            ? "needs_look"
+            : sourceStatus(run?.status),
+        lastRunAt: (run?.completedAt ?? run?.startedAt)?.toISOString() ?? null,
+      } satisfies ContentSource;
+    }),
+  );
 }
 
 /** GitHub repositories whose own settings push source to this project or pull its translations. */
@@ -681,6 +709,10 @@ export async function getProjectContentSources(input: {
   /** Automations, the GitHub settings of repositories and the names of API keys are for workspace managers only. */
   includeManaged: boolean;
 }): Promise<ProjectContentSources> {
+  const syncs = (await listProjectContentSyncs(input)).flatMap((row) => {
+    const config = normalizeContentSyncConfig(row.syncConfig);
+    return config ? [{ row, config }] : [];
+  });
   const [allAutomations, workflows, added] = await Promise.all([
     listWorkspaceAutomations({
       organizationId: input.organizationId,
@@ -688,7 +720,10 @@ export async function getProjectContentSources(input: {
       limit: AUTOMATION_LIMIT,
     }),
     listAllActiveVisualWorkflows(input.organizationId),
-    loadAddedFiles(input.projectId),
+    loadAddedFiles(
+      input.projectId,
+      syncs.map(({ row, config }) => ({ id: row.id, config })),
+    ),
   ]);
   const automations = allAutomations.filter((automation) => automation.status !== "archived");
   const newContent = projectNewContent({ projectId: input.projectId, automations, workflows });
@@ -697,13 +732,13 @@ export async function getProjectContentSources(input: {
     projectId: input.projectId,
     newContent,
   };
-  const [projectSync, repositories, workflowSteps] = await Promise.all([
-    projectSyncSource(place),
+  const [projectSyncs, repositories, workflowSteps] = await Promise.all([
+    projectSyncSources({ organizationId: input.organizationId, syncs, newContent }),
     input.includeManaged ? githubRepositorySources(place) : [],
     input.includeManaged ? workflowSources({ ...place, workflows }) : [],
   ]);
   const sources = [
-    ...projectSync,
+    ...projectSyncs,
     ...repositories,
     ...(input.includeManaged
       ? automations.flatMap((automation) => automationSources(automation, newContent))
@@ -711,12 +746,19 @@ export async function getProjectContentSources(input: {
     ...workflowSteps,
   ];
 
+  // Files outside a sync's folder only say which service they came from, so two sources of one
+  // service would share them.
   const importers = (service: ContentFileOrigin) =>
-    sources.filter((source) => source.service === service && source.bringsIn);
+    sources.filter(
+      (source) => source.setUpIn !== "sync" && source.service === service && source.bringsIn,
+    );
   return {
     sources: sources.map((source) => {
-      const files = added.find((group) => group.origin === source.service);
-      // Files only say which service they came from, so two syncs with one service share them.
+      if (source.setUpIn === "sync") {
+        const own = added.find((group) => group.syncId === source.id);
+        return { ...source, fileCount: own?.fileCount ?? 0 };
+      }
+      const files = added.find((group) => !group.syncId && group.origin === source.service);
       if (!files || !source.bringsIn || importers(source.service).length > 1) {
         return source;
       }
@@ -727,7 +769,7 @@ export async function getProjectContentSources(input: {
       };
     }),
     files: added
-      .filter((group) => importers(group.origin).length === 0)
+      .filter((group) => !group.syncId && importers(group.origin).length === 0)
       .toSorted((left, right) => right.fileCount - left.fileCount)
       .map((group) => ({
         origin: group.origin,

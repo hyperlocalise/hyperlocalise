@@ -56,19 +56,20 @@ export type SyncRun = {
 /** A project that syncs with a code host, and the page of someone who may change it. */
 export type SyncWorld = { page: Page; project: NativeProjectFixture };
 
-/** Opens the Sync section of a project's settings. */
+/** Opens the page of a project's first sync, or the page that sets up a new one. */
 export async function openSyncSettings(page: Page, project: NativeProjectFixture) {
+  const { sync } = await readContentSync(page, project);
   await openPage(
     page,
     organizationPath(
       project.organizationSlug,
-      `/projects/${project.projectId}/settings?section=sync`,
+      `/projects/${project.projectId}/sync/${sync?.id ?? "new"}`,
     ),
-    "page-project-settings",
+    "page-project-repository-sync",
   );
 }
 
-/** Sets up a project's sync with a repository in its settings, which stay open. */
+/** Sets up a project's sync with a repository, whose page stays open. */
 export async function setUpSync(
   page: Page,
   project: NativeProjectFixture,
@@ -98,7 +99,8 @@ export async function saveSyncSettings(page: Page) {
   await Promise.all([
     page.waitForResponse(
       (response) =>
-        response.request().method() === "PUT" && response.url().endsWith("/content-sync"),
+        ["POST", "PUT"].includes(response.request().method()) &&
+        new URL(response.url()).pathname.endsWith("/content-sync"),
       { timeout: UI_TIMEOUT },
     ),
     save.click(),
@@ -137,7 +139,7 @@ export async function readContentSync(page: Page, project: NativeProjectFixture)
   expect(response.status(), await response.text()).toBe(200);
   const { contentSync } = (await response.json()) as {
     contentSync: {
-      sync: { schedule: SyncSchedule; nextRunAt: string | null } | null;
+      sync: { id: string; schedule: SyncSchedule; nextRunAt: string | null } | null;
       runs: SyncRun[];
     };
   };

@@ -1,6 +1,6 @@
 # Syncing content
 
-Keeps a project's files in step with a folder in a connected service.
+Keeps a folder of a project in step with a folder in a repository. A project can have several of these syncs.
 
 - `content-sync.ts`: `ContentSync`, `SyncRun`, and the draft that people edit
 - `content-sync-panel.tsx`: `ContentSyncPanel`, where to sync, how often, "Sync now" and "Remove"
@@ -19,4 +19,4 @@ Keeps a project's files in step with a folder in a connected service.
 ```
 
 The package doesn't load or save, and the app keeps the draft, because which connections it loads depends on it.
-`ProjectContentSyncPanel` in the project settings does both.
+`ProjectContentSyncPanel` in the project's `sync` pages does both.

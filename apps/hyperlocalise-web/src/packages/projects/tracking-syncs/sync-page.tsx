@@ -45,10 +45,8 @@ import { syncPageMessages as messages } from "./sync-page.messages";
 /** Empty links, because the app knows its addresses. */
 export type SyncPageLinks = {
   source: (source: ContentSource) => ReactElement;
-  /** The project's own repository sync. */
+  /** Where a new repository sync is set up. */
   repositorySync: ReactElement;
-  /** Where GitHub repositories are connected. */
-  integrations: ReactElement;
   newAutomation: ReactElement;
   /** The project's files, where people upload. */
   files: ReactElement;
@@ -81,11 +79,9 @@ function AddItem({
 function AddContentMenu({
   links,
   canManageWorkspace,
-  hasRepositorySync,
 }: {
   links: SyncPageLinks;
   canManageWorkspace: boolean;
-  hasRepositorySync: boolean;
 }) {
   return (
     <DropdownMenu>
@@ -96,29 +92,19 @@ function AddContentMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" width="lg">
         <DropdownMenuGroup>
-          {hasRepositorySync ? null : (
-            <AddItem
-              icon={<OriginIcon origin="gitlab" />}
-              label={messages.addRepository}
-              hint={messages.addRepositoryHint}
-              link={links.repositorySync}
-            />
-          )}
+          <AddItem
+            icon={<OriginIcon origin="github" />}
+            label={messages.addRepository}
+            hint={messages.addRepositoryHint}
+            link={links.repositorySync}
+          />
           {canManageWorkspace ? (
-            <>
-              <AddItem
-                icon={<OriginIcon origin="github" />}
-                label={messages.addGithub}
-                hint={messages.addGithubHint}
-                link={links.integrations}
-              />
-              <AddItem
-                icon={<AutomationsIcon />}
-                label={messages.addAutomation}
-                hint={messages.addAutomationHint}
-                link={links.newAutomation}
-              />
-            </>
+            <AddItem
+              icon={<AutomationsIcon />}
+              label={messages.addAutomation}
+              hint={messages.addAutomationHint}
+              link={links.newAutomation}
+            />
           ) : null}
           <AddItem
             icon={<ImportIcon />}
@@ -148,23 +134,17 @@ export function SyncPage({
   loadFailed?: boolean;
   onRetry: () => void;
   retrying?: boolean;
-  /** Whether the person may change the project's sync and add files. */
+  /** Whether the person may change the project's syncs and add files. */
   canManage: boolean;
-  /** Whether the person sees the workspace's GitHub repositories and automations. */
+  /** Whether the person sees automations and the repositories set up in Integrations. */
   canManageWorkspace: boolean;
   links: SyncPageLinks;
-  onSyncNow: () => Promise<void>;
+  onSyncNow: (source: ContentSource) => Promise<void>;
 }) {
   const intl = useIntl();
   const isEmpty = project?.sources.length === 0 && project.files.length === 0;
   const add = canManage ? (
-    <AddContentMenu
-      links={links}
-      canManageWorkspace={canManageWorkspace}
-      hasRepositorySync={Boolean(
-        project?.sources.some((source) => source.setUpIn === "project_settings"),
-      )}
-    />
+    <AddContentMenu links={links} canManageWorkspace={canManageWorkspace} />
   ) : null;
 
   return (

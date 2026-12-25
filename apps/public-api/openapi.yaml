@@ -2395,21 +2395,24 @@ paths:
     get:
       operationId: getProjectContentSync
       tags: [Projects]
-      summary: Get a project's content sync and its latest runs
+      summary: Get a project's content syncs and their latest runs
       description: >-
-        Requires `projects:read`. Returns the project's built-in sync with a repository or CMS (the
-        Sync panel in the app) and its 10 most recent runs, newest first. `sync` is `null` when the
-        project has none.
+        Requires `projects:read`. `contentSyncs` lists the project's built-in syncs with repositories
+        (the Sync page in the app), oldest first, each with its 10 most recent runs, newest first.
+        `contentSync` is the first of them; its `sync` is `null` when the project has none.
       responses:
         "200":
-          description: The content sync.
+          description: The content syncs.
           content:
             application/json:
               schema:
                 type: object
-                required: [contentSync]
+                required: [contentSync, contentSyncs]
                 properties:
                   contentSync: { $ref: "#/components/schemas/ContentSync" }
+                  contentSyncs:
+                    type: array
+                    items: { $ref: "#/components/schemas/ContentSync" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -5750,7 +5753,7 @@ components:
           required: [id, provider, config, schedule, nextRunAt, updatedAt]
           properties:
             id: { type: string, format: uuid }
-            provider: { type: [string, "null"], enum: [github, gitlab, contentful, intercom, null] }
+            provider: { type: [string, "null"], enum: [github, gitlab, bitbucket, contentful, intercom, null] }
             config:
               type: object
               additionalProperties: true
@@ -5768,7 +5771,7 @@ components:
             properties:
               id: { type: string, format: uuid }
               provider: { type: [string, "null"] }
-              trigger: { type: string, enum: [manual, scheduled] }
+              trigger: { type: string, enum: [manual, scheduled, push] }
               status: { type: string, enum: [running, succeeded, failed] }
               pullRequestUrl:
                 type: [string, "null"]

@@ -425,9 +425,9 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     await dialog
       .getByRole("button", { name: uiText(syncMessages.removeConfirm), exact: true })
       .click();
-    await waitForDone(page, doneMarkMessages.removed);
-    await syncNowButton(page).waitFor({ state: "hidden" });
-    expect(await page.getByText(uiText(syncMessages.runsTitle), { exact: true }).count()).toBe(0);
+    await page.waitForURL((url) => url.pathname.endsWith(`/projects/${project.projectId}/sync`), {
+      timeout: UI_TIMEOUT,
+    });
 
     await commitToGitLab(gitlab, { "locales/en.json": '{\n  "signOut": "Log out"\n}\n' });
     await runScheduledSyncs();

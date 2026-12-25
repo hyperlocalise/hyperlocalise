@@ -75,11 +75,11 @@ const PROVIDERS: { value: SyncProvider; label: string }[] = [
   { value: "bitbucket", label: "Bitbucket" },
 ];
 
-/** What the service picker says about a service that can't be chosen. */
-const UNAVAILABLE_PROVIDER_TEXT = {
-  github: { label: messages.providerNotAvailable, hint: messages.githubInIntegrations },
-  gitlab: { label: messages.providerNotSetUp, hint: messages.noGitLabConnection },
-  bitbucket: { label: messages.providerNotSetUp, hint: messages.noBitbucketConnection },
+/** How to make a service available that can't be chosen. */
+const UNAVAILABLE_PROVIDER_HINT = {
+  github: messages.noGitHubRepositories,
+  gitlab: messages.noGitLabConnection,
+  bitbucket: messages.noBitbucketConnection,
 } satisfies Record<SyncProvider, unknown>;
 
 const scheduleMessages = {
@@ -174,16 +174,30 @@ export function ContentSyncPanel({
   onRetry: () => void;
   /** Loads the sync and its runs again, without the repositories. */
   onReload: () => Promise<unknown>;
-  /** Is over once the saved sync is loaded. An error's message is shown as the reason. */
+  /** Is over once the saved sync is loaded, or the page of a new one opens. An error's message is shown as the reason. */
   onSave: (draft: SyncDraft) => Promise<unknown>;
   onSyncNow: () => Promise<unknown>;
+  /** Removes the sync and leaves for another page, because there is nothing left to show. */
   onRemove: () => Promise<unknown>;
 }) {
   const intl = useIntl();
   const [confirmRemove, setConfirmRemove] = useState(false);
   const saved = contentSync?.sync ?? null;
   const savedDraft = savedSyncDraft(saved);
-  const baseDraft = initialSyncDraft(saved);
+  const connectionsListed = connections.isLoaded && !connections.isPrevious;
+  // A service that isn't available can't be chosen, unless the sync already uses it.
+  const providerAvailable: Record<SyncProvider, boolean> = {
+    github:
+      !connectionsListed ||
+      Boolean(connections.data?.connections.some(({ provider }) => provider === "github")),
+    gitlab: !connectionsListed || Boolean(connections.data?.gitlab.connected),
+    bitbucket: !connectionsListed || Boolean(connections.data?.bitbucket.connected),
+  };
+  // A new sync starts with the first service that is set up.
+  const baseDraft = savedDraft ?? {
+    ...initialSyncDraft(null),
+    provider: PROVIDERS.find(({ value }) => providerAvailable[value])?.value ?? "github",
+  };
   const values = draft ?? baseDraft;
   const dirty = draft !== null && !draftsEqual(draft, baseDraft);
   const isGitLab = values.provider === "gitlab";
@@ -193,7 +207,6 @@ export function ContentSyncPanel({
   // The projects shown are only ever the chosen connection's; the connections list is the same
   // whichever connection answered.
   const freshConnections = connections.isPrevious ? undefined : connections.data;
-  const connectionsListed = connections.isLoaded && !connections.isPrevious;
   const repositories = freshConnections?.connections ?? [];
   const gitlab = freshConnections?.gitlab ?? {
     connected: false,
@@ -270,8 +283,11 @@ export function ContentSyncPanel({
     onStart: saveFailure.clear,
     run: onSave,
     onDone: () => {
-      onDraftChange(null);
-      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
+      // A new sync gets a page of its own, and the form stays as it is until that opens.
+      if (saved) {
+        onDraftChange(null);
+        done.show(intl.formatMessage(doneMarkMessages.saved), "save");
+      }
     },
     onFail: (_draft, error) => saveFailure.show(intl.formatMessage(messages.saveError), error),
   });
@@ -292,12 +308,7 @@ export function ContentSyncPanel({
   const remove = useAction({
     onStart: removeFailure.clear,
     run: (_input: undefined) => onRemove(),
-    onDone: async () => {
-      setConfirmRemove(false);
-      onDraftChange(null);
-      await onReload();
-      done.show(intl.formatMessage(doneMarkMessages.removed), "remove");
-    },
+    onDone: () => setConfirmRemove(false),
     onFail: (_input, error) => removeFailure.show(intl.formatMessage(messages.removeError), error),
   });
 
@@ -438,15 +449,7 @@ export function ContentSyncPanel({
       ? "project-sync-repository-error"
       : undefined;
   const showNoRepositories =
-    canManage && connectionsListed && !gitlab.connected && !bitbucket.connected && !saved;
-  // A service that isn't available can't be chosen, unless the sync already uses it. GitHub
-  // repositories sync from their Automation settings in Integrations for now, which a GitHub sync
-  // here would duplicate.
-  const providerAvailable: Record<SyncProvider, boolean> = {
-    github: false,
-    gitlab: !connectionsListed || gitlab.connected,
-    bitbucket: !connectionsListed || bitbucket.connected,
-  };
+    canManage && !saved && PROVIDERS.every(({ value }) => !providerAvailable[value]);
   const unavailableProviders = PROVIDERS.filter(
     (provider) =>
       !providerAvailable[provider.value] &&
@@ -503,8 +506,6 @@ export function ContentSyncPanel({
                   <ArrowsClockwiseIcon className="size-4" data-icon="inline-start" />
                   <FormattedMessage {...messages.syncNow} />
                 </Button>
-              ) : showNoRepositories ? (
-                done.markAt("remove")
               ) : null
             }
           />
@@ -572,9 +573,7 @@ export function ContentSyncPanel({
                           <>
                             {" "}
                             <Text tagName="span" tone="subtle" size="inherit">
-                              <FormattedMessage
-                                {...UNAVAILABLE_PROVIDER_TEXT[provider.value].label}
-                              />
+                              <FormattedMessage {...messages.providerNotSetUp} />
                             </Text>
                           </>
                         ) : null}
@@ -595,7 +594,7 @@ export function ContentSyncPanel({
                   <FieldDescription>
                     {unavailableProviders.map((provider) => (
                       <Fragment key={provider}>
-                        <FormattedMessage {...UNAVAILABLE_PROVIDER_TEXT[provider].hint} />{" "}
+                        <FormattedMessage {...UNAVAILABLE_PROVIDER_HINT[provider]} />{" "}
                       </Fragment>
                     ))}
                     {renderIntegrationsLink({
@@ -821,16 +820,22 @@ export function ContentSyncPanel({
                   onCheckedChange={(checked) => update({ approveExistingTranslations: checked })}
                 />
               ) : null}
-              {isBitbucket ? (
+              {isGitLab ? null : (
                 <SwitchCard
                   id="project-sync-on-push"
                   label={<FormattedMessage {...messages.syncOnPushLabel} />}
-                  description={<FormattedMessage {...messages.syncOnPushHelp} />}
+                  description={
+                    <FormattedMessage
+                      {...(isBitbucket
+                        ? messages.syncOnPushBitbucketHelp
+                        : messages.syncOnPushHelp)}
+                    />
+                  }
                   checked={values.syncOnPush}
                   disabled={fieldsDisabled}
                   onCheckedChange={(checked) => update({ syncOnPush: checked })}
                 />
-              ) : null}
+              )}
               <Field density="compact">
                 <FieldLabel htmlFor="project-sync-schedule">
                   <FormattedMessage {...messages.scheduleLabel} />
@@ -899,7 +904,7 @@ export function ContentSyncPanel({
                       <FormattedMessage {...messages.remove} />
                     </Button>
                   ) : (
-                    (done.markAt("remove") ?? <Text tagName="span" size="inherit" />)
+                    <Text tagName="span" size="inherit" />
                   )}
                   <Button
                     type="submit"

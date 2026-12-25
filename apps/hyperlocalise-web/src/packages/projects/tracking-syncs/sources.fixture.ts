@@ -43,7 +43,7 @@ export const busyProject: ProjectSources = {
   sources: [
     source({
       id: "sync",
-      setUpIn: "project_settings",
+      setUpIn: "sync",
       service: "gitlab",
       name: "acme/storefront",
       branch: "main",

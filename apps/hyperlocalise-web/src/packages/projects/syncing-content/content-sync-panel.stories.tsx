@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn, waitFor } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 import type { ContentSync, SyncConnections, SyncRun } from "./content-sync";
 import { ContentSyncPanel } from "./content-sync-panel";
@@ -142,6 +142,46 @@ export const Edited: Story = {
 };
 
 export const NotSetUp: Story = { args: { contentSync: { sync: null, runs: [] } } };
+
+/** A GitHub sync can also start on a push. */
+export const NewGitHubSync: Story = {
+  args: {
+    contentSync: { sync: null, runs: [] },
+    connections: {
+      data: {
+        ...connections,
+        connections: [
+          { provider: "github", connectionId: "ios", resourceKey: "acme/ios-app", branch: "main" },
+          ...connections.connections,
+        ],
+      },
+      isLoaded: true,
+      isPrevious: false,
+      isError: false,
+    },
+  },
+  render: Edited.render,
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("combobox", { name: "Repository" }));
+    await userEvent.click(
+      await within(document.body).findByRole("option", { name: "acme/ios-app" }),
+    );
+    await userEvent.type(canvas.getByRole("textbox", { name: "Repository folder" }), "Resources");
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Language file paths" }),
+      "{{{{locale}}.strings",
+    );
+    await userEvent.click(canvas.getByRole("switch", { name: "Sync on push" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Save/ }));
+    await expect(args.onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: "github",
+        projectFolder: "github/acme/ios-app",
+        syncOnPush: true,
+      }),
+    );
+  },
+};
 
 export const NothingConnected: Story = {
   args: {

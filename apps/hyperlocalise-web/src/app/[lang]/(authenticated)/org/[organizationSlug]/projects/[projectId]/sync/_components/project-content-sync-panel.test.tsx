@@ -24,9 +24,17 @@ const api = vi.hoisted(() => ({
   get: vi.fn(),
   getConnections: vi.fn(),
   put: vi.fn(),
+  post: vi.fn(),
   postRun: vi.fn(),
   delete: vi.fn(),
 }));
+
+const leaveTo = vi.hoisted(() => vi.fn());
+
+vi.mock(
+  "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard",
+  () => ({ useUnsavedChangesLeaveGuard: () => ({ leaveGuardDialog: null, leaveTo }) }),
+);
 
 vi.mock("@/components/app-shell/org-nav-link", () => ({
   OrgNavLink: (props: { href: string }) => <a {...props} />,
@@ -42,6 +50,7 @@ vi.mock("@/lib/api-client-instance", () => ({
               "content-sync": {
                 $get: api.get,
                 $put: api.put,
+                $post: api.post,
                 $delete: api.delete,
                 connections: { $get: api.getConnections },
                 runs: { $post: api.postRun },
@@ -185,6 +194,7 @@ function renderPanel(
     }),
   );
   api.put.mockResolvedValue(jsonResponse(200, { sync: savedSync }));
+  api.post.mockResolvedValue(jsonResponse(201, { sync: { ...savedSync, id: "sync_2" } }));
   api.postRun.mockResolvedValue(jsonResponse(202, { run: runs[0] }));
   render(
     <QueryClientProvider
@@ -194,6 +204,7 @@ function renderPanel(
         <ProjectContentSyncPanel
           organizationSlug="acme"
           projectId="project_1"
+          syncId={input.sync === null ? null : "sync_1"}
           canManage={input.canManage ?? true}
         />
       </IntlProvider>
@@ -246,6 +257,7 @@ describe("ProjectContentSyncPanel", () => {
     await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
     expect(api.put).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", projectId: "project_1" },
+      query: { syncId: "sync_1" },
       json: {
         schedule: "hourly",
         syncConfig: expect.objectContaining({
@@ -305,7 +317,7 @@ describe("ProjectContentSyncPanel", () => {
 
     expect(
       await screen.findByText(
-        "Connect GitLab or Bitbucket in Integrations to sync this project. A GitHub repository syncs from its Automation settings there.",
+        "Connect GitHub, GitLab or Bitbucket in Integrations to sync this project.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Integrations" })).toHaveAttribute(
@@ -439,6 +451,22 @@ describe("ProjectContentSyncPanel", () => {
     expect(screen.getByText("The sync stopped unexpectedly.")).toBeInTheDocument();
   });
 
+  it("goes back to the Sync page once the sync is removed", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    api.delete.mockResolvedValue({ ok: true, status: 204 });
+
+    await user.click(await screen.findByRole("button", { name: "Remove sync" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove sync" }),
+    );
+
+    await waitFor(() => expect(leaveTo).toHaveBeenCalledWith("/org/acme/projects/project_1/sync"));
+    expect(api.delete).toHaveBeenCalledWith(
+      expect.objectContaining({ query: { syncId: "sync_1" } }),
+    );
+  });
+
   it("explains a refused removal while a run is going", async () => {
     const user = userEvent.setup();
     renderPanel();
@@ -479,8 +507,8 @@ describe("ProjectContentSyncPanel", () => {
       await user.click(screen.getByRole("switch", { name: "Sync on push" }));
       await user.click(screen.getByRole("button", { name: "Save" }));
 
-      await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
-      expect(api.put).toHaveBeenCalledWith({
+      await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+      expect(api.post).toHaveBeenCalledWith({
         param: { organizationSlug: "acme", projectId: "project_1" },
         json: {
           schedule: "manual",
@@ -495,6 +523,7 @@ describe("ProjectContentSyncPanel", () => {
           },
         },
       });
+      expect(leaveTo).toHaveBeenCalledWith("/org/acme/projects/project_1/sync/sync_2");
     });
 
     it("says Bitbucket must be connected again when the workspace connection lapsed", async () => {
@@ -547,6 +576,7 @@ describe("ProjectContentSyncPanel", () => {
       await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
       expect(api.put).toHaveBeenCalledWith({
         param: { organizationSlug: "acme", projectId: "project_1" },
+        query: { syncId: "sync_1" },
         json: {
           schedule: "hourly",
           syncConfig: {
@@ -574,7 +604,7 @@ describe("ProjectContentSyncPanel", () => {
       expect(picker).toHaveTextContent("Website (git.acme.example) (default)");
       expect(api.getConnections).toHaveBeenLastCalledWith({
         param: { organizationSlug: "acme", projectId: "project_1" },
-        query: {},
+        query: { syncId: "sync_1" },
       });
 
       // Another connection lists other projects, so the repository is chosen again. While they
@@ -588,7 +618,7 @@ describe("ProjectContentSyncPanel", () => {
       await waitFor(() =>
         expect(api.getConnections).toHaveBeenLastCalledWith({
           param: { organizationSlug: "acme", projectId: "project_1" },
-          query: { gitlabConnectionId: codeConnection.id },
+          query: { syncId: "sync_1", gitlabConnectionId: codeConnection.id },
         }),
       );
       expect(screen.getByRole("combobox", { name: "GitLab connection" })).toHaveTextContent("Code");
@@ -598,6 +628,7 @@ describe("ProjectContentSyncPanel", () => {
           connections: [{ provider: "gitlab", connectionId: "9", resourceKey: "code/site" }],
           gitlab: { ...gitlabConnected, connectionId: codeConnection.id },
           gitlabConnections: [webConnection, codeConnection],
+          bitbucket: { connected: false, needsReconnect: false, available: false },
         }),
       );
       expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -744,7 +775,9 @@ describe("ProjectContentSyncPanel", () => {
         gitlab: gitlabConnected,
       });
 
-      // A new sync starts on GitLab and lists only its repositories.
+      // A new sync starts with the first service that is set up, and lists only its repositories.
+      await user.click(await screen.findByRole("combobox", { name: "Repository service" }));
+      await user.click(await screen.findByRole("option", { name: "GitLab" }));
       await user.click(await screen.findByRole("combobox", { name: "Repository" }));
       expect(screen.queryByRole("option", { name: "acme/web" })).not.toBeInTheDocument();
       await user.click(await screen.findByRole("option", { name: "acme/app" }));
@@ -762,8 +795,8 @@ describe("ProjectContentSyncPanel", () => {
       expect(paths).toHaveValue("{{locale}}.json");
       await user.click(screen.getByRole("button", { name: "Save" }));
 
-      await waitFor(() => expect(api.put).toHaveBeenCalledTimes(1));
-      expect(api.put.mock.calls[0]![0].json.syncConfig).toEqual({
+      await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+      expect(api.post.mock.calls[0]![0].json.syncConfig).toEqual({
         provider: "gitlab",
         connectionId: "42",
         resourceKey: "acme/app",
@@ -773,19 +806,19 @@ describe("ProjectContentSyncPanel", () => {
       });
     });
 
-    it("can't choose GitHub for a new sync, which is set up in Integrations", async () => {
+    it("starts a new sync with the service that is set up, and says how to set up the others", async () => {
       const user = userEvent.setup();
       renderPanel({
         sync: null,
-        connections: [
-          { provider: "github", connectionId: "repo_1", resourceKey: "acme/web" },
-          { provider: "gitlab", connectionId: "42", resourceKey: "acme/app" },
-        ],
+        connections: [{ provider: "gitlab", connectionId: "42", resourceKey: "acme/app" }],
         gitlab: gitlabConnected,
       });
 
+      expect(await screen.findByRole("combobox", { name: "Repository service" })).toHaveTextContent(
+        "GitLab",
+      );
       await user.click(await screen.findByRole("combobox", { name: "Repository service" }));
-      expect(await screen.findByRole("option", { name: "GitHub Not available" })).toHaveAttribute(
+      expect(await screen.findByRole("option", { name: "GitHub Not set up" })).toHaveAttribute(
         "aria-disabled",
         "true",
       );
@@ -798,7 +831,7 @@ describe("ProjectContentSyncPanel", () => {
         "true",
       );
       expect(
-        screen.getByText(/Sync a GitHub repository from its Automation settings in Integrations\./),
+        screen.getByText(/Enable a GitHub repository in Integrations to sync from GitHub\./),
       ).toBeInTheDocument();
       expect(
         screen.getByText(/Connect Bitbucket in Integrations to sync from Bitbucket\./),
@@ -832,7 +865,7 @@ describe("ProjectContentSyncPanel", () => {
         "aria-disabled",
         "true",
       );
-      expect(screen.getByRole("option", { name: "GitHub Not available" })).toHaveAttribute(
+      expect(screen.getByRole("option", { name: "GitHub Not set up" })).toHaveAttribute(
         "aria-disabled",
         "true",
       );
