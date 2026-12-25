@@ -20,20 +20,12 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { JobDetailTaskView } from "./job-detail-task-view";
 
-vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children: ReactNode }) => (
-    <a href={href}>{children}</a>
-  ),
-}));
-
 function renderView(renderReportSection?: () => ReactNode) {
   return render(
     <IntlProvider locale="en" messages={{}}>
       <JobDetailTaskView
         isLoading={false}
         jobId="job_release"
-        organizationSlug="acme"
-        projectId="project_web"
         properties={[]}
         renderExtraMain={() => <p>Overview content</p>}
         renderReportSection={renderReportSection}

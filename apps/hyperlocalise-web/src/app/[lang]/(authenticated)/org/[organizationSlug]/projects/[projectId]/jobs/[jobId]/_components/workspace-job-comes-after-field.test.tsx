@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -29,38 +29,26 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { JobComesAfterField } from "./job-comes-after-field";
+import { WorkspaceJobComesAfterField } from "./workspace-job-comes-after-field";
 
-function renderForTaskOwner() {
+function renderField(waiting: boolean) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" messages={{}}>
-        <JobComesAfterField
+        <WorkspaceJobComesAfterField
           organizationSlug="acme"
           projectId="project_1"
           afterJobId="job_post_edit"
-          waiting
-          linkOnlyWhenReadable
+          waiting={waiting}
         />
       </IntlProvider>
     </QueryClientProvider>,
   );
 }
 
-describe("JobComesAfterField for someone here through a task", () => {
-  it("does not link to an earlier task the person cannot open", async () => {
-    mocks.getJob.mockRejectedValue(new Error("not found"));
-
-    renderForTaskOwner();
-
-    await waitFor(() => expect(mocks.getJob).toHaveBeenCalled());
-    expect(await screen.findByText("Earlier task")).toBeTruthy();
-    expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.getByText("This task opens when that one is marked done.")).toBeTruthy();
-  });
-
-  it("links to an earlier task that is also theirs", async () => {
+describe("WorkspaceJobComesAfterField", () => {
+  it("links to the earlier task by its title and says a waiting task opens after it", async () => {
     mocks.getJob.mockResolvedValue({
       job: {
         id: "job_post_edit",
@@ -72,9 +60,20 @@ describe("JobComesAfterField for someone here through a task", () => {
       },
     });
 
-    renderForTaskOwner();
+    renderField(true);
 
     const link = await screen.findByRole("link", { name: "Post-edit: guide.docx" });
     expect(link.getAttribute("href")).toBe("/org/acme/projects/project_1/jobs/job_post_edit");
+    expect(screen.getByText("This task opens when that one is marked done.")).toBeTruthy();
+    expect(mocks.getJob).toHaveBeenCalledWith("acme", "job_post_edit");
+  });
+
+  it("still links when the earlier task cannot be read, with no note once the task is open", async () => {
+    mocks.getJob.mockRejectedValue(new Error("not found"));
+
+    renderField(false);
+
+    expect(await screen.findByRole("link", { name: "Earlier task" })).toBeTruthy();
+    expect(screen.queryByText(/opens when/)).toBeNull();
   });
 });

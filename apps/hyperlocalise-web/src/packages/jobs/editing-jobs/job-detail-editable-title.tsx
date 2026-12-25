@@ -23,6 +23,7 @@ import { Title } from "@/components/ui/typography";
 
 import { jobDetailEditableTitleMessages as messages } from "./job-detail-editable-title.messages";
 
+/** The title of a job's page. People who may change it type straight into it. */
 export function JobDetailEditableTitle({
   title,
   editable,

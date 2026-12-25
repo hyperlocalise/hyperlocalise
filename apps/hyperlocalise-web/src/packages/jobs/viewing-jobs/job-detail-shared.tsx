@@ -18,7 +18,7 @@ import { FormattedMessage } from "react-intl";
 
 import { jobDetailSharedMessages as messages } from "./job-detail-shared.messages";
 
-export type JobDetailBackLinkRenderer = (props: { href: string; children: ReactNode }) => ReactNode;
+export type JobDetailBackLinkRenderer = (props: { children: ReactNode }) => ReactNode;
 
 export type JobDetailErrorRenderer = (props: { error: unknown }) => ReactNode;
 

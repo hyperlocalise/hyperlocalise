@@ -17,11 +17,12 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
 import { DueDate, DueDateIcon } from "@/components/ui/due-date";
+import { Row } from "@/components/ui/layout/row";
 import { PropertyPill } from "@/components/ui/property-menu";
 import { Text } from "@/components/ui/typography";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
-import { nativeJobDueDateFieldMessages as messages } from "./native-job-due-date-field.messages";
+import { jobDueDateInputMessages as messages } from "./job-due-date-input.messages";
 
 /** Catches a year typed one digit short. */
 const FIRST_DAY = "2000-01-01";
@@ -79,12 +80,11 @@ export function JobDueDateInput({
       }
     >
       {dueAt ? (
-        <DueDate
-          value={dueAt}
-          closed={closed}
-          showIcon={appearance === "text"}
-          showTooltip={false}
-        />
+        <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+          {/* Without DueDate's own icon, whose name would make this "Due date Due Jun 20". */}
+          {appearance === "text" ? <DueDateIcon value={dueAt} closed={closed} /> : null}
+          <DueDate value={dueAt} closed={closed} showIcon={false} showTooltip={false} />
+        </Row>
       ) : appearance === "pill" ? (
         intl.formatMessage(messages.setDueDate)
       ) : (

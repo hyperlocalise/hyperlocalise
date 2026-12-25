@@ -45,8 +45,8 @@ import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider
 import type { ExternalTmsProjectMemberMetadata } from "@/lib/providers/jobs/tms-provider-types";
 import { cn } from "@/lib/primitives/cn";
 
-import { JobAssigneeOverflowLabel } from "./job-assignee-overflow-label";
-import { getAssigneeOverflowParts } from "./job-assignee-overflow";
+import { JobAssigneeOverflowLabel } from "@/packages/jobs/editing-jobs/job-assignee-overflow-label";
+import { getAssigneeOverflowParts } from "@/packages/jobs/editing-jobs/job-assignee-overflow";
 import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
 import { jobDetailAssigneeFieldMessages as messages } from "./job-detail-assignee-field.messages";
 

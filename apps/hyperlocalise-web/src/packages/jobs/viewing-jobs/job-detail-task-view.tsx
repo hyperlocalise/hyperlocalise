@@ -33,13 +33,11 @@ import {
   type JobDetailErrorRenderer,
 } from "./job-detail-shared";
 import { jobDetailTaskViewMessages as messages } from "./job-detail-task-view.messages";
-import { buildJobsListHref } from "./job-detail-types";
 import {
   JobDetailView,
   type JobDetailViewMetric,
   type JobDetailViewProperty,
 } from "./job-detail-view";
-import { TmsLiveJobCommentsSection } from "./tms/tms-live-job-comments-section";
 
 export type JobDetailTaskDescriptionRenderer = (props: {
   description: string;
@@ -52,21 +50,10 @@ export type JobDetailTaskDescriptionRenderer = (props: {
   onSaved?: () => void;
 }) => ReactNode;
 
-export type JobDetailTaskFilesRenderer = (props: {
-  jobId: string;
-  organizationSlug: string;
-  projectId: string;
-}) => ReactNode;
-
-export type JobDetailTaskCommentsRenderer = (props: {
-  jobId: string;
-  organizationSlug: string;
-}) => ReactNode;
-
 type JobDetailTaskTab = "overview" | "files" | "comments" | "report";
 
+/** A job's page with its description, and tabs for what else it has: files, comments, a report. */
 export function JobDetailTaskView({
-  buildJobsListHref: buildJobsListHrefProp = buildJobsListHref,
   canEditDescription = false,
   description = "",
   error,
@@ -76,8 +63,6 @@ export function JobDetailTaskView({
   isLoading,
   jobId,
   metrics = [],
-  organizationSlug,
-  projectId,
   properties,
   renderBackLink,
   renderDescriptionField,
@@ -88,11 +73,9 @@ export function JobDetailTaskView({
   renderCommentsSection,
   renderReportSection,
   secondaryProperties = [],
-  showComments = false,
   statusPanel,
   title,
 }: {
-  buildJobsListHref?: typeof buildJobsListHref;
   canEditDescription?: boolean;
   description?: string;
   error?: unknown;
@@ -103,8 +86,6 @@ export function JobDetailTaskView({
   isLoading: boolean;
   jobId: string;
   metrics?: JobDetailViewMetric[];
-  organizationSlug: string;
-  projectId: string;
   properties: JobDetailViewProperty[];
   renderBackLink?: JobDetailBackLinkRenderer;
   renderDescriptionField?: JobDetailTaskDescriptionRenderer;
@@ -112,12 +93,13 @@ export function JobDetailTaskView({
   /** Files to read with the job, below its description. */
   referenceFiles?: ReactNode;
   renderExtraMain?: () => ReactNode;
-  renderFilesSection?: JobDetailTaskFilesRenderer;
-  renderCommentsSection?: JobDetailTaskCommentsRenderer;
+  /** The job's files, on a Files tab rendered only while it is open. */
+  renderFilesSection?: () => ReactNode;
+  /** The job's comments, on a Comments tab rendered only while it is open. */
+  renderCommentsSection?: () => ReactNode;
   /** The task's own report, on a Report tab rendered only while it is open. */
   renderReportSection?: () => ReactNode;
   secondaryProperties?: JobDetailViewProperty[];
-  showComments?: boolean;
   statusPanel?: ReactNode;
   title?: ReactNode;
 }) {
@@ -131,7 +113,7 @@ export function JobDetailTaskView({
     !hasDescription && canEditDescription && Boolean(renderDescriptionField);
   const showDescriptionSection = hasDescription || (canAddDescription && addingDescription);
   const hasFilesTab = Boolean(renderFilesSection);
-  const hasCommentsTab = showComments;
+  const hasCommentsTab = Boolean(renderCommentsSection);
   const hasReportTab = Boolean(renderReportSection);
   const useTabs = hasFilesTab || hasCommentsTab || hasReportTab;
 
@@ -178,16 +160,10 @@ export function JobDetailTaskView({
     ) : null;
 
   const filesSection =
-    hasFilesTab && activeTab === "files" && !isLoading
-      ? renderFilesSection?.({ jobId, organizationSlug, projectId })
-      : null;
+    hasFilesTab && activeTab === "files" && !isLoading ? renderFilesSection?.() : null;
 
   const commentsSection =
-    hasCommentsTab && activeTab === "comments"
-      ? (renderCommentsSection?.({ jobId, organizationSlug }) ?? (
-          <TmsLiveJobCommentsSection organizationSlug={organizationSlug} encodedJobId={jobId} />
-        ))
-      : null;
+    hasCommentsTab && activeTab === "comments" ? renderCommentsSection?.() : null;
 
   const mainContent = useTabs ? (
     <Tabs
@@ -257,10 +233,7 @@ export function JobDetailTaskView({
 
   return (
     <JobDetailView
-      buildJobsListHref={buildJobsListHrefProp}
       jobId={jobId}
-      organizationSlug={organizationSlug}
-      projectId={projectId}
       title={title}
       metrics={metrics}
       properties={properties}

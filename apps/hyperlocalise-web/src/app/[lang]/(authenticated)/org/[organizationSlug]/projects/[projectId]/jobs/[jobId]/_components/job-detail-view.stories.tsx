@@ -46,7 +46,7 @@ import {
   jobDetailTaskLayoutFromRecord,
 } from "./job-detail-layout-helpers";
 import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
-import { JobDueDateInput } from "./job-due-date-input";
+import { JobDueDateInput } from "@/packages/jobs/editing-jobs/job-due-date-input";
 import { buildJobActivity } from "@/packages/jobs/following-jobs/job-activity";
 import { JobActivityView } from "@/packages/jobs/following-jobs/job-activity-view";
 import {
@@ -57,7 +57,7 @@ import {
   timedOutJobEvents,
   JOB_ACTIVITY_FIXTURE_START,
 } from "@/packages/jobs/following-jobs/job-activity.fixture";
-import { JobDetailTaskView } from "./job-detail-task-view";
+import { JobDetailTaskView } from "@/packages/jobs/viewing-jobs/job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
 import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
 import { JobProviderDetailSectionView } from "./job-provider-detail-section-view";
@@ -146,8 +146,6 @@ function taskViewArgsFromRecord(job: JobDetailRecord) {
   const layout = jobDetailTaskLayoutFromRecord(job, storyIntl);
   return {
     jobId: job.id,
-    organizationSlug,
-    projectId,
     isLoading: false,
     title: layout.title,
     metrics: layout.metrics,
@@ -160,8 +158,6 @@ function taskViewArgsFromLiveJob(job: typeof liveJob) {
   const layout = jobDetailTaskLayoutFromLiveJob(job, storyIntl);
   return {
     jobId: job.id,
-    organizationSlug,
-    projectId,
     isLoading: false,
     title: layout.title,
     metrics: layout.metrics,
@@ -197,20 +193,12 @@ function liveCrowdinHeaderActions() {
   );
 }
 
-function liveFilesSection({
-  jobId,
-  organizationSlug: orgSlug,
-  projectId: projId,
-}: {
-  jobId: string;
-  organizationSlug: string;
-  projectId: string;
-}) {
+function liveFilesSection() {
   return (
     <JobSourceFilesPanel
-      organizationSlug={orgSlug}
-      projectId={projId}
-      encodedJobId={jobId}
+      organizationSlug={organizationSlug}
+      projectId={projectId}
+      encodedJobId={liveJob.id}
       files={liveSourceFiles}
       highlightLocale="fr-FR"
     />
@@ -330,7 +318,6 @@ export const LiveCrowdinTask: Story = {
       />
     ),
     renderFilesSection: liveFilesSection,
-    showComments: true,
     renderCommentsSection: liveCommentsSection,
   },
   play: async ({ canvas }) => {
@@ -393,7 +380,6 @@ export const CommentsLoading: Story = {
   args: {
     ...taskViewArgsFromLiveJob(liveJob),
     renderFilesSection: liveFilesSection,
-    showComments: true,
     renderCommentsSection: () => <p className="text-sm text-muted-foreground">Loading comments…</p>,
   },
   play: async ({ canvas }) => {
@@ -405,8 +391,6 @@ export const CommentsLoading: Story = {
 export const Loading: Story = {
   args: {
     jobId: nativeJob.id,
-    organizationSlug,
-    projectId,
     isLoading: true,
     properties: [],
   },
@@ -415,8 +399,6 @@ export const Loading: Story = {
 export const LoadError: Story = {
   args: {
     jobId: nativeJob.id,
-    organizationSlug,
-    projectId,
     isLoading: false,
     error: "Failed to load job (404)",
     properties: [],
