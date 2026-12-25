@@ -39,7 +39,7 @@ import { List, ListItem } from "@/components/ui/list";
 import {
   ProjectAccessLanguages,
   ProjectAccessPathList,
-} from "../../_components/project-access-path";
+} from "@/packages/projects/sharing-projects/project-access-path";
 
 import { memberProjectAccessSheetMessages as messages } from "./member-project-access-sheet.messages";
 import { getRoleLabel, type MembersListMember } from "./members-settings-view-model";

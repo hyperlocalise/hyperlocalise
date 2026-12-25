@@ -18,7 +18,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating-queries/create-issue-dialog.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
-import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
+import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
 import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
 import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { projectDueDateMessages } from "@/packages/projects/tracking-projects/project-due-date.messages";

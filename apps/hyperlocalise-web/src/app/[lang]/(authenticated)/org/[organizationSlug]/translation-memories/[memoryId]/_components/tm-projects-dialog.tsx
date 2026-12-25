@@ -26,9 +26,9 @@ import { Reorder, useDragControls } from "motion/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { MemoryPenaltySelect } from "@/components/translation-memory/memory-penalty-select";
-import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
-import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
+import { MemoryPenaltySelect } from "@/packages/projects/using-translation-memories/memory-penalty-select";
+import { MemoryRoleSelect } from "@/packages/projects/using-translation-memories/memory-role-select";
+import { memoryRoleSelectMessages } from "@/packages/projects/using-translation-memories/memory-role-select.messages";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

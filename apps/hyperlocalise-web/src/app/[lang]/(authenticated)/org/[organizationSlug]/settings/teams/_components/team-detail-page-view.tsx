@@ -18,8 +18,8 @@ import { DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { TeamRole } from "@/lib/teams/team.schema";
-import { AiSwitch } from "@/components/ai-switch/ai-switch";
-import { aiSwitchMessages } from "@/components/ai-switch/ai-switch.messages";
+import { AiSwitch } from "@/packages/ai/switching-ai/ai-switch";
+import { aiSwitchMessages } from "@/packages/ai/switching-ai/ai-switch.messages";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
