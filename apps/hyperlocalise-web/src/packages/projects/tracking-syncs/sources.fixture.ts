@@ -65,7 +65,7 @@ export const busyProject: ProjectSources = {
       fileCount: 12,
       trigger: "push",
       status: "running",
-      lastSyncedAt: ago(1),
+      lastSyncedAt: ago(2 * HOUR),
     }),
     source({
       id: "contentful",

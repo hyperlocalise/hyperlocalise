@@ -35,6 +35,11 @@ const CAUSES: Record<SyncCause, MessageDescriptor> = {
   file_not_found: messages.fileNotFound,
 };
 
+/** The cause as a word or two, for a sentence of its own next to the name of the sync. */
+export function sourceCauseMessage(cause: SyncCause): MessageDescriptor {
+  return CAUSES[cause];
+}
+
 const FIRST_START: Partial<Record<SourceTrigger, MessageDescriptor>> = {
   hourly: messages.startsAtNextRun,
   daily: messages.startsAtNextRun,
