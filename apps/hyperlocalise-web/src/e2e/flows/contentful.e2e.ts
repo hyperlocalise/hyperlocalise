@@ -514,7 +514,10 @@ describe("Contentful", () => {
       await row.getByRole("button", { name: uiText(rowMessages.manage) }).click();
       const disconnect = { name: uiText(panelMessages.disconnect), exact: true };
       await row.getByRole("button", disconnect).click({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("alertdialog").getByRole("button", disconnect).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: uiText(panelMessages.disconnectConfirm), exact: true })
+        .click();
       await row
         .getByRole("button", { name: uiText(rowMessages.connect), exact: true })
         .waitFor({ timeout: UI_TIMEOUT_MS });

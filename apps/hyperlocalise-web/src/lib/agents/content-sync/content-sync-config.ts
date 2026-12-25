@@ -19,6 +19,7 @@ import {
   contentSyncNeedsProviderFolder,
   RUNNABLE_CONTENT_SYNC_PROVIDERS,
   type ContentSyncConfig,
+  type ContentSyncProvider,
 } from "./content-sync-types";
 import { isSafeContentSyncFolder, normalizeContentSyncFolder } from "./content-sync-paths";
 import type {
@@ -92,6 +93,7 @@ export function resolveContentSyncRepositoryTarget(
 
 export function validateContentSyncConfig(
   config: ContentSyncConfig | null,
+  providers: ReadonlySet<ContentSyncProvider> = RUNNABLE_CONTENT_SYNC_PROVIDERS,
 ): Result<ContentSyncConfig, WorkspaceAutomationConfigValidationError> {
   if (!config) {
     return err({
@@ -100,7 +102,7 @@ export function validateContentSyncConfig(
     });
   }
 
-  if (!RUNNABLE_CONTENT_SYNC_PROVIDERS.has(config.provider)) {
+  if (!providers.has(config.provider)) {
     return err({
       code: "content_sync_provider_not_ready",
       message:
@@ -131,6 +133,12 @@ export function validateContentSyncConfig(
     return err({
       code: "content_sync_folder_invalid",
       message: "Choose a safe relative folder path.",
+    });
+  }
+  if (normalized.provider === "contentful" && !normalized.contentTypeIds?.length) {
+    return err({
+      code: "content_sync_content_types_required",
+      message: "Choose which content types to bring in.",
     });
   }
   if (contentSyncNeedsPathTemplate(normalized.provider)) {

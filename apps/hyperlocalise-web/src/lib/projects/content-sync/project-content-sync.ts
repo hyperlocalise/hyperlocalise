@@ -20,6 +20,7 @@ import {
 import {
   contentSyncNeedsProviderFolder,
   normalizeContentSyncConfig,
+  PROJECT_CONTENT_SYNC_PROVIDERS,
   type ContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-types";
 import {
@@ -27,6 +28,7 @@ import {
   mergeGithubRepositoryAutomationSettings,
   normalizeStoredGithubRepositoryAutomationSettings,
 } from "@/lib/agents/github/github-repository-automation-settings";
+import { executeContentfulContentSync } from "@/lib/agents/content-sync/execute-contentful-content-sync";
 import { executeContentSyncConfig } from "@/lib/agents/content-sync/execute-content-sync";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 import type {
@@ -120,7 +122,10 @@ export async function getProjectContentSync(input: {
 }
 
 export type ContentSyncClash = {
-  code: "content_sync_folder_taken" | "content_sync_repository_taken";
+  code:
+    | "content_sync_folder_taken"
+    | "content_sync_repository_taken"
+    | "content_sync_content_types_taken";
   /** The sync that is in the way. */
   resourceKey: string;
 };
@@ -132,7 +137,8 @@ function foldersOverlap(left: string, right: string) {
 /**
  * What keeps a sync from being saved next to the project's other ones. Two syncs can't share a
  * project folder, because each hides the files there that its own repository doesn't have. Nor can
- * they move the same files of one branch, because both would open a pull request for them.
+ * they move the same files of one branch, because both would open a pull request for them, or the
+ * same entries of one Contentful space, because each would take the other's translations for edits.
  */
 export function findContentSyncClash(
   config: ContentSyncConfig,
@@ -142,6 +148,16 @@ export function findContentSyncClash(
   for (const other of others.map(normalizeStoredContentSyncConfig)) {
     if (foldersOverlap(next.projectFolder, other.projectFolder)) {
       return { code: "content_sync_folder_taken", resourceKey: other.resourceKey };
+    }
+    if (next.provider === "contentful") {
+      const taken = other.provider === "contentful" ? (other.contentTypeIds ?? []) : [];
+      if (
+        next.connectionId === other.connectionId &&
+        next.contentTypeIds?.some((id) => taken.includes(id))
+      ) {
+        return { code: "content_sync_content_types_taken", resourceKey: other.resourceKey };
+      }
+      continue;
     }
     if (
       next.provider === other.provider &&
@@ -608,7 +624,10 @@ export async function executeProjectContentSyncRun(input: {
       return;
     }
 
-    const config = validateContentSyncConfig(normalizeContentSyncConfig(row.sync.syncConfig));
+    const config = validateContentSyncConfig(
+      normalizeContentSyncConfig(row.sync.syncConfig),
+      PROJECT_CONTENT_SYNC_PROVIDERS,
+    );
     if (isErr(config)) {
       await finishProjectContentSyncRun({
         runId: input.runId,
@@ -618,15 +637,21 @@ export async function executeProjectContentSyncRun(input: {
     }
 
     provider = config.value.provider;
-    const result = await executeContentSyncConfig({
+    const run = {
       organizationId: row.sync.organizationId,
       projectId: row.sync.projectId,
-      workflowId: row.sync.id,
       runId: row.run.id,
       syncConfig: config.value,
-      // One branch per sync, so a scheduled sync keeps updating its open pull request.
-      pullRequestBranchKey: `sync-${row.sync.id}`,
-    });
+    };
+    const result =
+      provider === "contentful"
+        ? await executeContentfulContentSync({ ...run, syncId: row.sync.id })
+        : await executeContentSyncConfig({
+            ...run,
+            workflowId: row.sync.id,
+            // One branch per sync, so a scheduled sync keeps updating its open pull request.
+            pullRequestBranchKey: `sync-${row.sync.id}`,
+          });
     await finishProjectContentSyncRun({
       runId: input.runId,
       outcome: isErr(result)

@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
@@ -92,5 +93,47 @@ export const projectContentSyncRuns = pgTable(
   (table) => [
     index("idx_project_content_sync_runs_sync_created").on(table.syncId, table.createdAt),
     index("idx_project_content_sync_runs_status_started").on(table.status, table.startedAt),
+  ],
+);
+
+/**
+ * The entries of a content service, such as Contentful, that a sync keeps as files. A repository
+ * sync has none, because its files already have paths.
+ */
+export const projectContentSyncEntries = pgTable(
+  "project_content_sync_entries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    syncId: uuid("sync_id")
+      .notNull()
+      .references(() => projectContentSyncs.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    /** The entry's id in the service. */
+    entryId: text("entry_id").notNull(),
+    /** The entry's file in the project. It stays the same when the entry's title changes. */
+    sourcePath: text("source_path").notNull(),
+    /**
+     * Service locale -> field -> hash of the translation the sync last imported or sent. A
+     * translation there with another hash was changed by someone, so the sync leaves it alone.
+     */
+    knownTranslations: jsonb("known_translations")
+      .$type<Record<string, Record<string, string>>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("project_content_sync_entries_sync_entry_key").on(table.syncId, table.entryId),
+    index("idx_project_content_sync_entries_project_path").on(table.projectId, table.sourcePath),
+    index("idx_project_content_sync_entries_org").on(table.organizationId),
   ],
 );

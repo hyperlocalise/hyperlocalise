@@ -173,6 +173,7 @@ function renderPanel(
     };
     gitlabConnections?: unknown[];
     bitbucket?: { connected: boolean; needsReconnect?: boolean; available: boolean };
+    contentful?: unknown;
     runs?: unknown[];
   } = {},
 ) {
@@ -192,6 +193,7 @@ function renderPanel(
       gitlab: input.gitlab ?? { connected: false, available: false, connectionId: null },
       gitlabConnections: input.gitlabConnections ?? [],
       bitbucket: input.bitbucket ?? { connected: false, needsReconnect: false, available: false },
+      contentful: input.contentful ?? { connections: [], connectionId: null, contentTypes: null },
     }),
   );
   api.put.mockResolvedValue(jsonResponse(200, { sync: savedSync }));
@@ -300,6 +302,50 @@ describe("ProjectContentSyncPage", () => {
     );
   });
 
+  it("saves which Contentful content types to bring in, with nothing a repository has", async () => {
+    const user = userEvent.setup();
+    renderPanel({
+      sync: {
+        ...savedSync,
+        syncConfig: {
+          provider: "contentful",
+          connectionId: "space_1",
+          resourceKey: "Marketing site",
+          providerFolder: "",
+          projectFolder: "contentful/site",
+          contentTypeIds: ["article"],
+        },
+      },
+      contentful: {
+        connections: [
+          { id: "space_1", name: "Marketing site", spaceId: "abc", environmentId: "master" },
+        ],
+        connectionId: "space_1",
+        contentTypes: [
+          { id: "article", name: "Article" },
+          { id: "page", name: "Landing page" },
+        ],
+      },
+    });
+    await user.click(await screen.findByRole("button", { name: "Content types: Article" }));
+    await user.click(await screen.findByRole("option", { name: "Landing page" }));
+    await user.keyboard("{Escape}");
+    expect(api.getConnections).toHaveBeenCalledWith(
+      expect.objectContaining({
+        query: { syncId: "sync_1", contentfulConnectionId: "space_1" },
+      }),
+    );
+    expect(screen.queryByRole("textbox", { name: "Branch" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.put).toHaveBeenCalled());
+    expect(api.put.mock.calls[0]![0]).toMatchObject({
+      json: {
+        syncConfig: { provider: "contentful", contentTypeIds: ["article", "page"] },
+      },
+    });
+    expect(api.put.mock.calls[0]![0].json.syncConfig).not.toHaveProperty("pathTemplate");
+  });
+
   it("starts a run with Sync now", async () => {
     const user = userEvent.setup();
     renderPanel();
@@ -324,7 +370,7 @@ describe("ProjectContentSyncPage", () => {
 
     expect(
       await screen.findByText(
-        "No service is connected yet. Connect GitHub, GitLab or Bitbucket in Integrations, then add a sync here.",
+        "No service is connected yet. Connect GitHub, GitLab, Bitbucket or Contentful in Integrations, then add a sync here.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Integrations" })).toHaveAttribute(
@@ -400,7 +446,7 @@ describe("ProjectContentSyncPage", () => {
     await user.type(folder, "locales\\en");
 
     expect(
-      screen.getByText("Use a folder path inside the repository, such as locales."),
+      screen.getByText("Use a plain folder path, such as locales or app/locales."),
     ).toBeInTheDocument();
     expect(folder).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -642,6 +688,7 @@ describe("ProjectContentSyncPage", () => {
           gitlab: { ...gitlabConnected, connectionId: codeConnection.id },
           gitlabConnections: [webConnection, codeConnection],
           bitbucket: { connected: false, needsReconnect: false, available: false },
+          contentful: { connections: [], connectionId: null, contentTypes: null },
         }),
       );
       expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -848,7 +895,9 @@ describe("ProjectContentSyncPage", () => {
         "aria-disabled",
         "true",
       );
-      expect(screen.getByText("Set up GitHub and Bitbucket in Integrations")).toBeInTheDocument();
+      expect(
+        screen.getByText("Set up GitHub, Bitbucket, and Contentful in Integrations"),
+      ).toBeInTheDocument();
     });
 
     it("keeps a saved GitHub sync's service and can't switch it to an unconnected GitLab", async () => {
@@ -864,7 +913,9 @@ describe("ProjectContentSyncPage", () => {
         "aria-disabled",
         "true",
       );
-      expect(screen.getByText("Set up GitLab and Bitbucket in Integrations")).toBeInTheDocument();
+      expect(
+        screen.getByText("Set up GitLab, Bitbucket, and Contentful in Integrations"),
+      ).toBeInTheDocument();
     });
 
     it("keeps a saved GitLab sync's service after GitLab is disconnected", async () => {

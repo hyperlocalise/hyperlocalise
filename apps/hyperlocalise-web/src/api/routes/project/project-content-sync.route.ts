@@ -33,11 +33,14 @@ import {
 import { validateContentSyncConfig } from "@/lib/agents/content-sync/content-sync-config";
 import {
   normalizeContentSyncConfig,
+  PROJECT_CONTENT_SYNC_PROVIDERS,
   type ContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-types";
 import { enqueueActivityLogEvent } from "@/lib/activity-log/activity-log-writer";
 import { getBitbucketRepository, listBitbucketRepositories } from "@/lib/bitbucket/client";
 import { loadBitbucketAccess } from "@/lib/bitbucket/pipes";
+import { ContentfulManagementClient } from "@/lib/contentful/client";
+import { loadContentfulConnectionWithToken } from "@/lib/contentful/contentful-connection-access";
 import { env } from "@/lib/env";
 import { PROJECT_ARCHIVED_ERROR } from "@/lib/projects/archived-project";
 import { reconcilePushWebhook } from "@/lib/projects/content-sync/push-webhook";
@@ -90,11 +93,13 @@ const validateConnectionsQuery = validator("query", (value, c) => {
   const parsed = z
     .object({
       gitlabConnectionId: z.string().uuid().optional(),
+      contentfulConnectionId: z.string().uuid().optional(),
       syncId: z.string().uuid().optional(),
     })
     .safeParse({
       syncId: value.syncId || undefined,
       gitlabConnectionId: value.gitlabConnectionId || undefined,
+      contentfulConnectionId: value.contentfulConnectionId || undefined,
     });
   if (!parsed.success) {
     return validationErrorResponse(
@@ -175,6 +180,16 @@ function readPushError(pushed: unknown): { code: string; message: string } | nul
   return typeof code === "string" && typeof message === "string" ? { code, message } : null;
 }
 
+/** The project's languages that the Contentful space has no locale for. */
+function readMissingLocales(pushed: unknown): string[] {
+  return pushed &&
+    typeof pushed === "object" &&
+    "missingLocales" in pushed &&
+    Array.isArray(pushed.missingLocales)
+    ? pushed.missingLocales.filter((locale): locale is string => typeof locale === "string")
+    : [];
+}
+
 function readFileReports(pulled: unknown): unknown[] {
   return pulled && typeof pulled === "object" && "files" in pulled && Array.isArray(pulled.files)
     ? (pulled.files as unknown[])
@@ -219,15 +234,17 @@ function readHiddenKeys(pulled: unknown) {
   });
 }
 
-type GitSyncProvider = "github" | "gitlab" | "bitbucket";
+type SyncProvider = "github" | "gitlab" | "bitbucket" | "contentful";
 
-function isGitSyncProvider(value: unknown): value is GitSyncProvider {
-  return value === "github" || value === "gitlab" || value === "bitbucket";
+function isSyncProvider(value: unknown): value is SyncProvider {
+  return (
+    value === "github" || value === "gitlab" || value === "bitbucket" || value === "contentful"
+  );
 }
 
-function syncProvider(sync: { syncConfig: Record<string, unknown> } | null): GitSyncProvider {
+function syncProvider(sync: { syncConfig: Record<string, unknown> } | null): SyncProvider {
   const provider = sync?.syncConfig.provider;
-  return provider === "gitlab" || provider === "bitbucket" ? provider : "github";
+  return isSyncProvider(provider) ? provider : "github";
 }
 
 /** The saved GitLab project, so the connections list can include it even past the listing's cap. */
@@ -250,7 +267,7 @@ function savedBitbucketRepository(sync: { syncConfig: Record<string, unknown> } 
     : undefined;
 }
 
-function serializeRun(run: ProjectContentSyncRunRow, syncProvider: GitSyncProvider) {
+function serializeRun(run: ProjectContentSyncRunRow, syncProvider: SyncProvider) {
   const pulled = run.summary?.pulled;
   const pushed = run.summary?.pushed;
   // Recorded with the run since the sync can move between services; older runs follow the sync.
@@ -261,7 +278,7 @@ function serializeRun(run: ProjectContentSyncRunRow, syncProvider: GitSyncProvid
       : null;
   return {
     id: run.id,
-    provider: isGitSyncProvider(provider) ? provider : syncProvider,
+    provider: isSyncProvider(provider) ? provider : syncProvider,
     trigger: run.trigger,
     status: run.status,
     // A failed run may carry only the service it ran with.
@@ -271,6 +288,7 @@ function serializeRun(run: ProjectContentSyncRunRow, syncProvider: GitSyncProvid
           skipped: readSummaryCount(pulled, "skipped"),
           failed: readSummaryCount(pulled, "failed"),
           unmatched: readSummaryCount(pulled, "unmatched"),
+          remaining: readSummaryCount(pulled, "remaining"),
         }
       : null,
     hiddenKeys: readHiddenKeys(pulled).slice(0, HIDDEN_KEY_FILE_LIMIT),
@@ -283,6 +301,9 @@ function serializeRun(run: ProjectContentSyncRunRow, syncProvider: GitSyncProvid
       ? readSummaryCount(pushed, "unsupported") + readSummaryCount(pushed, "unreadable")
       : null,
     conflicts: pushed ? readSummaryCount(pushed, "conflicts") : null,
+    kept: pushed ? readSummaryCount(pushed, "kept") : null,
+    notReached: pushed ? readSummaryCount(pushed, "remaining") : null,
+    missingLocales: readMissingLocales(pushed),
     pushError: readPushError(pushed),
     pullRequestUrl: typeof pullRequestUrl === "string" ? pullRequestUrl : null,
     errorCode: run.errorCode,
@@ -350,7 +371,7 @@ const GITLAB_CONNECTION_REMOVED_ERROR: SyncConnectionError = {
 };
 
 type SyncConnectionOption = {
-  provider: GitSyncProvider;
+  provider: SyncProvider;
   connectionId: string;
   resourceKey: string;
   /** The branch a GitHub repository was enabled with; a GitLab sync names its own. */
@@ -543,12 +564,60 @@ async function listBitbucketSyncConnections(
   };
 }
 
+const CONTENTFUL_CONNECTION_REMOVED_ERROR: SyncConnectionError = {
+  code: "content_sync_contentful_connection_removed",
+  message:
+    "The chosen Contentful connection no longer exists or is turned off. Choose another connection.",
+};
+
+const CONTENTFUL_UNREACHABLE_ERROR: SyncConnectionError = {
+  code: "content_sync_contentful_unavailable",
+  message: "Contentful couldn't be reached. Try again or check the connection in Integrations.",
+};
+
+async function listContentfulSyncConnections(organizationId: string) {
+  const connections = schema.contentfulConnections;
+  return db
+    .select({
+      id: connections.id,
+      name: connections.displayName,
+      spaceId: connections.spaceId,
+      environmentId: connections.environmentId,
+    })
+    .from(connections)
+    .where(and(eq(connections.organizationId, organizationId), eq(connections.enabled, true)))
+    .orderBy(asc(connections.displayName), asc(connections.id));
+}
+
+type ContentfulSpaceContentTypes = {
+  connectionName: string;
+  contentTypes: { id: string; name: string }[];
+};
+
+async function loadContentfulContentTypes(
+  organizationId: string,
+  connectionId: string,
+): Promise<Result<ContentfulSpaceContentTypes, SyncConnectionError>> {
+  const loaded = await loadContentfulConnectionWithToken({ organizationId, connectionId });
+  if (!loaded?.connection.enabled) {
+    return err(CONTENTFUL_CONNECTION_REMOVED_ERROR);
+  }
+  const contentTypes = await new ContentfulManagementClient({
+    accessToken: loaded.token,
+    spaceId: loaded.connection.spaceId,
+    environmentId: loaded.connection.environmentId,
+  }).listContentTypes();
+  return isErr(contentTypes)
+    ? err(CONTENTFUL_UNREACHABLE_ERROR)
+    : ok({ connectionName: loaded.connection.displayName, contentTypes: contentTypes.value });
+}
+
 /** Checks the connection belongs to the workspace and fills in what the provider owns. */
 async function resolveSyncConnection(input: {
   organizationId: string;
   syncConfig: ContentSyncConfig;
 }): Promise<Result<ContentSyncConfig, SyncConnectionError>> {
-  const validated = validateContentSyncConfig(input.syncConfig);
+  const validated = validateContentSyncConfig(input.syncConfig, PROJECT_CONTENT_SYNC_PROVIDERS);
   if (isErr(validated)) {
     return validated;
   }
@@ -659,6 +728,35 @@ async function resolveSyncConnection(input: {
       const { gitlabConnectionId: _gitlabConnectionId, ...bitbucket } = config;
       return ok({ ...bitbucket, resourceKey: repository.value.fullName });
     }
+    case "contentful": {
+      if (!z.string().uuid().safeParse(config.connectionId).success) {
+        return err(CONTENTFUL_CONNECTION_REMOVED_ERROR);
+      }
+      const space = await loadContentfulContentTypes(input.organizationId, config.connectionId);
+      if (isErr(space)) {
+        return space;
+      }
+      const chosen = new Set(config.contentTypeIds);
+      const contentTypeIds = space.value.contentTypes
+        .map(({ id }) => id)
+        .filter((id) => chosen.has(id));
+      if (contentTypeIds.length < chosen.size) {
+        return err({
+          code: "content_sync_content_type_missing",
+          message: "Contentful no longer has one of the content types. Choose them again.",
+        });
+      }
+      return ok({
+        provider: config.provider,
+        connectionId: config.connectionId,
+        resourceKey: space.value.connectionName,
+        providerFolder: "",
+        projectFolder: config.projectFolder,
+        contentTypeIds,
+        importExistingTranslations: config.importExistingTranslations,
+        existingTranslationStatus: config.existingTranslationStatus,
+      });
+    }
     default:
       return err({
         code: "content_sync_provider_not_ready",
@@ -760,6 +858,8 @@ async function saveSync(input: {
 }
 
 const CLASH_MESSAGES: Record<ContentSyncClash["code"], string> = {
+  content_sync_content_types_taken:
+    "Another sync of this project already brings in one of these content types. Change that sync, or choose other content types.",
   content_sync_folder_taken:
     "Another sync of this project uses this project folder, one inside it or one around it. Choose a separate folder.",
   content_sync_repository_taken:
@@ -772,6 +872,7 @@ function saveErrorResponse(c: JsonContext, error: SaveError) {
       return notFoundResponse(c, error.code);
     case "content_sync_folder_taken":
     case "content_sync_repository_taken":
+    case "content_sync_content_types_taken":
       return conflictResponse(c, error.code, error.message);
     case "content_sync_automation_overlap":
       return conflictResponse(
@@ -893,7 +994,20 @@ export function createProjectContentSyncRoutes(
           ? saved.syncConfig.gitlabConnectionId
           : null;
       const askedConnectionId = c.req.valid("query").gitlabConnectionId ?? savedConnectionId;
-      const [gitlab, gitlabConnections, bitbucket] = await Promise.all([
+      const contentfulConnections = await listContentfulSyncConnections(
+        resolved.project.organizationId,
+      );
+      // The content types of the connection asked for, else the saved sync's, else the first.
+      const contentfulConnectionId =
+        c.req.valid("query").contentfulConnectionId ??
+        (saved?.syncConfig.provider === "contentful" &&
+        typeof saved.syncConfig.connectionId === "string"
+          ? saved.syncConfig.connectionId
+          : (contentfulConnections[0]?.id ?? null));
+      const [contentTypes, gitlab, gitlabConnections, bitbucket] = await Promise.all([
+        contentfulConnectionId
+          ? loadContentfulContentTypes(resolved.project.organizationId, contentfulConnectionId)
+          : null,
         listGitLabSyncConnections(
           resolved.project.organizationId,
           askedConnectionId,
@@ -936,6 +1050,14 @@ export function createProjectContentSyncRoutes(
             connected: bitbucket.connected,
             needsReconnect: bitbucket.needsReconnect,
             available: bitbucket.available,
+          },
+          contentful: {
+            connections: contentfulConnections,
+            /** The connection the content types belong to. */
+            connectionId: contentfulConnectionId,
+            /** Null when Contentful couldn't be read. */
+            contentTypes:
+              contentTypes && !isErr(contentTypes) ? contentTypes.value.contentTypes : null,
           },
         },
         200,

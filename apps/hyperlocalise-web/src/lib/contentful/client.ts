@@ -23,6 +23,7 @@ const CONTENTFUL_CMA_BASE_URL = "https://api.contentful.com";
 const CONTENTFUL_UPLOAD_BASE_URL = "https://upload.contentful.com";
 /** Contentful allows about seven calls a second for each token, whoever makes them. */
 const MAX_RATE_LIMIT_RETRIES = 5;
+const ENTRY_PAGE_SIZE = 100;
 /** A longer wait means that a limit other than the one for each second is reached. */
 const MAX_RATE_LIMIT_WAIT_SECONDS = 30;
 
@@ -321,6 +322,50 @@ export class ContentfulManagementClient {
       undefined,
       "get_entry",
     );
+  }
+
+  /**
+   * Every published entry of a content type, oldest first, each as an editor sees it now. An entry
+   * that was never published, or is unpublished or archived, is left out.
+   */
+  async listPublishedEntries(input: {
+    contentTypeId: string;
+  }): Promise<Result<ContentfulEntry[], ContentfulClientError>> {
+    let pageSize = ENTRY_PAGE_SIZE;
+    // By id, because an entry that moves between pages while they are read comes twice.
+    const entries = new Map<string, ContentfulEntry>();
+    let skip = 0;
+    let total = Number.POSITIVE_INFINITY;
+
+    while (skip < total) {
+      const query = new URLSearchParams({
+        content_type: input.contentTypeId,
+        order: "sys.createdAt,sys.id",
+        limit: String(pageSize),
+        skip: String(skip),
+      });
+      const responseResult = await this.request<{ total: number; items: ContentfulEntry[] }>(
+        this.environmentPath(`/entries?${query}`),
+        undefined,
+        "list_entries",
+      );
+      if (isErr(responseResult)) {
+        const { status, message } = responseResult.error;
+        // Contentful limits how large one answer may be, so long entries come fewer at a time.
+        if (status === 400 && /response size/i.test(message) && pageSize > 1) {
+          pageSize = Math.ceil(pageSize / 4);
+          continue;
+        }
+        return err(responseResult.error);
+      }
+      for (const entry of responseResult.value.items) {
+        entries.set(entry.sys.id, entry);
+      }
+      total = responseResult.value.total;
+      skip += pageSize;
+    }
+
+    return ok([...entries.values()].filter((entry) => entry.sys.publishedVersion !== undefined));
   }
 
   async getContentType(

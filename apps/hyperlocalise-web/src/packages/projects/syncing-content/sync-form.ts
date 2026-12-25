@@ -38,7 +38,12 @@ export type SyncConnectionsLoad = {
   isError: boolean;
 };
 
-type RequiredField = "repository" | "providerFolder" | "pathTemplate" | "projectFolder";
+type RequiredField =
+  | "repository"
+  | "providerFolder"
+  | "pathTemplate"
+  | "projectFolder"
+  | "contentTypes";
 
 const UNSAFE_FOLDER_CHARACTERS = /[\\:*?"<>|]/;
 
@@ -68,6 +73,8 @@ function draftsEqual(a: SyncDraft, b: SyncDraft) {
     a.pathTemplate.trim() === b.pathTemplate.trim() &&
     a.providerFolder.trim() === b.providerFolder.trim() &&
     a.projectFolder.trim() === b.projectFolder.trim() &&
+    a.contentTypeIds.length === b.contentTypeIds.length &&
+    a.contentTypeIds.every((id) => b.contentTypeIds.includes(id)) &&
     a.schedule === b.schedule
   );
 }
@@ -115,11 +122,25 @@ export function syncForm({
       Boolean(connections.data?.connections.some(({ provider }) => provider === "github")),
     gitlab: !isListed || Boolean(connections.data?.gitlab.connected),
     bitbucket: !isListed || Boolean(connections.data?.bitbucket.connected),
+    contentful: !isListed || Boolean(connections.data?.contentful.connections.length),
+  };
+  const contentfulConnections = connections.data?.contentful.connections ?? [];
+  /** What a service starts with: Contentful with its first connection, a repository with none. */
+  const startOf = (provider: SyncProvider) => {
+    const [connection] = provider === "contentful" ? contentfulConnections : [];
+    return {
+      provider,
+      connectionId: connection?.id ?? "",
+      resourceKey: connection?.name ?? "",
+      projectFolder: connection
+        ? defaultContentSyncProjectFolder({ provider, resourceKey: connection.name })
+        : "",
+    };
   };
   // A new sync starts with the first service that is set up.
   const base = savedDraft ?? {
     ...initialSyncDraft(null),
-    provider: SYNC_PROVIDERS.find((provider) => isAvailable[provider]) ?? "github",
+    ...startOf(SYNC_PROVIDERS.find((provider) => isAvailable[provider]) ?? "github"),
   };
   const values = draft ?? base;
   // The projects shown are only ever the chosen connection's; the connections list is the same
@@ -136,6 +157,12 @@ export function syncForm({
     needsReconnect: false,
     available: false,
   };
+  const isContentful = values.provider === "contentful";
+  // The content types shown are only ever the chosen connection's. Undefined while they load.
+  const contentTypes =
+    connections.data?.contentful.connectionId === values.connectionId
+      ? connections.data.contentful.contentTypes
+      : undefined;
   const gitlabConnections = connections.data?.gitlabConnections ?? [];
   // The connection the listed projects belong to. A draft without one uses the default.
   const gitlabConnectionId = values.gitlabConnectionId || gitlab.connectionId || "";
@@ -162,8 +189,12 @@ export function syncForm({
   const isProjectFolderUnsafe = folderIsUnsafe(values.projectFolder);
   const missing = new Set<RequiredField>();
   if (!values.connectionId) missing.add("repository");
-  if (!values.providerFolder.trim()) missing.add("providerFolder");
-  if (!values.pathTemplate.trim()) missing.add("pathTemplate");
+  if (isContentful) {
+    if (values.contentTypeIds.length === 0) missing.add("contentTypes");
+  } else {
+    if (!values.providerFolder.trim()) missing.add("providerFolder");
+    if (!values.pathTemplate.trim()) missing.add("pathTemplate");
+  }
   if (!values.projectFolder.trim()) missing.add("projectFolder");
 
   const update = (patch: Partial<SyncDraft>) => onDraftChange({ ...values, ...patch });
@@ -189,17 +220,22 @@ export function syncForm({
     gitlabConnections,
     gitlabConnectionId,
     isGitLabConnectionRemoved,
+    isContentful,
+    contentfulConnections,
+    contentTypes,
     repositories,
     repository:
       repositories.find(({ connectionId }) => connectionId === values.connectionId) ?? null,
-    /** The chosen repository is not among those the service lists. */
+    /** The chosen repository or Contentful connection is not among those the service lists. */
     isRepositoryMissing:
       canManage &&
       isListed &&
       isProviderListed &&
       !isGitLabConnectionRemoved &&
       Boolean(values.connectionId) &&
-      !repositories.some(({ connectionId }) => connectionId === values.connectionId),
+      !(isContentful
+        ? contentfulConnections.some(({ id }) => id === values.connectionId)
+        : repositories.some(({ connectionId }) => connectionId === values.connectionId)),
     /** Nothing is connected that a new sync could use. */
     hasNoService: !saved && SYNC_PROVIDERS.every((provider) => !isAvailable[provider]),
     unavailableProviders: SYNC_PROVIDERS.filter(
@@ -211,15 +247,15 @@ export function syncForm({
       if (provider === values.provider) {
         return;
       }
+      const start = startOf(provider);
       update({
-        provider,
-        connectionId: "",
-        resourceKey: "",
+        ...start,
+        contentTypeIds: [],
         gitlabConnectionId: "",
         syncOnPush: false,
         importExistingTranslations: false,
         approveExistingTranslations: false,
-        projectFolder: hasOwnProjectFolder(values) ? values.projectFolder : "",
+        projectFolder: hasOwnProjectFolder(values) ? values.projectFolder : start.projectFolder,
       });
     },
     /** Another connection lists other projects, so the chosen one no longer applies. */
@@ -234,6 +270,7 @@ export function syncForm({
         projectFolder: hasOwnProjectFolder(values) ? values.projectFolder : "",
       });
     },
+    /** Chooses a repository, or a Contentful connection, whose content types are its own. */
     chooseRepository: ({
       connectionId,
       resourceKey,
@@ -244,6 +281,7 @@ export function syncForm({
       update({
         connectionId,
         resourceKey,
+        contentTypeIds: connectionId === values.connectionId ? values.contentTypeIds : [],
         // Follow the repository while the folder is still the previous repository's default.
         projectFolder: hasOwnProjectFolder(values)
           ? values.projectFolder

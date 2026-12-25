@@ -47,6 +47,7 @@ import {
 } from "../content-sync";
 import { projectContentSyncPanelMessages as messages } from "../content-sync-panel.messages";
 import type { SyncForm } from "../sync-form";
+import { ContentfulOptions } from "./contentful-options";
 
 export type RenderIntegrationsLink = (props: {
   className?: string;
@@ -57,12 +58,14 @@ const BEHAVIOUR = {
   github: messages.githubBehaviour,
   gitlab: messages.gitlabBehaviour,
   bitbucket: messages.bitbucketBehaviour,
+  contentful: messages.contentfulBehaviour,
 } satisfies Record<SyncProvider, unknown>;
 
 const MISSING_REPOSITORY = {
   github: messages.errorRepositoryNotEnabled,
   gitlab: messages.errorGitLabProjectNotFound,
   bitbucket: messages.errorBitbucketRepositoryNotFound,
+  contentful: messages.errorContentfulConnectionRemoved,
 } satisfies Record<SyncProvider, unknown>;
 
 type ExistingTranslations = "skip" | "review" | "approved";
@@ -97,6 +100,8 @@ function emptyListReason({ values, isListed, repositories, ...form }: SyncForm) 
           : !form.bitbucket.available
             ? messages.bitbucketUnavailable
             : messages.noBitbucketRepositories;
+    case "contentful":
+      return null;
   }
 }
 
@@ -119,7 +124,7 @@ function AccessBadge({
   ) : null;
 }
 
-/** The options of a repository sync: which repository, which files, and when it runs. */
+/** The options of a sync: which service, what to bring in from it, and when it runs. */
 export function SyncOptions({
   form,
   disabled,
@@ -279,138 +284,158 @@ export function SyncOptions({
         </OptionRow>
       ) : null}
 
-      <OptionRow
-        label={repositoryLabel}
-        error={
-          form.isRepositoryMissing ? (
-            <FormattedMessage {...MISSING_REPOSITORY[values.provider]} />
-          ) : form.connectionsFailed ? (
-            <FormattedMessage {...messages.loadConnectionsError} />
-          ) : missing("repository") ? (
-            <FormattedMessage {...messages.repositoryRequired} />
-          ) : null
-        }
-        help={
-          listReason ? (
-            <>
-              <FormattedMessage {...listReason} />{" "}
-              {integrationsLink(<FormattedMessage {...messages.openIntegrations} />)}
-            </>
-          ) : limits.length > 0 ? (
-            limits.map((limit) => (
-              <Text key={limit.id} tagName="span" size="inherit" display="block">
-                <FormattedMessage {...limit} />
-              </Text>
-            ))
-          ) : null
-        }
-      >
-        <PropertyMenu
-          showCaret
-          width="xl"
-          name={repositoryLabel}
-          icon={<OriginIcon origin={values.provider} size="small" />}
-          empty={!values.connectionId}
-          value={
-            values.connectionId ? (
-              <bdi dir="ltr">{values.resourceKey}</bdi>
-            ) : (
-              <FormattedMessage {...messages.repositoryPlaceholder} />
-            )
-          }
+      {form.isContentful ? (
+        <ContentfulOptions
+          form={form}
           disabled={disabled}
-          searchPlaceholder={intl.formatMessage(messages.searchRepositories)}
-          groups={[
-            {
-              id: "repositories",
-              options: repositories.map((option) => ({
-                value: option.connectionId,
-                label: option.resourceKey,
-                cutLabel: "middle",
-                icon: <OriginIcon origin={values.provider} size="small" />,
-                note: <AccessBadge repository={option} />,
-                checked: option.connectionId === values.connectionId,
-                onSelect: () => form.chooseRepository(option),
-              })),
-            },
-          ]}
+          showMissing={showMissing}
+          integrationsLink={integrationsLink}
         />
-        <AccessBadge repository={repository} />
-      </OptionRow>
-      <OptionRow
-        label={<FormattedMessage {...messages.branchLabel} />}
-        help={<FormattedMessage {...messages.branchHelp} />}
-      >
-        <OptionInput
-          label={intl.formatMessage(messages.branchLabel)}
-          icon={<BranchesIcon />}
-          dir="ltr"
-          spellCheck={false}
-          autoCapitalize="none"
-          value={values.branch}
-          placeholder={repository?.branch ?? intl.formatMessage(messages.branchPlaceholder)}
-          disabled={disabled}
-          onValueChange={(branch) => update({ branch })}
-        />
-      </OptionRow>
+      ) : (
+        <>
+          <OptionRow
+            label={repositoryLabel}
+            error={
+              form.isRepositoryMissing ? (
+                <FormattedMessage {...MISSING_REPOSITORY[values.provider]} />
+              ) : form.connectionsFailed ? (
+                <FormattedMessage {...messages.loadConnectionsError} />
+              ) : missing("repository") ? (
+                <FormattedMessage {...messages.repositoryRequired} />
+              ) : null
+            }
+            help={
+              listReason ? (
+                <>
+                  <FormattedMessage {...listReason} />{" "}
+                  {integrationsLink(<FormattedMessage {...messages.openIntegrations} />)}
+                </>
+              ) : limits.length > 0 ? (
+                limits.map((limit) => (
+                  <Text key={limit.id} tagName="span" size="inherit" display="block">
+                    <FormattedMessage {...limit} />
+                  </Text>
+                ))
+              ) : null
+            }
+          >
+            <PropertyMenu
+              showCaret
+              width="xl"
+              name={repositoryLabel}
+              icon={<OriginIcon origin={values.provider} size="small" />}
+              empty={!values.connectionId}
+              value={
+                values.connectionId ? (
+                  <bdi dir="ltr">{values.resourceKey}</bdi>
+                ) : (
+                  <FormattedMessage {...messages.repositoryPlaceholder} />
+                )
+              }
+              disabled={disabled}
+              searchPlaceholder={intl.formatMessage(messages.searchRepositories)}
+              groups={[
+                {
+                  id: "repositories",
+                  options: repositories.map((option) => ({
+                    value: option.connectionId,
+                    label: option.resourceKey,
+                    cutLabel: "middle",
+                    icon: <OriginIcon origin={values.provider} size="small" />,
+                    note: <AccessBadge repository={option} />,
+                    checked: option.connectionId === values.connectionId,
+                    onSelect: () => form.chooseRepository(option),
+                  })),
+                },
+              ]}
+            />
+            <AccessBadge repository={repository} />
+          </OptionRow>
+          <OptionRow
+            label={<FormattedMessage {...messages.branchLabel} />}
+            help={<FormattedMessage {...messages.branchHelp} />}
+          >
+            <OptionInput
+              label={intl.formatMessage(messages.branchLabel)}
+              icon={<BranchesIcon />}
+              dir="ltr"
+              spellCheck={false}
+              autoCapitalize="none"
+              value={values.branch}
+              placeholder={repository?.branch ?? intl.formatMessage(messages.branchPlaceholder)}
+              disabled={disabled}
+              onValueChange={(branch) => update({ branch })}
+            />
+          </OptionRow>
+        </>
+      )}
 
       <OptionSection title={<FormattedMessage {...messages.filesSection} />}>
-        <OptionRow
-          label={<FormattedMessage {...messages.providerFolderLabel} />}
-          error={
-            form.isProviderFolderUnsafe ? (
-              <FormattedMessage {...messages.errorFolderUnsafe} />
-            ) : missing("providerFolder") ? (
-              <FormattedMessage {...messages.providerFolderRequired} />
-            ) : null
-          }
-          help={<FormattedMessage {...messages.providerFolderHelp} />}
-        >
-          <OptionInput
-            label={intl.formatMessage(messages.providerFolderLabel)}
-            width="full"
-            icon={<FolderSimpleIcon />}
-            dir="ltr"
-            spellCheck={false}
-            autoCapitalize="none"
-            value={values.providerFolder}
-            placeholder={intl.formatMessage(messages.providerFolderPlaceholder)}
-            disabled={disabled}
-            invalid={form.isProviderFolderUnsafe || missing("providerFolder")}
-            onValueChange={(providerFolder) => update({ providerFolder })}
-          />
-        </OptionRow>
-        <OptionRow
-          label={<FormattedMessage {...messages.pathTemplateLabel} />}
-          error={
-            form.isPathTemplateInvalid ? (
-              <FormattedMessage
-                {...messages.errorPathTemplateInvalid}
-                values={SYNC_MESSAGE_VALUES}
+        {form.isContentful ? null : (
+          <>
+            <OptionRow
+              label={<FormattedMessage {...messages.providerFolderLabel} />}
+              error={
+                form.isProviderFolderUnsafe ? (
+                  <FormattedMessage {...messages.errorFolderUnsafe} />
+                ) : missing("providerFolder") ? (
+                  <FormattedMessage {...messages.providerFolderRequired} />
+                ) : null
+              }
+              help={<FormattedMessage {...messages.providerFolderHelp} />}
+            >
+              <OptionInput
+                label={intl.formatMessage(messages.providerFolderLabel)}
+                width="full"
+                icon={<FolderSimpleIcon />}
+                dir="ltr"
+                spellCheck={false}
+                autoCapitalize="none"
+                value={values.providerFolder}
+                placeholder={intl.formatMessage(messages.providerFolderPlaceholder)}
+                disabled={disabled}
+                invalid={form.isProviderFolderUnsafe || missing("providerFolder")}
+                onValueChange={(providerFolder) => update({ providerFolder })}
               />
-            ) : missing("pathTemplate") ? (
-              <FormattedMessage
-                {...messages.errorPathTemplateRequired}
-                values={SYNC_MESSAGE_VALUES}
+            </OptionRow>
+            <OptionRow
+              label={<FormattedMessage {...messages.pathTemplateLabel} />}
+              error={
+                form.isPathTemplateInvalid ? (
+                  <FormattedMessage
+                    {...messages.errorPathTemplateInvalid}
+                    values={SYNC_MESSAGE_VALUES}
+                  />
+                ) : missing("pathTemplate") ? (
+                  <FormattedMessage
+                    {...messages.errorPathTemplateRequired}
+                    values={SYNC_MESSAGE_VALUES}
+                  />
+                ) : null
+              }
+              help={
+                <FormattedMessage {...messages.pathTemplateHelp} values={SYNC_MESSAGE_VALUES} />
+              }
+            >
+              <OptionInput
+                label={intl.formatMessage(messages.pathTemplateLabel)}
+                width="full"
+                icon={<TranslateIcon />}
+                dir="ltr"
+                spellCheck={false}
+                autoCapitalize="none"
+                value={values.pathTemplate}
+                placeholder={intl.formatMessage(
+                  messages.pathTemplatePlaceholder,
+                  SYNC_MESSAGE_VALUES,
+                )}
+                disabled={disabled}
+                invalid={form.isPathTemplateInvalid || missing("pathTemplate")}
+                onValueChange={(pathTemplate) => update({ pathTemplate })}
               />
-            ) : null
-          }
-          help={<FormattedMessage {...messages.pathTemplateHelp} values={SYNC_MESSAGE_VALUES} />}
-        >
-          <OptionInput
-            label={intl.formatMessage(messages.pathTemplateLabel)}
-            width="full"
-            icon={<TranslateIcon />}
-            dir="ltr"
-            spellCheck={false}
-            autoCapitalize="none"
-            value={values.pathTemplate}
-            placeholder={intl.formatMessage(messages.pathTemplatePlaceholder, SYNC_MESSAGE_VALUES)}
-            disabled={disabled}
-            invalid={form.isPathTemplateInvalid || missing("pathTemplate")}
-            onValueChange={(pathTemplate) => update({ pathTemplate })}
-          />
-        </OptionRow>
+            </OptionRow>
+          </>
+        )}
         <OptionRow
           label={<FormattedMessage {...messages.projectFolderLabel} />}
           error={
@@ -444,7 +469,9 @@ export function SyncOptions({
           help={
             <FormattedMessage
               {...{
-                skip: messages.existingSkipHelp,
+                skip: form.isContentful
+                  ? messages.existingSkipContentfulHelp
+                  : messages.existingSkipHelp,
                 review: messages.existingReviewHelp,
                 approved: messages.existingApprovedHelp,
               }[existing]}
@@ -540,24 +567,26 @@ export function SyncOptions({
             onValueChange={(schedule) => update({ schedule })}
           />
         </OptionRow>
-        <OptionRow
-          label={<FormattedMessage {...messages.syncOnPushLabel} />}
-          help={
-            values.provider === "github" ? null : (
-              <FormattedMessage
-                {...(isGitLab ? messages.syncOnPushGitLabHelp : messages.syncOnPushBitbucketHelp)}
-              />
-            )
-          }
-        >
-          <OptionCheckbox
-            checked={values.syncOnPush}
-            disabled={disabled}
-            onCheckedChange={(syncOnPush) => update({ syncOnPush })}
+        {form.isContentful ? null : (
+          <OptionRow
+            label={<FormattedMessage {...messages.syncOnPushLabel} />}
+            help={
+              values.provider === "github" ? null : (
+                <FormattedMessage
+                  {...(isGitLab ? messages.syncOnPushGitLabHelp : messages.syncOnPushBitbucketHelp)}
+                />
+              )
+            }
           >
-            <FormattedMessage {...messages.syncOnPushHelp} />
-          </OptionCheckbox>
-        </OptionRow>
+            <OptionCheckbox
+              checked={values.syncOnPush}
+              disabled={disabled}
+              onCheckedChange={(syncOnPush) => update({ syncOnPush })}
+            >
+              <FormattedMessage {...messages.syncOnPushHelp} />
+            </OptionCheckbox>
+          </OptionRow>
+        )}
       </OptionSection>
     </>
   );

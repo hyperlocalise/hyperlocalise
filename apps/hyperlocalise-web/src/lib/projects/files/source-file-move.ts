@@ -64,6 +64,7 @@ function connectorSyncedPath(input: { organizationId: string; projectId: string;
         "iterable_template_sync_states",
         "loops_email_sync_states",
         "sanity_document_sync_states",
+        "project_content_sync_entries",
       ].map(mapped),
       sql` union all `,
     )}
