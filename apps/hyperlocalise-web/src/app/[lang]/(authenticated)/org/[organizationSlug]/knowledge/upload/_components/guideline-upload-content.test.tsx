@@ -21,6 +21,7 @@ import { expect, it, vi } from "vite-plus/test";
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   attach: vi.fn(),
+  rememberAdded: vi.fn(),
   toastWarning: vi.fn(),
   store: {
     organizationSlug: "acme",
@@ -50,6 +51,7 @@ vi.mock("../store/guideline-upload-store-context", () => ({
   useGuidelineUploadPageStore: () => mocks.store,
 }));
 vi.mock("../../_components/guideline-documents", () => ({
+  rememberAddedGuidelines: mocks.rememberAdded,
   useGuidelineDocumentUpload: () => ({
     isPending: false,
     mutate: (_input: unknown, options: { onSuccess: (document: { id: string }) => void }) =>
@@ -79,6 +81,7 @@ it("adds the guideline to the other projects when one fails, and can't save it t
 
   await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/org/acme/knowledge"));
   expect(mocks.attach).toHaveBeenCalledTimes(3);
+  expect(mocks.rememberAdded).toHaveBeenCalledWith(expect.anything(), "acme", ["doc_1"]);
   expect(mocks.toastWarning).toHaveBeenCalledWith(
     "Guideline saved and added to 2 of 3 projects. Project is archived. You can add the rest from the guideline.",
   );

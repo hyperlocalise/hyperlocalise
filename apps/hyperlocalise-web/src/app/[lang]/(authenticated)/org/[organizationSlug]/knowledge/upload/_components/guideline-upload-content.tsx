@@ -29,7 +29,10 @@ import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { useGuidelineDocumentUpload } from "../../_components/guideline-documents";
+import {
+  rememberAddedGuidelines,
+  useGuidelineDocumentUpload,
+} from "../../_components/guideline-documents";
 import { GuidelineNotionDialog } from "../../_components/guideline-notion-dialog";
 import { guidelineDocumentsSectionMessages } from "../../_components/guideline-documents-section.messages";
 import { GuidelineTextDocumentDialog } from "../../_components/guideline-text-document-dialog";
@@ -141,6 +144,7 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
     } else if (result.skipped.length > 0) {
       toast.info(intl.formatMessage(messages.assignStopped, { succeeded, total }));
     }
+    rememberAddedGuidelines(queryClient, organizationSlug, documentIds);
     router.push(backHref);
   };
 

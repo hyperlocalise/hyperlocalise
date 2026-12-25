@@ -22,10 +22,9 @@ import type { GuidelineSource } from "@/lib/go-svc/go-svc-guidelines-api";
 const mocks = vi.hoisted(() => ({
   checkSource: vi.fn(),
   unlinkSource: vi.fn(),
-  success: vi.fn(),
+  onUnlinked: vi.fn(),
 }));
 
-vi.mock("sonner", () => ({ toast: { success: mocks.success } }));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     loading: false,
@@ -55,6 +54,7 @@ function show(source: GuidelineSource, canUpdate = true) {
           document={document}
           source={source}
           canUpdate={canUpdate}
+          onUnlinked={mocks.onUnlinked}
         />
       </IntlProvider>
     </QueryClientProvider>,
@@ -74,7 +74,7 @@ describe("GuidelineSourcePanel", () => {
     ).toBe("https://notion.test/tone");
     await userEvent.click(screen.getByRole("button", { name: "Check now" }));
 
-    await waitFor(() => expect(mocks.success).toHaveBeenCalledWith("Updated from Notion"));
+    expect(await screen.findByText("Updated")).toBeInTheDocument();
     expect(mocks.checkSource).toHaveBeenCalledWith("acme", "d1");
   });
 
@@ -87,7 +87,16 @@ describe("GuidelineSourcePanel", () => {
     const dialog = await screen.findByRole("alertdialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Unlink" }));
 
-    await waitFor(() => expect(mocks.unlinkSource).toHaveBeenCalledWith("acme", "d1"));
+    await waitFor(() => expect(mocks.onUnlinked).toHaveBeenCalled());
+    expect(mocks.unlinkSource).toHaveBeenCalledWith("acme", "d1");
+  });
+
+  it("says that the page has no changes", async () => {
+    const document = show(working);
+    mocks.checkSource.mockResolvedValueOnce({ document, changed: false });
+
+    await userEvent.click(screen.getByRole("button", { name: "Check now" }));
+    expect(await screen.findByText("No changes")).toBeInTheDocument();
   });
 
   it("says why the page can't be read, also to people who can't change it", () => {

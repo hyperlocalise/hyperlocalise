@@ -16,6 +16,8 @@ import { fileURLToPath } from "node:url";
 import { config as loadDotenv } from "dotenv";
 import { defineConfig } from "vite-plus";
 
+import { SlowestFilesReporter } from "./src/e2e/slowest-files-reporter";
+
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 // Never .env: it points at the development database. The first file to set a value wins.
 loadDotenv({ path: [path.join(rootDir, ".env.e2e"), path.join(rootDir, "e2e/e2e.env")] });
@@ -136,6 +138,7 @@ export default defineConfig({
     testTimeout: 60_000,
     hookTimeout: 60_000,
     globalSetup: ["./src/e2e/global-setup.ts"],
+    reporters: ["default", new SlowestFilesReporter()],
     projects: [
       {
         extends: true,

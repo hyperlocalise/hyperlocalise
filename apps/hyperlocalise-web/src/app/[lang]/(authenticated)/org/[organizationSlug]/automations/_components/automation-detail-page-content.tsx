@@ -108,13 +108,19 @@ import {
   STARTED_RUNS_REFRESH_MS,
   followStartedRuns,
   type StartedRuns,
-} from "./automation-started-runs";
-import { useAssistantUndoSteps } from "./automation-assistant-undo-steps";
-import { AutomationShortcutAffordance, ShortcutHintAnchor } from "./automation-shortcut-hint";
-import { automationShortcutsMessages } from "./automation-shortcuts.messages";
+} from "@/packages/automations/following-runs/started-runs";
+import { useAssistantUndoSteps } from "@/packages/automations/editing-automations/assistant-undo-steps";
+import {
+  AutomationShortcutAffordance,
+  ShortcutHintAnchor,
+} from "@/packages/automations/editing-automations/automation-shortcut-hint";
+import { automationShortcutsMessages } from "@/packages/automations/editing-automations/automation-shortcuts.messages";
 import { useAutomationPowerShortcuts } from "./use-automation-power-shortcuts";
-import { useAutomationUndoNotice, useShortcutLabels } from "./automation-undo-controls";
-import { automationUndoMessages } from "./automation-undo.messages";
+import {
+  useAutomationUndoNotice,
+  useShortcutLabels,
+} from "@/packages/automations/editing-automations/automation-undo-controls";
+import { automationUndoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { isSlackChannelMissing } from "./slack-channel-select";
 import { useAutomationFieldErrors } from "./use-automation-field-errors";
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";

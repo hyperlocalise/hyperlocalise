@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Packages the worker Lambdas for docker-compose.e2e.yml and copies them to the volume at /out,
-# where setup-aws.sh picks them up. Build context is the repository root.
+# where setup-aws.py picks them up. Build context is the repository root.
 
 ARG GO_IMAGE=golang:1.27.5-bookworm
 
@@ -28,18 +28,21 @@ COPY docker/floci-e2e/forward ./docker/floci-e2e/forward
 # Built for the host's architecture: Floci runs functions in containers of that architecture.
 RUN --mount=type=cache,target=/root/.cache/go-build \
     set -eux; \
-    mkdir /workers; \
-    for dir in apps/*-lambda; do \
-        worker="$(basename "${dir}" -lambda)"; \
-        CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "/build/${worker}/bootstrap" "./${dir}"; \
-        zip -j "/workers/${worker}.zip" "/build/${worker}/bootstrap"; \
+    mkdir -p /workers /build; \
+    : "One go build for all of them, so shared packages are loaded once and the links run at the same time."; \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /build/ ./apps/*-lambda ./docker/floci-e2e/forward; \
+    cd /build; \
+    for lambda in *-lambda; do \
+        worker="${lambda%-lambda}"; \
+        mkdir "${worker}"; \
+        mv "${lambda}" "${worker}/bootstrap"; \
     done; \
     : "The chunk worker calls the AI mock, so it starts through the forwarder."; \
-    mkdir /build/forward; \
-    cp /build/file-translation-chunk/bootstrap /build/forward/handler; \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /build/forward/bootstrap ./docker/floci-e2e/forward; \
-    rm /workers/file-translation-chunk.zip; \
-    zip -j /workers/file-translation-chunk.zip /build/forward/bootstrap /build/forward/handler
+    mv file-translation-chunk/bootstrap file-translation-chunk/handler; \
+    mv forward file-translation-chunk/bootstrap; \
+    for worker in */; do \
+        zip -j "/workers/${worker%/}.zip" "${worker}"*; \
+    done
 
 FROM alpine:3.23
 RUN apk add --no-cache zip

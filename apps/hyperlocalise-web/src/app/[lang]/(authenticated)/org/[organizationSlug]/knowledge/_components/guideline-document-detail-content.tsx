@@ -14,12 +14,14 @@
  */
 import { GuidelineIcon } from "@/components/ui/app-icons";
 import { PageHeader } from "@/components/ui/page-header";
-import { useId, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DownloadSimpleIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { MarkdownPreview } from "@/packages/documents/editing-markdown/markdown-content";
@@ -36,7 +38,6 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { Title, TypographyP } from "@/components/ui/typography";
 import { LanguageList } from "@/components/ui/language";
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -48,6 +49,7 @@ import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import { GuidelineAlwaysApplySwitch } from "./guideline-always-apply-switch";
 import { GuidelineDocumentAssignments } from "./guideline-document-assignments";
 import { guidelineDocumentDetailMessages as messages } from "./guideline-document-detail-content.messages";
 import {
@@ -100,10 +102,10 @@ export function GuidelineDocumentDetailContent({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client, loading } = useGoSvcClient();
-  const switchId = useId();
   const [editing, setEditing] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const failure = useFailureNotice();
+  const done = useDoneMark();
 
   const backHref = projectId
     ? buildProjectPath(organizationSlug, projectId, "knowledge")
@@ -118,20 +120,27 @@ export function GuidelineDocumentDetailContent({
       guidelineDocumentsRefetchInterval(state.data ? [state.data] : undefined),
   });
   const refetchDocument = documentQuery.refetch;
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: ["guideline-document", organizationSlug, projectId, documentId],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
+      }),
+    ]);
 
   const updateMandatory = useMutation({
     onMutate: failure.clear,
     mutationFn: (mandatory: boolean) =>
       client.guidelines.updateDocument(organizationSlug, documentId, { mandatory }, projectId),
-    onError: (error) =>
-      failure.show(intl.formatMessage(messages.updateFailed), goSvcErrorMessage(error, "")),
-    onSettled: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["guideline-document", organizationSlug, projectId, documentId],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: guidelineDocumentsQueryKey(organizationSlug, projectId),
-      });
+    onSuccess: async () => {
+      await refresh();
+      done.show(intl.formatMessage(doneMarkMessages.saved), "always-apply");
+    },
+    onError: (error) => {
+      failure.show(intl.formatMessage(messages.updateFailed), goSvcErrorMessage(error, ""));
+      void refresh();
     },
   });
 
@@ -227,19 +236,13 @@ export function GuidelineDocumentDetailContent({
       <Rows spacing="1.5u">
         <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
           {canEdit ? (
-            <label
-              htmlFor={switchId}
-              className="flex items-center gap-2 text-sm text-muted-foreground"
-            >
-              <Switch
-                id={switchId}
-                size="sm"
-                checked={mandatory}
-                disabled={updateMandatory.isPending || document.status === "failed"}
-                onCheckedChange={(checked) => updateMandatory.mutate(checked)}
-              />
-              <FormattedMessage {...messages.mandatory} />
-            </label>
+            <GuidelineAlwaysApplySwitch
+              label={intl.formatMessage(messages.mandatory)}
+              checked={mandatory}
+              disabled={updateMandatory.isPending || document.status === "failed"}
+              mark={done.markAt("always-apply")}
+              onCheckedChange={(checked) => updateMandatory.mutate(checked)}
+            />
           ) : null}
           <Button
             type="button"
@@ -257,6 +260,7 @@ export function GuidelineDocumentDetailContent({
               <FormattedMessage {...messages.edit} />
             </Button>
           ) : null}
+          {done.markAt("text")}
         </Row>
         {failure.notice}
       </Rows>
@@ -267,6 +271,7 @@ export function GuidelineDocumentDetailContent({
           document={document}
           source={document.source}
           canUpdate={canEdit}
+          onUnlinked={() => done.show(intl.formatMessage(messages.unlinked), "text")}
         />
       ) : null}
 
@@ -314,9 +319,7 @@ export function GuidelineDocumentDetailContent({
           organizationSlug={organizationSlug}
           projectId={projectId}
           document={editing ? document : null}
-          onSaved={() => {
-            void refetchDocument();
-          }}
+          onSaved={() => done.show(intl.formatMessage(doneMarkMessages.saved), "text")}
         />
       ) : null}
     </Box>
