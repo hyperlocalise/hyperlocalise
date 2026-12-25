@@ -190,6 +190,27 @@ class MemoryNotion {
     this.tick("editMarkdown");
   }
 
+  async copyFile() {
+    this.tick("copyFile");
+    return "upload";
+  }
+
+  async findParagraphs(parentId: string, texts: ReadonlySet<string>) {
+    return new Map([...texts].map((text) => [text, { id: text, parentId }]));
+  }
+
+  async addFileAfter(input: { paragraph: { id: string; parentId: string }; fileUploadId: string }) {
+    const { id, parentId } = input.paragraph;
+    const { markdown } = this.pages.get(parentId)!;
+    this.edit(parentId, { markdown: markdown.replace(id, `${id}[${input.fileUploadId}]`) });
+  }
+
+  async deleteBlock(text: string) {
+    for (const [id, { markdown }] of this.pages) {
+      if (markdown.includes(text)) this.edit(id, { markdown: markdown.replace(text, "") });
+    }
+  }
+
   async replaceMarkdown(id: string, markdown: string) {
     this.writes.push("replace");
     this.edit(id, { markdown });
@@ -303,6 +324,18 @@ it("skips a chosen row that is in a target language", async () => {
   expect(await runImportNotionPages(input)).toMatchObject({ imported: 0, skippedOtherLanguage: 1 });
 });
 
+it("fails a chosen row whose columns can't be read, and keeps its texts", async () => {
+  const id = notion.add("Guide", "Text", { Notes: "Soft" });
+  notion.rows = [id];
+  const input = await automationWith([chosen(id)]);
+  await runImportNotionPages(input);
+  const [file] = mocks.files.values();
+  notion.edit(id, { markdown: "New text" });
+  notion.failNext = "getDataSource";
+  expect(await runImportNotionPages(input)).toMatchObject({ imported: 0, failed: 1 });
+  expect([...mocks.files.values()]).toEqual([file]);
+});
+
 it("names a job that AI could not start on, and makes no second one", async () => {
   const input = await automationWith([chosen(notion.add("Guide", "Text"))]);
   Object.assign(input.automation.toolConfig, {
@@ -362,6 +395,20 @@ describe("a push", () => {
     expect(notion.writes).toEqual(["replace", "edit", "replace"]);
     expect(target().markdown).toBe(callout("⚠️", "Two fr-FR"));
     expect(await first()).toMatchObject({ status: "skipped", reason: "unchanged" });
+  });
+
+  it("leaves the page as it was when a file can't be copied", async () => {
+    const { first, change, target } = await imported("One");
+    await first();
+    await change({
+      markdown: "One\n![](https://prod-files-secure.s3.us-west-2.amazonaws.com/a.png)",
+    });
+    notion.failNext = "copyFile";
+    expect(await first()).toMatchObject({ status: "failed" });
+    expect(target().markdown).toBe("One fr-FR");
+
+    expect(await first()).toMatchObject({ status: "translated" });
+    expect(target().markdown).toBe("One fr-FR\n[upload]");
   });
 
   it("clears a column whose source was cleared, and no other", async () => {

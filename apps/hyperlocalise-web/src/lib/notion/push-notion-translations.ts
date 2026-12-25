@@ -138,6 +138,16 @@ export function clearedColumns(
     .map((name) => ({ name, text: "" }));
 }
 
+/** Null when Notion doesn't take a file, such as one of a kind it doesn't know. */
+async function unlessRefused<T>(run: () => Promise<T>): Promise<T | null> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof NotionError && error.code === "notion_refused") return null;
+    throw error;
+  }
+}
+
 /**
  * Writes the content of a page. When only texts differ, each is edited in place, so comments and
  * files on the page stay. Otherwise the content is replaced, and files are copied from the source.
@@ -156,6 +166,12 @@ async function writeContent(
     return 0;
   }
   const { markdown, media } = next.upload;
+  // Copied before the page is touched, so that a download that fails leaves the page as it was.
+  const uploads = new Map<string, string>();
+  for (const { marker, url } of media) {
+    const uploadId = await unlessRefused(() => client.copyFile(url));
+    if (uploadId) uploads.set(marker, uploadId);
+  }
   await client.replaceMarkdown(pageId, markdown);
   if (media.length === 0) return 0;
   const paragraphs = await client.findParagraphs(
@@ -169,17 +185,15 @@ async function writeContent(
       leftOut += 1;
       continue;
     }
-    try {
-      const fileUploadId = await client.copyFile(file.url);
-      if (fileUploadId) {
-        await client.replaceParagraphWithFile({ ...file, paragraph, fileUploadId });
-        continue;
-      }
-    } catch (error) {
-      if (!(error instanceof NotionError) || error.code !== "notion_refused") throw error;
-    }
+    const fileUploadId = uploads.get(file.marker);
+    const placed =
+      fileUploadId !== undefined &&
+      (await unlessRefused(async () => {
+        await client.addFileAfter({ ...file, paragraph, fileUploadId });
+        return true;
+      }));
     await client.deleteBlock(paragraph.id);
-    leftOut += 1;
+    if (!placed) leftOut += 1;
   }
   return leftOut;
 }

@@ -120,6 +120,23 @@ describe("NotionClient", () => {
     });
   });
 
+  it("tries a download again, and takes a file name that can't be decoded", async () => {
+    const { client, requests, waits } = clientWith([
+      { status: 503 },
+      { body: new Uint8Array([1]) },
+      { body: { id: "upload" } },
+      {},
+    ]);
+    expect(await client.copyFile("https://files.test/100%.png")).toBe("upload");
+    expect(waits).toEqual([1000]);
+    expect(JSON.parse(requests[2]!.init.body as string)).toMatchObject({ filename: "100%.png" });
+
+    // No more answers: the file's address can't be reached.
+    await expect(client.copyFile("https://files.test/a")).rejects.toMatchObject({
+      code: "notion_unavailable",
+    });
+  });
+
   it("does not copy a file that is gone or too large", async () => {
     const { client, requests } = clientWith([
       { status: 403 },

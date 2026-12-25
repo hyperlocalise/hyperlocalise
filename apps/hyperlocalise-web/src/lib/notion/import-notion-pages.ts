@@ -354,8 +354,15 @@ export async function runImportNotionPages(input: {
     const loading = client
       .getDataSource(id)
       .then(({ properties }) => ({ propertyIds: Object.values(properties).map((p) => p.id) }))
-      // A row can be shared without its database.
-      .catch(() => ({ propertyIds: [] }));
+      .catch((error: unknown) => {
+        // A row can be shared without its database.
+        if (error instanceof NotionError && error.code === "notion_not_found") {
+          return { propertyIds: [] };
+        }
+        // Without its texts the row would look changed. The next row asks again.
+        dataSources.delete(id);
+        throw error;
+      });
     dataSources.set(id, loading);
     return loading;
   };

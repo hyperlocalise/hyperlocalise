@@ -25,6 +25,7 @@ const API_BASE = "https://api.notion.com/v1";
 /** Fixes the shape of every answer. The same as `apiVersion` in `internal/notion/client.go`. */
 const API_VERSION = "2026-12-01";
 const MAX_ATTEMPTS = 5;
+const MAX_DOWNLOAD_ATTEMPTS = 3;
 const MAX_WAIT_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 60_000;
 const PAGE_SIZE = 100;
@@ -145,6 +146,16 @@ function propertyQuery(ids: readonly string[]): string {
   // Notion's ids come with their own percent signs, which belong to them.
   const list = ids.slice(0, 100).map((id) => `filter_properties=${encodeURIComponent(id)}`);
   return `?${list.join("&")}`;
+}
+
+function fileNameOf(address: string): string {
+  const name = new URL(address).pathname.split("/").at(-1) || "file";
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    // A percent sign that is part of the name.
+    return name;
+  }
 }
 
 function wait(ms: number, signal?: AbortSignal): Promise<void> {
@@ -410,8 +421,8 @@ export class NotionClient {
     return found;
   }
 
-  /** Puts a file in place of a paragraph. */
-  async replaceParagraphWithFile(input: {
+  /** Puts a file after a paragraph. */
+  async addFileAfter(input: {
     paragraph: { id: string; parentId: string };
     kind: NotionMediaKind;
     fileUploadId: string;
@@ -435,33 +446,51 @@ export class NotionClient {
         ],
       },
     });
-    await this.deleteBlock(paragraph.id);
   }
 
   async deleteBlock(id: string): Promise<void> {
     await this.request({ method: "DELETE", path: `/blocks/${encodeURIComponent(id)}` });
   }
 
+  /** Null when the file is gone or too large to copy. */
+  private async download(address: string): Promise<Blob | null> {
+    const { fetchImpl = fetch, sleep = wait, signal } = this.input;
+    for (let attempt = 1; ; attempt += 1) {
+      let problem: string;
+      try {
+        const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+        // The address holds its own signature. The access token must not go there.
+        const response = await fetchImpl(address, {
+          signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+        });
+        const size = Number(response.headers.get("content-length") ?? 0);
+        if (response.ok && size <= MAX_FILE_BYTES) {
+          // The size is not always given, so reading stops at the limit too.
+          const { body, truncated } = await readResponseBodyPrefix(response, MAX_FILE_BYTES);
+          const type = response.headers.get("content-type") ?? "";
+          return truncated ? null : new Blob([Buffer.from(body)], { type });
+        }
+        await response.body?.cancel();
+        if (response.status < 500 && response.status !== 429) return null;
+        problem = `status ${response.status}`;
+      } catch (error) {
+        signal?.throwIfAborted();
+        problem = String(error);
+      }
+      if (attempt >= MAX_DOWNLOAD_ATTEMPTS) {
+        // The address is left out of the log, because it opens the file.
+        logger.warn({ error: problem }, "notion_file_download_failed");
+        throw new NotionError("notion_unavailable", "Couldn't download a file from Notion.");
+      }
+      await sleep(1000 * attempt, signal);
+    }
+  }
+
   /** Copies a file that Notion stores. Null when it is gone or too large to copy. */
   async copyFile(address: string): Promise<string | null> {
-    const { fetchImpl = fetch, signal } = this.input;
-    const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-    // The address holds its own signature. The access token must not go there.
-    const response = await fetchImpl(address, {
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    });
-    const size = Number(response.headers.get("content-length") ?? 0);
-    if (!response.ok || size > MAX_FILE_BYTES) {
-      await response.body?.cancel();
-      return null;
-    }
-    // The size is not always given, so reading stops at the limit too.
-    const { body, truncated } = await readResponseBodyPrefix(response, MAX_FILE_BYTES);
-    if (truncated) return null;
-    const content = new Blob([Buffer.from(body)], {
-      type: response.headers.get("content-type") ?? "",
-    });
-    const name = decodeURIComponent(new URL(address).pathname.split("/").at(-1) || "file");
+    const content = await this.download(address);
+    if (!content) return null;
+    const name = fileNameOf(address);
     const upload = await this.request<{ id: string }>({
       method: "POST",
       path: "/file_uploads",

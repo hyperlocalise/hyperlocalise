@@ -559,12 +559,11 @@ function escapeMarkdown(text: string): string {
     .replaceAll(/&(?=[a-z][a-z0-9]*;|#\d+;|#x[0-9a-f]+;)/gi, "&amp;");
 }
 
-function codeSpan(text: string, kind: NotionTextKind): string {
+function codeSpan(text: string): string {
   const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map(([run]) => run.length));
   const ticks = "`".repeat(longest + 1);
   const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
-  const content = kind === "td" ? text.replaceAll("|", String.raw`\|`) : text;
-  return `${ticks}${pad}${content}${pad}${ticks}`;
+  return `${ticks}${pad}${text}${pad}${ticks}`;
 }
 
 /** Points links and mentions of a page at another one. */
@@ -617,7 +616,7 @@ export function htmlToInline(
       copied = Boolean(source);
       out += source ? mapCopied(source, mapLink) : attribute("data-notion-style");
     } else if (name === "code") {
-      if (closing) out += codeSpan(code ?? "", kind);
+      if (closing) out += codeSpan(code ?? "");
       code = closing ? null : "";
     } else if (name === "a") {
       if (closing) out += `](${links.pop() ?? ""})`;

@@ -146,6 +146,10 @@ describe("inline text", () => {
     expect(htmlToInline("- 5 degrees", "p")).toBe(String.raw`\- 5 degrees`);
     expect(htmlToInline("1. Januar", "p")).toBe(String.raw`1\. Januar`);
     expect(htmlToInline("a<br>b | c", "td")).toBe(String.raw`a<br />b \| c`);
+    // Code is taken as it stands, so an escape would become a part of it.
+    for (const cell of ["`a|b`", "`a\\|b`"]) {
+      expect(htmlToInline(inlineToHtml(cell), "td")).toBe(cell);
+    }
   });
 });
 

@@ -18,6 +18,7 @@ import {
   getLatestRepositorySourceFileVersion,
   getStoredFileContent,
 } from "@/lib/file-storage/records";
+import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
   loadPushLocaleTranslationProgress,
   toPushLocaleProgressRow,
@@ -28,6 +29,8 @@ import { sourceKeysMissingApprovedTranslations } from "@/lib/sanity/push-sanity-
 
 import type { NotionPushItem } from "./notion-push-item";
 import { notionSourceEntries } from "./page-source";
+
+const PAGE_CONCURRENCY = 8;
 
 export type NotionPushEligibility = {
   eligibleLocaleCount: number;
@@ -82,7 +85,7 @@ export async function getNotionPushEligibility(input: {
     );
 
   const translationService = new ProjectTranslationService();
-  for (const state of syncStates) {
+  const readItem = async (state: (typeof syncStates)[number]): Promise<NotionPushItem> => {
     const latest = await getLatestRepositorySourceFileVersion({
       organizationId,
       projectId,
@@ -125,11 +128,7 @@ export async function getNotionPushEligibility(input: {
       }
     }
 
-    eligibility.eligibleLocaleCount += eligibleLocales.length;
-    if (eligibleLocales.length > 0) {
-      eligibility.mappedPageCount += 1;
-    }
-    eligibility.items.push({
+    return {
       documentId: state.pageId,
       sourcePath: state.sourcePath,
       status: "active",
@@ -139,7 +138,13 @@ export async function getNotionPushEligibility(input: {
       locales,
       lastPushedAt: state.lastPushedAt?.toISOString() ?? null,
       lastError: null,
-    });
-  }
-  return eligibility;
+    };
+  };
+  // An automation can have a thousand pages and more, and people wait for this.
+  const items = await mapWithConcurrency(syncStates, PAGE_CONCURRENCY, readItem);
+  return {
+    eligibleLocaleCount: items.reduce((sum, item) => sum + item.eligibleLocaleCount, 0),
+    mappedPageCount: items.filter((item) => item.eligibleLocaleCount > 0).length,
+    items,
+  };
 }
