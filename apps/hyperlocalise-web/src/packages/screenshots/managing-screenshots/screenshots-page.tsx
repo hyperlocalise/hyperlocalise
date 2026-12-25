@@ -1428,6 +1428,7 @@ function RenameDialog({
         placeholder={intl.formatMessage(messages.renameLabel)}
         value={name}
         maxLength={256}
+        selectText
         disabled={isSaving}
         error={showErrors && !trimmed ? intl.formatMessage(messages.renameRequired) : undefined}
         onValueChange={setName}

@@ -361,8 +361,12 @@ export function FormDialogName({
   error,
   value,
   onValueChange,
+  selectText = false,
   ...props
-}: FormDialogTextProps) {
+}: FormDialogTextProps & {
+  /** Selects the name on focus, so that typing replaces it. Use it to rename something. */
+  selectText?: boolean;
+}) {
   return (
     <Field density="compact">
       <FieldLabel visuallyHidden>{label}</FieldLabel>
@@ -371,6 +375,7 @@ export function FormDialogName({
         variant="title"
         rows={1}
         autoFocus
+        onFocus={selectText ? (event) => event.currentTarget.select() : undefined}
         value={value}
         // A name is one line, also when it is pasted from a document.
         onChange={(event) => onValueChange(event.target.value.replace(/\s*[\r\n]+\s*/g, " "))}
