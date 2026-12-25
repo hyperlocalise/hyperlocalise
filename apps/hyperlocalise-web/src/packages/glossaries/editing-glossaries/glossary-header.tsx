@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LockedIcon, LockedMark, LockedNote, OnOff, PlainValue } from "@/components/ui/locked";
 import { Fragment, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { ArrowLeftIcon, LockSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { isComposing } from "@ui-sdk/core";
@@ -177,27 +178,9 @@ export function GlossaryHeader({
       </Row>
       {tabs}
       {!canContribute ? (
-        <Box
-          tagName="p"
-          display="flex"
-          alignY="center"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          background="muted"
-          paddingX="1.5u"
-          paddingY="1u"
-          textSize="small"
-          textTone="subtle"
-        >
-          <LockSimpleIcon className="size-4 shrink-0" />
-          <Text tagName="span" size="inherit">
-            <Text tagName="span" weight="semibold" tone="content" size="inherit">
-              <FormattedMessage {...messages.viewOnlyTitle} />
-            </Text>{" "}
-            <FormattedMessage {...messages.viewOnlyDescription} />
-          </Text>
-        </Box>
+        <LockedNote kind="view-only" title="View only.">
+          Ask a workspace admin to change this glossary.
+        </LockedNote>
       ) : null}
     </Rows>
   );

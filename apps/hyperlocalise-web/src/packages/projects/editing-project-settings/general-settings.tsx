@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LockedIcon, LockedMark, LockedNote, OnOff, PlainValue } from "@/components/ui/locked";
 import type { ReactNode } from "react";
 import { GearIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
@@ -64,20 +65,20 @@ export function GeneralSettings({
           tone="dew"
           title={<FormattedMessage {...messages.generalTitle} />}
           description={<FormattedMessage {...messages.generalDescription} />}
-          actions={
-            !metadataEditable ? (
-              <Badge variant="outline">
-                <FormattedMessage {...messages.readOnly} />
-              </Badge>
-            ) : null
-          }
         />
+        {!metadataEditable ? (
+          <LockedNote kind="view-only" title="Name and description are view only.">
+            They come from Crowdin. Change them there, and they update here.
+          </LockedNote>
+        ) : null}
         <Field density="compact">
           <FieldLabel htmlFor="project-name">
             <FormattedMessage {...messages.nameLabel} />
+            {!metadataEditable ? <LockedIcon kind="view-only" className="size-3.5" /> : null}
           </FieldLabel>
           <Row spacing="1u" alignY="center" width="auto">
             {icon}
+            {!metadataEditable ? <PlainValue>{values.name}</PlainValue> : (
             <Input
               id="project-name"
               value={values.name}
@@ -85,6 +86,7 @@ export function GeneralSettings({
               onChange={(event) => onChange("name", event.target.value)}
               aria-invalid={Boolean(errors.name)}
             />
+            )}
           </Row>
           <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
           {iconFailure}
@@ -109,7 +111,9 @@ export function GeneralSettings({
         <Field density="compact">
           <FieldLabel htmlFor="project-description">
             <FormattedMessage {...messages.descriptionLabel} />
+            {!metadataEditable ? <LockedIcon kind="view-only" className="size-3.5" /> : null}
           </FieldLabel>
+          {!metadataEditable ? <PlainValue>{values.description}</PlainValue> : (
           <Textarea
             id="project-description"
             value={values.description}
@@ -118,6 +122,7 @@ export function GeneralSettings({
             aria-invalid={Boolean(errors.description)}
             minHeight="medium"
           />
+          )}
           <FieldDescription>
             <FormattedMessage {...messages.descriptionHelp} />
           </FieldDescription>

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LockedIcon, LockedMark, LockedNote, OnOff, PlainValue } from "@/components/ui/locked";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -213,6 +214,11 @@ export function EditorBehaviorSettings({
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
       />
+      {!canManage ? (
+        <LockedNote kind="view-only" title="View only.">
+          Ask an admin or localization manager to change these settings.
+        </LockedNote>
+      ) : null}
       {isError ? (
         <Box borderRadius="standard" background="canvas">
           <LoadError
@@ -248,6 +254,8 @@ export function EditorBehaviorSettings({
         </Box>
         {isLoading ? (
           <Spinner />
+        ) : !canManage ? (
+          <OnOff on={behavior?.automaticallyGroupIdenticalStrings ?? false} />
         ) : (
           <Switch
             id="automatic-identical-string-grouping"
@@ -283,6 +291,8 @@ export function EditorBehaviorSettings({
         </Box>
         {isLoading ? (
           <Spinner />
+        ) : !canManage ? (
+          <PlainValue>{sourceChangeOptions.find((option) => option.value === sourceChange)?.label}</PlainValue>
         ) : (
           <Select
             value={sourceChange}
@@ -340,6 +350,8 @@ export function EditorBehaviorSettings({
         </Box>
         {isLoading ? (
           <Spinner />
+        ) : !canManage ? (
+          <PlainValue>{deliveryOptions.find((option) => option.value === delivery)?.label}</PlainValue>
         ) : (
           <Select
             value={delivery}
@@ -396,6 +408,8 @@ export function EditorBehaviorSettings({
         </Box>
         {isLoading ? (
           <Spinner />
+        ) : !canManage ? (
+          <OnOff on={behavior?.sourceReviewRequired ?? false} />
         ) : (
           <Switch
             id="source-review-required"
@@ -430,6 +444,8 @@ export function EditorBehaviorSettings({
         </Box>
         {isLoading ? (
           <Spinner />
+        ) : !canManage ? (
+          <OnOff on={behavior?.sourceTextEditable ?? false} />
         ) : (
           <Switch
             id="source-text-editable"
@@ -439,11 +455,6 @@ export function EditorBehaviorSettings({
           />
         )}
       </Box>
-      {!canManage ? (
-        <TypographyP size="xsmall" tone="subtle">
-          <FormattedMessage {...messages.managerOnly} />
-        </TypographyP>
-      ) : null}
       <ConfirmDialog
         open={confirmation !== null}
         onOpenChange={(open) => {

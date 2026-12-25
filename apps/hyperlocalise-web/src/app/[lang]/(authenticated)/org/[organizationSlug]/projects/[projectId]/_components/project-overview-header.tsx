@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LockedIcon, LockedMark, LockedNote, OnOff, PlainValue } from "@/components/ui/locked";
 import { Language } from "@/components/ui/language";
 import {
   BranchesIcon,
@@ -411,24 +412,6 @@ export function ProjectOverviewHeader({
               <FormattedMessage {...messages.createJob} />
             </Button>
           ) : null}
-          {mode === "view-only" ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <span
-                    tabIndex={0}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-muted px-3 text-sm font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  />
-                }
-              >
-                <EyeIcon className="size-4" />
-                <FormattedMessage {...messages.viewOnly} />
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                <FormattedMessage {...messages.viewOnlyHint} />
-              </TooltipContent>
-            </Tooltip>
-          ) : null}
         </>
       )}
     </Box>
@@ -546,6 +529,11 @@ export function ProjectOverviewHeader({
         </Rows>
         {isLoading ? <Skeleton height={9} width={56} hideBelow="small" /> : desktopActions}
       </Row>
+      {mode === "view-only" ? (
+        <LockedNote kind="view-only" title="View only.">
+          Ask an admin for edit access to start jobs.
+        </LockedNote>
+      ) : null}
     </Rows>
   );
 }

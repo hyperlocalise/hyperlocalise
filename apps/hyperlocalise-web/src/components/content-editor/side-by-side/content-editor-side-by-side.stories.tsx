@@ -813,3 +813,24 @@ export const PeopleOnStringsCompact: Story = {
   args: sideBySideArgs,
   decorators: [withPeople("compact")],
 };
+
+const mockState = (() => {
+  const state = createSideBySideState();
+  const patch: Record<number, object> = {
+    1: { isLocked: true },
+    3: { sourceReviewPending: true },
+    5: { isLocked: true },
+    7: { outsideTask: true },
+    8: { isLocked: true },
+  };
+  const segments = state.segments.map((segment, i) => ({ ...segment, ...patch[i] }));
+  return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
+})();
+export const LockMock: Story = {
+  args: {
+    ...sideBySideArgs,
+    initialState: mockState,
+    review: { ...sideBySideArgs.review, onSetLocked: fn() },
+  },
+  decorators: CompactDensity.decorators,
+};

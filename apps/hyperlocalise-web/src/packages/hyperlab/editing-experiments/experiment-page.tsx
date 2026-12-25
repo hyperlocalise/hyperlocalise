@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LockedNote } from "@/components/ui/locked";
 import { observer } from "mobx-react-lite";
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -180,13 +181,11 @@ export const HyperlabExperimentPage = observer(function HyperlabExperimentPage({
               )}
             </TypographyP>
             {!canWrite || experiment.status === "archived" ? (
-              <Alert announce="static">
-                <AlertDescription>
-                  <FormattedMessage
-                    {...(canWrite ? messages.archivedNotice : messages.readOnlyNotice)}
-                  />
-                </AlertDescription>
-              </Alert>
+              canWrite ? (
+                <LockedNote kind="locked" title="Archived.">Restore this experiment to change it.</LockedNote>
+              ) : (
+                <LockedNote kind="view-only" title="View only.">Ask a workspace admin to change this experiment.</LockedNote>
+              )
             ) : null}
             <OpenProblems
               renderIssueLink={renderIssueLink}

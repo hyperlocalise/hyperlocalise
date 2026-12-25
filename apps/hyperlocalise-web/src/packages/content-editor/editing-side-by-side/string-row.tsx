@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LockedIcon, LockedMark, LockedNote, OnOff, PlainValue } from "@/components/ui/locked";
 import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
 import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-strings/use-split-and-join-shortcuts";
 import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
@@ -920,34 +921,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     : segment.sourceReviewPending
       ? contentEditorSourceReviewMessages.banner
       : contentEditorOutsideTaskMessages.banner;
-  const compactLock = !isLockedTextTarget ? null : segment.isLocked &&
-    showLockToggle &&
-    onToggleLocked ? (
-    <ContentEditorSegmentLockToggle
-      segmentId={segment.id}
-      size="icon-2xs"
-      isLocked
-      onToggle={onToggleLocked}
-      disabled={isActionBlocked}
-    />
-  ) : (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-2xs"
-
-            aria-label={intl.formatMessage(lockedReason)}
-          />
-        }
-      >
-        <LockSimpleIcon className="size-4 text-muted-foreground" aria-hidden />
-      </TooltipTrigger>
-      <TooltipContent>{intl.formatMessage(lockedReason)}</TooltipContent>
-    </Tooltip>
-  );
+  const compactLock = !isLockedTextTarget ? null : <LockedIcon kind="locked" className="mx-0.5" />;
   const compactEditActions = (
     <div
       data-slot="cell-actions"
@@ -1660,9 +1634,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 ) : (
                   <div className={cn(cellBoxClassName, !isCompact && "border-dashed")}>
                     <Row spacing="1u" alignY="center">
-                      <TranslateIcon className="size-4" aria-hidden />
-                      <Text size="editor" tone="subtle">
-                        {segment.sourceReviewPending ? (
+                      {isLockedTextTarget ? null : <TranslateIcon className="size-4" aria-hidden />}
+                      <Text size="editor" tone={isLockedTextTarget ? undefined : "subtle"}>
+                        {segment.isLocked ? "Locked" : segment.outsideTask ? "Not in your task" : segment.sourceReviewPending ? (
                           <FormattedMessage {...contentEditorSourceReviewMessages.badge} />
                         ) : (
                           <FormattedMessage
@@ -1685,10 +1659,24 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             )}
             {isCompact ? null : stringFailure}
           </Column>
+          {isCompact && isLockedTextTarget && !showCompactEditActions ? (
+            <div className={cn("flex h-(--editor-line-height) shrink-0 items-center", !showCollapsedQaStatus && "me-[51px]")}>
+              <LockedMark kind="locked" reason={intl.formatMessage(lockedReason)} />
+            </div>
+          ) : null}
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
           {showCollapsedQaStatus && !pluralFooterActions && !showQaBelow ? collapsedQaStatus : null}
         </Row>
         {rowToolbar}
+        {isCompact && isFocused && isLockedTextTarget ? (
+          <div className="absolute end-2 top-full z-20 mt-1 flex items-center gap-1.5 rounded-lg border border-border bg-background py-1 ps-2.5 pe-1 shadow-raised">
+            <LockedIcon kind="locked" />
+            <Text tagName="span" size="small">
+              <Text tagName="span" weight="semibold" size="inherit">Locked</Text> by Mai Tran on Dec 18
+            </Text>
+            <Button variant="outline" size="xs">Unlock</Button>
+          </div>
+        ) : null}
         {isCompact ? stringFailure : null}
         <ContentEditorStringResult segmentId={segment.id} />
         {isDirty ? (
