@@ -259,11 +259,12 @@
 /*
  * Google Sans Flex first, then Google Sans for the letters Flex lacks: Arabic, Cyrillic, Greek,
  * Hebrew, Thai, the scripts of India and more. Browsers download only the scripts a page shows.
- * Chinese, Japanese and Korean are in neither, so they use the device's font. Flex must not bring
- * a fallback of its own (see root-layout-fonts.ts), or Arial would come before Google Sans.
+ * Chinese, Japanese and Korean are in neither, so they use the device's font, which browsers pick by
+ * `lang`. Flex must not bring a fallback of its own (see root-layout-fonts.ts), or Arial would come
+ * before Google Sans.
  */
 html {
-  --font-sans: var(--font-google-sans-flex), var(--font-google-sans);
+  --font-sans: var(--font-google-sans-flex), var(--font-google-sans), sans-serif;
   --font-heading: var(--font-sans);
 }
 
