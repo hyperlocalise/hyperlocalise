@@ -25,15 +25,7 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { MemoryPenaltySelect } from "@/components/translation-memory/memory-penalty-select";
 import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -325,72 +317,57 @@ export function ProjectTranslationMemoriesPanel({
         </List>
       ) : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={promoteTarget !== null}
         onOpenChange={(open) => {
-          if (!open && !promote.isPending) {
-            setPromoteTarget(null);
-            promoteFailure.clear();
-          }
+          if (open) return;
+          setPromoteTarget(null);
+          promoteFailure.clear();
+        }}
+        title={
+          <FormattedMessage
+            {...messages.promoteTitle}
+            values={{ memoryName: promoteTarget?.memoryName ?? "" }}
+          />
+        }
+        description={
+          <FormattedMessage
+            {...messages.promoteDescription}
+            values={{
+              count: promoteTarget?.pendingPromotionCount ?? 0,
+              memoryName: promoteTarget?.memoryName ?? "",
+            }}
+          />
+        }
+        warning={
+          otherProjects > 0 ? (
+            <FormattedMessage
+              {...messages.promoteSharedWarning}
+              values={{ count: otherProjects }}
+            />
+          ) : null
+        }
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.promoteNow} />}
+        // Wait for the shared-project check, so the warning is seen before confirming.
+        confirmDisabled={promoteTarget === null || !sharedProjectsQuery.isSuccess}
+        pending={promote.isPending}
+        failure={promoteFailure.notice}
+        onConfirm={() => {
+          if (!promoteTarget || isPromoting.current) return;
+          isPromoting.current = true;
+          promote.mutate(promoteTarget.memoryId);
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage
-                {...messages.promoteTitle}
-                values={{ memoryName: promoteTarget?.memoryName ?? "" }}
-              />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...messages.promoteDescription}
-                values={{
-                  count: promoteTarget?.pendingPromotionCount ?? 0,
-                  memoryName: promoteTarget?.memoryName ?? "",
-                }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {sharedProjectsQuery.isError ? (
-            <LoadError
-              size="compact"
-              title={<FormattedMessage {...messages.sharedProjectsError} />}
-              onRetry={() => void sharedProjectsQuery.refetch()}
-              retrying={sharedProjectsQuery.isFetching}
-            />
-          ) : null}
-          {otherProjects > 0 ? (
-            <Alert intent="warning" announce="static">
-              <AlertDescription>
-                <FormattedMessage
-                  {...messages.promoteSharedWarning}
-                  values={{ count: otherProjects }}
-                />
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          {promoteFailure.notice}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={promote.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              pending={promote.isPending || sharedProjectsQuery.isPending}
-              // Wait for the shared-project check, so the warning is seen before confirming.
-              disabled={promoteTarget === null || !sharedProjectsQuery.isSuccess}
-              onClick={() => {
-                if (!promoteTarget || isPromoting.current) return;
-                isPromoting.current = true;
-                promote.mutate(promoteTarget.memoryId);
-              }}
-            >
-              <FormattedMessage {...messages.promoteNow} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        {sharedProjectsQuery.isError ? (
+          <LoadError
+            size="compact"
+            title={<FormattedMessage {...messages.sharedProjectsError} />}
+            onRetry={() => void sharedProjectsQuery.refetch()}
+            retrying={sharedProjectsQuery.isFetching}
+          />
+        ) : null}
+      </ConfirmDialog>
     </Box>
   );
 }

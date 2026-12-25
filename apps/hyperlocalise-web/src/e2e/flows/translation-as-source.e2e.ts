@@ -17,7 +17,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { projectFileTreeContextMenuMessages as menuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { sentFilesMessages as markMessages } from "@/packages/files/browsing-files/sent-files.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
-import { useTranslationAsSourceDialogMessages as dialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/use-translation-as-source-dialog.messages";
+import { sendTranslationDialogMessages as dialogMessages } from "@/packages/files/sending-translations/send-translation-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
 

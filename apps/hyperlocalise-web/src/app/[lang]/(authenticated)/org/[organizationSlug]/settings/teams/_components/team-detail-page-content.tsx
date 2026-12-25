@@ -15,7 +15,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -177,7 +176,9 @@ export function TeamDetailPageContent({
     },
   });
 
+  const removeFailure = useFailureNotice();
   const removeMember = useMutation({
+    onMutate: removeFailure.clear,
     mutationFn: (workosUserId: string) =>
       activeTeamsApi.removeTeamMember(organizationSlug, teamId, workosUserId),
     onSuccess: async (_data, workosUserId) => {
@@ -189,12 +190,8 @@ export function TeamDetailPageContent({
       await invalidateTeam();
     },
     onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(
-          error,
-          intl.formatMessage(teamDetailPageContentMessages.removeMemberFailed),
-        ),
-      );
+      const title = intl.formatMessage(teamDetailPageContentMessages.removeMemberFailed);
+      removeFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -216,6 +213,7 @@ export function TeamDetailPageContent({
       isSavingTeam={updateTeam.isPending}
       teamFailure={teamFailure.notice}
       roleFailure={roleFailure.notice}
+      removeFailure={removeFailure.notice}
       isRemovingMember={removeMember.isPending}
       isUpdatingMemberRole={updateMemberRole.isPending}
       editingMember={editingMember}
@@ -241,7 +239,10 @@ export function TeamDetailPageContent({
         setEditingMember(member);
       }}
       onRemoveMember={(workosUserId) => removeMember.mutate(workosUserId)}
-      onRemovingMemberChange={setRemovingMember}
+      onRemovingMemberChange={(member) => {
+        removeFailure.clear();
+        setRemovingMember(member);
+      }}
       workspaceAiDisabled={appShell?.workspaceFeatureFlags.aiDisabled ?? false}
       isSavingAiSwitch={updateAiDisabled.isPending}
       aiSwitchFailure={aiSwitchFailure.notice}

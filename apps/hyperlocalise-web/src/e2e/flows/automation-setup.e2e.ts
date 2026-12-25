@@ -20,7 +20,8 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { automationAssistantMessages as assistantMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-assistant.messages";
+import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
+import { askingTheAssistantMessages as assistantMessages } from "@/packages/automations/asking-the-assistant/asking-the-assistant.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
@@ -267,7 +268,9 @@ describe("setting up an automation", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsWithSkillsPlaceholder))
         .fill("MOCK_AI_AGENT_ANSWER Green tea sells best in Lyon.");
-      await page.getByLabel(uiText(formMessages.channelLabel), { exact: true }).fill(channel.id);
+      await page
+        .getByLabel(uiText(slackChannelFieldMessages.channelLabel), { exact: true })
+        .fill(channel.id);
       // One more skill, which brings its own tools.
       const skill = getWorkspaceAutomationSkill("file-issues-for-findings")!;
       await formButton(page, uiText(formMessages.addSkill)).click();

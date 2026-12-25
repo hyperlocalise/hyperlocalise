@@ -19,7 +19,7 @@ import { projectTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/
 import { projectTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
 import { tmProjectsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-projects-dialog.messages";
 import { translationMemoryDetailPageContentMessages as memoryPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
-import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";
 import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -378,7 +378,7 @@ describe("translation memory roles", () => {
       const lowered = await waitForTmMatch(page, OLD_FRENCH);
       await matchPercent(lowered, 80).waitFor({ state: "visible" });
       await lowered
-        .getByText(uiText(contentEditorIntelligencePanelMessages.matchPenalty, { penalty: 20 }), {
+        .getByText(uiText(tmMatchesMessages.matchPenalty, { penalty: 20 }), {
           exact: true,
         })
         .waitFor({ state: "visible" });

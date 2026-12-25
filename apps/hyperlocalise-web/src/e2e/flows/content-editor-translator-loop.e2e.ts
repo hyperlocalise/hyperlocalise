@@ -23,12 +23,12 @@ import {
   getCatShortcutDialogRows,
   getCatShortcutLabel,
   type ContentEditorShortcutId,
-} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+} from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import {
   contentEditorBulkBarMessages,
   contentEditorOverflowMenuMessages,
-  contentEditorShortcutsDialogMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { contentEditorShortcutsDialogMessages } from "../../packages/content-editor/using-shortcuts/keyboard-shortcuts.messages";
 import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,

@@ -48,7 +48,7 @@ export function LocaleMenu({
   placeholder?: string;
   /** Offers a code that is typed and not in the list. */
   allowOther?: boolean;
-  /** Stands where the flag goes while `all` is chosen. */
+  /** Stands where the flag goes, for `all` and while nothing is chosen. */
   icon?: ReactNode;
   showCaret?: boolean;
   disabled?: boolean;
@@ -95,7 +95,15 @@ export function LocaleMenu({
         {
           id: "all",
           options: all
-            ? [{ value: "all", label: all.label, checked: value === null, onSelect: all.onSelect }]
+            ? [
+                {
+                  value: "all",
+                  label: all.label,
+                  icon,
+                  checked: value === null,
+                  onSelect: all.onSelect,
+                },
+              ]
             : [],
         },
         { id: "locales", options },
