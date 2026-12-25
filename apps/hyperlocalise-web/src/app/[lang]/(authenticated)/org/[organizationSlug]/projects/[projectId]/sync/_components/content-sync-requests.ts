@@ -16,6 +16,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type IntlShape, useIntl } from "react-intl";
 
 import { apiClient } from "@/lib/api-client-instance";
+import { isServiceSyncProvider } from "@/lib/agents/content-sync/content-sync-types";
 import type { SyncDraft } from "@/packages/projects/syncing-content/content-sync";
 import { contentSyncRequestError } from "@/packages/projects/syncing-content/content-sync-errors";
 import { projectContentSyncPanelMessages as messages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
@@ -35,6 +36,22 @@ export async function readContentSyncError(response: Response, fallback: string,
 
 /** What the server saves for the choices in the form. */
 export function contentSyncBody(draft: SyncDraft) {
+  if (isServiceSyncProvider(draft.provider)) {
+    return {
+      schedule: draft.schedule,
+      syncConfig: {
+        provider: draft.provider,
+        connectionId: draft.connectionId,
+        resourceKey: draft.resourceKey,
+        providerFolder: "",
+        projectFolder: draft.projectFolder,
+        items: draft.items,
+        includeDrafts: draft.includeDrafts,
+        publishTranslations: draft.publishTranslations,
+        includeSubpages: draft.includeSubpages,
+      },
+    };
+  }
   return {
     schedule: draft.schedule,
     syncConfig: {
