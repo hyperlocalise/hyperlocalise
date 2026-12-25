@@ -18,7 +18,7 @@ import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { projectFileMoveDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-move-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";

@@ -14,26 +14,23 @@ import { cutFileName, shortFolderPath } from "@/components/ui/file-path";
 import type { FileTreeRowDecoration } from "@pierre/trees";
 import type { IntlShape } from "react-intl";
 
-import type {
-  ProjectFileProgressRecord,
-  ProjectFileRecord,
-} from "@/api/routes/project/project.schema";
+import type { BrowsedFile, FileProgress } from "../browsed-file";
 
 import { fileKindOf } from "@/components/ui/file-kind";
 import { fileKindMessages } from "@/components/ui/file-kind.messages";
 
 import { projectFileMarkIcon, type ProjectFileMark } from "./project-files-tree-icons";
-import { projectFilesTreeMessages as messages } from "./project-files-tree.messages";
+import { projectFilesTreeMessages as messages } from "../project-files-tree.messages";
 import type { ProjectFilesTreeLayout } from "./project-files-tree-styles";
 import type { ProjectFileRow } from "./project-files-tree-rows";
 
 export type ProjectFileProgressLookup = {
-  bySourcePath: Map<string, ProjectFileProgressRecord>;
-  byExternalResourceId: Map<string, ProjectFileProgressRecord>;
+  bySourcePath: Map<string, FileProgress>;
+  byExternalResourceId: Map<string, FileProgress>;
 };
 
 export function buildProjectFileProgressLookup(
-  progress: readonly ProjectFileProgressRecord[],
+  progress: readonly FileProgress[],
 ): ProjectFileProgressLookup {
   const lookup: ProjectFileProgressLookup = {
     bySourcePath: new Map(),
@@ -46,10 +43,7 @@ export function buildProjectFileProgressLookup(
   return lookup;
 }
 
-export function findProjectFileProgress(
-  lookup: ProjectFileProgressLookup,
-  file: ProjectFileRecord,
-) {
+export function findProjectFileProgress(lookup: ProjectFileProgressLookup, file: BrowsedFile) {
   const externalResourceId = file.provider?.externalResourceId;
   return (
     (externalResourceId ? lookup.byExternalResourceId.get(externalResourceId) : undefined) ??
@@ -68,10 +62,7 @@ export type ProjectFileStatus = {
 };
 
 /** The translated part in percent. It is counted in words, so it can round to 100 with strings left. */
-export function projectFileTranslatedShare({
-  phrases,
-  translationProgress,
-}: ProjectFileProgressRecord) {
+export function projectFileTranslatedShare({ phrases, translationProgress }: FileProgress) {
   return phrases.translated < phrases.total ? Math.min(99, translationProgress) : 100;
 }
 
@@ -80,8 +71,8 @@ export function projectFileTranslatedShare({
  * file with one string and one with nine thousand. Returns null when there is nothing to count.
  */
 export function projectFileWorkLeft(
-  file: ProjectFileRecord,
-  progress: ProjectFileProgressRecord | null,
+  file: BrowsedFile,
+  progress: FileProgress | null,
   intl: IntlShape,
 ): ProjectFileStatus | null {
   if (file.isHidden) {
@@ -176,7 +167,7 @@ const joined = (texts: readonly (string | null | undefined)[]) =>
 export type ProjectFileColumns = {
   /** Something to know about the file beside its status, such as the project it came from. */
   note?: ProjectFileStatus | null;
-  progress: ProjectFileProgressRecord | null;
+  progress: FileProgress | null;
   updated: string;
 };
 
@@ -226,7 +217,7 @@ export function projectFileRowDecoration(
   };
 }
 
-function progressParts(progress: ProjectFileProgressRecord | null, intl: IntlShape) {
+function progressParts(progress: FileProgress | null, intl: IntlShape) {
   const hasStrings = progress !== null && progress.phrases.total > 0;
   return [
     {
@@ -261,6 +252,6 @@ export function projectFolderRowDecoration(
   };
 }
 
-export function projectFileKind(file: ProjectFileRecord) {
+export function projectFileKind(file: BrowsedFile) {
   return fileKindOf(file.sourcePath, file.provider?.format);
 }

@@ -178,22 +178,6 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "e8ygO/tdr3",
     description: "Loading state body while project files are fetched",
   },
-  noFilesYet: {
-    defaultMessage: "No files yet",
-    id: "0DSwLmDrDB",
-    description: "Empty-state title when the project has no files",
-  },
-  noProviderFiles: {
-    defaultMessage: "No provider files were found for this project.",
-    id: "rh4QHX9qYb",
-    description: "Empty-state description for provider projects with no files",
-  },
-  noNativeFiles: {
-    defaultMessage:
-      "Use Add files above to upload JSON, YAML, XLIFF, PO, Qt TS, images, Office files, and other supported formats.",
-    id: "fBUXcsxgXO",
-    description: "Empty-state description for native projects with no uploaded files",
-  },
   branchNotFoundTitle: {
     defaultMessage: "Branch not found",
     id: "UhfJUXvBj9",

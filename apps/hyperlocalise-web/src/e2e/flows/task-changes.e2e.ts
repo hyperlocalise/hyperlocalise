@@ -25,7 +25,7 @@ import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-st
 import { jobCatPageContentMessages as jobEditorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/strings/_components/job-content-editor-page-content.messages";
 import { projectFileDeleteDialogMessages as deleteMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-delete-dialog.messages";
 import { projectFileMoveDialogMessages as moveMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-move-dialog.messages";
-import { projectFileTreeContextMenuMessages as fileMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { projectFileTreeContextMenuMessages as fileMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";

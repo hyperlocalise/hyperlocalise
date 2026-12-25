@@ -15,7 +15,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { projectFileDeleteDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-delete-dialog.messages";
-import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
+import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { deleteProjectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/delete-project-dialog.messages";
 import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";

@@ -17,16 +17,13 @@ import { EyeIcon, EyeSlashIcon, StackIcon } from "@phosphor-icons/react";
 import { useDefaultLayout, type LayoutStorage } from "react-resizable-panels";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import type {
-  ProjectFileProgressRecord,
-  ProjectFileRecord,
-} from "@/api/routes/project/project.schema";
-import type { ProjectFileTreeActionsConfig } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu";
+import type { BrowsedFile, FileProgress } from "@/packages/files/browsing-files/browsed-file";
+import type { FileActions } from "@/packages/files/browsing-files/file-actions";
 import { ContentEditorRepositorySelect } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers";
 import { contentEditorHeaderPickersMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/content-editor-header-pickers.messages";
-import { ProjectFilesTree } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree";
-import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
-import { projectFilesTreeCollapsedFoldersStorageKey } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/use-project-files-tree-collapsed-folders";
+import { ProjectFilesTree } from "@/packages/files/browsing-files/project-files-tree";
+import { projectFilesTreeMessages } from "@/packages/files/browsing-files/project-files-tree.messages";
+import { projectFilesTreeCollapsedFoldersStorageKey } from "@/packages/files/browsing-files/use-project-files-tree-collapsed-folders";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -67,16 +64,16 @@ export function ContentEditorFilesSidebar({
   className,
   collapsedFoldersScope,
 }: {
-  files: ProjectFileRecord[];
+  files: BrowsedFile[];
   /** Remembers collapsed folders per scope (e.g. org and project) across reloads. */
   collapsedFoldersScope?: string;
-  fileProgress?: readonly ProjectFileProgressRecord[];
+  fileProgress?: readonly FileProgress[];
   selectedSourcePath: string | null;
   /** Changing it selects `selectedSourcePath` in the list again; see `ProjectFilesTree`. */
   selectionRevision?: number;
   onSelectFile: (sourcePath: string) => void;
   /** Each file's "..." menu. Omit to show none. */
-  fileActions?: ProjectFileTreeActionsConfig;
+  fileActions?: FileActions;
   allFilesSelected?: boolean;
   onSelectAllFiles?: () => void;
   repositoryFullNames?: readonly string[];

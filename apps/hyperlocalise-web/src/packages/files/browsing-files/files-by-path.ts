@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/** What tells apart two files at the same path. */
 export type LiveFileSourcePathRecord = {
   sourcePath: string;
   provider?: {
@@ -60,7 +61,8 @@ function withoutStringsOfFiles<T extends LiveFileSourcePathRecord>(files: T[]): 
   });
 }
 
-export function dedupeLiveFilesBySourcePath<T extends LiveFileSourcePathRecord>(files: T[]): T[] {
+/** A connected TMS can list the same path twice; the newest upload is kept. */
+export function keepOneFilePerPath<T extends LiveFileSourcePathRecord>(files: T[]): T[] {
   const bySourcePath = new Map<string, T>();
   for (const file of files) {
     const existing = bySourcePath.get(file.sourcePath);

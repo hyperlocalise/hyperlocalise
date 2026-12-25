@@ -10,9 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-
-import { createProjectFileRecord } from "./project-files.fixture";
+import type { BrowsedFile } from "./browsed-file";
+import { createBrowsedFile } from "./browsed-file.fixture";
 
 type SampleFile = readonly [path: string, total: number, translated: number, approved: number];
 
@@ -76,14 +75,12 @@ export const WORST_FILES: readonly SampleFile[] = [
 /** The files and how much of each is translated, for a story. */
 export function projectFilesSample(
   samples: readonly SampleFile[],
-  overrides: Readonly<Record<string, Partial<ProjectFileRecord>>> = {},
+  overrides: Readonly<Record<string, Partial<BrowsedFile>>> = {},
 ) {
   return {
     files: samples.map(([sourcePath]) =>
-      createProjectFileRecord({
+      createBrowsedFile({
         sourcePath,
-        filename: sourcePath.slice(sourcePath.lastIndexOf("/") + 1),
-        latestJob: null,
         isHidden: sourcePath === HIDDEN_SAMPLE_PATH,
         ...(sourcePath === UNREADABLE_SAMPLE_PATH
           ? { ingestState: "failed" as const, ingestError: "The file is protected by a password" }

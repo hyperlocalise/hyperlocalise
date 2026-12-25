@@ -18,10 +18,6 @@ import { FileTree as PierreFileTree, useFileTree } from "@pierre/trees/react";
 import "@pierre/trees/web-components";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import type {
-  ProjectFileProgressRecord,
-  ProjectFileRecord,
-} from "@/api/routes/project/project.schema";
 import { Box } from "@/components/ui/layout/box";
 import { SearchField } from "@/components/ui/search-field";
 import { TypographyP } from "@/components/ui/typography";
@@ -38,29 +34,31 @@ import {
   projectFolderRowDecoration,
   summarizeProjectFolders,
   type ProjectFileStatus,
-} from "./project-files-tree-decoration";
-import {
-  ProjectFileTreeContextMenu,
-  type ProjectFileTreeActionsConfig,
-} from "./project-file-tree-context-menu";
+} from "./arranging-rows/project-files-tree-decoration";
+import type { BrowsedFile, FileProgress } from "./browsed-file";
+import type { FileActions } from "./file-actions";
+import { ProjectFileTreeContextMenu } from "./project-file-tree-context-menu";
 import { JOB_STATUS_KINDS, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import { getJobStatusMessage } from "@/packages/jobs/tracking-jobs/job-status.messages";
 import { projectFilesTreeMessages as messages } from "./project-files-tree.messages";
-import { projectFilesTreeIcons } from "./project-files-tree-icons";
-import { arrangeProjectFiles, matchesProjectFileSearch } from "./project-files-tree-rows";
+import { projectFilesTreeIcons } from "./arranging-rows/project-files-tree-icons";
+import {
+  arrangeProjectFiles,
+  matchesProjectFileSearch,
+} from "./arranging-rows/project-files-tree-rows";
 import {
   TREE_CSS,
   TREE_ROW_HEIGHT_PX,
   TREE_STYLE,
   type ProjectFilesTreeLayout,
-} from "./project-files-tree-styles";
-import { dedupeProjectFilesBySourcePath, formatBytes } from "./project-files-shared";
-import { buildProjectFileActionCapabilities } from "./use-project-file-actions";
+} from "./arranging-rows/project-files-tree-styles";
+import { formatBytes } from "./file-size-label";
+import { keepOneFilePerPath } from "./files-by-path";
 import {
   describeTranslationAsSourceSends,
   type TranslationAsSourceReceipt,
   type TranslationAsSourceSend,
-} from "./translation-as-source-sent-mark";
+} from "./sent-files";
 import { useProjectFilesTreeCollapsedFolders } from "./use-project-files-tree-collapsed-folders";
 
 const TREE_HEIGHT: Record<ProjectFilesTreeLayout, string> = {
@@ -72,7 +70,7 @@ const TREE_HEIGHT: Record<ProjectFilesTreeLayout, string> = {
 /** The tree measures itself and draws what fits after its first rows. */
 const MAX_FIRST_ROWS = 60;
 
-const NO_FILE_PROGRESS: readonly ProjectFileProgressRecord[] = [];
+const NO_FILE_PROGRESS: readonly FileProgress[] = [];
 
 /** The other projects each file was sent to as their source, by path. */
 export type ProjectFilesTreeFileSends = ReadonlyMap<string, readonly TranslationAsSourceSend[]>;
@@ -81,11 +79,11 @@ export type ProjectFilesTreeFileSends = ReadonlyMap<string, readonly Translation
 export type ProjectFilesTreeFileReceipts = ReadonlyMap<string, TranslationAsSourceReceipt>;
 
 type ActiveFileContextMenu = {
-  file: ProjectFileRecord;
+  file: BrowsedFile;
   context: ContextMenuOpenContext;
 };
 
-function fileListMetadata(file: ProjectFileRecord, intl: IntlShape) {
+function fileListMetadata(file: BrowsedFile, intl: IntlShape) {
   const uploadedAt = file.uploadedAt ? formatTimestamp(file.uploadedAt, intl) : null;
   if (file.provider && file.byteSize === null) {
     return [
@@ -110,7 +108,7 @@ type FileMarks = {
 
 /** Where a file was sent as a source, or came from. */
 function projectFileSends(
-  file: ProjectFileRecord,
+  file: BrowsedFile,
   { jobStatus, metadata }: { jobStatus: JobStatus | null; metadata: string },
   { fileReceipts, fileSends, intl }: FileMarks,
 ) {
@@ -127,7 +125,7 @@ const isJobWorthSaying = (status: JobStatus) =>
 
 /** What a file's row says about its work: the first of these that there is something to say about. */
 function projectFileStatus(
-  file: ProjectFileRecord,
+  file: BrowsedFile,
   {
     doneLabelAt,
     fileReceipts,
@@ -200,7 +198,8 @@ function projectFileStatus(
     : { text: intl.formatMessage(messages.uploaded), detail: metadata };
 }
 
-export function ProjectFilesTree({
+/** The files of a project in their folders, and what is left to do in each. */
+export function ProjectFilesTree<File extends BrowsedFile>({
   files,
   selectedSourcePath,
   selectionRevision,
@@ -218,7 +217,7 @@ export function ProjectFilesTree({
   doneLabelAt,
   layout = "lines",
 }: {
-  files: ProjectFileRecord[];
+  files: File[];
   selectedSourcePath: string | null;
   /**
    * Changing it selects `selectedSourcePath` again. A caller that keeps the open file after a
@@ -228,7 +227,7 @@ export function ProjectFilesTree({
   selectionRevision?: number;
   onSelectFile: (sourcePath: string) => void;
   onActivateFile?: (sourcePath: string) => void;
-  fileActions?: ProjectFileTreeActionsConfig;
+  fileActions?: FileActions<File>;
   ariaLabel?: string;
   /** For translators: the strings left before the state of a job, and no "Uploaded". */
   hideUploadedStatus?: boolean;
@@ -241,7 +240,7 @@ export function ProjectFilesTree({
   /** Stretch to the parent height instead of its own height. */
   fillHeight?: boolean;
   /** Per-file progress for the active locale, shown as the strings left or to review. */
-  fileProgress?: readonly ProjectFileProgressRecord[];
+  fileProgress?: readonly FileProgress[];
   /** What was just done to a file, shown on its row: `labelAt` of `useDoneMark`. */
   doneLabelAt?: (sourcePath: string) => string | null;
   /** Filters rows from a field of the caller. Leave it out to get one above the list. */
@@ -255,7 +254,7 @@ export function ProjectFilesTree({
   const containerRef = useRef<HTMLDivElement>(null);
   const [ownSearchQuery, setOwnSearchQuery] = useState("");
   const query = (searchQuery ?? ownSearchQuery).trim();
-  const displayFiles = useMemo(() => dedupeProjectFilesBySourcePath(files), [files]);
+  const displayFiles = useMemo(() => keepOneFilePerPath(files), [files]);
   const rows = useMemo(
     () =>
       arrangeProjectFiles(
@@ -533,18 +532,6 @@ export function ProjectFilesTree({
   const activeMenuFile = activeFileContextMenu
     ? (fileByPath.get(activeFileContextMenu.file.sourcePath) ?? null)
     : null;
-  const activeMenuCapabilities =
-    activeMenuFile && fileActions
-      ? buildProjectFileActionCapabilities({
-          organizationSlug: fileActions.organizationSlug,
-          projectId: fileActions.projectId,
-          file: activeMenuFile,
-          highlightLocale: fileActions.highlightLocale,
-          projectTargetLocales: fileActions.projectTargetLocales,
-          branch: fileActions.branch,
-          intl,
-        })
-      : null;
 
   return (
     <div
@@ -575,12 +562,11 @@ export function ProjectFilesTree({
           style={TREE_STYLE}
         />
       </Box>
-      {activeFileContextMenu && activeMenuFile && fileActions && activeMenuCapabilities ? (
+      {activeFileContextMenu && activeMenuFile && fileActions ? (
         <ProjectFileTreeContextMenu
           file={activeMenuFile}
           context={activeFileContextMenu.context}
           fileActions={fileActions}
-          capabilities={activeMenuCapabilities}
         />
       ) : null}
     </div>

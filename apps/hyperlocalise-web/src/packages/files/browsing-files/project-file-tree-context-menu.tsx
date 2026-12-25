@@ -41,42 +41,15 @@ import { createPortal } from "react-dom";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import type { ContextMenuOpenContext } from "@pierre/trees";
-import { AiFeatureAction } from "@/components/billing/ai-feature-action";
-import type { AiDisabledBy } from "@/lib/ai/ai-policy";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { projectFileTreeContextMenuMessages as messages } from "./project-file-tree-context-menu.messages";
-import type { ProjectFileActionCapabilities } from "./use-project-file-actions";
-
-export type ProjectFileTreeActionsConfig = {
-  organizationSlug: string;
-  projectId: string;
-  highlightLocale: string | null;
-  projectTargetLocales?: readonly string[] | null;
-  sourceLocale?: string;
-  nativeSourcePaths?: readonly string[];
-  branch?: string | null;
-  /** Opens the file in the Content Editor. Leave out where the editor is already open. */
-  onViewStrings?: (file: ProjectFileRecord) => void;
-  onTranslateFile?: (file: ProjectFileRecord) => void;
-  /** The switch that has AI off for the project, which takes translating with AI off the menu. */
-  aiDisabledBy?: AiDisabledBy | null;
-  onImportFile?: (file: ProjectFileRecord) => void;
-  onDownloadFile?: (file: ProjectFileRecord) => void;
-  onSegmentationSettings?: (file: ProjectFileRecord) => void;
-  onMessageFormatSettings?: (file: ProjectFileRecord) => void;
-  onImportSettings?: (file: ProjectFileRecord) => void;
-  onUseTranslationAsSource?: (file: ProjectFileRecord) => void;
-  onMoveFile?: (file: ProjectFileRecord) => void;
-  onDeleteFile?: (file: ProjectFileRecord) => void;
-  /** Hides a native file from the editor's files panel for everyone, or brings it back. */
-  onSetFileHidden?: (file: ProjectFileRecord, hidden: boolean) => void;
-};
+import type { BrowsedFile } from "./browsed-file";
+import { NO_FILE_CAPABILITIES, type FileActions } from "./file-actions";
 
 const MENU_WIDTH_PX = 240;
 const MENU_VIEWPORT_GAP_PX = 8;
@@ -85,14 +58,14 @@ const MENU_ITEM_SELECTOR = '[role="menuitem"]:not([aria-disabled="true"])';
 
 type AnchorRect = { top: number; right: number; bottom: number; left: number };
 
+/** Time for the tree to draw itself with its menu open. */
+const TREE_REDRAW_MS = 50;
+
 /**
  * Open dialogs on the next macrotask so the tree context menu (and any
  * scroll/focus ownership it holds) can fully unmount first. Otherwise the modal
  * would return focus to a menu item that no longer exists.
  */
-/** Time for the tree to draw itself with its menu open. */
-const TREE_REDRAW_MS = 50;
-
 function runAfterMenuClose(action: () => void) {
   window.setTimeout(action, 0);
 }
@@ -234,17 +207,19 @@ function moveMenuFocus(menu: HTMLElement, key: string) {
   return true;
 }
 
-export function ProjectFileTreeContextMenu({
+/** What can be done with a file, opened from the "..." of its row in the tree. */
+export function ProjectFileTreeContextMenu<File extends BrowsedFile>({
   file,
   context,
   fileActions,
-  capabilities,
 }: {
-  file: ProjectFileRecord;
+  file: File;
   context: ContextMenuOpenContext;
-  fileActions: ProjectFileTreeActionsConfig;
-  capabilities: ProjectFileActionCapabilities;
+  fileActions: FileActions<File>;
 }) {
+  const isNativeFile = !file.provider;
+  const capabilities = fileActions.capabilitiesOf?.(file) ?? NO_FILE_CAPABILITIES;
+  const renderAiAction = fileActions.renderAiAction ?? ((action: ReactNode) => action);
   const intl = useIntl();
   const menuRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -306,7 +281,7 @@ export function ProjectFileTreeContextMenu({
   };
 
   const showSettings =
-    capabilities.isNativeFile &&
+    isNativeFile &&
     Boolean(
       fileActions.onSegmentationSettings ||
       fileActions.onMessageFormatSettings ||
@@ -316,7 +291,7 @@ export function ProjectFileTreeContextMenu({
   const showMove = capabilities.showDeleteFile && Boolean(fileActions.onMoveFile);
   const showUseAsSource =
     capabilities.canUseTranslationAsSource && Boolean(fileActions.onUseTranslationAsSource);
-  const showHide = capabilities.isNativeFile && Boolean(fileActions.onSetFileHidden);
+  const showHide = isNativeFile && Boolean(fileActions.onSetFileHidden);
   const fileHidden = file.isFileHidden === true;
   const showOpenEditor = Boolean(fileActions.onViewStrings);
   const showTranslate = Boolean(fileActions.onTranslateFile);
@@ -340,7 +315,7 @@ export function ProjectFileTreeContextMenu({
           icon={<ListBulletsIcon />}
           emphasized
           hint={<FormattedMessage {...messages.openEditorHint} />}
-          disabled={!capabilities.canOpenCat || !capabilities.contentEditorHref}
+          disabled={!capabilities.canOpenEditor}
           onSelect={() => {
             closeMenu();
             fileActions.onViewStrings?.(file);
@@ -349,26 +324,20 @@ export function ProjectFileTreeContextMenu({
           <FormattedMessage {...messages.openEditor} />
         </MenuItem>
       ) : null}
-      {capabilities.isNativeFile && showTranslate ? (
-        <AiFeatureAction
-          organizationSlug={fileActions.organizationSlug}
-          projectAiDisabledBy={fileActions.aiDisabledBy}
-          variant="ghost"
-          size="sm"
-          className="w-full justify-start rounded-xl"
-        >
-          <MenuItem
-            icon={<TranslateIcon />}
-            hint={<UnicornIcon aria-hidden />}
-            disabled={!capabilities.canTranslateWithAgent}
-            title={capabilities.translateDisabledTitle}
-            onSelect={closeThen(() => fileActions.onTranslateFile?.(file))}
-          >
-            <FormattedMessage {...messages.translateWithAgent} />
-          </MenuItem>
-        </AiFeatureAction>
-      ) : null}
-      {capabilities.isNativeFile ? (
+      {isNativeFile && showTranslate
+        ? renderAiAction(
+            <MenuItem
+              icon={<TranslateIcon />}
+              hint={<UnicornIcon aria-hidden />}
+              disabled={!capabilities.canTranslateWithAgent}
+              title={capabilities.translateDisabledTitle}
+              onSelect={closeThen(() => fileActions.onTranslateFile?.(file))}
+            >
+              <FormattedMessage {...messages.translateWithAgent} />
+            </MenuItem>,
+          )
+        : null}
+      {isNativeFile ? (
         <>
           {showTransfer && (showOpenEditor || showTranslate) ? <MenuSeparator /> : null}
           {fileActions.onImportFile ? (

@@ -13,9 +13,9 @@
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ProjectFileProgressRecord } from "@/api/routes/project/project.schema";
+import type { FileProgress } from "../browsed-file";
 
-import { createProjectFileRecord } from "./project-files.fixture";
+import { createBrowsedFile } from "../browsed-file.fixture";
 import {
   buildProjectFileProgressLookup,
   describeProjectFolder,
@@ -28,7 +28,7 @@ import { arrangeProjectFiles } from "./project-files-tree-rows";
 
 const intl = createIntl({ locale: "en", onError: () => undefined });
 
-function progress(overrides: Partial<ProjectFileProgressRecord>): ProjectFileProgressRecord {
+function progress(overrides: Partial<FileProgress>): FileProgress {
   return {
     translationProgress: 100,
     approvalProgress: 97,
@@ -43,22 +43,20 @@ describe("project files tree decoration", () => {
       progress({ sourcePath: "en.json" }),
       progress({ externalResourceId: "42", translationProgress: 10 }),
     ]);
-    const tmsFile = createProjectFileRecord({
+    const tmsFile = createBrowsedFile({
       sourcePath: "messages.pot",
       provider: { externalResourceId: "42" } as never,
     });
 
     expect(
-      findProjectFileProgress(lookup, createProjectFileRecord({ sourcePath: "en.json" })),
+      findProjectFileProgress(lookup, createBrowsedFile({ sourcePath: "en.json" })),
     ).toMatchObject({ sourcePath: "en.json" });
     expect(findProjectFileProgress(lookup, tmsFile)?.translationProgress).toBe(10);
-    expect(
-      findProjectFileProgress(lookup, createProjectFileRecord({ sourcePath: "x.json" })),
-    ).toBeNull();
+    expect(findProjectFileProgress(lookup, createBrowsedFile({ sourcePath: "x.json" }))).toBeNull();
   });
 
   it("says how many strings are left, then how many to review, then that all is approved", () => {
-    const file = createProjectFileRecord({ sourcePath: "en.json" });
+    const file = createBrowsedFile({ sourcePath: "en.json" });
     const work = (translated: number, approved: number) =>
       projectFileWorkLeft(
         file,
@@ -81,7 +79,7 @@ describe("project files tree decoration", () => {
   });
 
   it("says that a file is hidden instead of its work", () => {
-    const hiddenFile = createProjectFileRecord({ sourcePath: "en.json", isHidden: true });
+    const hiddenFile = createBrowsedFile({ sourcePath: "en.json", isHidden: true });
 
     expect(projectFileWorkLeft(hiddenFile, progress({}), intl)).toEqual({
       mark: "hidden",
@@ -91,7 +89,7 @@ describe("project files tree decoration", () => {
   });
 
   it("leaves visible files without progress or strings to the caller", () => {
-    const file = createProjectFileRecord({ sourcePath: "en.json" });
+    const file = createBrowsedFile({ sourcePath: "en.json" });
 
     expect(projectFileWorkLeft(file, null, intl)).toBeNull();
     expect(
@@ -107,7 +105,7 @@ describe("project files tree decoration", () => {
     const paths = ["web/a.json", "web/app/b.json", "web/app/c.json", "web/app/d.json"];
     const rows = arrangeProjectFiles(
       paths.map((sourcePath) =>
-        createProjectFileRecord({ sourcePath, isHidden: sourcePath === "web/app/d.json" }),
+        createBrowsedFile({ sourcePath, isHidden: sourcePath === "web/app/d.json" }),
       ),
     );
     const summaries = summarizeProjectFolders(
@@ -137,7 +135,7 @@ describe("project files tree decoration", () => {
 
   it("says what a file is and where, when the tree doesn't show its folders", () => {
     const [row] = arrangeProjectFiles([
-      createProjectFileRecord({ sourcePath: "ios/App/en.lproj/Localizable.strings" }),
+      createBrowsedFile({ sourcePath: "ios/App/en.lproj/Localizable.strings" }),
     ]).values();
 
     expect(projectFileRowDecoration(row!, null, intl)).toMatchObject({
@@ -153,7 +151,7 @@ describe("project files tree decoration", () => {
 
   it("has a part for each column, and never rounds up to all translated", () => {
     const [row] = arrangeProjectFiles([
-      createProjectFileRecord({ sourcePath: "ios/App/en.lproj/Localizable.strings" }),
+      createBrowsedFile({ sourcePath: "ios/App/en.lproj/Localizable.strings" }),
     ]).values();
     const decoration = projectFileRowDecoration(row!, { mark: "running", text: "1 left" }, intl, {
       note: { mark: "problem", text: "Changed since sent", detail: "Sent to Help center" },

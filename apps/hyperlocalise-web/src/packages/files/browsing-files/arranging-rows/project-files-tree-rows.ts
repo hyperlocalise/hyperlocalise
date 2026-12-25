@@ -11,11 +11,12 @@
  * Version 2.0 or later.
  */
 import { splitFilePath } from "@/components/ui/file-path";
-import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
+
+import type { BrowsedFile } from "../browsed-file";
 
 /** A file's row in the tree. */
-export type ProjectFileRow = {
-  file: ProjectFileRecord;
+export type ProjectFileRow<File extends BrowsedFile = BrowsedFile> = {
+  file: File;
   /** Where the row is in the tree, which is not always where the file is. */
   treePath: string;
   name: string;
@@ -30,9 +31,9 @@ export type ProjectFileRow = {
  *
  * Two files that would then be the same row keep their folders.
  */
-export function arrangeProjectFiles(
-  files: readonly ProjectFileRecord[],
-): Map<string, ProjectFileRow> {
+export function arrangeProjectFiles<File extends BrowsedFile>(
+  files: readonly File[],
+): Map<string, ProjectFileRow<File>> {
   const filesInFolder = new Map<string, number>();
   for (const { sourcePath } of files) {
     const { folders } = splitFilePath(sourcePath);
@@ -42,7 +43,7 @@ export function arrangeProjectFiles(
     }
   }
 
-  const rows = files.map((file): ProjectFileRow => {
+  const rows = files.map((file): ProjectFileRow<File> => {
     const { folders, name } = splitFilePath(file.sourcePath);
     let shown = folders.length;
     while (shown > 0 && filesInFolder.get(folders.slice(0, shown).join("/")) === 1) {

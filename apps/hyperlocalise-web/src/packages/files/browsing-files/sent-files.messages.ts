@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const translationAsSourceSentMarkMessages = defineMessages({
+export const sentFilesMessages = defineMessages({
   sent: {
     defaultMessage: "Sent",
     id: "T9mYohjPzf",

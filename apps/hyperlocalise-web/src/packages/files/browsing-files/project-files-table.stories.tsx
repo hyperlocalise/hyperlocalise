@@ -19,21 +19,16 @@ import {
   UNREADABLE_SAMPLE_PATH,
   WORST_FILES,
 } from "./project-files-samples.fixture";
-import { createProjectFileRecord } from "./project-files.fixture";
+import { createBrowsedFile } from "./browsed-file.fixture";
 import { ProjectFilesTable } from "./project-files-table";
 
 const HOUR_MS = 3_600_000;
 const ago = (hours: number) => new Date(Date.now() - hours * HOUR_MS).toISOString();
 
-const job = (status: "queued" | "running" | "failed" | "succeeded") => ({
-  id: `job_${status}`,
-  status,
-  createdAt: ago(1),
-  type: "file" as const,
-});
+const job = (status: "queued" | "running" | "failed" | "succeeded") => ({ status });
 
 const meta = {
-  title: "App/Project/Files/Table",
+  title: "Packages/Files/Browsing files/Files Table",
   component: ProjectFilesTable,
   parameters: { layout: "padded" },
   args: {
@@ -45,9 +40,6 @@ const meta = {
     }),
     onSelectFile: fn(),
     fileActions: {
-      organizationSlug: "acme",
-      projectId: "project_1",
-      highlightLocale: "fr",
       onDownloadFile: fn(),
     },
   },
@@ -155,10 +147,8 @@ export const SearchFiles: Story = {
 export const ManyFiles: Story = {
   args: {
     files: Array.from({ length: 1000 }, (_, index) =>
-      createProjectFileRecord({
+      createBrowsedFile({
         sourcePath: `help/section-${index % 40}/article-${index}.md`,
-        filename: `article-${index}.md`,
-        latestJob: null,
       }),
     ),
     fileProgress: [],

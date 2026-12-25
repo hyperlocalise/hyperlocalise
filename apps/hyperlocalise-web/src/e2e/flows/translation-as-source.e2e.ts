@@ -14,8 +14,8 @@ import { asc, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { projectFileTreeContextMenuMessages as menuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-tree-context-menu.messages";
-import { translationAsSourceSentMarkMessages as markMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/translation-as-source-sent-mark.messages";
+import { projectFileTreeContextMenuMessages as menuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
+import { sentFilesMessages as markMessages } from "@/packages/files/browsing-files/sent-files.messages";
 import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { useTranslationAsSourceDialogMessages as dialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/use-translation-as-source-dialog.messages";
 import { db, schema } from "@/lib/database/client";
@@ -51,7 +51,7 @@ import { propertyField } from "../helpers/property-menu";
 import { BACKGROUND_WORK, createApiKey, uploadSourceFile } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
 import { waitForDone } from "@/e2e/helpers/done-mark";
-import { translationAsSourceSentMarkMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/translation-as-source-sent-mark.messages";
+import { sentFilesMessages } from "@/packages/files/browsing-files/sent-files.messages";
 
 /** Several uploads and sends, and each import waits for background work. */
 const TEST_TIMEOUT_MS = 420_000;
@@ -201,7 +201,7 @@ async function confirmSend(page: Page, to: NativeProjectFixture, dialog: Locator
   await addVersion(to, async () => {
     // The button is off until the dialog knows what the other project has at that path.
     await button.click({ timeout: UI_TIMEOUT_MS });
-    await waitForDone(page, translationAsSourceSentMarkMessages.sent);
+    await waitForDone(page, sentFilesMessages.sent);
     await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
   });
 }

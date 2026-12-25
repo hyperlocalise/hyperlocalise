@@ -14,19 +14,12 @@
  */
 import type { IntlShape } from "react-intl";
 
-import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { dedupeLiveFilesBySourcePath } from "@/lib/providers/jobs/tms-provider-live-file-dedupe";
-
 import { formatFileSize } from "@/components/ui/format-file-size";
-import { projectFilesSharedMessages } from "./project-files-shared.messages";
+import { fileSizeLabelMessages } from "./file-size-label.messages";
 
 export function formatBytes(bytes: number | null, intl: IntlShape) {
   if (bytes === null) {
-    return intl.formatMessage(projectFilesSharedMessages.unknownSize);
+    return intl.formatMessage(fileSizeLabelMessages.unknownSize);
   }
   return formatFileSize(intl, bytes);
-}
-
-export function dedupeProjectFilesBySourcePath(files: ProjectFileRecord[]): ProjectFileRecord[] {
-  return dedupeLiveFilesBySourcePath(files);
 }

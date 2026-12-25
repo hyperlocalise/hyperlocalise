@@ -32,7 +32,7 @@ import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/
 import { jobContentEditorQueueFilterParam } from "@/lib/projects/job-content-editor-routing";
 import type { ContentEditorQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 
-import { ProjectFilesTree } from "../../../../files/_components/project-files-tree";
+import { ProjectFilesTree } from "@/packages/files/browsing-files/project-files-tree";
 import { jobSourceFilesPanelMessages as messages } from "./job-source-files-panel.messages";
 
 function sortFilesByPath(files: ProjectFileRecord[]) {
