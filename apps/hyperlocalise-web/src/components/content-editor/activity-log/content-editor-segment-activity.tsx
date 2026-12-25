@@ -41,9 +41,13 @@ import {
   ActivityFilterBar,
   activityFilterQuery,
   type ActivityFilters,
-} from "./content-editor-activity-filters";
-import { RevisionActor, SegmentRevisions, VersionStatus } from "./content-editor-segment-revisions";
-import { contentEditorSegmentRevisionsMessages as revisionMessages } from "./content-editor-segment-revisions.messages";
+} from "@/packages/content-editor/viewing-activity/activity-filters";
+import {
+  RevisionActor,
+  VersionStatus,
+} from "@/packages/content-editor/viewing-activity/string-versions";
+import { SegmentRevisions } from "./content-editor-segment-revisions";
+import { contentEditorSegmentRevisionsMessages as revisionMessages } from "@/packages/content-editor/viewing-activity/string-versions.messages";
 
 type Scope = {
   client: GoSvcClient;

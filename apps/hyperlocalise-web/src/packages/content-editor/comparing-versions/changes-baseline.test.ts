@@ -12,20 +12,20 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
+import type { SavedVersion } from "@/packages/content-editor/viewing-activity/saved-version";
 
-import { findChangesBaseline } from "./translation-changes";
+import { findChangesBaseline } from "./changes-baseline";
 
-const ana: CatSegmentRevision["actor"] = { kind: "user", displayName: "Ana", userId: "ana" };
-const ben: CatSegmentRevision["actor"] = { kind: "user", displayName: "Ben", userId: "ben" };
-const machine: CatSegmentRevision["actor"] = { kind: "agent", displayName: "AI", userId: null };
+const ana: SavedVersion["actor"] = { kind: "user", displayName: "Ana", userId: "ana" };
+const ben: SavedVersion["actor"] = { kind: "user", displayName: "Ben", userId: "ben" };
+const machine: SavedVersion["actor"] = { kind: "agent", displayName: "AI", userId: null };
 
 let next = 0;
 function version(
   text: string,
-  actor: CatSegmentRevision["actor"],
-  overrides: Partial<CatSegmentRevision> = {},
-): CatSegmentRevision {
+  actor: SavedVersion["actor"],
+  overrides: Partial<SavedVersion> = {},
+): SavedVersion {
   next += 1;
   return {
     id: `revision-${next}`,
@@ -33,7 +33,6 @@ function version(
     status: "needs_review",
     provenance: actor.kind === "agent" ? "translation_job" : "manual",
     origin: actor.kind === "agent" ? "machine" : "human",
-    sourceJobId: null,
     operationId: null,
     restoredFromRevisionId: null,
     isCurrent: false,

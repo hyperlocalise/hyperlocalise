@@ -11,11 +11,7 @@
  * Version 2.0 or later.
  */
 import { describe, expect, it } from "vite-plus/test";
-import {
-  MultilingualDraft,
-  multilingualCellId,
-  MultilingualDrafts,
-} from "./content-editor-multilingual-drafts-store";
+import { MultilingualDraft, multilingualCellId, MultilingualDrafts } from "./drafts-store";
 
 describe("multilingual drafts", () => {
   it("hands out the newest text once, and none when it is saved already", () => {

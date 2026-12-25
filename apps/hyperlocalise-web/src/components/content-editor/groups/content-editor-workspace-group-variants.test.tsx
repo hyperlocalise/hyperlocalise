@@ -23,10 +23,8 @@ import type {
 import { contentEditorIntelligenceFixture } from "../shared/content-editor.fixture";
 import { renderWithContentEditorProviders } from "../shared/content-editor-test-utils";
 import { ContentEditorGroupingProvider } from "./content-editor-grouping-context";
-import {
-  ContentEditorGroupVariantsGate,
-  type ContentEditorGroupVariantsAi,
-} from "./content-editor-group-variants";
+import type { ContentEditorGroupVariantsAi } from "@/packages/content-editor/translating-identical-strings/different-translations";
+import { ContentEditorGroupVariantsGate } from "./content-editor-workspace-group-variants";
 
 afterEach(cleanup);
 

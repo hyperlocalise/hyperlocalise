@@ -11,14 +11,16 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { useState } from "react";
+import { expect, fn, within } from "storybook/test";
 
 import { Box } from "@/components/ui/layout/box";
-import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
-import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
+import { Rows } from "@/components/ui/layout/rows";
 
-import { ContentEditorSegmentActivityList } from "./content-editor-segment-activity-list";
-import { SegmentRevisions } from "./content-editor-segment-revisions";
+import { ActivityFilterBar, type ActivityFilters } from "./activity-filters";
+import { ContentEditorSegmentActivityList } from "./activity-list";
+import type { SavedVersion } from "./saved-version";
+import { RevisionActor, StringVersions, VersionStatus } from "./string-versions";
 
 const NOW = Date.parse("2026-12-08T10:00:00Z");
 
@@ -32,19 +34,13 @@ const PEOPLE = {
 } as const;
 const SYSTEM = { kind: "system", displayName: "System", userId: null } as const;
 
-function version(
-  id: string,
-  text: string,
-  day: number,
-  rest: Partial<CatSegmentRevision>,
-): CatSegmentRevision {
+function version(id: string, text: string, day: number, rest: Partial<SavedVersion>): SavedVersion {
   return {
     id,
     text,
     status: "needs_review",
     provenance: "manual",
     origin: "human",
-    sourceJobId: null,
     operationId: `operation-${id}`,
     restoredFromRevisionId: null,
     isCurrent: false,
@@ -55,7 +51,7 @@ function version(
 }
 
 /** One version for each way a translation can be written, and each way it can be saved. */
-const REVISIONS: CatSegmentRevision[] = [
+const REVISIONS: SavedVersion[] = [
   version("r7", "Änderungen in Ihrem Arbeitsbereich speichern", 7, {
     status: "approved",
     origin: "machine_post_edited",
@@ -87,19 +83,8 @@ const REVISIONS: CatSegmentRevision[] = [
   }),
 ];
 
-const client = {
-  cat: { segmentRevisions: async () => ({ revisions: REVISIONS, nextCursor: null }) },
-} as unknown as GoSvcClient;
-
 const meta = {
   title: "CAT/Version History",
-  component: SegmentRevisions,
-  args: {
-    scope: { client, organizationSlug: "acme", projectId: "project-1" },
-    segmentId: "segment-1",
-    sourcePath: "en-US.json",
-    targetLocale: "de-DE",
-  },
   decorators: [
     (Story) => (
       <Box tagName="main" padding="3u" maxWidth="form">
@@ -108,13 +93,23 @@ const meta = {
     ),
   ],
   parameters: { pageText: { disable: true } },
-} satisfies Meta<typeof SegmentRevisions>;
+} satisfies Meta;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Each version names who saved it, and who wrote its text. */
 export const Versions: Story = {
+  render: () => (
+    <StringVersions
+      versions={REVISIONS}
+      onRetry={fn()}
+      targetLocale="de-DE"
+      onRestore={fn()}
+      onUndo={fn()}
+      onLoadMore={fn()}
+    />
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText("AI, edited")).toBeVisible();
@@ -125,6 +120,45 @@ export const Versions: Story = {
     await expect(canvas.getByText("Release script (API key)")).toBeVisible();
   },
 };
+
+export const Loading: Story = {
+  render: () => (
+    <StringVersions versions={undefined} onRetry={fn()} targetLocale="de-DE" onRestore={fn()} />
+  ),
+};
+
+export const CouldNotLoad: Story = {
+  render: () => (
+    <StringVersions
+      versions={undefined}
+      failed
+      onRetry={fn()}
+      targetLocale="de-DE"
+      onRestore={fn()}
+    />
+  ),
+};
+
+/** Who made a change, and the status that they gave. */
+export const ActorsAndStatuses: Story = {
+  render: () => (
+    <Rows spacing="1u">
+      {REVISIONS.map((revision) => (
+        <Rows key={revision.id} spacing="0.5u">
+          <RevisionActor actor={revision.actor} provenance={revision.provenance} />
+          <VersionStatus status={revision.status} />
+        </Rows>
+      ))}
+    </Rows>
+  ),
+};
+
+function Filters() {
+  const [filters, setFilters] = useState<ActivityFilters>({ actorKind: "agent" });
+  return <ActivityFilterBar filters={filters} onChange={setFilters} showFileEvents />;
+}
+
+export const FilterBar: Story = { render: () => <Filters /> };
 
 /** The Activity tab says who wrote the text of each edit. */
 export const ActivityTab: Story = {

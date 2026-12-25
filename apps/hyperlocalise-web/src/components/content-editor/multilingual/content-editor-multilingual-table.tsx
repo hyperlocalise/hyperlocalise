@@ -59,6 +59,7 @@ import {
   type ContentEditorSegmentCheckHandler,
 } from "@/packages/content-editor/changing-strings/string-checkbox";
 import { multilingualMessages as messages } from "./content-editor-multilingual.messages";
+import { savedStatusMessages } from "@/packages/strings/describing-strings/saved-status.messages";
 import {
   cellStatus,
   cellStatusLabel,
@@ -83,13 +84,13 @@ import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-tra
 import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";
 import { wordCompletionTakesKey } from "@/packages/content-editor/writing-translations/word-completion-keys";
 import { ContentEditorPluralFormsGate } from "@/packages/content-editor/translating-plurals/plural-forms-gate";
-import { MultilingualDrafts } from "./store/content-editor-multilingual-drafts-store";
-import { saveMultilingualDraft } from "./store/save-multilingual-draft";
+import { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
+import { saveMultilingualDraft } from "@/packages/content-editor/keeping-drafts/save-draft";
 import type {
   ContentEditorEditImage,
   ContentEditorRegenerateImage,
 } from "./store/content-editor-image-generation-controller";
-import { ContentEditorGroupVariantsCell } from "../groups/content-editor-group-variants";
+import { ContentEditorGroupVariantsCell } from "@/components/content-editor/groups/content-editor-workspace-group-variants";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 import { ContentEditorOccurrenceBadge } from "@/packages/strings/describing-strings/occurrence-badge";
 import { contentEditorRepeatCount } from "@/packages/strings/describing-strings/repeat-count";
@@ -122,10 +123,10 @@ const CELL_HIGHLIGHTS = [
 ] as const satisfies readonly { value: CellHighlight; message: unknown }[];
 
 const LEGEND_STATUSES = [
-  { status: "approved", message: messages.approved },
-  { status: "needs_review", message: messages.statusNeedsReview },
-  { status: "draft", message: messages.statusDraft },
-  { status: "rejected", message: messages.statusRejected },
+  { status: "approved", message: savedStatusMessages.approved },
+  { status: "needs_review", message: savedStatusMessages.statusNeedsReview },
+  { status: "draft", message: savedStatusMessages.statusDraft },
+  { status: "rejected", message: savedStatusMessages.statusRejected },
   { status: "unsaved", message: messages.statusUnsaved },
 ] as const satisfies readonly { status: CellStatus; message: unknown }[];
 

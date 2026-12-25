@@ -13,14 +13,14 @@
 import { vi } from "vite-plus/test";
 
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
-import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
+import type { CopiesTranslation } from "./string-copies";
 
-import { MultilingualDrafts } from "../../multilingual/store/content-editor-multilingual-drafts-store";
+import { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
 import {
   ContentEditorGroupVariantsController,
   type ContentEditorGroupVariantsPorts,
   type ContentEditorGroupVariantsServices,
-} from "./content-editor-group-variants-controller";
+} from "./group-variants-controller";
 
 export const segment = {
   id: "k1",
@@ -36,7 +36,7 @@ export const occurrence = (id: string, isLocked = false) => ({
   isLocked,
 });
 
-export const variants: CatGroupVariant[] = [
+export const variants: CopiesTranslation[] = [
   { text: "Membre", isApproved: true, occurrences: [occurrence("k1"), occurrence("k3", true)] },
   { text: "Adhérent", isApproved: false, occurrences: [occurrence("k2")] },
 ];
@@ -50,7 +50,7 @@ export function createGroup({
   ...ports
 }: Partial<ContentEditorGroupVariantsPorts> & {
   services?: ContentEditorGroupVariantsServices | (() => ContentEditorGroupVariantsServices);
-  input?: CatGroupVariant[];
+  input?: CopiesTranslation[];
   groupSegment?: ContentEditorSegment;
   locale?: string;
 } = {}) {

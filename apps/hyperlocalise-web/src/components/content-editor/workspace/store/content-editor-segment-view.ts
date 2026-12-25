@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { stripLeakedInternalMarkupFromStoredMessage } from "@/packages/strings/showing-messages/internal-markup";
-import { strictestMaxLength } from "@/components/content-editor/groups/content-editor-group-copies";
+import { strictestMaxLength } from "@/packages/content-editor/translating-identical-strings/string-copies";
 import { isOpenIssueStatus } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type {
   ContentEditorFileContext,

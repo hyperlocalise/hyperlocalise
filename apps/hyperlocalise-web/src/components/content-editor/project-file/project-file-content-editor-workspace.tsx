@@ -174,10 +174,10 @@ import {
 } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorGroupingView } from "../groups/content-editor-grouping-view";
 import type { ContentEditorGroupingController } from "../groups/content-editor-grouping-context";
-import type { ContentEditorGroupVariantSaveInput } from "../groups/store/content-editor-group-variants-controller";
+import type { ContentEditorGroupVariantSaveInput } from "@/packages/content-editor/translating-identical-strings/group-variants-controller";
 import { useContentEditorGroupingMode } from "../groups/use-content-editor-grouping-mode";
 import { isGroupTranslationDivergent } from "@/packages/strings/describing-strings/repeat-count";
-import { strictestMaxLength } from "../groups/content-editor-group-copies";
+import { strictestMaxLength } from "@/packages/content-editor/translating-identical-strings/string-copies";
 import { groupMessages } from "../groups/content-editor-groups.messages";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import { isCatDocumentFileViewSegmentId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";

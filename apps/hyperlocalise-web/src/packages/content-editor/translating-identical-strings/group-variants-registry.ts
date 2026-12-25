@@ -15,7 +15,7 @@ import { makeAutoObservable, observable } from "mobx";
 import type {
   ContentEditorGroupVariantsController,
   ContentEditorGroupVariantsServices,
-} from "./content-editor-group-variants-controller";
+} from "./group-variants-controller";
 
 function registryKey(segmentId: string, locale: string) {
   return JSON.stringify([segmentId, locale]);

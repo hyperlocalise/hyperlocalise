@@ -16,7 +16,7 @@ import { createContext, useContext, type ReactNode } from "react";
 
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
-import type { ContentEditorGroupVariantSaveInput } from "./store/content-editor-group-variants-controller";
+import type { ContentEditorGroupVariantSaveInput } from "@/packages/content-editor/translating-identical-strings/group-variants-controller";
 
 export type ContentEditorGroupingViewMode = "individual" | "grouped";
 

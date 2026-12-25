@@ -701,7 +701,8 @@ export function ContentEditorTargetEditor({
           "[&_.tiptap_p.is-editor-empty:first-child::before]:float-left",
           "[&_.tiptap_p.is-editor-empty:first-child::before]:h-0",
           "[&_.tiptap_p.is-editor-empty:first-child::before]:pointer-events-none",
-          disabled && "opacity-60",
+          // Only the text: the character count has to stay readable on a locked string.
+          disabled && "[&_.tiptap]:opacity-60",
         )}
         aria-invalid={parityIssues.length > 0 || isOverMaxLength}
       >

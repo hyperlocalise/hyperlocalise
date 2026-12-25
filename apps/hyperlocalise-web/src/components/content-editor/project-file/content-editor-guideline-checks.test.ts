@@ -21,10 +21,12 @@ import {
   fetchEditorGuidelineChecks,
   fetchEditorGuidelineExplain,
   guidelineFormatChecks,
-  mergeGuidelineFormatChecks,
   qaSaveBlockingChecks,
-  replaceGuidelineFormatCheck,
 } from "./content-editor-guideline-checks";
+import {
+  mergeGuidelineFormatChecks,
+  replaceGuidelineFormatCheck,
+} from "@/packages/content-editor/showing-checks/guideline-check-rules";
 import { guidelineCheckNeedsExplain } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 
 const lengthCheck: ContentEditorFormatCheck = {

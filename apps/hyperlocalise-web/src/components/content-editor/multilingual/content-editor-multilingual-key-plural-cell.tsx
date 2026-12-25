@@ -42,8 +42,8 @@ import {
   type CellStatus,
 } from "./content-editor-multilingual-cell-status";
 import { ContentEditorMultilingualStatusIcon } from "./content-editor-multilingual-status-icon";
-import type { MultilingualDrafts } from "./store/content-editor-multilingual-drafts-store";
-import { saveMultilingualDraft } from "./store/save-multilingual-draft";
+import type { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
+import { saveMultilingualDraft } from "@/packages/content-editor/keeping-drafts/save-draft";
 import type {
   ContentEditorMultilingualConfig,
   ContentEditorMultilingualOpenCell,

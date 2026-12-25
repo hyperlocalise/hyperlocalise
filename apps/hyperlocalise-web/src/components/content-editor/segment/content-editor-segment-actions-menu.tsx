@@ -43,10 +43,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
-import {
-  ContentEditorShowChangesMenuItem,
-  useContentEditorChangesToggle,
-} from "@/components/content-editor/changes/content-editor-translation-changes-actions";
+import { ContentEditorShowChangesMenuItem } from "@/packages/content-editor/comparing-versions/show-changes";
+import { useContentEditorChangesToggle } from "@/components/content-editor/changes/content-editor-translation-changes-actions";
 
 import { useContentEditorSegmentEditing } from "@/packages/content-editor/changing-strings/split-and-join";
 import { useContentEditorSegmentEditSelection } from "./use-segment-edit-selection";

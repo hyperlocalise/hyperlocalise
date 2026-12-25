@@ -12,8 +12,8 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { MultilingualDraft } from "./content-editor-multilingual-drafts-store";
-import { saveMultilingualDraft } from "./save-multilingual-draft";
+import { MultilingualDraft } from "./drafts-store";
+import { saveMultilingualDraft } from "./save-draft";
 
 describe("saveMultilingualDraft", () => {
   it("serializes writes and retains newer typing while an earlier save completes", async () => {

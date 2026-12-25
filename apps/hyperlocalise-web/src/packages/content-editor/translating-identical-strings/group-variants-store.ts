@@ -12,7 +12,7 @@
  */
 import { makeAutoObservable } from "mobx";
 
-import type { CatGroupOccurrence, CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
+import type { StringCopy, CopiesTranslation } from "./string-copies";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
@@ -20,10 +20,10 @@ import type {
 import {
   mergeGuidelineFormatChecks,
   replaceGuidelineFormatCheck,
-} from "@/components/content-editor/project-file/content-editor-guideline-checks";
+} from "@/packages/content-editor/showing-checks/guideline-check-rules";
 import { isGuidelineFormatCheck } from "@/packages/content-editor/showing-checks/guideline-check-rules";
 
-import type { MultilingualDrafts } from "../../multilingual/store/content-editor-multilingual-drafts-store";
+import type { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
 
 export type ContentEditorGroupVariantAction = "save" | "approve" | "all";
 
@@ -34,14 +34,14 @@ export type ContentEditorGroupVariantsPermissions = {
 };
 
 /** Stable across refetches of the same occurrence set, even if the server text changes. */
-export function groupVariantIdentity(variant: CatGroupVariant) {
+export function groupVariantIdentity(variant: CopiesTranslation) {
   return variant.occurrences
     .map((occurrence) => occurrence.id)
     .toSorted()
     .join(",");
 }
 
-function occurrenceIdsOf(variant: CatGroupVariant) {
+function occurrenceIdsOf(variant: CopiesTranslation) {
   return variant.occurrences.map((occurrence) => occurrence.id);
 }
 
@@ -61,7 +61,7 @@ export function occurrenceMaxLength(maxLength: number | null | undefined) {
  */
 export class ContentEditorGroupVariant {
   readonly id: string;
-  variant: CatGroupVariant;
+  variant: CopiesTranslation;
   pendingAction: ContentEditorGroupVariantAction | null = null;
   error: string | null = null;
   formatChecks: ContentEditorFormatCheck[] = [];
@@ -70,7 +70,7 @@ export class ContentEditorGroupVariant {
 
   constructor(
     readonly group: ContentEditorGroupVariants,
-    variant: CatGroupVariant,
+    variant: CopiesTranslation,
   ) {
     this.id = groupVariantIdentity(variant);
     this.variant = variant;
@@ -83,7 +83,7 @@ export class ContentEditorGroupVariant {
   get draft() {
     return this.group.drafts.cells.get(this.draftKey);
   }
-  get unlocked(): CatGroupOccurrence[] {
+  get unlocked(): StringCopy[] {
     return this.variant.occurrences.filter((occurrence) => !occurrence.isLocked);
   }
   get canEdit() {
@@ -134,7 +134,7 @@ export class ContentEditorGroupVariant {
     return tightest;
   }
 
-  update(variant: CatGroupVariant) {
+  update(variant: CopiesTranslation) {
     this.variant = variant;
   }
 
@@ -227,7 +227,7 @@ export class ContentEditorGroupVariants {
     segment: ContentEditorSegment;
     locale: string;
     projectId: string;
-    variants: CatGroupVariant[];
+    variants: CopiesTranslation[];
     drafts: MultilingualDrafts;
     permissions: ContentEditorGroupVariantsPermissions;
     onTextEdited?: (variant: ContentEditorGroupVariant) => void;
@@ -296,7 +296,7 @@ export class ContentEditorGroupVariants {
   }
 
   /** Reconciles with the server's variants, keeping drafts and checks of unchanged ones. */
-  sync(variants: CatGroupVariant[]) {
+  sync(variants: CopiesTranslation[]) {
     const existing = new Map(this.variants.map((variant) => [variant.id, variant]));
     const next = variants.map((variant) => {
       const id = groupVariantIdentity(variant);

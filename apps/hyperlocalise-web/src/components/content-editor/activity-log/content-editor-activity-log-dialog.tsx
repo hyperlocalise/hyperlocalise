@@ -40,7 +40,7 @@ import {
   ActivityFilterBar,
   activityFilterQuery,
   type ActivityFilters,
-} from "./content-editor-activity-filters";
+} from "@/packages/content-editor/viewing-activity/activity-filters";
 import { fetchContentEditorActivityLogs } from "./content-editor-activity-log-api";
 import { contentEditorActivityLogMessages as messages } from "./content-editor-activity-log.messages";
 

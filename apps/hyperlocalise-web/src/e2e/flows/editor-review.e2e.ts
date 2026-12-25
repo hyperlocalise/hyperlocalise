@@ -15,9 +15,9 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorAdvancedFilterMessages } from "@/packages/content-editor/filtering-strings/advanced-filter.messages";
-import { contentEditorActivityFiltersMessages } from "@/components/content-editor/activity-log/content-editor-activity-filters.messages";
+import { contentEditorActivityFiltersMessages } from "@/packages/content-editor/viewing-activity/activity-filters.messages";
 import { contentEditorActivityLogMessages } from "@/components/content-editor/activity-log/content-editor-activity-log.messages";
-import { contentEditorSegmentActivityListMessages } from "@/components/content-editor/activity-log/content-editor-segment-activity-list.messages";
+import { contentEditorSegmentActivityListMessages } from "@/packages/content-editor/viewing-activity/activity-list.messages";
 import { contentEditorCommentThreadsMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
