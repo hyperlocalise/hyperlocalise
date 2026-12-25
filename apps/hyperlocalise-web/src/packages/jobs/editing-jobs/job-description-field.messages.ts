@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const providerJobDescriptionFieldMessages = defineMessages({
+export const jobDescriptionFieldMessages = defineMessages({
   tooLong: {
     defaultMessage: "Shorten the description to {max, number} characters to save it",
     id: "y/qZ2PEkxk",

@@ -33,7 +33,7 @@ import { getIntlShape } from "@/lib/app-i18n/intl";
 import { buildJobContentEditorHref } from "@/lib/projects/job-content-editor-routing";
 import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 
-import { ProviderJobDescriptionFieldView } from "../../../../../jobs/_components/provider-job-description-field";
+import { JobDescriptionField } from "@/packages/jobs/editing-jobs/job-description-field";
 import {
   createLiveCrowdinJobComments,
   createLiveCrowdinJobDetail,
@@ -288,7 +288,8 @@ export const SyncedCrowdinFallback: Story = {
     ...taskViewArgsFromRecord(syncedJob),
     description: "Translate the launch campaign strings.",
     renderDescriptionField: ({ description }) => (
-      <ProviderJobDescriptionFieldView
+      <JobDescriptionField
+        maxLength={2048}
         description={description}
         editable={false}
         onSaveDescription={async (nextDescription) => nextDescription}
@@ -311,7 +312,8 @@ export const LiveCrowdinTask: Story = {
       "Translate the launch campaign strings for the marketing homepage refresh. Preserve product names, ICU placeholders, and analytics event keys exactly as written.",
     canEditDescription: true,
     renderDescriptionField: ({ description, editable }) => (
-      <ProviderJobDescriptionFieldView
+      <JobDescriptionField
+        maxLength={2048}
         description={description}
         editable={editable}
         onSaveDescription={async (nextDescription) => nextDescription}
@@ -502,7 +504,7 @@ export const AgentTimeline: Story = {
     description:
       "Translate the checkout copy into French and German. Keep {amount} and {currency} unchanged.",
     renderDescriptionField: ({ description }) => (
-      <ProviderJobDescriptionFieldView description={description} editable />
+      <JobDescriptionField maxLength={2048} description={description} editable />
     ),
     renderFilesSection: () => (
       <NativeJobSourceFilesSection

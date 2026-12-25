@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const createJobHumanStepsSectionMessages = defineMessages({
+export const jobTemplateStepsMessages = defineMessages({
   searchTemplates: {
     defaultMessage: "Search job templates",
     id: "rjB8BjQxSQ",

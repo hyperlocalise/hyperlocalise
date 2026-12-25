@@ -20,7 +20,7 @@ import { issueSheetCreateIssueDialogMessages } from "@/packages/queries/creating
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
 import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
 import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { projectDueDateMessages } from "@/packages/projects/tracking-projects/project-due-date.messages";
 import { projectFormMessages } from "@/packages/projects/editing-projects/project-form.messages";
 import { projectLocalePickerMessages } from "@/packages/projects/editing-projects/project-locale-picker.messages";

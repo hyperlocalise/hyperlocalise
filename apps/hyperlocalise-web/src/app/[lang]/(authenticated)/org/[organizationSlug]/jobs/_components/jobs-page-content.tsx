@@ -44,8 +44,8 @@ import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job"
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { useProjectPageQuery } from "../../projects/[projectId]/_components/project-page-shell";
 
-import { CreateJobDialog } from "./create-job-dialog";
-import { createJobDialogMessages } from "./create-job-dialog.messages";
+import { WorkspaceNewJobDialog } from "./workspace-new-job-dialog";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import {
   type JobRow,
   type JobsErrorRenderer,
@@ -393,7 +393,7 @@ export const JobsPageContent = observer(function JobsPageContent({
         tmsJobs={tmsJobs}
       />
       {projectId ? (
-        <CreateJobDialog
+        <WorkspaceNewJobDialog
           open={pageStore.createJobOpen}
           onOpenChange={(open) => pageStore.setCreateJobOpen(open)}
           organizationSlug={organizationSlug}

@@ -3,6 +3,7 @@
 The details of a job that people change on its page.
 
 - `job-detail-editable-title.tsx`: `JobDetailEditableTitle`, the title, which people type straight into
+- `job-description-field.tsx`: `JobDescriptionField`, what the job is about, which people edit in place
 - `job-due-date-input.tsx`: `JobDueDateInput`, the due date, which opens a calendar
 - `job-urgent-field.tsx`: `JobUrgentField`, whether the job, or one file of it, is urgent
 - `job-comes-after-field.tsx`: `JobComesAfterField`, the task this one comes after, and a list to pick it from

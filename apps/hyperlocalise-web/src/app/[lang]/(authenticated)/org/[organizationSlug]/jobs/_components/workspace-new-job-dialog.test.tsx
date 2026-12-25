@@ -23,7 +23,7 @@ import { createProjectFileRecord } from "@/app/[lang]/(authenticated)/org/[organ
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { encodeProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
-import { CreateJobDialog } from "./create-job-dialog";
+import { WorkspaceNewJobDialog } from "./workspace-new-job-dialog";
 
 const apiMocks = vi.hoisted(() => ({
   nativeFilesGet: vi.fn(),
@@ -258,7 +258,7 @@ function renderDialog({
   return render(
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" messages={{}}>
-        <CreateJobDialog
+        <WorkspaceNewJobDialog
           open
           onOpenChange={onOpenChange}
           organizationSlug="acme"
@@ -275,7 +275,7 @@ function renderDialog({
   );
 }
 
-describe("CreateJobDialog", () => {
+describe("WorkspaceNewJobDialog", () => {
   beforeEach(() => {
     apiMocks.nativeFilesGet.mockResolvedValue({ files: nativeFiles });
     apiMocks.nativeMembersList.mockResolvedValue({ members: nativeMembers });
@@ -1073,8 +1073,8 @@ describe("CreateJobDialog", () => {
     await user.click(await screen.findByRole("button", { name: /^Job template:/ }));
     await user.click(await screen.findByRole("option", { name: "MTPE" }));
 
-    expect(screen.getByLabelText("Who does Post-edit")).toBeInTheDocument();
-    expect(screen.getByLabelText("Who does Proofread")).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Who does Post-edit" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Who does Proofread" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Proofread step" })).not.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole("status", { name: "Preview" })).toHaveTextContent(

@@ -15,7 +15,7 @@ import type { MessageDescriptor } from "react-intl";
 
 import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
 import { jobPropertiesMessages } from "@/packages/jobs/creating-jobs/job-properties.messages";
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 
 import type { Teammate } from "./job-template-fixture";
 import { uiText } from "./ui-text";
