@@ -16,7 +16,6 @@ import { useId, useMemo, useRef, useState } from "react";
 import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { TeamsIcon } from "@/components/ui/app-icons";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -27,6 +26,8 @@ import {
 } from "@/packages/glossaries/describing-terms/glossary-term-property-pickers";
 import type { GlossaryPartOfSpeech } from "@/lib/glossary/glossary-term-properties";
 import { Button } from "@/components/ui/button";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Command,
@@ -165,6 +166,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
     glossaries.find((glossary) => glossary.id === selectedGlossaryId) ?? glossaries[0];
   const canSubmit = Boolean(canContribute && requests && selectedGlossary && primaryTerm.trim());
 
+  const created = useDoneMark();
   const addFailure = useFailureNotice();
   const createFailure = useFailureNotice();
   const createGlossary = useAction({
@@ -172,10 +174,10 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
     run: async ({ requests }: { requests: ContentEditorAddToGlossaryRequests }) =>
       requests.createGlossary({ name: newGlossaryName.trim(), sourceLocale, teamId }),
     onDone: ({ id, name }) => {
-      const created: ContentEditorTeamGlossaryOption = { id, name, teamId };
-      store.rememberCreated(created);
-      onTeamGlossaryCreated?.(created);
-      toast.success(intl.formatMessage(addToGlossaryMessages.addToGlossaryCreateSuccess));
+      const glossary: ContentEditorTeamGlossaryOption = { id, name, teamId };
+      store.rememberCreated(glossary);
+      onTeamGlossaryCreated?.(glossary);
+      created.show(intl.formatMessage(doneMarkMessages.created));
     },
     onFail: (_, error) => {
       createFailure.show(
@@ -221,10 +223,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         ],
       });
     },
-    onDone: () => {
-      toast.success(intl.formatMessage(addToGlossaryMessages.addToGlossarySuccess));
-      onAdded?.();
-    },
+    onDone: () => onAdded?.(),
     onFail: (_, error) => {
       addFailure.show(intl.formatMessage(addToGlossaryMessages.addToGlossaryFailed), error);
     },
@@ -401,6 +400,8 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             <FormattedMessage {...addToGlossaryMessages.addToGlossaryAction} />
           </Button>
         </Row>
+        {/* Under the glossary it created, where a long name can't push it out. */}
+        {created.markAt()}
         {addFailure.notice}
       </Box>
       <FormDialog

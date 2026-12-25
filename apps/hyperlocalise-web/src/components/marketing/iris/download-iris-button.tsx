@@ -50,6 +50,7 @@ export function useIrisDownloadStartedNotice() {
   const intl = useIntl();
 
   return useCallback(() => {
+    // oxlint-disable-next-line hyperlocalise/no-success-toast -- The file lands quietly in Downloads, so this says what to do with it.
     toast.success(intl.formatMessage(downloadIrisButtonMessages.downloadStartedTitle), {
       description: intl.formatMessage(downloadIrisButtonMessages.downloadStartedBody),
     });

@@ -45,6 +45,7 @@ export function useCopy({ successToast }: { successToast?: string } = {}) {
     setCopied(true);
     window.clearTimeout(resetTimer.current);
     resetTimer.current = window.setTimeout(() => setCopied(false), COPIED_RESET_MS);
+    // oxlint-disable-next-line hyperlocalise/no-success-toast -- The menu that copied is closed by now.
     if (successToast) toast.success(successToast);
     return true;
   }

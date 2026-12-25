@@ -16,7 +16,7 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorImportDialogMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { db, schema } from "@/lib/database/client";
 import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
 

@@ -72,17 +72,17 @@ import {
   ContentEditorMultilingualKeyPluralCell,
   withOtherLocalePluralForms,
 } from "./content-editor-multilingual-key-plural-cell";
-import { ContentEditorKeyPluralSourceForms } from "../editor/content-editor-key-plural-forms";
+import { ContentEditorKeyPluralSourceForms } from "@/packages/content-editor/translating-plurals/key-plural-forms";
 import {
   groupSideBySidePluralForms,
   sideBySideListItemSegmentIds,
   type SideBySideListItem,
 } from "../side-by-side/content-editor-side-by-side-plural-groups";
 
-import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
+import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
 import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";
-import { wordCompletionTakesKey } from "../editor/word-completion/word-completion-extension";
-import { ContentEditorPluralFormsGate } from "../editor/content-editor-plural-forms-gate";
+import { wordCompletionTakesKey } from "@/packages/content-editor/writing-translations/word-completion-keys";
+import { ContentEditorPluralFormsGate } from "@/packages/content-editor/translating-plurals/plural-forms-gate";
 import { MultilingualDrafts } from "./store/content-editor-multilingual-drafts-store";
 import { saveMultilingualDraft } from "./store/save-multilingual-draft";
 import type {

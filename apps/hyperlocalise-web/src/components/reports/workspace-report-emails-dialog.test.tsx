@@ -84,7 +84,9 @@ describe("Report emails", () => {
   it("schedules the open report with its filters, in the person's time zone", async () => {
     renderButton("activity", { projectId: "project_help", range: "7", page: 2 });
     await openDialog();
-    expect(await screen.findByText("Activity · Help centre")).toBeInTheDocument();
+    const report = await screen.findByRole("group", { name: "Report" });
+    expect(report).toHaveTextContent("Activity");
+    expect(report).toHaveTextContent("Help centre");
     await choose("Day", "Thursday");
     await userEvent.click(screen.getByRole("button", { name: "Schedule email" }));
 
@@ -136,7 +138,8 @@ describe("Report emails", () => {
     expect(costs).toHaveTextContent("Costs, on the 1st of every month");
     expect(costs).toHaveTextContent("All projects");
     expect(words).toHaveTextContent("Word counts, every Friday");
-    expect(words).toHaveTextContent("Web app · de-DE");
+    expect(words).toHaveTextContent("Web app");
+    expect(words).toHaveTextContent("German");
     expect(words).toHaveTextContent("The last one couldn't be sent.");
     expect(within(words).getByRole("link")).toHaveAttribute(
       "href",

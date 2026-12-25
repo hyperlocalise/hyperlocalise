@@ -20,8 +20,8 @@ import {
   hyperlabCheckoutAssignment,
   hyperlabOrganizationSlug,
   hyperlabToggleExperiment,
-} from "./hyperlab.fixture";
-import type { HyperlabAssignment } from "./hyperlab-api";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
+import type { HyperlabAssignment } from "@/packages/hyperlab/editing-flags/flag";
 import { hyperlabPopulatedMswHandlers } from "./hyperlab-msw-handlers";
 import { HyperlabExperimentDetail } from "./hyperlab-experiment-detail";
 

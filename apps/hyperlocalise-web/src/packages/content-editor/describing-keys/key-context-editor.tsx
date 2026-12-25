@@ -28,8 +28,7 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { countRunes } from "@/lib/qa/count-runes";
 
 import { useKeyDetailsEditingFor } from "./key-details";
-import { contentEditorKeyDetailsMessages } from "./key-details.messages";
-import { useUndoToast } from "@/packages/content-editor/changing-strings/use-undo-toast";
+import { useRemovedValue } from "@/packages/content-editor/changing-strings/use-removed-value";
 import { contentEditorKeyContextEditorMessages as messages } from "./key-context-editor.messages";
 
 /** The longest context note, in characters; go-svc checks the same limit (keymeta.MaxContextLength). */
@@ -61,10 +60,10 @@ export function ContentEditorKeyContextEditor({
   const intl = useIntl();
   const fieldId = useId();
   const hintId = useId();
-  const showUndo = useUndoToast();
   const editing = useKeyDetailsEditingFor(segmentId);
   const onSetContext = editing?.onSetContext;
   const current = context?.trim() ?? "";
+  const removed = useRemovedValue({ scope: segmentId ?? "", hasValue: current !== "" });
   const [isEditing, setIsEditing] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [draft, setDraft] = useState(current);
@@ -94,9 +93,7 @@ export function ContentEditorKeyContextEditor({
       await onSetContext({ segmentId, context: next });
       setIsEditing(false);
       if (next === null) {
-        showUndo(contentEditorKeyDetailsMessages.contextRemoved, () =>
-          onSetContext({ segmentId, context: current }),
-        );
+        removed.show(() => onSetContext({ segmentId, context: current }));
       }
     } catch (saveError) {
       setError(errorMessage(saveError, intl.formatMessage(messages.contextFailed)));
@@ -264,7 +261,7 @@ export function ContentEditorKeyContextEditor({
           </Box>
         ) : null}
       </div>
-      {children}
+      {current ? children : (removed.notice ?? children)}
       {current ? null : (
         // On its own line: beside the title it would push the title onto two lines.
         <Row spacing="1u" wrap="wrap" constrainChildren={false}>

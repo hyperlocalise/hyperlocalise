@@ -33,15 +33,13 @@ import { ViewToolbar, ViewToolbarViews } from "@/components/ui/view-toolbar";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import type { HyperlabClientKey } from "../../hyperlab/_components/hyperlab-api";
-import {
-  CreateHyperlabKeyDialog,
-  HyperlabKeysSection,
-  RevokeHyperlabKeyDialog,
-  useHyperlabKeysQuery,
-} from "../../hyperlab/_components/hyperlab-keys";
-import { hyperlabKeysMessages } from "../../hyperlab/_components/hyperlab-keys.messages";
-import { HyperlabLoadError } from "../../hyperlab/_components/hyperlab-ui";
+import type { HyperlabClientKey } from "@/packages/hyperlab/managing-keys/key";
+import { WorkspaceCreateHyperlabKeyDialog } from "../../hyperlab/_components/hyperlab-keys";
+import { WorkspaceHyperlabKeysSection } from "../../hyperlab/_components/hyperlab-keys";
+import { WorkspaceRevokeHyperlabKeyDialog } from "../../hyperlab/_components/hyperlab-keys";
+import { useHyperlabKeysQuery } from "../../hyperlab/_components/hyperlab-keys";
+import { HyperlabLoadError } from "@/packages/hyperlab/showing-pages/load-error";
+import { keysSectionMessages } from "@/packages/hyperlab/managing-keys/keys-section.messages";
 import { type AccessTokenSummary } from "./access-token-lifecycle";
 import { AllApiKeysTable } from "./all-api-keys-table";
 import { CreateApiKeyDialog, EditApiKeyDialog, RevokeApiKeyDialog } from "./api-key-dialogs";
@@ -189,14 +187,14 @@ export function ApiKeySettingsPageContent({
                 onClick={() => setIsCreateHyperlabOpen(true)}
               >
                 <PlusIcon data-icon="inline-start" />
-                <FormattedMessage {...hyperlabKeysMessages.create} />
+                <FormattedMessage {...keysSectionMessages.create} />
               </Button>
             ) : null}
           </Box>
         </Row>
 
         {view === "hyperlab" ? (
-          <HyperlabKeysSection
+          <WorkspaceHyperlabKeysSection
             organizationSlug={organizationSlug}
             canWrite={canCreateHyperlabKey}
             onCreate={() => setIsCreateHyperlabOpen(true)}
@@ -279,20 +277,20 @@ export function ApiKeySettingsPageContent({
       </Rows>
 
       {isCreateHyperlabOpen ? (
-        <CreateHyperlabKeyDialog
+        <WorkspaceCreateHyperlabKeyDialog
           organizationSlug={organizationSlug}
           onClose={() => setIsCreateHyperlabOpen(false)}
         />
       ) : null}
       {revokingHyperlabKey ? (
-        <RevokeHyperlabKeyDialog
+        <WorkspaceRevokeHyperlabKeyDialog
           key={revokingHyperlabKey.id}
           organizationSlug={organizationSlug}
           apiKey={revokingHyperlabKey}
           onClose={() => setRevokingHyperlabKey(null)}
           onRevoked={() =>
             done.show(
-              intl.formatMessage(hyperlabKeysMessages.revokedToast, {
+              intl.formatMessage(keysSectionMessages.revokedToast, {
                 name: revokingHyperlabKey.name,
               }),
               revokingHyperlabKey.id,

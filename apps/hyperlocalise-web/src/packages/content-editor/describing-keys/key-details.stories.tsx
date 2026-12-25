@@ -183,3 +183,14 @@ export const SaveFails: Story = {
     tags: ["release-7"],
   },
 };
+
+/** A removed value says so where it was, with Undo until there is a new one. */
+export const Removed: Story = {
+  args: EditableFilled.args,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Remove tag checkout" }));
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Undo" })).toBeVisible());
+    await userEvent.click(canvas.getByRole("button", { name: "Remove link" }));
+    await waitFor(() => expect(canvas.getAllByRole("button", { name: "Undo" })).toHaveLength(2));
+  },
+};

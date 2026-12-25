@@ -7,7 +7,7 @@ The controls that change a string itself, not its translation.
 - `lock-toggle.tsx`: `ContentEditorSegmentLockToggle`
 - `string-checkbox.tsx`: `ContentEditorSegmentCheckbox`, to select a string for an action on many
 - `split-points.ts`: where a string can be split into two
-- `use-undo-toast.ts`: `useUndoToast`, which offers back what one click removed
+- `use-removed-value.tsx`: `useRemovedValue`, which says "Removed" and offers Undo in place of a value
 
 ```tsx
 <ContentEditorSegmentMaxLengthEditor maxLength={60} canEdit onSave={saveLimit} />

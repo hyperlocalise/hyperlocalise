@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useState } from "react";
-import { CheckIcon, FloppyDiskIcon, LinkBreakIcon } from "@phosphor-icons/react";
+import { FloppyDiskIcon, LinkBreakIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -22,15 +22,7 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CopyButton } from "@/components/ui/copy-button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { CopyOnceDialog } from "@/components/ui/copy-once-dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { List } from "@/components/ui/list";
@@ -444,44 +436,24 @@ export function FigmaConnectionPanel({
         />
       </CollapsibleIntegrationRow>
 
-      <Dialog
-        open={revealedToken !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setRevealedToken(null);
-          }
-        }}
-      >
-        <DialogContent size="lg">
-          <DialogHeader>
-            <DialogTitle>
+      {revealedToken !== null ? (
+        <CopyOnceDialog
+          title={
+            <Row tagName="span" spacing="1u" alignY="center" width="auto">
+              <IntegrationLogo src="/images/figma-logo.svg" />
               <FormattedMessage {...figmaConnectionPanelMessages.tokenDialogTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...figmaConnectionPanelMessages.tokenDialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            readOnly
-            aria-label={intl.formatMessage(figmaConnectionPanelMessages.tokenFieldName)}
-            value={revealedToken ?? ""}
-          />
-          <DialogFooter>
-            <CopyButton value={revealedToken ?? ""} size="default">
-              <FormattedMessage {...figmaConnectionPanelMessages.copyToken} />
-            </CopyButton>
-            <Button
-              type="button"
-              onClick={() => {
-                setRevealedToken(null);
-              }}
-            >
-              <CheckIcon data-icon="inline-start" />
-              <FormattedMessage {...figmaConnectionPanelMessages.done} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </Row>
+          }
+          description={
+            <FormattedMessage {...figmaConnectionPanelMessages.tokenDialogDescription} />
+          }
+          label={intl.formatMessage(figmaConnectionPanelMessages.tokenFieldName)}
+          value={revealedToken}
+          copyLabel={<FormattedMessage {...figmaConnectionPanelMessages.copyToken} />}
+          dismissDescription={<FormattedMessage {...figmaConnectionPanelMessages.tokenLost} />}
+          onClose={() => setRevealedToken(null)}
+        />
+      ) : null}
     </>
   );
 }

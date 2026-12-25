@@ -18,13 +18,15 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
-import { wordCompletionMessages } from "@/components/content-editor/editor/word-completion/word-completion.messages";
+import { wordCompletionMessages } from "@/packages/content-editor/writing-translations/completing-words/word-completion.messages";
 import {
   contentEditorSideBySidePanelMessages,
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
 import { addToGlossaryMessages } from "../../packages/content-editor/using-glossaries/add-to-glossary.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { glossaryGuidanceMessages } from "../../packages/content-editor/using-glossaries/glossary-guidance.messages";
 import { contentEditorGlossaryChecksMessages } from "../../packages/content-editor/using-glossaries/glossary-checks.messages";
 import { db, schema } from "@/lib/database/client";
@@ -549,10 +551,7 @@ describe("glossary and translation memory help in the editor", () => {
           .getByLabel(uiText(addToGlossaryMessages.addToGlossaryTargetLabel), { exact: true })
           .fill("liste de souhaits");
         await addConcept().first().click();
-        await page
-          .getByText(uiText(addToGlossaryMessages.addToGlossarySuccess), { exact: true })
-          .first()
-          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await waitForDone(page, doneMarkMessages.added);
 
         const conceptId = await vi.waitFor(async () => {
           const ids = await liveConceptIds(glossary.id, "wishlist");

@@ -33,10 +33,10 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
   contentEditorSideBySidePanelMessages,
-  contentEditorTargetEditorMessages,
   contentEditorWorkspaceContainerMessages,
   contentEditorWorkspaceMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorTargetEditorMessages } from "../../packages/content-editor/writing-translations/translation-field.messages";
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/components/content-editor/workspace/content-editor-layout-labels";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { CONTENT_EDITOR_LAYOUT_SEGMENT_TABSET_ID } from "@/components/content-editor/workspace/views/content-editor-layout-presets";

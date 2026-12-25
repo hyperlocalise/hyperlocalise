@@ -16,7 +16,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent } from "storybook/test";
 
-import { AiSwitch } from "@/components/ai-switch/ai-switch";
+import { AiSwitch } from "@/packages/ai/switching-ai/ai-switch";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 

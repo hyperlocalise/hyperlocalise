@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, use, useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -22,53 +22,16 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { createDictionaryClient } from "@/lib/spellcheck-dictionary/client";
 
+import type {
+  AddSpellcheckWordOptions,
+  AttachedSpellcheckDictionary,
+  SpellcheckDictionaryContextValue,
+} from "@/packages/content-editor/showing-checks/spellcheck-dictionary";
+
 import { spellcheckDictionaryContextMessages } from "./spellcheck-dictionary-context.messages";
-
-export type AttachedSpellcheckDictionary = {
-  id: string;
-  name: string;
-  status: string;
-  priority: number;
-};
-
-export type AddSpellcheckWordOptions = {
-  /** Defaults to the project's first active dictionary. */
-  dictionaryId?: string;
-  /** Also add the word to every other locale the dictionary has words in. */
-  allLocales?: boolean;
-};
-
-export type SpellcheckDictionaryContextValue = {
-  acceptedWords: string[];
-  /** The entries of `acceptedWords` accepted only as written. */
-  caseSensitiveWords: string[];
-  /** The project's active dictionaries, in priority order. */
-  dictionaries: AttachedSpellcheckDictionary[];
-  defaultDictionaryId: string | null;
-  /** The locale words are added to. */
-  locale: string;
-  canAddWords: boolean;
-  addWord: (word: string, options?: AddSpellcheckWordOptions) => Promise<void>;
-  isAdding: boolean;
-};
 
 function isWordExistsError(error: unknown) {
   return error instanceof GoSvcClientError && error.code === "dictionary_word_exists";
-}
-
-const SpellcheckDictionaryContext = createContext<SpellcheckDictionaryContextValue>({
-  acceptedWords: [],
-  caseSensitiveWords: [],
-  dictionaries: [],
-  defaultDictionaryId: null,
-  locale: "",
-  canAddWords: false,
-  addWord: async () => undefined,
-  isAdding: false,
-});
-
-export function useSpellcheckDictionaryContext() {
-  return use(SpellcheckDictionaryContext);
 }
 
 export function useProjectSpellcheckDictionary(input: {
@@ -227,19 +190,5 @@ export function useProjectSpellcheckDictionary(input: {
       synced,
       trimmedLocale,
     ],
-  );
-}
-
-export function SpellcheckDictionaryProvider({
-  value,
-  children,
-}: {
-  value: SpellcheckDictionaryContextValue;
-  children: ReactNode;
-}) {
-  return (
-    <SpellcheckDictionaryContext.Provider value={value}>
-      {children}
-    </SpellcheckDictionaryContext.Provider>
   );
 }

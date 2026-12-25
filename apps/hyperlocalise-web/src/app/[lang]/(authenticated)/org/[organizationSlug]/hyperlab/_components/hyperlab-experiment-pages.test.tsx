@@ -27,7 +27,7 @@ import {
   hyperlabDistributionsFixture,
   hyperlabExperimentsFixture,
   hyperlabFlagsFixture,
-} from "./hyperlab.fixture";
+} from "@/packages/hyperlab/showing-pages/hyperlab.fixture";
 import { HyperlabCreateExperimentPage } from "./hyperlab-create-experiment-page";
 import { HyperlabExperimentDetail } from "./hyperlab-experiment-detail";
 import { HyperlabExperimentsPage } from "./hyperlab-experiments-page";

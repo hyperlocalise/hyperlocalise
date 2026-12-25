@@ -189,7 +189,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
         done.show(intl.formatMessage(doneMarkMessages.created), id);
         return;
       }
-      // A search or a filter hides the new row, so nothing on the page would say it.
+      // oxlint-disable-next-line hyperlocalise/no-success-toast -- A search or a filter hides the new row.
       toast.success(
         intl.formatMessage(
           values.copyFromProjectId

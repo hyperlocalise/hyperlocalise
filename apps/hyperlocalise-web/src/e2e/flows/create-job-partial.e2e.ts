@@ -14,7 +14,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { jobFileTreeMessages } from "@/packages/jobs/creating-jobs/job-file-tree.messages";
-import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
+import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";

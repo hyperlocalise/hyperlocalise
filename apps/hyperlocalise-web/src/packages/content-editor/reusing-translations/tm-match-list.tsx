@@ -44,6 +44,7 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import {
   ContentEditorEditTmSegmentButton,
   type ContentEditorEditTmSegmentDialogProps,
+  type ContentEditorTmSegmentChange,
 } from "./edit-tm-segment";
 import { ShowLessButton } from "@/components/ui/expandable-content";
 
@@ -119,6 +120,11 @@ export function highlightTmSourceDifferences(
   });
 }
 
+type OnTmSegmentMutated = (
+  match: ContentEditorTranslationMemoryMatch,
+  change: ContentEditorTmSegmentChange,
+) => void;
+
 function TranslationMemoryRow({
   match,
   currentSourceText,
@@ -127,6 +133,8 @@ function TranslationMemoryRow({
   useShortcut,
   renderEditDialog,
   onTmSegmentMutated,
+  mark,
+  isRemoved,
 }: {
   match: ContentEditorTranslationMemoryMatch;
   currentSourceText?: string;
@@ -135,11 +143,16 @@ function TranslationMemoryRow({
   useShortcut?: ContentEditorShortcutId;
   /** The dialog that changes an entry of the memory. Left out where that is not possible. */
   renderEditDialog?: (props: ContentEditorEditTmSegmentDialogProps) => ReactNode;
-  onTmSegmentMutated?: () => void;
+  onTmSegmentMutated?: OnTmSegmentMutated;
+  /** Says what was just done to the entry. */
+  mark?: ReactNode;
+  isRemoved: boolean;
 }) {
   const intl = useIntl();
   const [isExpanded, setIsExpanded] = useState(false);
-  const canOpenEditor = Boolean(match.canEdit && match.segmentRef && renderEditDialog);
+  const canOpenEditor = Boolean(
+    match.canEdit && match.segmentRef && renderEditDialog && !isRemoved,
+  );
   const target = formatInternalMarkupForDisplay(match.targetText);
   const source = formatInternalMarkupForDisplay(match.sourceText);
   const isLong =
@@ -167,6 +180,7 @@ function TranslationMemoryRow({
           <Column width="fluid">
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <MatchScore percent={match.matchPercent} />
+              {mark}
               {match.needsReview ? <ContentEditorTmNeedsReviewBadge /> : null}
               {match.matchLocale ? (
                 <Badge size="xs" intent="info" appearance="muted" data-tm-match-locale="">
@@ -189,12 +203,13 @@ function TranslationMemoryRow({
                   {intl.formatMessage(tmMatchesMessages.tmMatchAdapted)}
                 </Text>
               ) : null}
-              {kindLabel ? (
+              {kindLabel && !mark ? (
                 <Text tagName="span" size="xsmall" tone="subtle">
                   {intl.formatMessage(kindLabel)}
                 </Text>
               ) : null}
-              {match.contextLabel ? (
+              {/* The mark takes the place of the quiet details, so the match doesn't grow. */}
+              {match.contextLabel && !mark ? (
                 <Text tagName="span" maxWidth="9rem" lineClamp={1} size="xsmall" tone="subtlest">
                   {match.contextLabel}
                 </Text>
@@ -207,10 +222,10 @@ function TranslationMemoryRow({
                 <ContentEditorEditTmSegmentButton
                   match={match}
                   renderDialog={renderEditDialog}
-                  onMutated={onTmSegmentMutated}
+                  onMutated={(change) => onTmSegmentMutated?.(match, change)}
                 />
               ) : null}
-              {onUse ? (
+              {onUse && !isRemoved ? (
                 <Button variant="outline" size="xs" onClick={() => onUse(match)}>
                   <FormattedMessage {...tmMatchesMessages.useTmMatch} />
                   {useShortcut ? <ContentEditorShortcutHint shortcut={useShortcut} /> : null}
@@ -277,6 +292,8 @@ export function ContentEditorTmMatchList({
   onUse,
   renderEditDialog,
   onTmSegmentMutated,
+  markAt,
+  removedMatchId,
   pluralTarget,
 }: {
   matches: ContentEditorTranslationMemoryMatch[];
@@ -287,7 +304,11 @@ export function ContentEditorTmMatchList({
   onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
   /** The dialog that changes an entry of the memory. Left out where that is not possible. */
   renderEditDialog?: (props: ContentEditorEditTmSegmentDialogProps) => ReactNode;
-  onTmSegmentMutated?: () => void;
+  onTmSegmentMutated?: OnTmSegmentMutated;
+  /** What `useDoneMark` or `useRemovedRow` says about a match, by its id. */
+  markAt?: (matchId: string) => ReactNode;
+  /** The match that was just deleted. It has no buttons. */
+  removedMatchId?: string;
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const hiddenCount = matches.length - TM_COLLAPSED_MATCH_COUNT;
@@ -308,6 +329,8 @@ export function ContentEditorTmMatchList({
             useShortcut={onUse ? TM_MATCH_SHORTCUTS[index] : undefined}
             renderEditDialog={renderEditDialog}
             onTmSegmentMutated={onTmSegmentMutated}
+            mark={markAt?.(match.id)}
+            isRemoved={match.id === removedMatchId}
           />
         ))}
       </List>

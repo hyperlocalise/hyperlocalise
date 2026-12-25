@@ -14,8 +14,8 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
-import { projectNativeConnectCliPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-native-connect-cli-panel.messages";
+import { jobTemplateStepsMessages } from "@/packages/jobs/creating-jobs/job-template-steps.messages";
+import { projectNativeConnectCliPanelMessages } from "@/packages/projects/editing-project-settings/project-native-connect-cli-panel.messages";
 import { defaultJobTemplateSelectMessages } from "@/packages/projects/editing-projects/default-job-template-select.messages";
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { jobTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/job-templates-page-content.messages";
@@ -173,7 +173,7 @@ describe("small project settings", () => {
         ["user", proofreader.userId],
       ]);
 
-      const none = uiText(createJobHumanStepsSectionMessages.templateLabel);
+      const none = uiText(jobTemplateStepsMessages.templateLabel);
       const expectNoTemplate = async (target: NativeProjectFixture) => {
         const plain = await openCreateJobDialog(page, target, [fileName]);
         // The choice changes once the templates are there, so wait for them first.
