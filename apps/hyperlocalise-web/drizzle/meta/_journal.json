@@ -2465,6 +2465,13 @@
       "when": 1798198314152,
       "tag": "0352_notification_workspace_subjects",
       "breakpoints": true
+    },
+    {
+      "idx": 353,
+      "version": "7",
+      "when": 1798199117316,
+      "tag": "0353_notification_choices",
+      "breakpoints": true
     }
   ]
 }

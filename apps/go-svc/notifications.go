@@ -192,6 +192,7 @@ func (api *notificationsAPI) register(mux *http.ServeMux, verifier SessionVerifi
 	route("POST "+orgRoutePrefix+"/notifications/{notificationId}/read", api.markReadHandler)
 	route("GET "+orgRoutePrefix+"/notification-preferences", api.getPreferencesHandler)
 	route("PUT "+orgRoutePrefix+"/notification-preferences", api.putPreferencesHandler)
+	route("PUT "+orgRoutePrefix+"/notification-preferences/projects/{projectId}", api.putProjectLevelHandler)
 	route("GET "+orgRoutePrefix+"/mentions", api.mentionSuggestionsHandler)
 }
 
@@ -264,7 +265,8 @@ func (api *notificationsAPI) listNotificationsHandler(r *http.Request, actor not
 	}
 	orgWide := actor.canReadAllTeams()
 	args := []any{actor.organizationID, actor.userID, orgWide}
-	where := `n.organization_id = $1 and n.recipient_user_id = $2 and ` + notificationAccessSQL(actor.vendor, 3, 2, 1)
+	where := `n.organization_id = $1 and n.recipient_user_id = $2 and ` + notificationAccessSQL(actor.vendor, 3, 2, 1) +
+		` and ` + notificationWantedSQL(2)
 	if query.unreadOnly {
 		where += " and n.read_at is null"
 	}
@@ -323,6 +325,7 @@ func (api *notificationsAPI) unreadCountHandler(r *http.Request, actor notificat
         select count(*) from issue_notifications n
         left join projects p on p.id = n.project_id
         where n.organization_id = $1 and n.recipient_user_id = $2 and `+notificationAccessSQL(actor.vendor, 3, 2, 1)+`
+        and `+notificationWantedSQL(2)+`
         and n.read_at is null`,
 		actor.organizationID, actor.userID, orgWide,
 	).Scan(&count)

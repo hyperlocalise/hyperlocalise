@@ -211,6 +211,51 @@ describe("IssueNotificationEmailService", () => {
     expect(enqueueMock.mock.calls[0]?.[0].html).toContain('lang="vi-VN"');
   });
 
+  it.each([
+    ["a group that is off", ["queries" as const], null],
+    ["a muted project", [], "muted" as const],
+  ])("emails nothing of %s, now or later", async (_, emailOff, level) => {
+    const { notification, assigneeUserId, project } = await createAssignedNotification();
+    const save = (emailOff: "queries"[] = []) =>
+      userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+        emailEnabled: true,
+        emailFormat: "immediate",
+        emailOff,
+      });
+    await save([...emailOff]);
+    if (level) {
+      await db
+        .insert(schema.userProjectNotificationLevels)
+        .values({ userId: assigneeUserId, projectId: project!.id, level });
+    }
+
+    await emailService.deliverImmediate([notification!.id]);
+    await save();
+    await db
+      .delete(schema.userProjectNotificationLevels)
+      .where(eq(schema.userProjectNotificationLevels.userId, assigneeUserId));
+    await emailService.deliverImmediate([notification!.id]);
+    expect(enqueueMock).not.toHaveBeenCalled();
+    const [row] = await db
+      .select({ readAt: schema.issueNotifications.readAt })
+      .from(schema.issueNotifications)
+      .where(eq(schema.issueNotifications.id, notification!.id));
+    expect(row?.readAt).toBeNull();
+  });
+
+  it("emails work given to someone in a project set to mentions only", async () => {
+    const { notification, assigneeUserId, project } = await createAssignedNotification();
+    await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+      emailEnabled: true,
+      emailFormat: "immediate",
+    });
+    await db
+      .insert(schema.userProjectNotificationLevels)
+      .values({ userId: assigneeUserId, projectId: project!.id, level: "mentions" });
+    await emailService.deliverImmediate([notification!.id]);
+    expect(enqueueMock).toHaveBeenCalledOnce();
+  });
+
   it("links a vendor to the task and My jobs, since the Inbox is closed to them", async () => {
     const { actor, assigneeUserId, organization, project } = await createAssignedNotification();
     const [team] = await db
