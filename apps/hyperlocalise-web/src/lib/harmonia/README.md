@@ -201,6 +201,10 @@ which is another one after every change and says nothing else, so REST goes on d
 sees. `SyncedLists` follows them for every page. Harmonia compares the marks every two seconds
 (`internal/harmoniaservice/lists.go`), over a WebSocket only.
 
+`PROJECT_PROGRESS` is the same kind of signal for a project's file and language percentages. It comes
+from the change log, so it also works over the HTTP fallback. None of these signals is stored in the
+browser.
+
 `SyncedLists` also keeps what REST last answered for these lists (`saved-answers.ts`), and shows it on the
 next visit until REST answers again. To keep another query, add the first part of its key to
 `SAVED_QUERIES`, with the workspace's slug as the second part. Raise `SAVED_ANSWERS_VERSION` when the data
