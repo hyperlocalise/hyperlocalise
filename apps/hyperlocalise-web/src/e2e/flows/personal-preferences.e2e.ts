@@ -18,7 +18,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
 import { jobActivityViewMessages } from "@/packages/jobs/following-jobs/job-activity-view.messages";
-import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
+import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { accountProfileFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/account-profile-form.messages";
 import { preferencesFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/preferences-form.messages";
 import { navUserMessages } from "@/components/app-shell/nav-user.messages";
@@ -213,7 +213,7 @@ describe("personal preferences", () => {
       });
       const dueDate = page.getByRole("button", {
         // The date follows the label in the name.
-        name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
+        name: uiText(jobDueDateInputMessages.dueDateAriaLabel),
       });
       const createdAt = activityRow(page, uiText(jobActivityViewMessages.jobCreated)).locator(
         "time",
@@ -255,7 +255,7 @@ describe("personal preferences", () => {
       // A picked day ends at midnight in the chosen zone, not in the browser's.
       await dueDate.click();
       const typedDate = page.getByRole("textbox", {
-        name: uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel),
+        name: uiText(jobDueDateInputMessages.dueDateAriaLabel),
         exact: true,
       });
       await typedDate.fill("2031-01-08");

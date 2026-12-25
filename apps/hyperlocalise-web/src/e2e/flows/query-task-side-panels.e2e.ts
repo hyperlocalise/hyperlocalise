@@ -28,7 +28,7 @@ import { issueRelationshipKindMessages as kinds } from "@/app/[lang]/(authentica
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
 import { issueSheetSharedMessages as shared } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
-import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
+import { jobDueDateInputMessages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 import { db, schema } from "@/lib/database/client";
 import { jobListMessages } from "@/packages/jobs/tracking-jobs/job-list.messages";
 
@@ -339,7 +339,7 @@ describe("the side panels of queries and tasks", () => {
         .getByTestId("page-job-detail")
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
-      const label = uiText(nativeJobDueDateFieldMessages.dueDateAriaLabel);
+      const label = uiText(jobDueDateInputMessages.dueDateAriaLabel);
       await page.getByRole("button", { name: label }).click({ timeout: UI_TIMEOUT_MS });
       const day = new Date(Date.now() + 5 * 24 * 60 * 60_000).toISOString().slice(0, 10);
       const typed = page.getByRole("textbox", { name: label, exact: true });

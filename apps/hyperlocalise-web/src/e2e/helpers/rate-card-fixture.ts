@@ -12,7 +12,7 @@
  */
 import type { Locator, Page } from "playwright";
 
-import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
+import { jobDetailTaskViewMessages } from "@/packages/jobs/viewing-jobs/job-detail-task-view.messages";
 import { budgetsTabMessages } from "@/components/reports/budgets-tab.messages";
 import { manageRatesSheetMessages as sheetMessages } from "@/components/reports/manage-rates-sheet.messages";
 import { reportsPageMessages } from "@/components/reports/reports-page.messages";

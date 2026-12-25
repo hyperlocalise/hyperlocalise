@@ -33,6 +33,7 @@ function PropertyRowSkeleton() {
   );
 }
 
+/** The job page while its job loads. */
 export function JobDetailSkeleton() {
   const intl = useIntl();
 

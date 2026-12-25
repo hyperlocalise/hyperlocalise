@@ -18,17 +18,15 @@ import { useIntl } from "react-intl";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
-import { UrgentIcon } from "@/components/ui/app-icons";
-import { PropertyPill } from "@/components/ui/property-menu";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { urgentBadgeMessages } from "@/packages/jobs/tracking-jobs/urgent-badge.messages";
+import { JobUrgentField } from "@/packages/jobs/editing-jobs/job-urgent-field";
+import { jobUrgentFieldMessages as messages } from "@/packages/jobs/editing-jobs/job-urgent-field.messages";
 
 import type { JobDetailRecord } from "./job-detail-types";
-import { jobUrgentFieldMessages as messages } from "./job-urgent-field.messages";
 
-/** Marks a job as urgent or not, or with `file` only that file of it. */
-export function JobUrgentField({
+/** `JobUrgentField` for a job, or with `file` only that file of it, which saves the change. */
+export function WorkspaceJobUrgentField({
   organizationSlug,
   jobId,
   urgent,
@@ -71,31 +69,15 @@ export function JobUrgentField({
       await queryClient.invalidateQueries({ queryKey });
     },
   });
-  const label = file
-    ? intl.formatMessage(urgent ? messages.unmarkFileAria : messages.markFileAria, {
-        file: file.path,
-      })
-    : urgent
-      ? intl.formatMessage(messages.unmarkAria)
-      : undefined;
 
   return (
     <WithFailureNotice notice={failure.notice} done={done.markAt()}>
-      <PropertyPill
-        icon={
-          urgent ? (
-            <UrgentIcon aria-hidden weight="fill" className="text-warning" />
-          ) : (
-            <UrgentIcon aria-hidden />
-          )
-        }
-        empty={!urgent}
-        aria-label={label}
+      <JobUrgentField
+        urgent={urgent}
+        filePath={file?.path}
         disabled={disabled || save.isPending}
-        onClick={() => save.mutate(!urgent)}
-      >
-        {intl.formatMessage(urgent ? urgentBadgeMessages.urgent : messages.mark)}
-      </PropertyPill>
+        onUrgentChange={(next) => save.mutate(next)}
+      />
     </WithFailureNotice>
   );
 }

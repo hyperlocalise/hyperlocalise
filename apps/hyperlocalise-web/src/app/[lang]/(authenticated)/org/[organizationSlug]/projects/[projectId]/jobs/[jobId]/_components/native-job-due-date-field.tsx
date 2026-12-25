@@ -21,8 +21,8 @@ import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-not
 import { apiClient } from "@/lib/api-client-instance";
 
 import type { JobDetailRecord } from "./job-detail-types";
-import { JobDueDateInput } from "./job-due-date-input";
-import { nativeJobDueDateFieldMessages as messages } from "./native-job-due-date-field.messages";
+import { JobDueDateInput } from "@/packages/jobs/editing-jobs/job-due-date-input";
+import { jobDueDateInputMessages as messages } from "@/packages/jobs/editing-jobs/job-due-date-input.messages";
 
 export function NativeJobDueDateField({
   organizationSlug,

@@ -16,7 +16,7 @@ import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { JobDueDateInput } from "./job-due-date-input";
-import { nativeJobDueDateFieldMessages as messages } from "./native-job-due-date-field.messages";
+import { jobDueDateInputMessages as messages } from "./job-due-date-input.messages";
 
 const label = messages.dueDateAriaLabel.defaultMessage;
 

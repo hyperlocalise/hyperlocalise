@@ -36,7 +36,6 @@ import {
   type JobDetailErrorRenderer,
 } from "./job-detail-shared";
 import { JobDetailSkeleton } from "./job-detail-skeleton";
-import { buildJobsListHref } from "./job-detail-types";
 import { jobPropertiesGroupMessages } from "@/packages/jobs/completing-jobs/job-properties-group.messages";
 import { JobInspectorHost } from "@/packages/jobs/following-jobs/job-inspector-host";
 import { jobDetailViewMessages as messages } from "./job-detail-view.messages";
@@ -138,12 +137,15 @@ function PropertiesCard({
             {properties.map((property) => (
               <CompactPropertyRow key={property.label} framed={framed} {...property} />
             ))}
-            <CollapsibleContent>
+          </dl>
+          {/* A list of its own, because a `dl` can't hold a wrapper around several rows. */}
+          <CollapsibleContent>
+            <dl>
               {secondaryProperties.map((property) => (
                 <CompactPropertyRow key={property.label} framed={framed} {...property} />
               ))}
-            </CollapsibleContent>
-          </dl>
+            </dl>
+          </CollapsibleContent>
           <Box paddingTop="1u">
             {" "}
             <CollapsibleTrigger
@@ -176,8 +178,8 @@ function PropertiesCard({
   );
 }
 
+/** The frame of a job's page: its title and buttons, the work itself, and its details beside it. */
 export function JobDetailView({
-  buildJobsListHref: buildJobsListHrefProp = buildJobsListHref,
   error,
   headerActions,
   headerDone,
@@ -185,8 +187,6 @@ export function JobDetailView({
   isLoading,
   jobId,
   metrics = [],
-  organizationSlug,
-  projectId,
   properties,
   renderBackLink,
   renderError = defaultRenderError,
@@ -195,7 +195,6 @@ export function JobDetailView({
   statusPanel,
   title,
 }: {
-  buildJobsListHref?: typeof buildJobsListHref;
   error?: unknown;
   headerActions?: ReactNode;
   /** The `markAt()` of `useDoneMark`, for what the header's buttons did. */
@@ -203,10 +202,9 @@ export function JobDetailView({
   /** What the header's buttons could not do, shown under them. */
   headerNotice?: ReactNode;
   isLoading: boolean;
+  /** Stands in for a missing title. */
   jobId: string;
   metrics?: JobDetailViewMetric[];
-  organizationSlug: string;
-  projectId: string;
   properties: JobDetailViewProperty[];
   renderBackLink?: JobDetailBackLinkRenderer;
   renderError?: JobDetailErrorRenderer;
@@ -228,7 +226,6 @@ export function JobDetailView({
     wide.addEventListener("change", syncHost);
     return () => wide.removeEventListener("change", syncHost);
   }, [isLoading, error, hasStatusPanel]);
-  const jobsListHref = buildJobsListHrefProp(organizationSlug, projectId);
   const intl = useIntl();
 
   if (isLoading) {
@@ -248,10 +245,7 @@ export function JobDetailView({
     >
       <Row spacing="2u" alignY="start" alignX="spaceBetween" collapseBelow="small">
         <Box minWidth="0">
-          {renderBackLink?.({
-            href: jobsListHref,
-            children: intl.formatMessage(messages.jobsBackLink),
-          })}
+          {renderBackLink?.({ children: intl.formatMessage(messages.jobsBackLink) })}
           {typeof title === "string" || title == null ? (
             <Title tagName="h1" typographyRole="page-title" breakBehavior="word">
               {title ?? jobId}

@@ -49,10 +49,13 @@ import {
   resolveProviderTaskTypeLabel,
 } from "../../../../../jobs/_components/provider-tms-job-display";
 
-import { JobAssigneeOverflowLabel } from "./job-assignee-overflow-label";
+import { JobAssigneeOverflowLabel } from "@/packages/jobs/editing-jobs/job-assignee-overflow-label";
 import { jobDetailLayoutHelpersMessages as messages } from "./job-detail-layout-helpers.messages";
 import { formatJobDetailDate, isProviderBackedJob, type JobDetailRecord } from "./job-detail-types";
-import type { JobDetailViewMetric, JobDetailViewProperty } from "./job-detail-view";
+import type {
+  JobDetailViewMetric,
+  JobDetailViewProperty,
+} from "@/packages/jobs/viewing-jobs/job-detail-view";
 
 export type JobDetailTaskLayoutInput = {
   externalAssignedUsers: string[] | null;

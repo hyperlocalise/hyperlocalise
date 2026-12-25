@@ -17,9 +17,10 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { jobDetailAssigneeFieldMessages as messages } from "./job-detail-assignee-field.messages";
+import { jobAssigneeOverflowLabelMessages as messages } from "./job-assignee-overflow-label.messages";
 import { getAssigneeOverflowParts } from "./job-assignee-overflow";
 
+/** The first of several names, how many more there are, and all of them in a tooltip. */
 export function JobAssigneeOverflowLabel({
   labels,
   emptyLabel,

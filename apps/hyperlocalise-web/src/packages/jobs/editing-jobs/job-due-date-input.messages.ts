@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const nativeJobDueDateFieldMessages = defineMessages({
+export const jobDueDateInputMessages = defineMessages({
   setDueDate: {
     defaultMessage: "Set due date",
     id: "D1uIbVkYzS",

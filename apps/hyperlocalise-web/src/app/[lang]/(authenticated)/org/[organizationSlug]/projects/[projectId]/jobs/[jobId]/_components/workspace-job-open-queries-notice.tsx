@@ -13,17 +13,12 @@
  * Version 2.0 or later.
  */
 
-import { QueriesIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { Text } from "@/components/ui/typography";
-
-import { jobOpenQueriesNoticeMessages as messages } from "./job-open-queries-notice.messages";
+import { JobOpenQueriesNotice } from "@/packages/jobs/completing-jobs/job-open-queries-notice";
 
 export function jobOpenQueriesQueryKey(
   organizationSlug: string,
@@ -34,10 +29,10 @@ export function jobOpenQueriesQueryKey(
 }
 
 /**
- * Open queries on a task's languages, so the person finishing it sees them first. Hidden when
+ * `JobOpenQueriesNotice` with the open queries on a task's languages. Hidden when
  * there are none, or when the person cannot read the project's queries.
  */
-export function JobOpenQueriesNotice({
+export function WorkspaceJobOpenQueriesNotice({
   organizationSlug,
   projectId,
   targetLocales,
@@ -46,7 +41,6 @@ export function JobOpenQueriesNotice({
   projectId: string;
   targetLocales: readonly string[];
 }) {
-  const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const openQueries = useQuery({
     queryKey: jobOpenQueriesQueryKey(organizationSlug, projectId, targetLocales),
@@ -73,25 +67,12 @@ export function JobOpenQueriesNotice({
   }
 
   return (
-    <Alert announce="static">
-      <QueriesIcon />
-      <AlertTitle>
-        <FormattedMessage {...messages.title} values={{ count }} />
-      </AlertTitle>
-      <AlertDescription spacing="1u">
-        <Text size="inherit">
-          <FormattedMessage
-            {...messages.description}
-            values={{ locales: intl.formatList([...targetLocales]) }}
-          />
-        </Text>
-        <Link
-          href={buildProjectPath(organizationSlug, projectId, "issue-sheet")}
-          className="w-fit font-medium text-foreground underline underline-offset-4"
-        >
-          <FormattedMessage {...messages.viewQueries} />
-        </Link>
-      </AlertDescription>
-    </Alert>
+    <JobOpenQueriesNotice
+      count={count}
+      targetLocales={targetLocales}
+      renderQueriesLink={(props) => (
+        <Link href={buildProjectPath(organizationSlug, projectId, "issue-sheet")} {...props} />
+      )}
+    />
   );
 }

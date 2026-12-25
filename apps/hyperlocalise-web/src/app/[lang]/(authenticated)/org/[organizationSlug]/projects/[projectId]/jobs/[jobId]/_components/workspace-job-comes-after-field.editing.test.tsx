@@ -44,7 +44,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { JobComesAfterField } from "./job-comes-after-field";
+import { WorkspaceJobComesAfterField } from "./workspace-job-comes-after-field";
 
 const JOB_QUERY_KEY = ["job", "acme", "project_1", "job_proofread"] as const;
 
@@ -58,7 +58,7 @@ function renderEditableField(afterJobId: string | null, waiting = false) {
   render(
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" messages={{}}>
-        <JobComesAfterField
+        <WorkspaceJobComesAfterField
           organizationSlug="acme"
           projectId="project_1"
           afterJobId={afterJobId}
@@ -85,7 +85,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("JobComesAfterField for a manager", () => {
+describe("WorkspaceJobComesAfterField for a manager", () => {
   it("makes a task with no earlier task wait for an open task of the project", async () => {
     mocks.afterCandidates.mockResolvedValue({ jobs: [frenchTranslation] });
     mocks.setAfter.mockResolvedValue({
@@ -170,7 +170,7 @@ describe("JobComesAfterField for a manager", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <IntlProvider locale="en" messages={{}}>
-          <JobComesAfterField
+          <WorkspaceJobComesAfterField
             organizationSlug="acme"
             projectId="project_1"
             afterJobId={null}
