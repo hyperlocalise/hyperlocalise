@@ -20,7 +20,7 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
-import { QaAttentionCard } from "@/components/qa/qa-attention-card";
+import { WorkspaceQaAttentionCard } from "@/components/qa/workspace-qa-attention-card";
 import { WORKSPACE_FEATURE_UNAVAILABLE_REASON } from "@/lib/flags/workos-flag-entities";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -228,7 +228,7 @@ export function DashboardPageContent({
         },
       }}
       onNewRequest={() => chatDock.openNewTab()}
-      qaAttentionCard={<QaAttentionCard organizationSlug={organizationSlug} />}
+      qaAttentionCard={<WorkspaceQaAttentionCard organizationSlug={organizationSlug} />}
       slackConnectCard={<SlackConnectInviteBanner organizationSlug={organizationSlug} />}
       renderLink={({ href, className, children, onClick, ariaLabel }) => (
         <Link href={href} className={className} onClick={onClick} aria-label={ariaLabel}>

@@ -15,6 +15,12 @@
 import { defineMessages } from "react-intl";
 
 export const domainBrandMessages = defineMessages({
+  addCount: {
+    defaultMessage: "{count, plural, one {# prompt} other {# prompts}}",
+    id: "SWPUzxev62",
+    description:
+      "Beside the button that adds what was typed in the dialog, one prompt on each line",
+  },
   addCta: {
     defaultMessage: "Add competitors",
     id: "ehiNyfW7wC",

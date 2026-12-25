@@ -16,8 +16,8 @@ import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { qaWorkspaceReports } from "@/components/qa/qa.fixture";
-import type { WorkspaceQaReportRow } from "@/lib/qa/qa-report-client";
+import { qaWorkspaceReports } from "@/packages/qa/following-scans/qa-reports.fixture";
+import type { WorkspaceQaReportRow } from "@/packages/qa/following-scans/qa-report";
 
 const { listReports, listFindings } = vi.hoisted(() => ({
   listReports: vi.fn(),

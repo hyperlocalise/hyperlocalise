@@ -19,7 +19,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { qaMessages } from "@/components/qa/qa.messages";
+import { qaMessages } from "@/packages/qa/reviewing-findings/qa.messages";
 import { linearTeamMenuMessages } from "@/components/linear/linear-team-menu.messages";
 import { qaSendToLinearMenuMessages } from "@/components/qa/qa-send-to-linear-menu.messages";
 import { LINEAR_QA_FINDING_ISSUES_MAX } from "@/lib/linear/qa-finding-issues-limits";

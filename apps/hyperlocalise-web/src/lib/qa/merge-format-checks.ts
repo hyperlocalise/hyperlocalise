@@ -13,7 +13,7 @@
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 
 import { SCAN_FORMAT_CHECK_IDS } from "./map-finding-to-format-check";
-import { QA_CUSTOM_CHECK_ID_PREFIX } from "./qa-policy";
+import { QA_CUSTOM_CHECK_ID_PREFIX } from "@/packages/qa/setting-checks/qa-policy";
 
 const LIVE_UNAVAILABLE_CHECK_ID = "validation-unavailable";
 

@@ -27,7 +27,7 @@ import {
   type QeDecide,
   type QeDecisionSegment,
 } from "./quality-decision";
-import type { QaDomain } from "./quality-domains";
+import type { QaDomain } from "@/packages/qa/setting-checks/quality-domains";
 import {
   estimateQualityBatch,
   planQualityEstimateBatches,

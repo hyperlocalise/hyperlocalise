@@ -23,40 +23,41 @@ import { LoadError } from "@/components/ui/load-error";
 import {
   QaExportMenu,
   triggerQaExportDownload,
+  type QaExportFormat,
   type QaExportProgress,
-} from "@/components/qa/qa-export-menu";
-import { QaBreakdown, QaBreakdownRail, type QaBreakdownRow } from "@/components/qa/qa-breakdown";
-import { QaFindingsSkeleton, QaNoMatches } from "@/components/qa/qa-findings-skeleton";
-import { QaFindingsTable, qaCheckLabel } from "@/components/qa/qa-findings-table";
+} from "@/packages/qa/reviewing-findings/qa-export-menu";
+import {
+  QaBreakdown,
+  QaBreakdownRail,
+  type QaBreakdownRow,
+} from "@/packages/qa/reviewing-findings/qa-breakdown";
+import {
+  QaFindingsSkeleton,
+  QaNoMatches,
+} from "@/packages/qa/reviewing-findings/qa-findings-skeleton";
+import { WorkspaceQaFindingsTable } from "@/components/qa/workspace-qa-findings-table";
+import { QaOverviewBackdrop } from "@/components/qa/qa-overview-backdrop";
+import { qaCheckLabel } from "@/packages/qa/setting-checks/qa-check-label";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { QaFindingFilterBar } from "@/components/qa/qa-filter";
-import { QaRunStatus } from "@/components/qa/qa-status";
-import { qaMessages as m } from "@/components/qa/qa.messages";
+import { QaFindingFilterBar } from "@/packages/qa/reviewing-findings/qa-finding-filter-bar";
+import { qaMessages as m } from "@/packages/qa/reviewing-findings/qa.messages";
+import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
+import { qaScanMessages } from "@/packages/qa/following-scans/qa-scan.messages";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { GearIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
-import { QaCleanScan } from "@/components/qa/qa-clean-scan";
+import { QaCleanScan } from "@/packages/qa/reviewing-findings/qa-clean-scan";
 import { Text } from "@/components/ui/typography";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { createWorkspaceQaReportClient, type WorkspaceQaFinding } from "@/lib/qa/qa-report-client";
+import { createWorkspaceQaReportClient } from "@/lib/qa/qa-report-client";
+import type { WorkspaceQaFinding } from "@/packages/qa/reviewing-findings/qa-finding";
 import {
   buildWorkspaceQaCsv,
   buildWorkspaceQaXlsx,
@@ -65,19 +66,19 @@ import {
   QA_EXPORT_PAGE_SIZE,
   QA_SCORECARD_MAX_FINDINGS,
   workspaceQaFilename,
-  type QaExportFormat,
 } from "@/lib/qa/qa-scorecard";
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
-import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
+import { QA_FILTER_ALL } from "@/packages/qa/reviewing-findings/qa-filters-store";
 import {
   QaWorkspaceUiStoreProvider,
   useQaWorkspaceUiStore,
 } from "../store/qa-workspace-store-context";
 import { qaWorkspaceMessages as messages } from "../qa-workspace.messages";
-import { QaWorkspaceOverview } from "./qa-workspace-overview";
-import { summarizeWorkspaceQa } from "./qa-workspace-summary";
+import { QaProjectsTable } from "@/packages/qa/following-scans/qa-projects-table";
+import { QaWorkspaceOverview } from "@/packages/qa/following-scans/qa-workspace-overview";
+import { summarizeWorkspaceQa } from "@/packages/qa/following-scans/qa-workspace-summary";
 
 export function QaWorkspacePageContent({
   organizationSlug,
@@ -124,7 +125,6 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   const reportsQuery = useWorkspaceQaReports(organizationSlug, { staleTime: 0 });
   const reports = reportsQuery.data?.reports ?? [];
   const summary = summarizeWorkspaceQa(reports);
-  const reportsByProject = new Map(reports.map((row) => [row.projectId, row]));
   const showFindingsFor = (filter: { projectId?: string; locale?: string; checkType?: string }) => {
     pageStore.showFindingsFor(filter);
   };
@@ -272,7 +272,11 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
         />
       ) : null}
       {reportsQuery.isPending || reports.length ? (
-        <QaWorkspaceOverview summary={summary} isLoading={reportsQuery.isPending} />
+        <QaWorkspaceOverview
+          summary={summary}
+          isLoading={reportsQuery.isPending}
+          backdrop={<QaOverviewBackdrop />}
+        />
       ) : null}
       {failedReports.length ? (
         <Alert announce="urgent" intent="destructive">
@@ -320,7 +324,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                 onSelect={(id) => toggleFilter("severity", id)}
               />
               <QaBreakdown
-                title={intl.formatMessage(m.check)}
+                title={intl.formatMessage(qaCheckMessages.check)}
                 rows={checkRows}
                 selectedId={checkType}
                 onSelect={(id) => toggleFilter("checkType", id)}
@@ -359,7 +363,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                 <Text wrapStyle="pretty" size="small" tone="subtle">
                   {selectedReport.lastSuccessfulAt
                     ? `${intl.formatMessage(messages.selectedProjectFailed)} ${intl.formatMessage(
-                        m.lastCompleted,
+                        qaScanMessages.lastCompleted,
                         {
                           date: intl.formatDate(selectedReport.lastSuccessfulAt, {
                             dateStyle: "medium",
@@ -367,7 +371,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                           }),
                         },
                       )}`
-                    : intl.formatMessage(m.failedNoResults)}
+                    : intl.formatMessage(qaScanMessages.failedNoResults)}
                 </Text>
               ) : null}
               {findingsQuery.isPending && reportsQuery.isSuccess ? <QaFindingsSkeleton /> : null}
@@ -395,7 +399,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
               ) : null}
               {findings.length || keepsTable ? (
                 <Box entrance="fade" pending={findingsQuery.isPlaceholderData}>
-                  <QaFindingsTable
+                  <WorkspaceQaFindingsTable
                     showsOpenOnly={status === "open"}
                     onKeepOpen={setKeepsTable}
                     key={`${projectId}-${locale}-${checkType}-${severity}-${status}-${search}`}
@@ -429,138 +433,17 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
             </Empty>
           ) : null}
           {summary.projects.length ? (
-            <Table
-              aria-label={intl.formatMessage(m.projects)}
-              frame="outline"
-              stackBelow="medium"
-              rowHover
-            >
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{intl.formatMessage(m.projects)}</TableHead>
-                  <TableHead numeric>{intl.formatMessage(messages.errorsColumn)}</TableHead>
-                  <TableHead numeric>{intl.formatMessage(messages.warningsColumn)}</TableHead>
-                  <TableHead>{intl.formatMessage(m.status)}</TableHead>
-                  <TableHead>{intl.formatMessage(messages.lastScanColumn)}</TableHead>
-                  <TableHead hideLabel>{intl.formatMessage(messages.actionsColumn)}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {summary.projects.flatMap((project) => {
-                  const row = reportsByProject.get(project.projectId);
-                  if (!row) return [];
-                  const scanned = project.state === "scanned";
-                  return [
-                    <TableRow key={row.projectId}>
-                      <TableCell weight="medium" overflow="anywhere">
-                        <Rows spacing="0.5u" alignX="start">
-                          <Text
-                            tagName="span"
-                            size="small"
-                            weight="medium"
-                            breakBehavior="anywhere"
-                          >
-                            {row.projectName}
-                          </Text>
-                          <Badge variant="outline">
-                            {intl.formatMessage(
-                              row.cadence === "daily" ? messages.daily : messages.manual,
-                            )}
-                          </Badge>
-                        </Rows>
-                      </TableCell>
-                      <TableCell numeric label={intl.formatMessage(messages.errorsColumn)}>
-                        <Text
-                          tagName="span"
-                          size="small"
-                          weight={project.errors > 0 ? "medium" : "regular"}
-                          tone={scanned && project.errors > 0 ? "critical" : "subtle"}
-                        >
-                          {scanned ? intl.formatNumber(project.errors) : "—"}
-                        </Text>
-                      </TableCell>
-                      <TableCell numeric label={intl.formatMessage(messages.warningsColumn)}>
-                        <Text
-                          tagName="span"
-                          size="small"
-                          weight={project.warnings > 0 ? "medium" : "regular"}
-                          tone={scanned && project.warnings > 0 ? "warn" : "subtle"}
-                        >
-                          {scanned ? intl.formatNumber(project.warnings) : "—"}
-                        </Text>
-                      </TableCell>
-                      <TableCell label={intl.formatMessage(m.status)}>
-                        {project.state === "failed" ? (
-                          <QaRunStatus report={row.report ?? undefined} compact />
-                        ) : (
-                          <StatusBadge
-                            status={
-                              scanned ? "done" : project.state === "running" ? "running" : "queued"
-                            }
-                          >
-                            {intl.formatMessage(
-                              scanned
-                                ? messages.statusScanned
-                                : project.state === "running"
-                                  ? messages.statusRunning
-                                  : messages.statusNotScanned,
-                            )}
-                          </StatusBadge>
-                        )}
-                      </TableCell>
-                      <TableCell label={intl.formatMessage(messages.lastScanColumn)}>
-                        {row.lastSuccessfulAt
-                          ? intl.formatDate(row.lastSuccessfulAt, {
-                              dateStyle: "medium",
-                              timeStyle: "short",
-                            })
-                          : intl.formatMessage(messages.never)}
-                      </TableCell>
-                      <TableCell align="end">
-                        <Row spacing="1u" alignX="end" constrainChildren={false}>
-                          {row.lastSuccessfulAt ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => showFindingsFor({ projectId: row.projectId })}
-                            >
-                              {intl.formatMessage(messages.viewFindings)}
-                            </Button>
-                          ) : null}
-                          <Button
-                            render={
-                              <Link
-                                href={`${buildProjectPath(organizationSlug, row.projectId, "qa")}?settings=all`}
-                              />
-                            }
-                            variant="ghost"
-                            size="sm"
-                          >
-                            <GearIcon data-icon="inline-start" />
-                            {intl.formatMessage(messages.projectSettings)}
-                          </Button>
-                          <Button
-                            render={
-                              <Link
-                                href={buildProjectPath(organizationSlug, row.projectId, "qa")}
-                              />
-                            }
-                            variant="outline"
-                            size="sm"
-                          >
-                            {intl.formatMessage(
-                              project.state === "not_scanned"
-                                ? messages.openProjectToScan
-                                : messages.openProject,
-                            )}
-                          </Button>
-                        </Row>
-                      </TableCell>
-                    </TableRow>,
-                  ];
-                })}
-              </TableBody>
-            </Table>
+            <QaProjectsTable
+              projects={summary.projects}
+              reports={reports}
+              onShowFindings={(id) => showFindingsFor({ projectId: id })}
+              renderProjectLink={(id) => (
+                <Link href={buildProjectPath(organizationSlug, id, "qa")} />
+              )}
+              renderSettingsLink={(id) => (
+                <Link href={`${buildProjectPath(organizationSlug, id, "qa")}?settings=all`} />
+              )}
+            />
           ) : null}
         </TabsContent>
       </Tabs>

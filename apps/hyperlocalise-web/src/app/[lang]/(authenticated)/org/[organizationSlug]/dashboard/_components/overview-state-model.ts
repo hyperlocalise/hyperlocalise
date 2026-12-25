@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { QaAttention } from "@/lib/qa/use-workspace-qa-reports";
+import type { QaAttention } from "@/packages/qa/following-scans/qa-attention";
 import {
   resolveDefaultJobContentEditorQueueFilter,
   type JobContentEditorTarget,

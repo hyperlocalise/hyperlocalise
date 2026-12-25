@@ -1,0 +1,9 @@
+# Showing files
+
+Shows a file of the content editor and lays out its panes.
+
+- `file-view-layout.tsx`: `FileViewHeader`, `FileViewWorkspace`, `FileViewPane` and their parts
+- `image-file-viewer.tsx`, `video-file-viewer.tsx`, `pdf-file-viewer.tsx`: one file in a pane
+- `image-preview.tsx`, `video-preview.tsx`: a picture or video in a row or a panel
+- `file-viewer-id.ts`: the names of the viewers
+- `file-view-source-pane.ts`: whether a viewer starts with the source beside it

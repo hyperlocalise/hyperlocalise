@@ -144,7 +144,8 @@ export function RequestErrorText({ error, fallback }: { error: Error; fallback: 
   return requestErrorReason(error) ?? fallback;
 }
 
-function requestErrorReason(error: Error) {
+/** The same as `RequestErrorText`, for a `FailureNotice`. Null when the API could not answer. */
+export function requestErrorReason(error: Error) {
   return error instanceof HyperlabRequestError && error.status < 500 ? error.message : null;
 }
 

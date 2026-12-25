@@ -15,6 +15,12 @@
 import { defineMessages } from "react-intl";
 
 export const keywordRanksMessages = defineMessages({
+  addCount: {
+    defaultMessage: "{count, plural, one {# keyword} other {# keywords}}",
+    id: "OpZYinx6Qt",
+    description:
+      "Beside the button that adds what was typed in the dialog, one keyword on each line",
+  },
   addCta: {
     defaultMessage: "Add keywords",
     id: "MPyZMdy3Mn",

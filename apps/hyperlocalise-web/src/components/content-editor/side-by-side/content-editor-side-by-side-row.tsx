@@ -68,8 +68,8 @@ import {
 } from "@/components/content-editor/editor/content-editor-editor-video-sections";
 import { isCommentInputFocused } from "@/components/content-editor/editor/content-editor-editor-hotkeys";
 import { ContentEditorEditorShortcutKbd } from "@/components/content-editor/editor/content-editor-editor-shortcut-kbd";
-import { ContentEditorImagePreview } from "@/components/content-editor/editor/content-editor-image-preview";
-import { ContentEditorVideoPreview } from "@/components/content-editor/editor/content-editor-video-preview";
+import { ContentEditorImagePreview } from "@/packages/content-editor/showing-files/image-preview";
+import { ContentEditorVideoPreview } from "@/packages/content-editor/showing-files/video-preview";
 import {
   ContentEditorIcuStructureSummary,
   ContentEditorTargetEditor,

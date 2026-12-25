@@ -1,7 +1,7 @@
 // Package qapolicy validates a project's QA check policy (projects.qa_check_policy) and QA
 // scoring policy (projects.qa_scoring_policy). go-svc's QA settings endpoint and project
 // templates (internal/projecttemplate) share these rules. The web app mirrors them in
-// apps/hyperlocalise-web/src/lib/qa/qa-policy.ts and qa-scoring.ts.
+// apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts and qa-scoring.ts.
 package qapolicy
 
 import (
@@ -25,7 +25,7 @@ var CheckTypes = map[string]struct{}{
 // CustomCheckType is the check that runs the rules a project wrote itself.
 const CustomCheckType = "custom_check"
 
-// Domains mirrors qaDomains in apps/hyperlocalise-web/src/lib/qa/quality-domains.ts.
+// Domains mirrors qaDomains in apps/hyperlocalise-web/src/packages/qa/setting-checks/quality-domains.ts.
 var Domains = map[string]struct{}{"general": {}, "medical": {}, "legal": {}, "financial": {}}
 
 // MQMSeverities are the MQM 2.0 severities (see qaMqmWeights in apps/go-svc/qa-report-mqm.go).
@@ -53,7 +53,7 @@ var (
 	ErrInvalidScoringPolicy = errors.New("invalid QA scoring policy")
 )
 
-// CheckSetting mirrors QaCheckSetting in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// CheckSetting mirrors QaCheckSetting in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 type CheckSetting struct {
 	Enabled  bool   `json:"enabled"`
 	Severity string `json:"severity"`
@@ -72,7 +72,7 @@ type CheckLocaleSetting struct {
 	Severity string `json:"severity"`
 }
 
-// ScoringSetting mirrors QaScoringPolicy in apps/hyperlocalise-web/src/lib/qa/qa-scoring.ts.
+// ScoringSetting mirrors QaScoringPolicy in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-scoring.ts.
 type ScoringSetting struct {
 	Enabled             bool              `json:"enabled"`
 	PassThreshold       float64           `json:"passThreshold"`
@@ -102,13 +102,13 @@ func (setting *ScoringSetting) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// NormalizeLocale matches normalizeQaLocale in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// NormalizeLocale matches normalizeQaLocale in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 func NormalizeLocale(locale string) string {
 	return strings.ToLower(strings.ReplaceAll(strings.TrimSpace(locale), "_", "-"))
 }
 
 // DefaultCheckPolicy is the policy of a project that has none. It matches DEFAULT_QA_POLICY in
-// apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 func DefaultCheckPolicy() map[string]CheckSetting {
 	return map[string]CheckSetting{
 		"not_localized":           {Enabled: true, Severity: "error"},
@@ -135,7 +135,7 @@ func DefaultCheckPolicy() map[string]CheckSetting {
 // existed, when leading, trailing and non-breaking space differences were part of format. It
 // keeps format on or off, per locale too, but as a warning: a project that turned format off
 // sees no whitespace findings, and one that kept format blocking does not have whitespace block.
-// It matches whitespaceFromFormat in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// It matches whitespaceFromFormat in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 func WhitespaceFromFormat(format CheckSetting, hasFormat bool) CheckSetting {
 	if !hasFormat {
 		return CheckSetting{Enabled: true, Severity: "warning"}
@@ -152,7 +152,7 @@ func WhitespaceFromFormat(format CheckSetting, hasFormat bool) CheckSetting {
 
 // mustFixByDefault are the checks whose Dismissible reads as false when the stored rule leaves it
 // out: a translation over its character limit is refused unless the project lets translators
-// save past it. It matches MUST_FIX_BY_DEFAULT in apps/hyperlocalise-web/src/lib/qa/qa-policy.ts.
+// save past it. It matches MUST_FIX_BY_DEFAULT in apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts.
 var mustFixByDefault = map[string]struct{}{"length": {}}
 
 // WithDefaultDismissible fills a rule's missing Dismissible with its check's default. Read every
@@ -175,7 +175,7 @@ func notDismissible() *bool {
 
 // MustFix reports whether an open finding of this check stops a task in locale from being marked
 // done: the check is on, blocking, and not dismissible. It matches isQaCheckMustFix in
-// apps/hyperlocalise-web/src/lib/qa/qa-policy.ts. A nil Dismissible reads as true here, so pass
+// apps/hyperlocalise-web/src/packages/qa/setting-checks/qa-policy.ts. A nil Dismissible reads as true here, so pass
 // the rule through WithDefaultDismissible first.
 func (setting CheckSetting) MustFix(locale string) bool {
 	if setting.Dismissible == nil || *setting.Dismissible {

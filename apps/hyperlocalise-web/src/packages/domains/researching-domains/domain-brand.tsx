@@ -165,6 +165,7 @@ export function DomainBrand({
         label={intl.formatMessage(messages.addLabel)}
         placeholder={intl.formatMessage(messages.addPlaceholder)}
         submitLabel={intl.formatMessage(messages.addSubmit)}
+        countLabel={(count) => intl.formatMessage(messages.addCount, { count })}
         onOpenChange={setAddOpen}
         onSubmit={(lines) => {
           onAddCompetitors(lines);

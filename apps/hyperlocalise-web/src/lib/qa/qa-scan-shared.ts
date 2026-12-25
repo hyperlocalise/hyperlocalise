@@ -14,9 +14,14 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 
-import { qaPolicyForAnyLocale, resolveQaPolicy, type QaCheckPolicy } from "./qa-policy";
-import { resolveQaScoringPolicy } from "./qa-scoring";
-import { translationQaCheckTypes, type TranslationQaScanScope } from "./types";
+import {
+  qaPolicyForAnyLocale,
+  resolveQaPolicy,
+  type QaCheckPolicy,
+} from "@/packages/qa/setting-checks/qa-policy";
+import { resolveQaScoringPolicy } from "@/packages/qa/setting-checks/qa-scoring";
+import type { TranslationQaScanScope } from "./types";
+import { translationQaCheckTypes } from "@/packages/qa/setting-checks/qa-check";
 
 export type NativeQaProject = {
   id: string;
