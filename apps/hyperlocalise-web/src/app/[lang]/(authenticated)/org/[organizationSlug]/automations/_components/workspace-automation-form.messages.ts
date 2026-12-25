@@ -773,53 +773,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "r8GjXoDLd7",
     description: "Accessible label to remove Slack notifications",
   },
-  channelLabel: {
-    defaultMessage: "Channel ID",
-    id: "FxNFbqpNBI",
-    description: "Label for the Slack channel ID input",
-  },
-  channelIdPlaceholder: {
-    defaultMessage: "C0123456789",
-    id: "/69jKTmJ4I",
-    description: "Placeholder for the Slack channel ID input",
-  },
-  channelIdHelp: {
-    defaultMessage:
-      "Paste the channel ID from Slack. Open the channel, click the channel name, then copy the ID at the bottom of the About tab. The app must be invited to private channels.",
-    id: "7w0EIy2MLW",
-    description: "Help text for entering a Slack channel ID",
-  },
-  verifyingChannel: {
-    defaultMessage: "Verifying channel...",
-    id: "0AwFQKS1li",
-    description: "Status while a Slack channel ID is being verified",
-  },
-  invalidChannelId: {
-    defaultMessage: "Enter a valid Slack channel ID, such as C0123456789.",
-    id: "Jsu6BbXJ5w",
-    description: "Error when the Slack channel ID format is invalid",
-  },
-  channelNotFound: {
-    defaultMessage:
-      "Channel not found or the app is not a member. For private channels, invite the Hyperlocalise app first.",
-    id: "WAbDlyKYQP",
-    description: "Error when conversations.info does not resolve the channel ID",
-  },
-  slackChannelVerifyFailed: {
-    defaultMessage: "Couldn't verify this channel. Try again.",
-    id: "tK+W4vt8wF",
-    description: "Error when Slack channel verification fails unexpectedly",
-  },
-  privateChannelSuffix: {
-    defaultMessage: "#{name} (private)",
-    id: "PYB6jMwARG",
-    description: "Slack channel option label for a private channel",
-  },
-  publicChannelLabel: {
-    defaultMessage: "#{name}",
-    id: "ZH8KR1tpOB",
-    description: "Slack channel option label for a public channel",
-  },
   emailConnectedDescription: {
     defaultMessage: "Send terminal run summaries through your connected email provider.",
     id: "cs9xdfnPbE",
@@ -1203,71 +1156,6 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Remove knowledge files",
     id: "HxAfB/1E4w",
     description: "Accessible label to remove the knowledge files tool",
-  },
-  knowledgeFilesSaveFirst: {
-    defaultMessage: "Save this automation to upload knowledge files.",
-    id: "DTZnyqDXIb",
-    description: "Hint shown before knowledge files can be uploaded",
-  },
-  knowledgeFilesCount: {
-    defaultMessage: "{count, number} of {max, number} files",
-    id: "+4aC40FyTC",
-    description: "Count of uploaded knowledge files versus the maximum",
-  },
-  uploadKnowledgeFile: {
-    defaultMessage: "Upload file",
-    id: "UN02t1d3TY",
-    description: "Button to upload a knowledge file for an automation",
-  },
-  knowledgeFilesEmpty: {
-    defaultMessage: "No files yet. PDF, Word, markdown, CSV, JSON, and text are supported.",
-    id: "KkhTTpy6pl",
-    description: "Empty state for automation knowledge files",
-  },
-  knowledgeFilesLoadError: {
-    defaultMessage: "Couldn't load knowledge files.",
-    id: "lScaFQPgBG",
-    description: "Error when knowledge files fail to load",
-  },
-  knowledgeFileUploadError: {
-    defaultMessage: "Couldn't upload that file.",
-    id: "Y2Vb5VhngB",
-    description: "Toast when knowledge file upload fails",
-  },
-  knowledgeFileTooLarge: {
-    defaultMessage: "Knowledge files must be 25 MB or smaller.",
-    id: "Hl4y/YDhod",
-    description: "Toast when a knowledge file exceeds the size limit",
-  },
-  knowledgeFileUnsupported: {
-    defaultMessage: "Upload a PDF, Word, markdown, CSV, JSON, or text file.",
-    id: "PCzjD32TSl",
-    description: "Toast when a knowledge file type is not supported",
-  },
-  knowledgeFileLimitReached: {
-    defaultMessage: "This automation already has the maximum number of knowledge files.",
-    id: "M0cRkUTb0F",
-    description: "Toast when the knowledge file count limit is reached",
-  },
-  knowledgeFileDeleteError: {
-    defaultMessage: "Couldn't remove that file.",
-    id: "9LHuZzcjZw",
-    description: "Toast when deleting a knowledge file fails",
-  },
-  removeKnowledgeFile: {
-    defaultMessage: "Remove {filename}",
-    id: "E+sPOppKGh",
-    description: "Accessible label to delete one knowledge file",
-  },
-  knowledgeFileExtracted: {
-    defaultMessage: "{count, plural, one {# character extracted} other {# characters extracted}}",
-    id: "V19VqiDxE3",
-    description: "Extracted text size for a knowledge file",
-  },
-  knowledgeFileNoText: {
-    defaultMessage: "No searchable text extracted",
-    id: "WeepzsmrE/",
-    description: "Shown when a knowledge file has no extracted text",
   },
   skillCategoryReview: {
     defaultMessage: "Review",

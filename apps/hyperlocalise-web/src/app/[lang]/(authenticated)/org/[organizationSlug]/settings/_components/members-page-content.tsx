@@ -156,7 +156,9 @@ export function MembersPageContent({
     },
   });
 
+  const removeFailure = useFailureNotice();
   const removeMember = useMutation({
+    onMutate: removeFailure.clear,
     mutationFn: async (workosUserId: string) => {
       try {
         await goSvcClient.member.remove(organizationSlug, workosUserId);
@@ -183,15 +185,20 @@ export function MembersPageContent({
       await queryClient.invalidateQueries({ queryKey: membersQueryKey(organizationSlug) });
     },
     onError: (error) => {
-      toast.error(error.message);
       // Refused because the list was out of date: show what is true now.
       if (
         error.cause instanceof GoSvcClientError &&
         error.cause.code === "invitation_already_accepted"
       ) {
+        toast.error(error.message);
         setRemovingMember(null);
         void queryClient.invalidateQueries({ queryKey: membersQueryKey(organizationSlug) });
+        return;
       }
+      removeFailure.show(
+        intl.formatMessage(membersPageContentMessages.removeFailed),
+        error.message,
+      );
     },
   });
 
@@ -260,6 +267,7 @@ export function MembersPageContent({
         editingMember={editingMember}
         isUpdatingRole={updateRole.isPending}
         roleFailure={roleFailure.notice}
+        removeFailure={removeFailure.notice}
         onInviteOpenChange={setIsInviteOpen}
         onInvite={inviteMember}
         onInvited={async (emails) => {
@@ -269,7 +277,10 @@ export function MembersPageContent({
             emails.map((email) => memberPlace(email)),
           );
         }}
-        onRemovingMemberChange={setRemovingMember}
+        onRemovingMemberChange={(member) => {
+          removeFailure.clear();
+          setRemovingMember(member);
+        }}
         onRemoveMember={(workosUserId) => removeMember.mutate(workosUserId)}
         onEditingMemberChange={(member) => {
           roleFailure.clear();

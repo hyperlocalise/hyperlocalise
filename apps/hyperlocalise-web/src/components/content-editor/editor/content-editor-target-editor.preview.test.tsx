@@ -27,7 +27,7 @@ import { recoverMarkdownMarkupTokens } from "@/packages/strings/showing-messages
 import { ContentEditorMessagePreview } from "@/packages/strings/showing-messages/message-preview";
 
 import { ContentEditorTargetEditor } from "./content-editor-target-editor";
-import { insertTextIntoActiveContentEditorTarget } from "./content-editor-target-insert";
+import { insertTextIntoActiveContentEditorTarget } from "@/packages/content-editor/inserting-characters/target-insert";
 
 const md0 = "\u001eHLMDPH_8E6DFE8F53EA_0\u001f";
 const md1 = "\u001eHLMDPH_0EB5FD589564_1\u001f";

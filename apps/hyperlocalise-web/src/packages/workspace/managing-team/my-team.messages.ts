@@ -102,11 +102,6 @@ export const myTeamMessages = defineMessages({
     id: "r1l8Cb03g0",
     description: "Error removing someone from the vendor team",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "qz9XeGmw0N",
-    description: "Cancel button",
-  },
   inviteTitle: {
     defaultMessage: "Invite to your team",
     id: "puWwiiaT3Y",
@@ -127,10 +122,20 @@ export const myTeamMessages = defineMessages({
     id: "uHS73niAWo",
     description: "Role field label",
   },
-  roleHint: {
-    defaultMessage: "Reviewers can also approve translations in their tasks.",
-    id: "MStlOjj0Kq",
-    description: "Hint under the vendor team role field",
+  roleTranslatorHelp: {
+    defaultMessage: "Translates in their tasks.",
+    id: "dFMtvTk/M3",
+    description: "What a translator can do, under the role in the vendor team's invite dialog",
+  },
+  roleReviewerHelp: {
+    defaultMessage: "Translates and approves translations in their tasks.",
+    id: "R7zJRKv2Rj",
+    description: "What a reviewer can do, under the role in the vendor team's invite dialog",
+  },
+  emailInvalid: {
+    defaultMessage: "Enter one email address, such as name@company.com.",
+    id: "3nmq4XzxyX",
+    description: "Error under the email in the vendor team's invite dialog",
   },
   send: {
     defaultMessage: "Send invitation",

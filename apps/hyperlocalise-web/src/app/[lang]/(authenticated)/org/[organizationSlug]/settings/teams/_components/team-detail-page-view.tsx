@@ -23,14 +23,7 @@ import { aiSwitchMessages } from "@/components/ai-switch/ai-switch.messages";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -188,6 +181,7 @@ export function TeamDetailPageView({
   isSavingTeam,
   teamFailure,
   roleFailure,
+  removeFailure,
   isRemovingMember,
   isUpdatingMemberRole,
   editingMember,
@@ -236,6 +230,8 @@ export function TeamDetailPageView({
   teamFailure?: ReactNode;
   /** Why the role of `editingMember` couldn't change. */
   roleFailure?: ReactNode;
+  /** Why the person is still in the team. */
+  removeFailure?: ReactNode;
   isRemovingMember: boolean;
   isUpdatingMemberRole: boolean;
   editingMember: TeamMemberRow | null;
@@ -596,58 +592,44 @@ export function TeamDetailPageView({
         }}
       />
 
-      <Dialog
+      <DeleteDialog
         open={removingMember !== null}
         onOpenChange={(open) => !open && onRemovingMemberChange(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...teamDetailPageViewMessages.removeMemberTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              {removingMember
-                ? intl.formatMessage(
-                    team?.isVendor
-                      ? teamDetailPageViewMessages.removeVendorMemberDescription
-                      : teamDetailPageViewMessages.removeMemberDescription,
-                    {
-                      email: removingMember.email,
-                    },
-                  )
-                : ""}
-            </DialogDescription>
-            {removingMember &&
+        title={
+          <FormattedMessage
+            {...teamDetailPageViewMessages.removeMemberTitle}
+            values={{ email: removingMember?.email ?? "" }}
+          />
+        }
+        description={
+          <FormattedMessage
+            {...(team?.isVendor
+              ? teamDetailPageViewMessages.removeVendorMemberDescription
+              : teamDetailPageViewMessages.removeMemberDescription)}
+          />
+        }
+        warning={
+          <FormattedMessage
+            {...(removingMember &&
             isLastVendorTeamManager({
               member: removingMember,
               members: pageState.members,
               isVendorTeam: team?.isVendor === true,
-            }) ? (
-              <DialogDescription tone="critical">
-                <FormattedMessage {...teamDetailPageViewMessages.lastVendorManagerWarning} />
-              </DialogDescription>
-            ) : null}
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onRemovingMemberChange(null)}>
-              <FormattedMessage {...teamDetailPageViewMessages.cancel} />
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={!removingMember || isRemovingMember}
-              onClick={() => {
-                if (removingMember) {
-                  onRemoveMember(removingMember.workosUserId);
-                }
-              }}
-            >
-              <UserMinusIcon data-icon="inline-start" />
-              <FormattedMessage {...teamDetailPageViewMessages.removeMemberConfirm} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            })
+              ? teamDetailPageViewMessages.lastVendorManagerWarning
+              : team?.isVendor
+                ? teamDetailPageViewMessages.removeVendorMemberWarning
+                : teamDetailPageViewMessages.removeMemberWarning)}
+          />
+        }
+        icon={UserMinusIcon}
+        confirmLabel={<FormattedMessage {...teamDetailPageViewMessages.removeMemberConfirm} />}
+        pending={isRemovingMember}
+        failure={removeFailure}
+        onConfirm={() => {
+          if (removingMember) onRemoveMember(removingMember.workosUserId);
+        }}
+      />
     </PageShell>
   );
 }

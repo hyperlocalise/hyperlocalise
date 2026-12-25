@@ -87,6 +87,13 @@ export const projectFilesTreeMessages = defineMessages({
     id: "EYc+zrfrbQ",
     description: "Tooltip for the hidden marker in the files tree",
   },
+  allLanguagesProgressTitle: {
+    defaultMessage:
+      "Translated {translated}% · Approved {approved}% · {total, plural, one {# string} other {# strings}} in all languages together",
+    id: "0ZUD/pXS6E",
+    description:
+      "Tooltip on a file in the files tree while the work in all languages is added up. A file with 10 strings and 3 languages has 30",
+  },
   progressTitle: {
     defaultMessage:
       "Translated {translated}% · Approved {approved}% · {total, plural, one {# string} other {# strings}}",

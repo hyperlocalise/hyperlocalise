@@ -121,9 +121,9 @@ import {
   useShortcutLabels,
 } from "@/packages/automations/editing-automations/automation-undo-controls";
 import { automationUndoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
+import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
 import { isSlackChannelMissing } from "./slack-channel-select";
 import { useAutomationFieldErrors } from "./use-automation-field-errors";
-import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 import { WebChatUrlCopyField } from "./web-chat-url-copy-field";
 import { WorkspaceAutomationEditor } from "./workspace-automation-form";
 
@@ -389,7 +389,7 @@ export function AutomationDetailPageContent({
           }))
         ) {
           setErrors({
-            slackChannelId: intl.formatMessage(workspaceAutomationFormMessages.channelNotFound),
+            slackChannelId: intl.formatMessage(slackChannelFieldMessages.channelNotFound),
           });
           throw new Error("validation_failed");
         }

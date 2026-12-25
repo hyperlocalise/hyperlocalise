@@ -21,10 +21,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { translationMemoryDetailPageContentMessages as memoryPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
 import { translationMemoriesPageViewMessages as memoriesPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/translation-memories-page-view.messages";
 import { tmSettingsPageMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/settings/_components/tm-settings-page.messages";
-import {
-  contentEditorIntelligencePanelMessages,
-  contentEditorSideBySidePanelMessages,
-} from "@/components/content-editor/shared/content-editor.messages";
+import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { tmMatchesMessages } from "../../packages/content-editor/reusing-translations/tm-matches.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -206,7 +204,7 @@ describe("translation memory settings", () => {
       const borrowed = await waitForTmMatch(page, canadian);
       await borrowed
         .getByText(
-          uiText(contentEditorIntelligencePanelMessages.matchLocale, {
+          uiText(tmMatchesMessages.matchLocale, {
             language: "French (Canada)",
           }),
           { exact: true },

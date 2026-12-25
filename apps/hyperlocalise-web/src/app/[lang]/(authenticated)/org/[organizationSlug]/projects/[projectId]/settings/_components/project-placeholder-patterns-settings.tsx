@@ -24,7 +24,7 @@ import { LoadError } from "@/components/ui/load-error";
 import {
   PlaceholderPatternsField,
   readPlaceholderPatternsText,
-} from "@/components/placeholder-patterns/placeholder-patterns-field";
+} from "@/packages/files/changing-files/placeholder-patterns-field";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";

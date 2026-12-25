@@ -20,6 +20,12 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "3HyGtfz05q",
     description: "Name of the menu with the language whose translation progress the files show",
   },
+  allLanguages: {
+    defaultMessage: "All languages",
+    id: "oQ+WXg2Dtc",
+    description:
+      "First choice in the menu of the project's files: shows the work left in every target language added up",
+  },
   sectionTitle: {
     defaultMessage: "Files",
     id: "kvA8//3BBl",

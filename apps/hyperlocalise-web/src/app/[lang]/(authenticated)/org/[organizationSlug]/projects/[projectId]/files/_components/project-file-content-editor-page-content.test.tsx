@@ -166,10 +166,6 @@ vi.mock("@/packages/files/browsing-files/project-files-tree", () => ({
   ProjectFilesTree: projectFilesTreeMock,
 }));
 
-vi.mock("@/packages/files/browsing-files/project-files-tree", () => ({
-  ProjectFilesTree: projectFilesTreeMock,
-}));
-
 import { ProjectFileContentEditorPageContent } from "./project-file-content-editor-page-content";
 
 const enUsFile = createProjectFileRecord({

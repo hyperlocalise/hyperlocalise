@@ -114,9 +114,19 @@ export const Invited: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Invite person" }));
     const dialog = within(await screen.findByRole("dialog"));
-    await userEvent.type(dialog.getByRole("textbox"), "noor.haddad@example.com");
+    await userEvent.type(dialog.getByRole("textbox"), "noor.haddad");
+    await userEvent.keyboard("{Enter}");
+    await expect(await dialog.findByText(/^Enter one email address/)).toBeInTheDocument();
+    await userEvent.type(dialog.getByRole("textbox"), "@example.com");
     await userEvent.keyboard("{Enter}");
     const sent = await canvas.findByText("Invitation sent");
     await waitFor(() => expect(sent).toBeVisible());
+  },
+};
+
+export const InvitePerson: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Invite person" }));
+    await expect(await screen.findByRole("dialog")).toBeInTheDocument();
   },
 };
