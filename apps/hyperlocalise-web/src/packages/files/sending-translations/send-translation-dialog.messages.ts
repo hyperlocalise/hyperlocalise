@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const useTranslationAsSourceDialogMessages = defineMessages({
+export const sendTranslationDialogMessages = defineMessages({
   title: {
     defaultMessage: "Use translation as source",
     id: "dI5ymCilup",

@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const projectFileMessageFormatDialogMessages = defineMessages({
+export const placeholderFormatDialogMessages = defineMessages({
   title: {
     defaultMessage: "Placeholder format",
     id: "TWttJ3vuVB",

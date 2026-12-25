@@ -993,6 +993,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           organizationSlug={organizationSlug}
           projectId={projectId}
           file={fileToMove}
+          otherPaths={resolvedFiles.map(({ sourcePath }) => sourcePath)}
           branch={selectedBranch}
           onMoved={(file, sourcePath) => {
             if (file.sourcePath === selectedSourcePath) {

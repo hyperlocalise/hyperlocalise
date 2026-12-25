@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const projectFileMoveDialogMessages = defineMessages({
+export const fileMoveDialogMessages = defineMessages({
   title: {
     defaultMessage: "Rename or move {filename}",
     id: "ZZEvNhbTbk",
@@ -31,24 +31,39 @@ export const projectFileMoveDialogMessages = defineMessages({
     id: "2W/uNF7sbV",
     description: "Label of the new source path field in the rename or move file dialog",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "cADTjcFfhC",
-    description: "Button that closes the rename or move file dialog without changes",
+  folderLabel: {
+    defaultMessage: "Folder",
+    id: "cyLJDgAB5t",
+    description: "Label of the folder of the file in the rename or move file dialog",
+  },
+  searchFolders: {
+    defaultMessage: "Move to folder…",
+    id: "51Wdbhh0mO",
+    description: "Names the list of folders in the rename or move file dialog",
+  },
+  currentFolder: {
+    defaultMessage: "Current folder",
+    id: "h6eJ5/TO6M",
+    description: "Beside the folder that the file is in now, in the rename or move file dialog",
+  },
+  topFolder: {
+    defaultMessage: "Top of the project",
+    id: "dym/9Gr9fB",
+    description: "In the list of folders of the rename or move file dialog: not in any folder",
+  },
+  newFolderHint: {
+    defaultMessage: "This folder is new. It's made when you save.",
+    id: "BTh60apGiA",
+    description: "Below the folder in the rename or move file dialog, when no file is in it yet",
   },
   confirm: {
     defaultMessage: "Save path",
     id: "0M1x5TDUjm",
     description: "Button that renames or moves a project file to the new path",
   },
-  moving: {
-    defaultMessage: "Saving…",
-    id: "SUVADC2hk/",
-    description: "Rename or move file button label while the file is being moved",
-  },
   moveFailed: {
-    defaultMessage: "Couldn't move {filename}. Try again.",
-    id: "8XFYu7Lja9",
-    description: "Fallback error shown when renaming or moving a project file fails",
+    defaultMessage: "Couldn't move {filename}",
+    id: "7iwxe4Eaxf",
+    description: "In the rename or move file dialog, when it fails. The reason is on the next line",
   },
 });

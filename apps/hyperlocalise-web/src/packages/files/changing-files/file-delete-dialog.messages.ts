@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const projectFileDeleteDialogMessages = defineMessages({
+export const fileDeleteDialogMessages = defineMessages({
   title: {
     defaultMessage: "Delete {filename}?",
     id: "6E823mMVo9",

@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const projectFileImportSettingsDialogMessages = defineMessages({
+export const importFiltersDialogMessages = defineMessages({
   title: {
     defaultMessage: "Import filters",
     id: "+uLF/HX2Vk",

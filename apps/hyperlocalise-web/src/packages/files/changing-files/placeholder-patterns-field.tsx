@@ -115,24 +115,26 @@ export function PlaceholderPatternsField({
         {hint}
       </Text>
       {draft.invalid && !readOnly ? (
-        <ul className="flex flex-col gap-1 text-sm text-destructive" role="alert">
-          {draft.tooMany ? (
-            <Box tagName="li">
-              <FormattedMessage
-                {...messages.patternErrorTooMany}
-                values={{ max: MAX_PLACEHOLDER_PATTERNS }}
-              />
-            </Box>
-          ) : null}
-          {draft.errors.map(({ line, error }) => (
-            <Box tagName="li" key={line}>
-              <FormattedMessage
-                {...PATTERN_ERROR_MESSAGES[error]}
-                values={{ line, max: MAX_PLACEHOLDER_PATTERN_LENGTH }}
-              />
-            </Box>
-          ))}
-        </ul>
+        <Box role="alert">
+          <ul className="flex flex-col gap-1 text-sm text-destructive">
+            {draft.tooMany ? (
+              <Box tagName="li">
+                <FormattedMessage
+                  {...messages.patternErrorTooMany}
+                  values={{ max: MAX_PLACEHOLDER_PATTERNS }}
+                />
+              </Box>
+            ) : null}
+            {draft.errors.map(({ line, error }) => (
+              <Box tagName="li" key={line}>
+                <FormattedMessage
+                  {...PATTERN_ERROR_MESSAGES[error]}
+                  values={{ line, max: MAX_PLACEHOLDER_PATTERN_LENGTH }}
+                />
+              </Box>
+            ))}
+          </ul>
+        </Box>
       ) : null}
 
       {draft.patterns.length > 0 && !draft.invalid ? (

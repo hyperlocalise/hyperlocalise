@@ -12,29 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useIntl } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiResponseError } from "@/lib/api-error";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
-import { Rows } from "@/components/ui/layout/rows";
-
-import { projectFileMoveDialogMessages as messages } from "./project-file-move-dialog.messages";
+import { FileMoveDialog } from "@/packages/files/changing-files/file-move-dialog";
+import { fileMoveDialogMessages as messages } from "@/packages/files/changing-files/file-move-dialog.messages";
 
 export function ProjectFileMoveDialog({
   open,
@@ -42,6 +29,7 @@ export function ProjectFileMoveDialog({
   organizationSlug,
   projectId,
   file,
+  otherPaths,
   branch,
   onMoved,
 }: {
@@ -50,34 +38,33 @@ export function ProjectFileMoveDialog({
   organizationSlug: string;
   projectId: string;
   file: ProjectFileRecord;
+  /** The files of the project, for the folders to choose from. */
+  otherPaths: readonly string[];
   branch: string | null;
   onMoved?: (file: ProjectFileRecord, sourcePath: string) => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
-  const pathFieldId = useId();
-  const [newSourcePath, setNewSourcePath] = useState(file.sourcePath);
+  const failure = useFailureNotice();
   const filename = file.filename || file.sourcePath;
-  const trimmedPath = newSourcePath.trim();
+  const moveFailed = intl.formatMessage(messages.moveFailed, { filename });
 
   const moveFile = useMutation({
-    mutationFn: async () => {
+    onMutate: failure.clear,
+    mutationFn: async (newSourcePath: string) => {
       const response = await apiClient.api.orgs[":organizationSlug"].projects[
         ":projectId"
       ].files.move.$post({
         param: { organizationSlug, projectId },
         json: {
           sourcePath: file.sourcePath,
-          newSourcePath: trimmedPath,
+          newSourcePath,
           branch: resolvedProjectBranchName(branch),
         },
       });
 
       if (!response.ok) {
-        throw await readApiResponseError(
-          response,
-          intl.formatMessage(messages.moveFailed, { filename }),
-        );
+        throw await readApiResponseError(response, moveFailed);
       }
       const body = await response.json();
       return body.file.sourcePath;
@@ -91,75 +78,20 @@ export function ProjectFileMoveDialog({
       onMoved?.(file, sourcePath);
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(messages.moveFailed, { filename }),
-      );
+      failure.show(moveFailed, error);
     },
   });
 
-  const canSubmit = trimmedPath.length > 0 && trimmedPath !== file.sourcePath;
-
   return (
-    <Dialog
+    <FileMoveDialog
       open={open}
-      onOpenChange={(nextOpen) => {
-        if (!moveFile.isPending) {
-          onOpenChange(nextOpen);
-        }
-      }}
-    >
-      <DialogContent size="lg">
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (canSubmit && !moveFile.isPending) {
-              moveFile.mutate();
-            }
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.title} values={{ filename }} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.description} />
-            </DialogDescription>
-          </DialogHeader>
-          <Rows spacing="1u">
-            <Label htmlFor={pathFieldId}>
-              <FormattedMessage {...messages.pathLabel} />
-            </Label>
-            <Input
-              id={pathFieldId}
-              value={newSourcePath}
-              maxLength={2048}
-              disabled={moveFile.isPending}
-              onChange={(event) => setNewSourcePath(event.target.value)}
-            />
-          </Rows>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={moveFile.isPending}
-              onClick={() => onOpenChange(false)}
-            >
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button
-              type="submit"
-              pending={moveFile.isPending}
-              pendingLabel={<FormattedMessage {...messages.moving} />}
-              disabled={!canSubmit}
-            >
-              <FormattedMessage {...messages.confirm} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      onOpenChange={onOpenChange}
+      sourcePath={file.sourcePath}
+      filename={filename}
+      otherPaths={otherPaths}
+      pending={moveFile.isPending}
+      failure={failure.notice}
+      onMove={moveFile.mutate}
+    />
   );
 }
