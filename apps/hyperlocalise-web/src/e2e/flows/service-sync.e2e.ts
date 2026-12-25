@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 /**
- * A project's syncs with Zendesk, Notion and Google Drive: what people choose comes in as files, and
+ * A project's syncs with connected services such as Zendesk, Notion and Webflow: what people choose comes in as files, and
  * approved translations go back to the service. Each service is a mock in docker/.
  */
 import { randomUUID } from "node:crypto";
@@ -36,6 +36,13 @@ import {
   seedDriveConnection,
 } from "../helpers/google-drive-fixture";
 import {
+  connectIntercom,
+  INTERCOM_HELP_CENTER,
+  intercomPath,
+  loadIntercomWorkspace,
+  readIntercomArticles,
+} from "../helpers/intercom-fixture";
+import {
   type NativeProjectFixture,
   provisionNativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
@@ -46,6 +53,13 @@ import {
   readNotionPage,
 } from "../helpers/notion-fixture";
 import { toggleProperties } from "../helpers/property-menu";
+import {
+  createSanityToken,
+  readLinkedTranslations,
+  sanityPath,
+  saveSanityToken,
+} from "../helpers/sanity-fixture";
+import { connectSpace, createSpace, readStory, storyPath } from "../helpers/storyblok-fixture";
 import { uiText } from "../helpers/ui-text";
 import {
   approveFileTranslations,
@@ -57,6 +71,7 @@ import {
   ZENDESK_ACCOUNT,
   zendeskText,
 } from "../helpers/zendesk-fixture";
+import { connectSite, createSite, editItem, itemPath, readItem } from "../helpers/webflow-fixture";
 
 /** Each sync waits for background work. */
 const FLOW_TIMEOUT_MS = 600_000;
@@ -192,5 +207,151 @@ describe("Connected services as project syncs", { timeout: FLOW_TIMEOUT_MS }, ()
     expect(JSON.parse((await readDriveContent(account, translated.id)).toString())).toEqual({
       title: "Larguez les amarres",
     });
+  });
+
+  // @journey connect.cms > connect.cms.intercom > connect.cms.intercom.sync
+  it("brings in an Intercom collection, and sends approved text back as a draft", async () => {
+    const page = getE2ePage();
+    const owner = await loginAsAdmin(page);
+    const project = await provisionNativeProjectFixture(owner, "Intercom sync");
+    const token = await connectIntercom(owner);
+    const article = (id: string, title: string, collection: number) => ({
+      id,
+      parent_ids: [collection],
+      contents: { en: { title, body_markdown: "Open daily", updated_at: 1_735_689_600 } },
+    });
+    await loadIntercomWorkspace(
+      token,
+      [article("100", "Harbour", 11), article("200", "Long boat", 12)],
+      { region: "eu" },
+    );
+
+    // The only Help Center is chosen already.
+    await addServiceSync(page, project, "Intercom", syncMessages.collectionsLabel, ["Visits"]);
+    expect(await syncNowInBrowser(page, project)).toMatchObject({
+      status: "succeeded",
+      pulled: { uploaded: 1, failed: 0 },
+      written: 0,
+    });
+    await approveFileTranslations(project, intercomPath("harbour"), "fr-FR", {
+      Harbour: "Port",
+      "Open daily": "Ouvert tous les jours",
+    });
+    expect(await syncNowInBrowser(page, project)).toMatchObject({
+      status: "succeeded",
+      written: 1,
+      pushError: null,
+    });
+    const { contents } = (await readIntercomArticles(token))["100"]!;
+    expect(contents.fr, INTERCOM_HELP_CENTER.name).toMatchObject({
+      title: "Port",
+      state: "draft",
+    });
+  });
+
+  // @journey connect.cms > connect.cms.sanity > connect.cms.sanity.sync
+  it("brings in a Sanity document type, and writes a linked draft", async () => {
+    const page = getE2ePage();
+    const owner = await loginAsAdmin(page);
+    const project = await provisionNativeProjectFixture(owner, "Sanity sync");
+    const token = await createSanityToken([
+      {
+        _id: "harbour-en",
+        _type: "page",
+        language: "en",
+        title: "Harbour",
+        slug: { _type: "slug", current: "harbour" },
+      },
+    ]);
+    expect((await saveSanityToken({ identity: owner }, token)).status).toBe(200);
+
+    await addServiceSync(page, project, "Sanity", syncMessages.documentTypesLabel, ["Page"]);
+    expect(await syncNowInBrowser(page, project)).toMatchObject({
+      status: "succeeded",
+      pulled: { uploaded: 1, failed: 0 },
+      written: 0,
+    });
+    await approveFileTranslations(project, sanityPath("page", "harbour", "harbour-en"), "fr-FR", {
+      Harbour: "Port",
+    });
+    expect(await syncNowInBrowser(page, project)).toMatchObject({
+      status: "succeeded",
+      written: 1,
+      pushError: null,
+    });
+    expect(await readLinkedTranslations(token, "harbour-en")).toMatchObject({
+      fr: { _id: expect.stringMatching(/^drafts\./), title: "Port" },
+    });
+  });
+
+  // @journey connect.cms > connect.cms.webflow > connect.cms.webflow.sync
+  it("brings in a Webflow collection, and keeps text that someone wrote there", async () => {
+    const page = getE2ePage();
+    const owner = await loginAsAdmin(page);
+    const project = await provisionNativeProjectFixture(owner, "Webflow sync");
+    const site = await createSite([
+      { id: "harbour", fieldData: { "en-US": { slug: "harbour", name: "Harbour" } } },
+    ]);
+    await connectSite(owner, site);
+
+    await addServiceSync(page, project, "Webflow", syncMessages.collectionsLabel, ["Blog posts"]);
+    expect(await syncNowInBrowser(page, project)).toMatchObject({
+      status: "succeeded",
+      pulled: { uploaded: 1, failed: 0 },
+      written: 0,
+    });
+    const approve = (text: string) =>
+      approveFileTranslations(project, itemPath(site, "harbour"), "fr-FR", {
+        Harbour: text,
+        harbour: "port",
+      });
+    await approve("Port");
+    expect(await syncNowInBrowser(page, project)).toMatchObject({
+      status: "succeeded",
+      written: 1,
+      pushError: null,
+    });
+    expect((await readItem(site, "harbour"))["fr-FR"]).toMatchObject({
+      fieldData: { name: "Port" },
+      lastPublished: null,
+    });
+
+    await editItem(site, "harbour", "fr-FR", { name: "Le vieux port" });
+    await approve("Le port");
+    expect(await syncNowInBrowser(page, project)).toMatchObject({
+      status: "succeeded",
+      written: 0,
+      kept: 1,
+    });
+    expect((await readItem(site, "harbour"))["fr-FR"]!.fieldData.name).toBe("Le vieux port");
+  });
+
+  // @journey connect.cms > connect.cms.storyblok > connect.cms.storyblok.sync
+  it("brings in a Storyblok folder, and sends approved text back to the story", async () => {
+    const page = getE2ePage();
+    const owner = await loginAsAdmin(page);
+    const project = await provisionNativeProjectFixture(owner, "Storyblok sync");
+    const key = "0c1f:page:title";
+    const space = await createSpace([
+      { id: "101", fullSlug: "news/harbour", texts: { default: { [key]: "Harbour" } } },
+      { id: "102", fullSlug: "places/pier", texts: { default: { "7be2:page:title": "Pier" } } },
+    ]);
+    await connectSpace(owner, space);
+
+    await addServiceSync(page, project, "Storyblok", syncMessages.storyblokFoldersLabel, ["news"]);
+    expect(await syncNowInBrowser(page, project)).toMatchObject({
+      status: "succeeded",
+      pulled: { uploaded: 1, failed: 0 },
+      written: 0,
+    });
+    await approveFileTranslations(project, storyPath(space, "news/harbour"), "fr-FR", {
+      Harbour: "Port",
+    });
+    expect(await syncNowInBrowser(page, project)).toMatchObject({
+      status: "succeeded",
+      written: 1,
+      pushError: null,
+    });
+    expect((await readStory(space, "101")).fr).toMatchObject({ [key]: "Port" });
   });
 });

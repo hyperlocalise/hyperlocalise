@@ -150,13 +150,21 @@ function foldersOverlap(left: string, right: string) {
   return left === right || left.startsWith(`${right}/`) || right.startsWith(`${left}/`);
 }
 
-/** Whether two syncs of one service bring in the same content. No items means everything there. */
+/**
+ * Whether two syncs of one service bring in the same content. No items means everything in the
+ * workspace, site or space that the project folder is named after.
+ */
 function itemsOverlap(left: ContentSyncConfig, right: ContentSyncConfig) {
-  const taken = new Set(right.items?.map(({ id }) => id));
-  const hasEverything = !left.items?.length || !right.items?.length;
-  return hasEverything
-    ? left.connectionId === right.connectionId
-    : Boolean(left.items?.some(({ id }) => taken.has(id)));
+  const isSamePlace =
+    left.projectFolder === right.projectFolder ||
+    (left.container !== undefined && left.container.id === right.container?.id);
+  return (
+    isSamePlace &&
+    (!left.items?.length ||
+      !right.items?.length ||
+      // A folder of Storyblok has its path as an id, and brings in the folders inside it.
+      left.items.some((item) => right.items!.some((other) => foldersOverlap(item.id, other.id))))
+  );
 }
 
 /**

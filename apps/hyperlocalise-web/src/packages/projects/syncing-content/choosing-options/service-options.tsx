@@ -16,15 +16,19 @@ import {
   FileIcon,
   FileTextIcon,
   FolderSimpleIcon,
+  type Icon,
+  LifebuoyIcon,
   ListBulletsIcon,
+  StackIcon,
 } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { NameSummary } from "@/components/ui/name-summary";
 import { OptionCheckbox, OptionRow, OptionSection } from "@/components/ui/option-row";
 import { PropertyMenu, type PropertyMenuGroup } from "@/components/ui/property-menu";
 import {
   CONTENT_SYNC_MAX_ITEMS,
+  SERVICE_SYNC_SETUP,
   type ContentSyncItem,
   type ServiceSyncProvider,
 } from "@/lib/agents/content-sync/content-sync-types";
@@ -32,7 +36,7 @@ import { Text } from "@/components/ui/typography";
 import { serviceName } from "@/packages/projects/tracking-syncs/content-source";
 import { OriginIcon } from "@/packages/projects/tracking-syncs/origin-icon";
 
-import type { SyncContentItem } from "../content-sync";
+import type { SyncContentItem, SyncContentLoad } from "../content-sync";
 import { projectContentSyncPanelMessages as messages } from "../content-sync-panel.messages";
 import type { SyncForm } from "../sync-form";
 
@@ -42,7 +46,18 @@ const ITEM_ICONS = {
   database: DatabaseIcon,
   folder: FolderSimpleIcon,
   file: FileIcon,
+  collection: StackIcon,
+  document_type: FileTextIcon,
 } satisfies Record<ContentSyncItem["kind"], unknown>;
+
+type ContainerWords = {
+  icon: Icon;
+  label: MessageDescriptor;
+  placeholder: MessageDescriptor;
+  search: MessageDescriptor;
+  none: MessageDescriptor;
+  required: MessageDescriptor;
+};
 
 /** What people choose in each service, and in which words. */
 const CHOICES = {
@@ -70,22 +85,84 @@ const CHOICES = {
     search: messages.foldersSearch,
     none: messages.foldersNone,
   },
+  intercom: {
+    icon: StackIcon,
+    label: messages.collectionsLabel,
+    placeholder: messages.collectionsAll,
+    help: messages.intercomCollectionsHelp,
+    search: messages.collectionsSearch,
+    none: messages.intercomCollectionsNone,
+  },
+  sanity: {
+    icon: FileTextIcon,
+    label: messages.documentTypesLabel,
+    placeholder: messages.documentTypesPlaceholder,
+    help: messages.documentTypesHelp,
+    search: messages.documentTypesSearch,
+    none: messages.documentTypesNone,
+  },
+  webflow: {
+    icon: StackIcon,
+    label: messages.collectionsLabel,
+    placeholder: messages.collectionsPlaceholder,
+    help: messages.webflowCollectionsHelp,
+    search: messages.collectionsSearch,
+    none: messages.webflowCollectionsNone,
+  },
+  storyblok: {
+    icon: FolderSimpleIcon,
+    label: messages.storyblokFoldersLabel,
+    placeholder: messages.storyblokFoldersAll,
+    help: messages.storyblokFoldersHelp,
+    search: messages.storyblokFoldersSearch,
+    none: messages.storyblokFoldersNone,
+  },
 } satisfies Record<ServiceSyncProvider, unknown>;
+
+/** What holds the content of the services where people choose that first. */
+const CONTAINERS: Partial<Record<ServiceSyncProvider, ContainerWords>> = {
+  intercom: {
+    icon: LifebuoyIcon,
+    label: messages.helpCenterLabel,
+    placeholder: messages.helpCenterPlaceholder,
+    search: messages.helpCenterSearch,
+    none: messages.helpCenterNone,
+    required: messages.helpCenterRequired,
+  },
+  sanity: {
+    icon: DatabaseIcon,
+    label: messages.datasetLabel,
+    placeholder: messages.datasetPlaceholder,
+    search: messages.datasetSearch,
+    none: messages.datasetNone,
+    required: messages.datasetRequired,
+  },
+};
+
+const DRAFT_ARTICLES = {
+  option: "includeDrafts",
+  label: messages.includeDraftsLabel,
+  help: messages.includeDraftsHelp,
+} as const;
+const PUBLISH = {
+  option: "publishTranslations",
+  label: messages.publishTranslationsLabel,
+  help: messages.publishTranslationsHelp,
+} as const;
 
 /** The choices a service has beside what to bring in. */
 const SWITCHES = {
-  zendesk: [
+  zendesk: [DRAFT_ARTICLES, PUBLISH],
+  intercom: [DRAFT_ARTICLES],
+  sanity: [
     {
       option: "includeDrafts",
-      label: messages.includeDraftsLabel,
-      help: messages.includeDraftsHelp,
-    },
-    {
-      option: "publishTranslations",
-      label: messages.publishTranslationsLabel,
-      help: messages.publishTranslationsHelp,
+      label: messages.draftDocumentsLabel,
+      help: messages.draftDocumentsHelp,
     },
   ],
+  webflow: [PUBLISH],
+  storyblok: [],
   notion: [
     {
       option: "includeSubpages",
@@ -95,6 +172,66 @@ const SWITCHES = {
   ],
   google_drive: [],
 } as const satisfies Record<ServiceSyncProvider, unknown>;
+
+/** The first choice of Intercom and Sanity: the Help Center or the dataset that has the content. */
+function ContainerOption({
+  form,
+  words,
+  disabled,
+  showMissing,
+}: {
+  form: SyncForm;
+  words: ContainerWords;
+  disabled: boolean;
+  showMissing: boolean;
+}) {
+  const intl = useIntl();
+  const { container } = form.values;
+  const listed = form.content.containers ?? [];
+  const label = intl.formatMessage(words.label);
+  const Icon = words.icon;
+  // The one that was saved still shows when the service doesn't list it now.
+  const containers: NonNullable<SyncContentLoad["containers"]> =
+    container && !listed.some(({ id }) => id === container.id) ? [container, ...listed] : listed;
+  const places = [...new Set(containers.map(({ place }) => place))];
+  return (
+    <OptionRow
+      label={label}
+      error={
+        showMissing && form.missing.has("container") ? (
+          <FormattedMessage {...words.required} />
+        ) : null
+      }
+    >
+      <PropertyMenu
+        showCaret
+        width="xl"
+        name={label}
+        icon={<Icon />}
+        empty={!container}
+        loading={form.content.isLoading && !container && form.canManage}
+        value={container ? container.title : <FormattedMessage {...words.placeholder} />}
+        disabled={disabled}
+        searchPlaceholder={intl.formatMessage(words.search)}
+        emptyMessage={intl.formatMessage(words.none)}
+        groups={places.map((place) => ({
+          id: `containers-${place ?? ""}`,
+          heading: place,
+          options: containers
+            .filter((option) => option.place === place)
+            .map((option) => ({
+              value: option.id,
+              label: option.name ?? option.title,
+              keywords: [option.title],
+              icon: <Icon />,
+              checked: option.id === container?.id,
+              onSelect: () => form.chooseContainer(option),
+            })),
+        }))}
+      />
+    </OptionRow>
+  );
+}
 
 /** The options of a sync with a connected service: from which account, and what to bring in. */
 export function ServiceOptions({
@@ -113,6 +250,8 @@ export function ServiceOptions({
   const intl = useIntl();
   const { values, content, account, serviceConnections, serviceStatus, update } = form;
   const choice = CHOICES[service];
+  const setup = SERVICE_SYNC_SETUP[service];
+  const container = CONTAINERS[service];
   const name = { service: serviceName(service) };
   const label = intl.formatMessage(choice.label);
   const connectionLabel = intl.formatMessage(messages.contentfulConnectionLabel);
@@ -159,13 +298,13 @@ export function ServiceOptions({
   const problem =
     serviceStatus === "needs_reconnect"
       ? messages.serviceNeedsReconnect
-      : serviceStatus === "not_connected" && service !== "zendesk"
+      : serviceStatus === "not_connected" && setup.account === "own"
         ? messages.serviceNotConnected
         : content.isError && !form.isRepositoryMissing
           ? messages.serviceContentFailed
           : null;
   const accountMessage =
-    service === "zendesk"
+    setup.account === "workspace"
       ? null
       : !account || account.isOwn
         ? messages.accountOwn
@@ -175,16 +314,24 @@ export function ServiceOptions({
 
   return (
     <>
-      {service === "zendesk" ? (
+      {container ? (
+        <ContainerOption
+          form={form}
+          words={container}
+          disabled={disabled}
+          showMissing={showMissing}
+        />
+      ) : null}
+      {setup.account === "workspace" ? (
         <OptionRow
           label={connectionLabel}
           error={
             form.isRepositoryMissing ? (
-              <FormattedMessage {...messages.errorZendeskConnectionRemoved} />
+              <FormattedMessage {...messages.errorServiceConnectionRemoved} />
             ) : form.connectionsFailed ? (
               <FormattedMessage {...messages.loadConnectionsError} />
             ) : showMissing && form.missing.has("repository") ? (
-              <FormattedMessage {...messages.zendeskConnectionRequired} />
+              <FormattedMessage {...messages.serviceConnectionRequired} />
             ) : null
           }
         >
@@ -258,7 +405,7 @@ export function ServiceOptions({
           width="xl"
           name={label}
           icon={<ChoiceIcon />}
-          empty={chosen.size === 0 && service !== "zendesk"}
+          empty={chosen.size === 0 && setup.needsItems}
           loading={content.isLoading && form.canManage}
           value={
             values.items.length > 0 ? (
@@ -267,7 +414,7 @@ export function ServiceOptions({
               <FormattedMessage {...choice.placeholder} />
             )
           }
-          disabled={disabled}
+          disabled={disabled || (setup.hasContainer && !values.container)}
           searchPlaceholder={intl.formatMessage(choice.search)}
           onSearchChange={content.onSearchChange}
           emptyMessage={intl.formatMessage(choice.none)}

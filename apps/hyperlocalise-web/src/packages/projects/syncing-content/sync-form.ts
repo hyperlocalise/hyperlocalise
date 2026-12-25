@@ -19,15 +19,19 @@ import {
   CONTENT_SYNC_MAX_ITEMS,
   defaultContentSyncProjectFolder,
   isServiceSyncProvider,
+  SERVICE_SYNC_PROVIDERS,
+  SERVICE_SYNC_SETUP,
   type ServiceSyncProvider,
 } from "@/lib/agents/content-sync/content-sync-types";
 
 import {
+  chosenContainer,
   initialSyncDraft,
   savedSyncDraft,
   SYNC_PROVIDERS,
   type SavedSync,
   type SyncConnections,
+  type SyncContainer,
   type SyncContentLoad,
   type SyncDraft,
   type SyncProvider,
@@ -48,6 +52,7 @@ type RequiredField =
   | "pathTemplate"
   | "projectFolder"
   | "contentTypes"
+  | "container"
   | "items";
 
 const UNSAFE_FOLDER_CHARACTERS = /[\\:*?"<>|]/;
@@ -80,6 +85,7 @@ function draftsEqual(a: SyncDraft, b: SyncDraft) {
     a.projectFolder.trim() === b.projectFolder.trim() &&
     a.contentTypeIds.length === b.contentTypeIds.length &&
     a.contentTypeIds.every((id) => b.contentTypeIds.includes(id)) &&
+    a.container?.id === b.container?.id &&
     a.items.length === b.items.length &&
     a.items.every(({ id }) => b.items.some((item) => item.id === id)) &&
     a.includeDrafts === b.includeDrafts &&
@@ -132,30 +138,33 @@ export function syncForm({
   const isListed = connections.isLoaded && !connections.isPrevious;
   // A service that isn't available can't be chosen, unless the sync already uses it.
   const { services } = connections.data ?? {};
-  const isServiceAvailable = (service: ServiceSyncProvider) =>
-    !isListed || (services ? services[service].status !== "not_connected" : false);
-  const isAvailable: Record<SyncProvider, boolean> = {
+  const isAvailable = {
     github:
       !isListed ||
       Boolean(connections.data?.connections.some(({ provider }) => provider === "github")),
     gitlab: !isListed || Boolean(connections.data?.gitlab.connected),
     bitbucket: !isListed || Boolean(connections.data?.bitbucket.connected),
     contentful: !isListed || Boolean(connections.data?.contentful.connections.length),
-    zendesk: isServiceAvailable("zendesk"),
-    notion: isServiceAvailable("notion"),
-    google_drive: isServiceAvailable("google_drive"),
-  };
+    ...(Object.fromEntries(
+      SERVICE_SYNC_PROVIDERS.map((service) => [
+        service,
+        !isListed || (services ? services[service].status !== "not_connected" : false),
+      ]),
+    ) as Record<ServiceSyncProvider, boolean>),
+  } satisfies Record<SyncProvider, boolean>;
   const contentfulConnections = connections.data?.contentful.connections ?? [];
   /**
-   * What a service starts with: Contentful and Zendesk with their first connection, a service that
-   * people connect themselves with their own account, a repository with none.
+   * What a service starts with: Contentful and the services connected for the workspace with their
+   * first connection, a service that people connect themselves with their own account, a repository
+   * with none.
    */
   const startOf = (provider: SyncProvider) => {
     if (isServiceSyncProvider(provider)) {
       const [first] = services?.[provider].connections ?? [];
       return {
         provider,
-        connectionId: provider === "zendesk" ? (first?.id ?? "") : OWN_ACCOUNT,
+        connectionId:
+          SERVICE_SYNC_SETUP[provider].account === "workspace" ? (first?.id ?? "") : OWN_ACCOUNT,
         // The server names the sync after what is chosen, and decides where its files go.
         resourceKey: first?.name ?? provider,
         projectFolder: provider,
@@ -176,7 +185,10 @@ export function syncForm({
     ...initialSyncDraft(null),
     ...startOf(SYNC_PROVIDERS.find((provider) => isAvailable[provider]) ?? "github"),
   };
-  const values = draft ?? base;
+  const current = draft ?? base;
+  const values = isServiceSyncProvider(current.provider)
+    ? { ...current, container: chosenContainer(current, content.containers) }
+    : current;
   // The projects shown are only ever the chosen connection's; the connections list is the same
   // whichever connection answered.
   const fresh = connections.isPrevious ? undefined : connections.data;
@@ -193,6 +205,7 @@ export function syncForm({
   };
   const isContentful = values.provider === "contentful";
   const service = isServiceSyncProvider(values.provider) ? values.provider : null;
+  const setup = service ? SERVICE_SYNC_SETUP[service] : null;
   const serviceConnections = service ? (services?.[service].connections ?? []) : [];
   // The content types shown are only ever the chosen connection's. Undefined while they load.
   const contentTypes =
@@ -227,7 +240,8 @@ export function syncForm({
   const missing = new Set<RequiredField>();
   if (!values.connectionId) missing.add("repository");
   if (service) {
-    if (service !== "zendesk" && values.items.length === 0) missing.add("items");
+    if (setup?.hasContainer && !values.container) missing.add("container");
+    if (setup?.needsItems && values.items.length === 0) missing.add("items");
   } else if (isContentful) {
     if (values.contentTypeIds.length === 0) missing.add("contentTypes");
   } else {
@@ -282,7 +296,7 @@ export function syncForm({
       Boolean(values.connectionId) &&
       !(service
         ? serviceConnections.length === 0
-          ? service !== "zendesk"
+          ? setup?.account === "own"
           : serviceConnections.some(({ id }) => id === values.connectionId)
         : isContentful
           ? contentfulConnections.some(({ id }) => id === values.connectionId)
@@ -302,6 +316,7 @@ export function syncForm({
       update({
         ...start,
         contentTypeIds: [],
+        container: null,
         items: [],
         includeDrafts: false,
         publishTranslations: false,
@@ -317,6 +332,9 @@ export function syncForm({
             : start.projectFolder,
       });
     },
+    /** Another container has other content. */
+    chooseContainer: ({ id, title }: SyncContainer) =>
+      update({ container: { id, title }, items: id === values.container?.id ? values.items : [] }),
     /** Another connection lists other projects, so the chosen one no longer applies. */
     chooseGitLabConnection: (id: string) => {
       if (id === gitlabConnectionId) {

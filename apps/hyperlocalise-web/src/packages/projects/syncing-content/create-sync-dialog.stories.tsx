@@ -17,7 +17,11 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import {
   connections,
   googleDriveContent,
+  intercomContent,
   notionContent,
+  sanityContent,
+  storyblokContent,
+  webflowContent,
   zendeskContent,
 } from "./content-sync.fixture";
 import { CreateSyncDialog } from "./create-sync-dialog";
@@ -171,6 +175,100 @@ export const Notion: Story = {
   },
 };
 
+/** Intercom asks for a Help Center first. Another Help Center has other collections. */
+export const Intercom: Story = {
+  args: { content: intercomContent },
+  play: async ({ args }) => {
+    const body = within(document.body);
+    const dialog = await openDialog();
+    await userEvent.click(dialog.getByRole("combobox", { name: "Service" }));
+    await userEvent.click(await body.findByRole("option", { name: /Intercom/ }));
+    await expect(await dialog.findByRole("button", { name: /^Collections:/ })).toBeDisabled();
+    await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
+    await expect(await dialog.findByText("Choose a Help Center.")).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: /^Help Center:/ }));
+    await userEvent.click(await body.findByRole("option", { name: /Harbour Help/ }));
+    await userEvent.click(
+      await dialog.findByRole("button", { name: "Collections: All collections" }),
+    );
+    await userEvent.click(await body.findByRole("option", { name: /Visits/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
+    await waitFor(() =>
+      expect(args.onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider: "intercom",
+          container: { id: "77", title: "Harbour Help" },
+          items: [{ kind: "collection", id: "11", title: "Visits" }],
+        }),
+      ),
+    );
+  },
+};
+
+/** Datasets often have the same name, so the menu lists them under their project. */
+export const Sanity: Story = {
+  args: { content: sanityContent },
+  play: async ({ args }) => {
+    const body = within(document.body);
+    const dialog = await openDialog();
+    await userEvent.click(dialog.getByRole("combobox", { name: "Service" }));
+    await userEvent.click(await body.findByRole("option", { name: /Sanity/ }));
+    await userEvent.click(await dialog.findByRole("button", { name: /^Dataset:/ }));
+    await expect(await body.findByText("Travel")).toBeInTheDocument();
+    await userEvent.click(body.getByRole("option", { name: "staging" }));
+    await userEvent.click(await dialog.findByRole("button", { name: /^Document types:/ }));
+    await userEvent.click(await body.findByRole("option", { name: /Blog post/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
+    await waitFor(() =>
+      expect(args.onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          container: { id: "ab1/staging", title: "Harbour / staging" },
+          items: [{ kind: "document_type", id: "blogPost", title: "Blog post" }],
+        }),
+      ),
+    );
+  },
+};
+
+/** Webflow asks which collections to bring in. */
+export const Webflow: Story = {
+  args: { content: webflowContent },
+  play: async ({ args }) => {
+    const body = within(document.body);
+    const dialog = await openDialog();
+    await userEvent.click(dialog.getByRole("combobox", { name: "Service" }));
+    await userEvent.click(await body.findByRole("option", { name: /Webflow/ }));
+    await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
+    await expect(await dialog.findByText("Choose what to bring in.")).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: /^Collections:/ }));
+    await userEvent.click(await body.findByRole("option", { name: /Blog posts/ }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(dialog.getByRole("button", { name: "Add sync" }));
+    await waitFor(() =>
+      expect(args.onCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ provider: "webflow", connectionId: "site-1" }),
+      ),
+    );
+  },
+};
+
+/** Storyblok brings in every story until people choose folders. */
+export const Storyblok: Story = {
+  args: { content: storyblokContent },
+  play: async () => {
+    const body = within(document.body);
+    const dialog = await openDialog();
+    await userEvent.click(dialog.getByRole("combobox", { name: "Service" }));
+    await userEvent.click(await body.findByRole("option", { name: /Storyblok/ }));
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Folders: Everything in the connection" }),
+    );
+    await expect(await body.findByText("archive/harbour")).toBeInTheDocument();
+  },
+};
+
 /** The account has to be connected again, which people do in Integrations. */
 export const GoogleDriveNeedsReconnect: Story = {
   args: { content: { ...googleDriveContent, items: [], isError: true } },
@@ -229,6 +327,7 @@ export const CreateFails: Story = {
       branch: "release/2026-12-holiday-campaign-and-checkout",
       pathTemplate: "**/{{locale}}/*.json",
       contentTypeIds: [],
+      container: null,
       items: [],
       includeDrafts: false,
       publishTranslations: false,
@@ -278,6 +377,10 @@ export const NothingConnected: Story = {
           zendesk: { status: "not_connected", connections: [] },
           notion: { status: "not_connected", connections: [] },
           google_drive: { status: "not_connected", connections: [] },
+          intercom: { status: "not_connected", connections: [] },
+          sanity: { status: "not_connected", connections: [] },
+          webflow: { status: "not_connected", connections: [] },
+          storyblok: { status: "not_connected", connections: [] },
         },
         account: null,
       },

@@ -1007,16 +1007,16 @@ export const projectContentSyncPanelMessages = defineMessages({
     id: "H9XfDf0Afq",
     description: "Help under the service picker of a sync while Google Drive is chosen",
   },
-  zendeskConnectionRequired: {
+  serviceConnectionRequired: {
     defaultMessage: "Choose a connection.",
-    id: "DBLrCMosPQ",
-    description: "Error when a new Zendesk sync has no connection",
+    id: "4Ag6j6xRqc",
+    description: "Error when a new sync with Zendesk, Webflow or Storyblok has no connection",
   },
-  errorZendeskConnectionRemoved: {
-    defaultMessage:
-      "This Zendesk connection was removed in Integrations. Choose another connection.",
-    id: "gxOKITsvuU",
-    description: "Shown when the Zendesk connection of a sync no longer exists",
+  errorServiceConnectionRemoved: {
+    defaultMessage: "This connection was removed in Integrations. Choose another connection.",
+    id: "bt4PVlv/BT",
+    description:
+      "Shown when the connection of a sync with Zendesk, Webflow or Storyblok no longer exists",
   },
   sectionsLabel: {
     defaultMessage: "Sections",
@@ -1113,23 +1113,25 @@ export const projectContentSyncPanelMessages = defineMessages({
   },
   includeDraftsLabel: {
     defaultMessage: "Draft articles",
-    id: "W2BcJrmtxj",
-    description: "Label of the row with the checkbox that also brings in Zendesk drafts",
+    id: "pmORVqYmVs",
+    description: "Label of the row with the checkbox that also brings in drafts of help articles",
   },
   includeDraftsHelp: {
     defaultMessage: "Bring in articles that aren't published yet",
-    id: "ppdjZ3vsv2",
-    description: "Checkbox that also brings in Zendesk articles that are still drafts",
+    id: "HEjKZVH24B",
+    description: "Checkbox that also brings in Zendesk or Intercom articles that are still drafts",
   },
   publishTranslationsLabel: {
     defaultMessage: "Publish",
-    id: "OJ0E0nNJor",
-    description: "Label of the row with the checkbox that publishes translations in Zendesk",
+    id: "3mfXHOKhiv",
+    description:
+      "Label of the row with the checkbox that publishes translations in Zendesk or Webflow",
   },
   publishTranslationsHelp: {
     defaultMessage: "Publish translations right away, instead of saving them as drafts",
-    id: "BYHyZto945",
-    description: "Checkbox that publishes translations in Zendesk as soon as they are sent",
+    id: "sSXfkDaM7M",
+    description:
+      "Checkbox that publishes translations in Zendesk or Webflow as soon as they are sent",
   },
   includeSubpagesLabel: {
     defaultMessage: "Subpages",
@@ -1291,5 +1293,189 @@ export const projectContentSyncPanelMessages = defineMessages({
       "One sync brings in {count, number} at most. Choose fewer, or add another sync for the rest.",
     id: "lnSImuOmD9",
     description: "Error when more sections, pages or folders are chosen than one sync can bring in",
+  },
+  intercomBehaviour: {
+    defaultMessage:
+      "Approved translations go back to the articles as drafts. Text that someone wrote in Intercom is never replaced, and translations it already has come in while the project has none.",
+    id: "vzU1auO1yU",
+    description: "Help under the service picker of a sync while Intercom is chosen",
+  },
+  sanityBehaviour: {
+    defaultMessage:
+      "Approved translations go back to the documents as drafts. Text that someone wrote in Sanity is never replaced, and translations it already has come in while the project has none.",
+    id: "1EED7Qj0H5",
+    description: "Help under the service picker of a sync while Sanity is chosen",
+  },
+  webflowBehaviour: {
+    defaultMessage:
+      "Approved translations go back to each item as drafts, unless you publish them. Text that someone wrote in Webflow is never replaced, and translations it already has come in while the project has none.",
+    id: "fOfW4+h23Y",
+    description: "Help under the service picker of a sync while Webflow is chosen",
+  },
+  storyblokBehaviour: {
+    defaultMessage:
+      "Approved translations go back to each story, and you publish them in Storyblok. Text that someone wrote there is never replaced, and translations it already has come in while the project has none.",
+    id: "rWTI4zMW1M",
+    description: "Help under the service picker of a sync while Storyblok is chosen",
+  },
+  helpCenterLabel: {
+    defaultMessage: "Help Center",
+    id: "dJ0LG01ASk",
+    description: "Label of the picker of the Intercom Help Center that a sync reads",
+  },
+  helpCenterPlaceholder: {
+    defaultMessage: "Choose a Help Center",
+    id: "s81G1KXD8r",
+    description: "Placeholder of the picker of the Intercom Help Center",
+  },
+  helpCenterSearch: {
+    defaultMessage: "Search Help Centers…",
+    id: "BaPHYPdsii",
+    description: "Search field of the picker of the Intercom Help Center",
+  },
+  helpCenterNone: {
+    defaultMessage: "This Intercom workspace has no Help Center yet.",
+    id: "GoI2QW7eS6",
+    description: "Shown when Intercom has no Help Center to choose from",
+  },
+  helpCenterRequired: {
+    defaultMessage: "Choose a Help Center.",
+    id: "J5dJPji9Vh",
+    description: "Error when a new Intercom sync has no Help Center",
+  },
+  datasetLabel: {
+    defaultMessage: "Dataset",
+    id: "0hzA+E8nVe",
+    description: "Label of the picker of the Sanity dataset that a sync reads",
+  },
+  datasetPlaceholder: {
+    defaultMessage: "Choose a dataset",
+    id: "+MTLk5HPGS",
+    description: "Placeholder of the picker of the Sanity dataset",
+  },
+  datasetSearch: {
+    defaultMessage: "Search projects and datasets…",
+    id: "6nYTesRAU4",
+    description: "Search field of the picker of the Sanity dataset",
+  },
+  datasetNone: {
+    defaultMessage: "Your Sanity account can't open any dataset.",
+    id: "LCRNwVRM6J",
+    description: "Shown when Sanity has no dataset to choose from",
+  },
+  datasetRequired: {
+    defaultMessage: "Choose a dataset.",
+    id: "8CWFxaN5ew",
+    description: "Error when a new Sanity sync has no dataset",
+  },
+  collectionsLabel: {
+    defaultMessage: "Collections",
+    id: "z7FozUcVOb",
+    description: "Label of the picker of the Intercom or Webflow collections that a sync brings in",
+  },
+  collectionsAll: {
+    defaultMessage: "All collections",
+    id: "ZfEs3gbafO",
+    description:
+      "Shown in the picker of Intercom collections when nothing is chosen, so the whole Help Center comes in",
+  },
+  collectionsPlaceholder: {
+    defaultMessage: "Choose collections",
+    id: "sOD9n+84Tq",
+    description: "Placeholder of the picker of Webflow collections",
+  },
+  collectionsSearch: {
+    defaultMessage: "Search collections…",
+    id: "9S4+eycC/H",
+    description: "Search field of the picker of Intercom or Webflow collections",
+  },
+  intercomCollectionsHelp: {
+    defaultMessage:
+      "Choose collections to bring in only their articles. Each article comes in as a file of its own.",
+    id: "FZLpcBwh+7",
+    description: "Help under the picker of Intercom collections",
+  },
+  intercomCollectionsNone: {
+    defaultMessage: "This Help Center has no collections yet.",
+    id: "UMsuFKojJ2",
+    description: "Shown when an Intercom Help Center has no collections to choose from",
+  },
+  webflowCollectionsHelp: {
+    defaultMessage: "Each item of a collection comes in as a file of its own.",
+    id: "e7aC9fGQ5P",
+    description: "Help under the picker of Webflow collections",
+  },
+  webflowCollectionsNone: {
+    defaultMessage: "This site has no CMS collections yet.",
+    id: "NB6tKpcr1l",
+    description: "Shown when a Webflow site has no collections to choose from",
+  },
+  documentTypesLabel: {
+    defaultMessage: "Document types",
+    id: "2hfjj137PZ",
+    description: "Label of the picker of the Sanity document types that a sync brings in",
+  },
+  documentTypesPlaceholder: {
+    defaultMessage: "Choose document types",
+    id: "UlgnFrBw4z",
+    description: "Placeholder of the picker of Sanity document types",
+  },
+  documentTypesHelp: {
+    defaultMessage:
+      "Each document comes in as a file of its own. The list has the types that Sanity keeps in several languages.",
+    id: "TzqKMqOvXk",
+    description: "Help under the picker of Sanity document types",
+  },
+  documentTypesSearch: {
+    defaultMessage: "Search document types…",
+    id: "pkvMZkaeip",
+    description: "Search field of the picker of Sanity document types",
+  },
+  documentTypesNone: {
+    defaultMessage: "No document type here is set up for several languages.",
+    id: "iWM894cySX",
+    description: "Shown when a Sanity dataset has no document types that can be translated",
+  },
+  storyblokFoldersLabel: {
+    defaultMessage: "Folders",
+    id: "gBP58jDf7J",
+    description: "Label of the picker of the Storyblok folders that a sync brings in",
+  },
+  storyblokFoldersAll: {
+    defaultMessage: "Everything in the connection",
+    id: "IVLmStH7Dt",
+    description: "Shown in the picker of Storyblok folders when nothing is chosen",
+  },
+  storyblokFoldersHelp: {
+    defaultMessage:
+      "Choose folders to bring in only their stories, with the folders inside them. Each story comes in as a file of its own.",
+    id: "mnP5zazh7B",
+    description: "Help under the picker of Storyblok folders",
+  },
+  storyblokFoldersSearch: {
+    defaultMessage: "Search folders…",
+    id: "BSP6dPt/Yy",
+    description: "Search field of the picker of Storyblok folders",
+  },
+  storyblokFoldersNone: {
+    defaultMessage: "This space has no folders.",
+    id: "/BHlsjjCq6",
+    description: "Shown when a Storyblok space has no folders to choose from",
+  },
+  draftDocumentsLabel: {
+    defaultMessage: "Drafts",
+    id: "19ORrcKA7L",
+    description: "Label of the row with the checkbox that also brings in Sanity drafts",
+  },
+  draftDocumentsHelp: {
+    defaultMessage: "Bring in text that isn't published yet",
+    id: "hqoSW1Z8k/",
+    description: "Checkbox that also brings in Sanity documents and changes that are still drafts",
+  },
+  runStoryblokPlan: {
+    defaultMessage:
+      "The plan of this Storyblok space doesn't include exporting translations, so nothing can be synced.",
+    id: "CkQub9ZOqp",
+    description: "Reason that a sync run failed: Storyblok only offers this on some plans",
   },
 });

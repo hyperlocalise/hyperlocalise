@@ -45,6 +45,7 @@ export function contentSyncBody(draft: SyncDraft) {
         resourceKey: draft.resourceKey,
         providerFolder: "",
         projectFolder: draft.projectFolder,
+        ...(draft.container ? { container: draft.container } : {}),
         items: draft.items,
         includeDrafts: draft.includeDrafts,
         publishTranslations: draft.publishTranslations,

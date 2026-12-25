@@ -130,6 +130,19 @@ export const connections: SyncConnections = {
     },
     notion: { status: "connected", connections: [] },
     google_drive: { status: "needs_reconnect", connections: [] },
+    intercom: { status: "connected", connections: [] },
+    sanity: { status: "connected", connections: [] },
+    webflow: {
+      status: "connected",
+      connections: [
+        { id: "site-1", name: "Harbour site", detail: "66f6e966c9e1dc700a857ca3" },
+        { id: "site-2", name: "Campaign pages", detail: "66f6e966c9e1dc700a857cb7" },
+      ],
+    },
+    storyblok: {
+      status: "connected",
+      connections: [{ id: "space-3", name: "Harbour space", detail: "284716" }],
+    },
   },
   account: null,
 };
@@ -173,6 +186,50 @@ export const googleDriveContent: SyncContentLoad = {
       description: "Marketing / Campaigns / Website",
     },
     { kind: "file", id: "file-1", title: "Price list.xlsx", description: "My Drive" },
+  ],
+};
+
+/** Two Help Centers, and the collections of the one that is chosen. */
+export const intercomContent: SyncContentLoad = {
+  ...loadedContent,
+  containers: [
+    { id: "77", title: "Harbour Help" },
+    { id: "78", title: "Partners" },
+  ],
+  items: [
+    { kind: "collection", id: "11", title: "Visits" },
+    { kind: "collection", id: "12", title: "Boats" },
+  ],
+};
+
+/** Two Sanity projects with a dataset of the same name. */
+export const sanityContent: SyncContentLoad = {
+  ...loadedContent,
+  containers: [
+    { id: "ab1/production", title: "Harbour / production", name: "production", place: "Harbour" },
+    { id: "ab1/staging", title: "Harbour / staging", name: "staging", place: "Harbour" },
+    { id: "cd2/production", title: "Travel / production", name: "production", place: "Travel" },
+  ],
+  items: [
+    { kind: "document_type", id: "page", title: "Page" },
+    { kind: "document_type", id: "blogPost", title: "Blog post" },
+  ],
+};
+
+export const webflowContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "collection", id: "posts", title: "Blog posts" },
+    { kind: "collection", id: "authors", title: "Authors" },
+  ],
+};
+
+export const storyblokContent: SyncContentLoad = {
+  ...loadedContent,
+  items: [
+    { kind: "folder", id: "news", title: "News", description: "news" },
+    { kind: "folder", id: "places/harbour", title: "Harbour", description: "places/harbour" },
+    { kind: "folder", id: "archive/harbour", title: "Harbour", description: "archive/harbour" },
   ],
 };
 

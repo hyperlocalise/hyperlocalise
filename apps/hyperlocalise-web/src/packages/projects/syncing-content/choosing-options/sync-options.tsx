@@ -67,6 +67,10 @@ const BEHAVIOUR = {
   zendesk: messages.zendeskBehaviour,
   notion: messages.notionBehaviour,
   google_drive: messages.googleDriveBehaviour,
+  intercom: messages.intercomBehaviour,
+  sanity: messages.sanityBehaviour,
+  webflow: messages.webflowBehaviour,
+  storyblok: messages.storyblokBehaviour,
 } satisfies Record<SyncProvider, unknown>;
 
 /** The checkbox that runs a sync at each change in its service, and what the connection needs. */

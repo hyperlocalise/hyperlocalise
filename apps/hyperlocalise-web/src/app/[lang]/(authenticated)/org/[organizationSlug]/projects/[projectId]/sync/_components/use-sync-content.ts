@@ -21,17 +21,28 @@ import {
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import type {
-  SyncContentItem,
-  SyncContentLoad,
-  SyncDraft,
+import {
+  filterTranslatableSanityDocumentTypes,
+  sanityDocumentTypeTitle,
+} from "@/lib/sanity/localization-mode";
+import {
+  chosenContainer,
+  type SyncContentItem,
+  type SyncContentLoad,
+  type SyncDraft,
 } from "@/packages/projects/syncing-content/content-sync";
 
 const SEARCH_DELAY_MS = 300;
 
 export const NO_CONTENT: SyncContentLoad = { items: [], isLoading: false, isError: false };
 
-type LoadInput = { connectionId: string; search: string; signal: AbortSignal };
+type LoadInput = {
+  connectionId: string;
+  /** The Help Center or dataset chosen, for the services that have those. */
+  containerId: string;
+  search: string;
+  signal: AbortSignal;
+};
 
 /** Loads what the connected service chosen in the form has to bring in. */
 export function useSyncContent({
@@ -40,7 +51,7 @@ export function useSyncContent({
   enabled,
 }: {
   organizationSlug: string;
-  draft: Pick<SyncDraft, "provider" | "connectionId">;
+  draft: Pick<SyncDraft, "provider" | "connectionId" | "container">;
   enabled: boolean;
 }): SyncContentLoad {
   const { user } = useAuth();
@@ -92,37 +103,148 @@ export function useSyncContent({
           title: name,
           description: pathLabel,
         })),
+    intercom: async ({ containerId, signal }) =>
+      (
+        await client.cms.listIntercomCollections(organizationSlug, containerId, { signal })
+      ).collections.map(({ id, name }) => ({ kind: "collection", id, title: name })),
+    sanity: async ({ containerId, signal }) => {
+      const [projectId = "", dataset = ""] = containerId.split("/");
+      const { typeNames } = await client.cms.listSanityTypeNames(
+        organizationSlug,
+        projectId,
+        dataset,
+        { signal },
+      );
+      if (typeNames.length === 0) {
+        return [];
+      }
+      const { types } = await client.cms.listSanityDocumentTypes(
+        organizationSlug,
+        projectId,
+        dataset,
+        { typeNames },
+        { signal },
+      );
+      return filterTranslatableSanityDocumentTypes(types).map(({ name, title }) => ({
+        kind: "document_type",
+        id: name,
+        title: title || sanityDocumentTypeTitle(name),
+      }));
+    },
+    webflow: async ({ connectionId, signal }) => {
+      const { webflowDiscovery } = await client.cms.discoverWebflow(
+        organizationSlug,
+        { connectionId },
+        { signal },
+      );
+      // Webflow refused the token, which go-svc answers with nothing in it.
+      if (!webflowDiscovery.site) {
+        throw new Error("webflow_collections_unavailable");
+      }
+      return webflowDiscovery.collections.map(({ id, displayName, slug }) => ({
+        kind: "collection",
+        id,
+        title: displayName || slug,
+      }));
+    },
+    storyblok: async ({ connectionId, signal }) => {
+      const { storyblokConnection } = await client.cms.getStoryblokConnection(
+        organizationSlug,
+        connectionId,
+        { signal },
+      );
+      const { storyblokDiscovery } = await client.cms.discoverStoryblok(
+        organizationSlug,
+        { connectionId, spaceId: storyblokConnection.spaceId },
+        { signal },
+      );
+      return storyblokDiscovery.folders.map(({ name, fullSlug }) => ({
+        kind: "folder",
+        id: fullSlug,
+        title: name,
+        description: fullSlug,
+      }));
+    },
+  };
+
+  const containerLoaders: Partial<
+    Record<
+      ServiceSyncProvider,
+      (signal: AbortSignal) => Promise<NonNullable<SyncContentLoad["containers"]>>
+    >
+  > = {
+    intercom: async (signal) =>
+      (await client.cms.listIntercomHelpCenters(organizationSlug, { signal })).helpCenters.map(
+        ({ id, displayName }) => ({ id, title: displayName }),
+      ),
+    sanity: async (signal) => {
+      const { projects } = await client.cms.listSanityProjects(organizationSlug, { signal });
+      const lists = await Promise.all(
+        projects.map(async (project) => {
+          const { datasets } = await client.cms.listSanityDatasets(organizationSlug, project.id, {
+            signal,
+          });
+          return datasets.map(({ name }) => ({
+            id: `${project.id}/${name}`,
+            title: `${project.displayName} / ${name}`,
+            name,
+            place: project.displayName,
+          }));
+        }),
+      );
+      return lists.flat();
+    },
   };
 
   const service = isServiceSyncProvider(draft.provider) ? draft.provider : null;
   const isSearched = service === "notion";
+  const loadContainers = service ? containerLoaders[service] : undefined;
+  // The form says that the account has to be connected, so asking again changes nothing.
+  const retry = (count: number, error: Error) => count < 2 && !(error instanceof GoSvcClientError);
+  const isReady = enabled && Boolean(draft.connectionId) && !loading;
+  const containersQuery = useQuery({
+    queryKey: ["project-content-sync-containers", organizationSlug, service, user?.id],
+    enabled: isReady && loadContainers !== undefined,
+    queryFn: ({ signal }) => loadContainers!(signal),
+    retry,
+  });
+  const containerId = loadContainers
+    ? (chosenContainer(draft, containersQuery.data)?.id ?? "")
+    : "";
   const query = useQuery({
     queryKey: [
       "project-content-sync-items",
       organizationSlug,
       service,
       draft.connectionId,
+      containerId,
       user?.id,
       isSearched ? search : "",
     ],
-    enabled: enabled && service !== null && Boolean(draft.connectionId) && !loading,
+    enabled: isReady && service !== null && (!loadContainers || Boolean(containerId)),
     queryFn: ({ signal }) =>
-      loaders[service!]({ connectionId: draft.connectionId, search, signal }),
-    // The form says that the account has to be connected, so asking again changes nothing.
-    retry: (count, error) => count < 2 && !(error instanceof GoSvcClientError),
+      loaders[service!]({ connectionId: draft.connectionId, containerId, search, signal }),
+    retry,
     // Picks up a folder added in Integrations, or a page shared in Notion, in another tab.
     refetchOnWindowFocus: true,
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[2] === service && previousQuery.queryKey[3] === draft.connectionId
+      previousQuery?.queryKey[2] === service &&
+      previousQuery.queryKey[3] === draft.connectionId &&
+      previousQuery.queryKey[4] === containerId
         ? keepPreviousData(previous)
         : undefined,
   });
 
   return service
     ? {
+        containers: containersQuery.data,
         items: query.data ?? [],
-        isLoading: query.isLoading || query.isPlaceholderData || typed.trim() !== search,
-        isError: query.isError,
+        isLoading:
+          containersQuery.isLoading ||
+          query.isLoading ||
+          query.isPlaceholderData ||
+          typed.trim() !== search,
+        isError: containersQuery.isError || query.isError,
         onSearchChange: isSearched ? setTyped : undefined,
       }
     : NO_CONTENT;

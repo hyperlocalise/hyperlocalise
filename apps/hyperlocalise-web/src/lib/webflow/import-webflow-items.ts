@@ -23,6 +23,7 @@ import {
   createFileTranslationJob,
   enqueueExistingFileTranslationJob,
 } from "@/lib/projects/jobs/enqueue-file-translation-job";
+import { isKnownRemoteText, recordRemoteText } from "@/lib/translation/remote-text";
 import { createTranslationJobEventQueue } from "@/lib/workflow/queues";
 import { waitForSourceFileVersionIngest } from "@/lib/intercom/wait-for-source-file-ingest";
 
@@ -274,17 +275,19 @@ export async function runImportWebflowItems(input: {
 
     /**
      * Takes over the translations that a secondary locale holds, honoring the automation's
-     * existing-translation policy. Returns the hash of what it took over, or null for nothing.
+     * existing-translation policy. Returns the record of text that is no news from now on, or null.
      */
     const seedTranslations = async (seedInput: {
       item: WebflowCollectionItem;
       sourcePath: string;
       targetLocale: string;
+      /** The hash of the item's own text. */
+      sourceHash: string;
       /**
-       * The hash of what was taken over or pushed last. The same text again is not news: people may
+       * The record of what was taken over or pushed last. The same text again is not news: people may
        * have changed it here since, or it translates an earlier source.
        */
-      knownHash: string | undefined;
+      known: string | undefined;
     }): Promise<string | null> => {
       const incomingEntries = extractWebflowFieldStrings({
         fields: translatableFields,
@@ -294,10 +297,15 @@ export async function runImportWebflowItems(input: {
         result.translationsSkipped += 1;
         return null;
       }
-      const hash = hashWebflowTranslationMap(incomingEntries);
-      if (hash === seedInput.knownHash) {
+      if (isKnownRemoteText(incomingEntries, seedInput.known)) {
         result.translationsSkipped += 1;
         return null;
+      }
+      const record = recordRemoteText(incomingEntries);
+      // Webflow fills a new language with a copy of the item, which nobody has translated yet.
+      if (hashWebflowTranslationMap(incomingEntries) === seedInput.sourceHash) {
+        result.translationsSkipped += 1;
+        return record;
       }
       const seed = await importWebflowTargetTranslation({
         organizationId: input.organizationId,
@@ -309,7 +317,7 @@ export async function runImportWebflowItems(input: {
       });
       if (seed.status === "imported") {
         result.translationsImported += 1;
-        return hash;
+        return record;
       }
       if (seed.status === "failed") {
         result.translationsFailed += 1;
@@ -403,7 +411,7 @@ export async function runImportWebflowItems(input: {
           // Seed translations that already exist in Webflow secondary locales. Source keys exist now
           // that ingest completed, so imported entries match. Seeding never fails the item import
           // itself.
-          const seededHashes = { ...existingSync?.pushRecords };
+          const seededRecords = { ...existingSync?.pushRecords };
           for (const target of mappedTargets) {
             const variantResult = await client.getCollectionItem({
               collectionId,
@@ -423,17 +431,18 @@ export async function runImportWebflowItems(input: {
               }
               continue;
             }
-            const seededHash = await seedTranslations({
+            const record = await seedTranslations({
               item: variantResult.value,
               sourcePath,
               targetLocale: target.projectLocale,
-              knownHash:
+              sourceHash: contentHash,
+              known:
                 scopeUnchanged && latestVersion !== null
-                  ? seededHashes[target.projectLocale]
+                  ? seededRecords[target.projectLocale]
                   : undefined,
             });
-            if (seededHash) {
-              seededHashes[target.projectLocale] = seededHash;
+            if (record) {
+              seededRecords[target.projectLocale] = record;
             }
           }
 
@@ -473,7 +482,7 @@ export async function runImportWebflowItems(input: {
               itemId: item.id,
               slug,
               sourceHash: contentHash,
-              pushRecords: seededHashes,
+              pushRecords: seededRecords,
               lastImportedAt: new Date(),
             })
             .onConflictDoUpdate({
@@ -483,7 +492,7 @@ export async function runImportWebflowItems(input: {
               ],
               set: {
                 sourceHash: contentHash,
-                pushRecords: seededHashes,
+                pushRecords: seededRecords,
                 slug,
                 lastImportedAt: new Date(),
                 updatedAt: new Date(),
@@ -544,18 +553,19 @@ export async function runImportWebflowItems(input: {
           if (!syncState || seenItemIds.has(variant.id)) {
             continue;
           }
-          const seededHash = await seedTranslations({
+          const record = await seedTranslations({
             item: variant,
             sourcePath: buildWebflowItemSourcePath(syncState),
             targetLocale: target.projectLocale,
-            knownHash: syncState.pushRecords[target.projectLocale],
+            sourceHash: syncState.sourceHash,
+            known: syncState.pushRecords[target.projectLocale],
           });
-          if (!seededHash) {
+          if (!record) {
             continue;
           }
           syncState.pushRecords = {
             ...syncState.pushRecords,
-            [target.projectLocale]: seededHash,
+            [target.projectLocale]: record,
           };
           await db
             .update(schema.webflowItemSyncStates)

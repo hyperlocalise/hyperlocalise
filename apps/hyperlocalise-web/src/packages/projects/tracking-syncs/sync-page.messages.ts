@@ -53,8 +53,8 @@ export const syncPageMessages = defineMessages({
       "Menu item that starts a new automation which brings content in from another service",
   },
   addAutomationHint: {
-    defaultMessage: "Webflow, Sanity, Intercom, HubSpot and more",
-    id: "9PbTB7zGb1",
+    defaultMessage: "HubSpot, Mailchimp, Braze and more",
+    id: "BN/Pj+Qs3P",
     description: "Hint under the menu item for other services; the names are products",
   },
   upload: {

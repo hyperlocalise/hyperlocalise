@@ -19,6 +19,7 @@ import {
   contentSyncNeedsProviderFolder,
   isServiceSyncProvider,
   RUNNABLE_CONTENT_SYNC_PROVIDERS,
+  SERVICE_SYNC_SETUP,
   type ContentSyncConfig,
   type ContentSyncProvider,
 } from "./content-sync-types";
@@ -142,11 +143,12 @@ export function validateContentSyncConfig(
       message: "Choose which content types to bring in.",
     });
   }
-  // Without sections, a Zendesk sync brings in the whole help center.
+  const setup = isServiceSyncProvider(normalized.provider)
+    ? SERVICE_SYNC_SETUP[normalized.provider]
+    : null;
   if (
-    isServiceSyncProvider(normalized.provider) &&
-    normalized.provider !== "zendesk" &&
-    !normalized.items?.length
+    (setup?.needsItems && !normalized.items?.length) ||
+    (setup?.hasContainer && !normalized.container)
   ) {
     return err({
       code: "content_sync_items_required",

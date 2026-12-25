@@ -262,6 +262,10 @@ describe("project content sync routes", () => {
         zendesk: { status: "not_connected", connections: [] },
         notion: { status: "not_connected", connections: [] },
         google_drive: { status: "not_connected", connections: [] },
+        intercom: { status: "not_connected", connections: [] },
+        sanity: { status: "not_connected", connections: [] },
+        webflow: { status: "not_connected", connections: [] },
+        storyblok: { status: "not_connected", connections: [] },
       },
       account: null,
     });
@@ -478,7 +482,7 @@ describe("project content sync routes", () => {
       { headers },
     );
     expect(intercom.status).toBe(400);
-    expect(await intercom.json()).toMatchObject({ error: "content_sync_provider_not_ready" });
+    expect(await intercom.json()).toMatchObject({ error: "content_sync_items_required" });
 
     const noFolder = await routeFor().$put(
       {
@@ -1160,6 +1164,80 @@ describe("project content sync routes", () => {
         sync: {
           syncConfig: { connectionId: colleague.user.workosUserId, resourceKey: "Handbook +1" },
         },
+      });
+    });
+
+    it("asks for a Help Center, and lets two syncs share one with other collections", async () => {
+      const { headers, param, bodyOf } = await seedServices();
+      getPipesAccountStatusMock.mockResolvedValue(connected);
+      const save = (container: unknown, ...ids: string[]) =>
+        routeFor().$post(
+          {
+            param,
+            json: bodyOf(
+              {
+                provider: "intercom",
+                container,
+                items: ids.map((id) => ({ kind: "collection", id, title: "" })),
+              },
+              "daily",
+            ),
+          },
+          { headers },
+        );
+      const missing = await save(undefined);
+      expect(missing.status).toBe(400);
+      expect(await missing.json()).toMatchObject({ error: "content_sync_items_required" });
+
+      const helpCenter = { id: "77", title: "Harbour Help" };
+      expect(await (await save(helpCenter, "11")).json()).toMatchObject({
+        sync: {
+          syncConfig: {
+            resourceKey: "Harbour Help",
+            projectFolder: "intercom/harbour-help",
+            container: helpCenter,
+          },
+        },
+      });
+      expect((await save(helpCenter, "12")).status).toBe(201);
+      expect((await save({ id: "78", title: "Partners" })).status).toBe(201);
+      const everything = await save(helpCenter);
+      expect(everything.status).toBe(409);
+      expect(await everything.json()).toMatchObject({ error: "content_sync_items_taken" });
+    });
+
+    it("saves Storyblok folders, and refuses a folder inside one that comes in already", async () => {
+      const { organization, headers, param, bodyOf } = await seedServices();
+      const [connection] = await db
+        .insert(schema.storyblokConnections)
+        .values({
+          organizationId: organization.id,
+          displayName: "Harbour space",
+          spaceId: "284716",
+          pipesWorkosUserId: "user_ada",
+        })
+        .returning();
+      const save = (id: string, connectionId = connection!.id) =>
+        routeFor().$post(
+          {
+            param,
+            json: bodyOf(
+              { provider: "storyblok", connectionId, items: [{ kind: "folder", id, title: "" }] },
+              "daily",
+            ),
+          },
+          { headers },
+        );
+      expect(await (await save("news")).json()).toMatchObject({
+        sync: {
+          syncConfig: { resourceKey: "Harbour space", projectFolder: "storyblok/284716" },
+        },
+      });
+      expect((await save("news/2026")).status).toBe(409);
+      expect((await save("newsroom")).status).toBe(201);
+      const removed = await save("places", crypto.randomUUID());
+      expect(await removed.json()).toMatchObject({
+        error: "content_sync_service_connection_removed",
       });
     });
 
