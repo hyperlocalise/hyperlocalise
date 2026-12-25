@@ -97,6 +97,10 @@ export const Contentful: Story = {
     await expect(
       canvas.getByRole("button", { name: "Content types: Landing page, Blog post" }),
     ).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("checkbox", { name: "Run each time someone publishes an entry" }),
+    ).toBeChecked();
+    await expect(canvas.getByText("On publish")).toBeInTheDocument();
     await expect(canvas.getByText("Translations sent to 18 entries as drafts")).toBeInTheDocument();
     await expect(canvas.getByText("Kept 2 translations written in Contentful")).toBeInTheDocument();
   },

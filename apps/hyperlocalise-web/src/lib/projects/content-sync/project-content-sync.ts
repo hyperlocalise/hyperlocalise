@@ -18,7 +18,6 @@ import {
   validateContentSyncConfig,
 } from "@/lib/agents/content-sync/content-sync-config";
 import {
-  contentSyncNeedsProviderFolder,
   normalizeContentSyncConfig,
   PROJECT_CONTENT_SYNC_PROVIDERS,
   type ContentSyncConfig,
@@ -334,13 +333,52 @@ export async function startGithubPushContentSyncs(input: {
         sql`${schema.projectContentSyncs.syncConfig}->>'connectionId' = ${input.githubInstallationRepositoryId}`,
       ),
     );
+  return startPushRuns({
+    syncs: syncs.filter(({ syncConfig }) => {
+      const config = normalizeContentSyncConfig(syncConfig);
+      const branch = config?.branch?.trim() || input.defaultBranch;
+      return contentSyncRunsOnPush(config) && branch === input.branch;
+    }),
+    queue: input.queue,
+  });
+}
+
+/** Starts the Contentful syncs that run on publish and bring in the published entry's type. */
+export async function startContentfulPublishContentSyncs(input: {
+  organizationId: string;
+  connectionId: string;
+  /** Null when Contentful didn't name it: then every sync of the connection looks. */
+  contentTypeId: string | null;
+  queue: ProjectContentSyncQueue;
+}): Promise<{ started: number }> {
+  const syncs = await db
+    .select()
+    .from(schema.projectContentSyncs)
+    .where(
+      and(
+        eq(schema.projectContentSyncs.organizationId, input.organizationId),
+        sql`${schema.projectContentSyncs.syncConfig}->>'provider' = 'contentful'`,
+        sql`${schema.projectContentSyncs.syncConfig}->>'connectionId' = ${input.connectionId}`,
+      ),
+    );
+  return startPushRuns({
+    syncs: syncs.filter(({ syncConfig }) => {
+      const config = normalizeContentSyncConfig(syncConfig);
+      return (
+        contentSyncRunsOnPush(config) &&
+        (input.contentTypeId === null || config?.contentTypeIds?.includes(input.contentTypeId))
+      );
+    }),
+    queue: input.queue,
+  });
+}
+
+async function startPushRuns(input: {
+  syncs: ProjectContentSyncRow[];
+  queue: ProjectContentSyncQueue;
+}): Promise<{ started: number }> {
   let started = 0;
-  for (const sync of syncs) {
-    const config = normalizeContentSyncConfig(sync.syncConfig);
-    const branch = config?.branch?.trim() || input.defaultBranch;
-    if (!contentSyncRunsOnPush(config) || branch !== input.branch) {
-      continue;
-    }
+  for (const sync of input.syncs) {
     try {
       const run = await startProjectContentSyncRun({
         sync,
@@ -353,7 +391,7 @@ export async function startGithubPushContentSyncs(input: {
       // One sync that can't start doesn't keep the push from the others.
       logger.error(
         { syncId: sync.id, err: serializeErrorForLog(error) },
-        "project content sync for a github push could not start",
+        "project content sync for a push could not start",
       );
     }
   }
@@ -467,10 +505,12 @@ async function setPushWaiting(
     .where(eq(schema.projectContentSyncs.id, syncId));
 }
 
-/** Whether a push to its repository starts this sync. */
+/** Whether a push to its repository, or an entry published in Contentful, starts this sync. */
 export function contentSyncRunsOnPush(config: ContentSyncConfig | null): boolean {
   return (
-    config !== null && contentSyncNeedsProviderFolder(config.provider) && config.syncOnPush === true
+    config !== null &&
+    PROJECT_CONTENT_SYNC_PROVIDERS.has(config.provider) &&
+    config.syncOnPush === true
   );
 }
 

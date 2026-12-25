@@ -71,7 +71,9 @@ export function CreateSyncDialog({
   }, [isDirty, onDirtyChange]);
 
   const note = values.syncOnPush
-    ? messages.notePush
+    ? form.isContentful
+      ? messages.notePublish
+      : messages.notePush
     : {
         manual: messages.noteManual,
         hourly: messages.noteHourly,

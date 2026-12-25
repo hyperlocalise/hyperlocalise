@@ -17,13 +17,21 @@ import {
   type BitbucketPushWebhookError,
   reconcileBitbucketPushWebhook,
 } from "./bitbucket-push-webhook";
+import {
+  type ContentfulPublishWebhookError,
+  ensureContentfulPublishWebhook,
+} from "./contentful-publish-webhook";
 import { type GitLabPushWebhookError, reconcileGitLabPushWebhook } from "./gitlab-push-webhook";
 
-export type PushWebhookError = BitbucketPushWebhookError | GitLabPushWebhookError;
+export type PushWebhookError =
+  | BitbucketPushWebhookError
+  | ContentfulPublishWebhookError
+  | GitLabPushWebhookError;
 
 /**
  * Adds, keeps or removes the webhook a sync needs to run on push, and answers the settings to
- * save. GitHub needs none: its app already reports pushes. The service being saved goes first, so
+ * save. GitHub needs none: its app already reports pushes. Contentful shares the webhook of its
+ * connection, which stays when the sync goes. The service being saved goes first, so
  * a refused webhook leaves the one of the service the sync moves away from.
  */
 export async function reconcilePushWebhook(
@@ -32,6 +40,15 @@ export async function reconcilePushWebhook(
   if (input.next?.provider === "gitlab") {
     const added = await reconcileGitLabPushWebhook(input);
     return isErr(added) ? added : reconcileBitbucketPushWebhook({ ...input, next: added.value });
+  }
+  if (input.next?.provider === "contentful" && input.next.syncOnPush) {
+    const ensured = await ensureContentfulPublishWebhook({
+      organizationId: input.organizationId,
+      config: input.next,
+    });
+    if (isErr(ensured)) {
+      return ensured;
+    }
   }
   const added = await reconcileBitbucketPushWebhook(input);
   // Nothing is added for GitLab here, so this only removes.

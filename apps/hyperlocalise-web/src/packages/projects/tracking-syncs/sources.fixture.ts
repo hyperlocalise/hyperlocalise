@@ -73,6 +73,16 @@ export const busyProject: ProjectSources = {
       lastRunAt: ago(22),
     }),
     source({
+      id: "contentful-sync",
+      setUpIn: "sync",
+      service: "contentful",
+      name: "Marketing site",
+      projectFolder: "contentful/Marketing-site",
+      fileCount: 217,
+      trigger: "publish",
+      lastRunAt: ago(9),
+    }),
+    source({
       id: "zendesk",
       service: "zendesk",
       name: "Help center articles",
