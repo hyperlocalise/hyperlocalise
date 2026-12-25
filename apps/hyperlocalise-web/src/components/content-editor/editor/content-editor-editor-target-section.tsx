@@ -41,7 +41,7 @@ import {
 } from "./content-editor-target-editor";
 import { ContentEditorKeyPluralStackedForms } from "./content-editor-key-plural-forms";
 import { ContentEditorPluralFormsGate } from "./content-editor-plural-forms-gate";
-import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { useWordCompletionSource } from "./word-completion/use-word-completion-source";
 
 export const ContentEditorEditorTargetSection = observer(function ContentEditorEditorTargetSection({

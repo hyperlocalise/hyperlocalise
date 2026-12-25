@@ -35,6 +35,11 @@ export const projectFilesTableMessages = defineMessages({
     id: "Pz0DXQPD0R",
     description: "Column of the project's files with the number of strings. Keep it short",
   },
+  words: {
+    defaultMessage: "Words",
+    id: "lMNvZhdR/S",
+    description: "Column of the project's files with the number of source words. Keep it short",
+  },
   updated: {
     defaultMessage: "Updated",
     id: "m7JFqit82+",

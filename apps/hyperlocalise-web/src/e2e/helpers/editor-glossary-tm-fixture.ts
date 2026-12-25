@@ -14,7 +14,7 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page, Request, Route } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
-import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
+import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
 import {
   contentEditorIntelligencePanelMessages,
   contentEditorTargetEditorMessages,

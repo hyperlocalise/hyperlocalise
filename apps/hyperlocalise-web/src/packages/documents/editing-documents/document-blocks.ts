@@ -27,6 +27,8 @@ export type DocumentHeading = {
 const MAX_ALIGNMENT_CELLS = 4_000_000;
 const MATCH_SCORE = 2;
 const TOKEN_BONUS = 1;
+/** Small enough that an empty block still matches when no block with text does. */
+const EMPTY_TARGET_PENALTY = 0.5;
 const LETTER_PATTERN = /\p{L}/u;
 const INVARIANT_TOKEN_PATTERN = /https?:\/\/\S+|`[^`]+`|\{[^}]+\}|\d+(?:[.,]\d+)*/g;
 
@@ -83,6 +85,10 @@ function pairScore(
     return Number.NEGATIVE_INFINITY;
   }
   let score = MATCH_SCORE;
+  // The editor keeps an empty paragraph at the end, which must not take the match of a real one.
+  if (source.text.trim() && !target.text.trim()) {
+    score -= EMPTY_TARGET_PENALTY;
+  }
   for (const token of targetTokens) {
     if (sourceTokens.has(token)) {
       score += TOKEN_BONUS;

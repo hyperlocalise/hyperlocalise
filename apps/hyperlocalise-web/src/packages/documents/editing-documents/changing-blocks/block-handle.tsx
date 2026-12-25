@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { DOCUMENT_BLOCK_TYPES } from "./block-types";
@@ -73,10 +74,12 @@ export function DocumentEditorBlockHandle({
   editor,
   containerRef,
   onTranslateBlock,
+  canTranslateBlock,
 }: {
   editor: Editor;
   containerRef: RefObject<HTMLElement | null>;
   onTranslateBlock?: (blockPos: number) => void;
+  canTranslateBlock?: (blockPos: number) => boolean;
 }) {
   const intl = useIntl();
   const [hovered, setHovered] = useState<HoveredBlock | null>(null);
@@ -124,6 +127,9 @@ export function DocumentEditorBlockHandle({
   const blockPos = hovered.pos;
   const blockNode = editor.state.doc.nodeAt(blockPos);
   if (!blockNode) return null;
+
+  // Aligning the whole document is slow, so only ask while the menu is open.
+  const nothingToTranslate = menuOpen && canTranslateBlock?.(blockPos) === false;
 
   const focusBlock = () => {
     const { state, view } = editor;
@@ -231,7 +237,9 @@ export function DocumentEditorBlockHandle({
         </Tooltip>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger
-            render={<span aria-hidden className="pointer-events-none absolute inset-0" />}
+            render={
+              <span aria-hidden tabIndex={-1} className="pointer-events-none absolute inset-0" />
+            }
           />
           <DropdownMenuContent align="start" side="left" width="xs">
             <DropdownMenuSub>
@@ -254,9 +262,30 @@ export function DocumentEditorBlockHandle({
               </DropdownMenuSubContent>
             </DropdownMenuSub>
             {onTranslateBlock ? (
-              <DropdownMenuItem onClick={() => onTranslateBlock(blockPos)}>
+              <DropdownMenuItem
+                align={nothingToTranslate ? "start" : "center"}
+                disabled={nothingToTranslate}
+                onClick={() => onTranslateBlock(blockPos)}
+              >
                 <UnicornIcon className="size-4" />
-                {intl.formatMessage(messages.translateBlock)}
+                {nothingToTranslate ? (
+                  <Box
+                    tagName="span"
+                    display="flex"
+                    flexDirection="column"
+                    minWidth="0"
+                    spacing="0.25u"
+                  >
+                    <Text tagName="span" size="inherit">
+                      {intl.formatMessage(messages.translateBlock)}
+                    </Text>
+                    <Text tagName="span" size="xsmall" tone="subtle">
+                      {intl.formatMessage(messages.translateBlockNothing)}
+                    </Text>
+                  </Box>
+                ) : (
+                  intl.formatMessage(messages.translateBlock)
+                )}
               </DropdownMenuItem>
             ) : null}
             <DropdownMenuSeparator />

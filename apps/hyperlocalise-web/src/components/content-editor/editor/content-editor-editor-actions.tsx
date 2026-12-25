@@ -18,8 +18,8 @@ import { Button } from "@/components/ui/button";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Row } from "@/components/ui/layout/row";
 
-import { ContentEditorEditorShortcutKbd } from "./content-editor-editor-shortcut-kbd";
-import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
+import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 
 export function ContentEditorEditorActions({
   primaryActionLabel,

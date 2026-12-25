@@ -17,7 +17,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { projectFileImportSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
+import { importFiltersDialogMessages } from "@/packages/files/changing-files/import-filters-dialog.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { projectContentEditorBehaviorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
 import { db, schema } from "@/lib/database/client";
@@ -416,7 +416,7 @@ describe("upload options for approvals and missing strings", () => {
       const dialog = await openFileSetting(page, project, CART, "importFilters");
       await dialog
         .getByRole("textbox", {
-          name: uiText(projectFileImportSettingsDialogMessages.excludeKeyPathsLabel),
+          name: uiText(importFiltersDialogMessages.excludeKeyPathsLabel),
           exact: true,
         })
         .fill("help");

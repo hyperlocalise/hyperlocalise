@@ -25,6 +25,7 @@ export const TREE_COLUMNS = [
   { id: "status", width: 152, align: "start" },
   { id: "translated", width: 88, align: "end" },
   { id: "strings", width: 72, align: "end" },
+  { id: "words", width: 72, align: "end" },
   { id: "updated", width: 120, align: "end" },
 ] as const;
 

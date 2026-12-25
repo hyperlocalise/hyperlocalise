@@ -12,10 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { apiClient } from "@/lib/api-client-instance";
@@ -25,7 +24,8 @@ import {
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
 
-import { projectFileDeleteDialogMessages as messages } from "./project-file-delete-dialog.messages";
+import { FileDeleteDialog } from "@/packages/files/changing-files/file-delete-dialog";
+import { fileDeleteDialogMessages as messages } from "@/packages/files/changing-files/file-delete-dialog.messages";
 
 export function ProjectFileDeleteDialog({
   open,
@@ -75,21 +75,14 @@ export function ProjectFileDeleteDialog({
   });
 
   return (
-    <DeleteDialog
+    <FileDeleteDialog
       open={open}
       onOpenChange={(next) => {
         onOpenChange(next);
         if (!next) deleteFile.reset();
       }}
-      title={<FormattedMessage {...messages.title} values={{ filename }} />}
-      description={
-        branchName === DEFAULT_PROJECT_BRANCH_NAME ? (
-          <FormattedMessage {...messages.description} />
-        ) : (
-          <FormattedMessage {...messages.branchDescription} values={{ branch: branchName }} />
-        )
-      }
-      confirmLabel={<FormattedMessage {...messages.confirm} />}
+      filename={filename}
+      branchName={branchName === DEFAULT_PROJECT_BRANCH_NAME ? null : branchName}
       pending={deleteFile.isPending}
       failure={
         deleteFile.error ? (
