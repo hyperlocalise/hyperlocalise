@@ -93,9 +93,14 @@ function textBox(page: Page, message: keyof typeof syncMessages) {
 /** Opens the dialog of a new sync from the Sync page, as people do, and fills it in. */
 async function fillNewSync(page: Page, project: NativeProjectFixture, sync: NewSync) {
   await openSyncPage(page, project);
+  // The button moves from the top of the page when a project turns out to have no content yet.
+  await page
+    .getByText(uiText(syncPageMessages.emptyTitle), { exact: true })
+    .or(page.getByRole("rowheader"))
+    .first()
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   await page
     .getByRole("button", { name: uiText(syncPageMessages.add), exact: true })
-    .first()
     .click({ timeout: UI_TIMEOUT_MS });
   await page
     .getByRole("menuitem")

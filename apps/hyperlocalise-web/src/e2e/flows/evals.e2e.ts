@@ -295,18 +295,12 @@ describe("Evals", { timeout: TEST_TIMEOUT_MS }, () => {
       name: uiText(dialogMessages.baseline),
       exact: true,
     });
-    const currentModel = (
-      await current.getByRole("group", { name: model, exact: true }).getByRole("button").innerText()
-    ).trim();
-    await newVersion
-      .getByRole("group", { name: model, exact: true })
-      .getByRole("button")
-      .click({ timeout: UI_TIMEOUT_MS });
+    const currentModel = (await current.getByRole("combobox", { name: model }).innerText()).trim();
+    await newVersion.getByRole("combobox", { name: model }).click();
     await page
       .getByRole("option")
       .filter({ has: page.getByText(currentModel, { exact: true }) })
-      .first()
-      .click({ timeout: UI_TIMEOUT_MS });
+      .click();
     await start.click();
     await dialog
       .getByText(uiText(dialogMessages.sameVersion))

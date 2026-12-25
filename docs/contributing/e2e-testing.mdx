@@ -521,7 +521,7 @@ The repositories are real Git repositories. The sandbox clones and pushes with t
 
 Limits:
 
-- Files and branches change only through Git, or with the test controls for pull requests. The API's own calls for that get 501, so a project's **content sync** with GitHub, which uses them, does not work here.
+- Files and branches change through Git, the Git database API (`/git/blobs`, `/git/trees`, `/git/commits` and `/git/refs`, which a project's content sync uses), or the test controls. The API's other calls for that, such as `/contents`, get 501.
 - The app hears of `installation`, `pull_request`, `push` and comments. Reviews send no event.
 - Nothing runs on a pull request, and there are no rate limits.
 
