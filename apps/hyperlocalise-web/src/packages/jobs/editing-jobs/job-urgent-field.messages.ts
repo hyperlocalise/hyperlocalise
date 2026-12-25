@@ -21,8 +21,8 @@ export const jobUrgentFieldMessages = defineMessages({
     description: "Button that marks a job, or a file in a job, as urgent",
   },
   markFileAria: {
-    defaultMessage: "Mark {file} as urgent",
-    id: "EFBEHZSzr/",
+    defaultMessage: "Mark as urgent: {file}",
+    id: "wDWWJyXaEz",
     description: "Accessible label of the button that marks a file in a job as urgent",
   },
   unmarkAria: {
@@ -44,20 +44,5 @@ export const jobUrgentFieldMessages = defineMessages({
     defaultMessage: "This job is already finished, so it can't be marked as urgent",
     id: "n1iaynvzOI",
     description: "Error toast when someone else finished the job before it was marked as urgent",
-  },
-  filesHeading: {
-    defaultMessage: "Files in this job",
-    id: "Sfa7IfkkuL",
-    description: "Heading over the files that the chosen strings of a job are in",
-  },
-  fileStrings: {
-    defaultMessage: "{count, plural, one {# string} other {# strings}}",
-    id: "G+kS6Ywt6l",
-    description: "How many strings of a file are in the job",
-  },
-  showAllFiles: {
-    defaultMessage: "{count, plural, one {Show # file} other {Show all # files}}",
-    id: "IGtPtUjuW9",
-    description: "Button under a long list of the files in a job",
   },
 });

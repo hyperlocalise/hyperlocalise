@@ -41,9 +41,9 @@ import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
   compactAdvancedQueueFilter,
-  isValidLabelId,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { isValidLabelId } from "@/lib/projects/content-editor/label-id";
 import {
   translatedByJobQualifier,
   translatedByMemberQualifier,

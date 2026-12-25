@@ -14,11 +14,10 @@ import type { ContentEditorImageEditInput } from "@/packages/content-editor/edit
 import type { ContentEditorMultilingualConfig } from "@/components/content-editor/multilingual/content-editor-multilingual-table";
 import type { ContentEditorVisualContext } from "@/packages/strings/describing-strings/visual-context";
 import type {
-  HtmlPreviewBundle,
-  HtmlPreviewBundleError,
-} from "@/lib/visual-context/html-preview-bundle";
+  ContentEditorVisualContextPreviewLoader,
+  ContentEditorVisualContextVideoLoader,
+} from "@/packages/content-editor/previewing-strings/preview-loaders";
 import type { ProjectCaptureVideo } from "@/packages/screenshots/describing-screenshots/capture";
-import type { Result } from "@/lib/primitives/result/results";
 import type {
   ContentEditorFormatCheck,
   ContentEditorGlossaryConcept,
@@ -53,22 +52,6 @@ export interface ContentEditorSegmentConcordanceResult {
 }
 
 export type ContentEditorSegmentVisualContextResult = ContentEditorVisualContext;
-
-/** Why an HTML preview could not be loaded. */
-export type ContentEditorVisualContextPreviewError =
-  | HtmlPreviewBundleError
-  | { code: "unavailable" }
-  | { code: "load_failed" };
-
-export type ContentEditorVisualContextPreviewLoader = (
-  revisionId: string,
-) => Promise<Result<HtmlPreviewBundle, ContentEditorVisualContextPreviewError>>;
-
-/** Loads a video capture with its caption cues in a language. */
-export type ContentEditorVisualContextVideoLoader = (
-  revisionId: string,
-  targetLocale: string,
-) => Promise<Result<ProjectCaptureVideo, { code: "unavailable" } | { code: "load_failed" }>>;
 
 /** What a bulk approve did with the ticked rows. */
 export type ContentEditorBulkApproveResult = {

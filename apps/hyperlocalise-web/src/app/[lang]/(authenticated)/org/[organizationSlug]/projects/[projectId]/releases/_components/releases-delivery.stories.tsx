@@ -121,6 +121,25 @@ export const TurnLanguageOff: Story = {
   },
 };
 
+/** What apps that ask for this language get instead. */
+export const TurnOffQuestion: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("switch", { name: /Apps can load French/ }));
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await expect(dialog.getByText("Affected app requests")).toBeInTheDocument();
+  },
+};
+
+export const DisplayName: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: /display name/i }))[0]!);
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.type(dialog.getByRole("textbox", { name: "Display name" }), " (France)");
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await expect(await dialog.findByText("The manifest could not be updated.")).toBeInTheDocument();
+  },
+};
+
 export const LastLanguage: Story = {
   parameters: {
     msw: {

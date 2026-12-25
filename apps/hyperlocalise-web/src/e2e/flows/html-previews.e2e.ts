@@ -22,7 +22,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { capturesSectionMessages as messages } from "@/packages/screenshots/managing-captures/captures-section.messages";
-import { contentEditorHtmlPreviewMessages as previewMessages } from "@/components/content-editor/intelligence/content-editor-html-preview.messages";
+import { contentEditorHtmlPreviewMessages as previewMessages } from "@/packages/content-editor/previewing-strings/html-preview.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "../helpers/done-mark";

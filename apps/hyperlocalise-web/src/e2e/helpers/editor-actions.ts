@@ -24,7 +24,7 @@ import { issueAssigneePickerMessages } from "@/packages/queries/tracking-queries
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { jobStatusDialogsMessages } from "@/packages/jobs/completing-jobs/job-status-dialogs.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
-import { contentEditorKeyContextEditorMessages as contextMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
+import { contentEditorKeyContextEditorMessages as contextMessages } from "@/packages/content-editor/describing-keys/key-context-editor.messages";
 import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/components/content-editor/segment/content-editor-segment-send-back.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";

@@ -286,11 +286,6 @@ export const createJobDialogMessages = defineMessages({
     id: "x9JCwLaSkM",
     description: "Fallback error when applying a job template from the create job dialog fails",
   },
-  referenceFilesHint: {
-    defaultMessage: "To read, not to translate. Every job you create here gets them.",
-    id: "sURfaWEmyQ",
-    description: "Under the heading of the reference files picked in the create job dialog",
-  },
   assignPlaceholder: {
     defaultMessage: "Assign people",
     id: "JXfST+P6Ud",

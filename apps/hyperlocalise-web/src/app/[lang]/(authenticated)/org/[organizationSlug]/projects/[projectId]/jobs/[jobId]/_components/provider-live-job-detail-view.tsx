@@ -36,7 +36,7 @@ import { isClosedJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 
 import { CrowdinJobDueDateField } from "./crowdin-job-due-date-field";
-import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
+import { CrowdinJobAssigneesField } from "./crowdin-job-assignees-field";
 import { JobDetailEditableTitle } from "@/packages/jobs/editing-jobs/job-detail-editable-title";
 import { jobDetailEditableTitleMessages as titleMessages } from "@/packages/jobs/editing-jobs/job-detail-editable-title.messages";
 import {

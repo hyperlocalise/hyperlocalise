@@ -308,7 +308,7 @@ export async function openReview(page: Page, name: string, options: { isFirst?: 
     name: uiText(releaseReviewDialogMessages.title, { name }),
   });
   await dialog
-    .getByRole("list", { name: uiText(releaseReviewDialogMessages.summaryLabel) })
+    .getByRole("group", { name: uiText(releaseReviewDialogMessages.changeFilterLabel) })
     .waitFor({ state: "visible", timeout: RELEASE_TIMEOUT_MS });
   return dialog;
 }

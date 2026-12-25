@@ -170,6 +170,14 @@ const QUERY_CANCELED = "57014";
  * number that something other than Reports' own writes made wrong.
  */
 const REBUILD_AFTER_DAYS = 7;
+/**
+ * A running job writes a project's strings over and over, language by language, and each write
+ * marks them. With this many marks or more, the project waits for its running jobs to end, so a
+ * large job's strings are counted once and not on every run. Fewer are cheap to count at once.
+ */
+const MARKS_WORTH_HOLDING = 1_000;
+/** The longest a project waits for that, so that a long or stuck job cannot leave Reports old. */
+const MAX_HOLD_MINUTES = 60;
 /** Projects being rebuilt at once by that rule, so the rebuilds spread over the runs. */
 const MAX_DUE_REBUILDS = 5;
 
@@ -257,7 +265,9 @@ async function refreshStringsInTransaction(
     // The marks go before the strings are read: a write that commits later leaves its own mark,
     // and one that committed before is seen by the reads below.
     await tx.execute(
-      sql`create temp table reporting_summary_taken (segment_id text primary key) on commit drop`,
+      sql`create temp table reporting_summary_taken (
+        segment_id text primary key, segment_no integer generated always as identity
+      ) on commit drop`,
     );
     const { rowCount } = await tx.execute(sql`
       with batch as (
@@ -270,7 +280,7 @@ async function refreshStringsInTransaction(
           and s.segment_id = batch.segment_id
         returning s.segment_id
       )
-      insert into reporting_summary_taken select distinct segment_id from taken
+      insert into reporting_summary_taken (segment_id) select distinct segment_id from taken
     `);
     const strings = rowCount ?? 0;
     // Once a rebuild has no string left to count, each refresh adds up one step of its new rows,
@@ -340,16 +350,19 @@ async function refreshStringsInTransaction(
 async function workOutChanges(tx: DatabaseClient, { organizationId, projectId }: SummaryProject) {
   await tx.execute(sql`
     create temp table reporting_summary_analyses on commit drop as
-    select a.id, a.job_id, a.segment_id, a.source_revision, a.source_locale, a.target_locale,
+    select a.id, a.job_id, t.segment_no, a.source_revision, a.source_locale, a.target_locale,
       a.step, a.bucket, a.billable, a.is_current, a.words, a.characters, a.characters_with_spaces,
       a.created_at
-    from reporting_analyses a
+    from reporting_summary_taken t join reporting_analyses a on a.segment_id = t.segment_id
     where a.organization_id = ${organizationId} and a.project_id = ${projectId}
-      and a.segment_id in (select segment_id from reporting_summary_taken)
   `);
   // Measured, as the joins below depend on how many rows it holds: a string can be in one
   // analysis or, with many languages and tasks, in hundreds.
   await tx.execute(sql`analyze reporting_summary_analyses`);
+  // Sorting for the windows is most of the work. So each partition starts with the string's
+  // number, which is quicker to compare than its text, and compares the other texts by their
+  // bytes: a partition only needs equal values together. The `order by`s choose which analysis
+  // counts, so they keep the database's own order.
   await tx.execute(sql`
     create temp table reporting_summary_counts on commit drop as
     with analyses as (
@@ -370,7 +383,8 @@ async function workOutChanges(tx: DatabaseClient, { organizationId, projectId }:
       -- Source counts each text once however many languages it goes into: only on the earliest
       -- current analysis of the same task, string, text and step.
       is_current and row_number() over (
-        partition by is_current, job_id, segment_id, source_revision, step
+        partition by segment_no, is_current, source_revision collate "C", step collate "C",
+          job_id collate "C"
         order by created_at, target_locale, id
       ) = 1 as representative,
       is_done as done,
@@ -383,7 +397,7 @@ async function workOutChanges(tx: DatabaseClient, { organizationId, projectId }:
       -- task holds it. Its source counts each text once across tasks and languages too.
       is_current and row_number() over (held order by created_at, id) = 1 as project_arrived,
       is_current and row_number() over (
-        partition by is_current, segment_id, source_revision, step
+        partition by segment_no, is_current, source_revision collate "C", step collate "C"
         order by created_at, target_locale, id
       ) = 1 as project_representative,
       bool_or(is_done) over held as project_done,
@@ -391,7 +405,8 @@ async function workOutChanges(tx: DatabaseClient, { organizationId, projectId }:
       -- The project's current strings count each string once per language and step, whatever its
       -- text, on its newest current analysis.
       is_current and row_number() over (
-        partition by is_current, segment_id, target_locale, step order by created_at desc, id desc
+        partition by segment_no, is_current, target_locale collate "C", step collate "C"
+        order by created_at desc, id desc
       ) = 1 as newest,
       (finished_at at time zone 'UTC')::date as finished_day,
       actor_user_id as finished_by,
@@ -399,21 +414,31 @@ async function workOutChanges(tx: DatabaseClient, { organizationId, projectId }:
       case when is_done then coalesce(unchanged, false) end as finished_unchanged,
       case when is_done then coalesce(post_edit_bucket, '') end as finished_post_edit_bucket
     from analyses
-    window held as (partition by is_current, segment_id, source_revision, target_locale, step)
+    window held as (
+      partition by segment_no, is_current, source_revision collate "C", step collate "C",
+        target_locale collate "C"
+    )
   `);
   await tx.execute(sql`analyze reporting_summary_counts`);
-  const now = sql.raw(columnsOf("n", COUNTED_COLUMNS));
-  const before = sql.raw(columnsOf("o", COUNTED_COLUMNS));
-  const analysis = sql.raw(columnsOf("n", ANALYSIS_COLUMNS));
+  const now = columnsOf("n", COUNTED_COLUMNS);
+  const before = columnsOf("o", COUNTED_COLUMNS);
+  const both = COUNTED_COLUMNS.map((c) => `n.${c} as now_${c}, o.${c} as before_${c}`).join(", ");
+  const either = COUNTED_COLUMNS.map(
+    (c) => `case when sign = 1 then now_${c} else before_${c} end as ${c}`,
+  ).join(", ");
+  // The last counts are read once for both signs: the table holds every analysis ever counted.
   await tx.execute(sql`
     create temp table reporting_summary_changes on commit drop as
-    select 1 as sign, n.id, ${analysis}, ${now}
-    from reporting_summary_counts n left join reporting_counted_analyses o on o.analysis_id = n.id
-    where o.analysis_id is null or (${now}) is distinct from (${before})
-    union all
-    select -1, n.id, ${analysis}, ${before}
-    from reporting_summary_counts n join reporting_counted_analyses o on o.analysis_id = n.id
-    where (${now}) is distinct from (${before})
+    with changed as (
+      select n.id, ${sql.raw(columnsOf("n", ANALYSIS_COLUMNS))}, ${sql.raw(both)},
+        o.analysis_id is not null as was_counted
+      from reporting_summary_counts n
+      left join reporting_counted_analyses o on o.analysis_id = n.id
+      where o.analysis_id is null or (${sql.raw(now)}) is distinct from (${sql.raw(before)})
+    )
+    select sign, id, ${sql.raw(ANALYSIS_COLUMNS.join(", "))}, ${sql.raw(either)}
+    from changed cross join (values (1), (-1)) signs (sign)
+    where sign = 1 or was_counted
   `);
 }
 
@@ -717,6 +742,11 @@ export async function refreshPendingSummary(
     maxStrings?: number;
     analysesPerStep?: number;
     statementTimeoutMs?: number;
+    /**
+     * Leaves a project with this many marks or more for a later run while a translation or review
+     * job is running in it, for up to `MAX_HOLD_MINUTES` after its oldest mark. Never when unset.
+     */
+    holdMarks?: number;
   } = {},
 ): Promise<Omit<SummaryRefreshResult, "workspacesQueuedForBuild">> {
   let stringsRefreshed = 0;
@@ -736,6 +766,20 @@ export async function refreshPendingSummary(
       ) waiting
       left join reporting_summary_projects p on p.project_id = waiting.project_id
       group by 1, 2
+      ${
+        input.holdMarks === undefined
+          ? sql``
+          : sql`having not (
+              count(*) >= ${input.holdMarks}
+              and min(waiting.marked_at) > now() - make_interval(mins => ${MAX_HOLD_MINUTES})
+              and not coalesce(bool_or(p.rebuilding), false)
+              and exists (
+                select 1 from jobs j
+                where j.project_id = waiting.project_id and j.status = 'running'
+                  and j.kind in ('translation', 'review')
+              )
+            )`
+      }
       -- A project that timed out goes behind the others.
       order by max(p.timed_out_at) nulls first, min(waiting.marked_at)
     `)
@@ -921,6 +965,9 @@ export async function refreshReportingSummary(
 ): Promise<SummaryRefreshResult> {
   const workspacesQueuedForBuild = await ensureSummaryBuilt();
   await rebuildDueProjects();
-  const refreshed = await refreshPendingSummary({ signal: input.signal });
+  const refreshed = await refreshPendingSummary({
+    signal: input.signal,
+    holdMarks: MARKS_WORTH_HOLDING,
+  });
   return { ...refreshed, workspacesQueuedForBuild };
 }

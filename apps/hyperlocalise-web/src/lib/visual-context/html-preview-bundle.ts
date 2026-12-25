@@ -18,7 +18,7 @@ import {
   parsePreviewBundleManifest,
   PREVIEW_BUNDLE_MAX_BYTES,
   type PreviewBundleManifest,
-} from "@/lib/visual-context/preview-bundle-upload";
+} from "@/lib/visual-context/preview-bundle-manifest";
 
 /**
  * A sanitized HTML preview bundle, unpacked in the browser for the Content Editor. go-svc

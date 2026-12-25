@@ -14,7 +14,7 @@ import { makeAutoObservable } from "mobx";
 
 import type { SegmentActivityFilter } from "@/components/content-editor/activity-log/content-editor-segment-activity-model";
 
-import { ContentEditorDetailsSectionsStore } from "./content-editor-details-sections-store";
+import { ContentEditorDetailsSectionsStore } from "@/packages/content-editor/describing-keys/details-sections-store";
 import type { ContentEditorLayoutStore } from "./content-editor-layout-store";
 import type { ContentEditorViewId } from "../views/content-editor-view-registry";
 import { sameSegmentIdList } from "@/components/content-editor/side-by-side/content-editor-side-by-side-visible-range";
