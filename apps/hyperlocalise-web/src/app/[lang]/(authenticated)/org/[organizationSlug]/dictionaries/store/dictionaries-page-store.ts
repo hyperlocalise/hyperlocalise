@@ -12,10 +12,7 @@
  */
 import { makeAutoObservable } from "mobx";
 
-export type DictionaryCreateForm = {
-  name: string;
-  description: string;
-};
+import type { DictionaryCreateForm } from "@/packages/dictionaries/browsing-dictionaries/dictionary-list";
 
 export type DictionaryCreateErrors = { name?: string; submit?: string };
 

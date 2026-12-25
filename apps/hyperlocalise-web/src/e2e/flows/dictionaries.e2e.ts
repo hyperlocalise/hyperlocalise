@@ -14,13 +14,15 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { dictionariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/_components/dictionaries-page-view.messages";
+import { dictionariesPageViewMessages } from "@/packages/dictionaries/browsing-dictionaries/dictionaries-page-view.messages";
 import { dictionaryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-detail-page-content.messages";
-import { dictionaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-import.messages";
-import { dictionaryProjectsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-projects-panel.messages";
-import { dictionaryVariantsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-variants-panel.messages";
-import { dictionaryWordPopoverMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-word-popover.messages";
-import { dictionaryWordsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-words-panel.messages";
+import { dictionaryHeaderMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-header.messages";
+import { dictionaryWordFormMessages } from "@/packages/dictionaries/adding-words/dictionary-word-form.messages";
+import { dictionaryImportMessages } from "@/packages/dictionaries/adding-words/dictionary-import.messages";
+import { dictionaryProjectsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-projects-panel.messages";
+import { dictionaryVariantsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-variants-panel.messages";
+import { dictionaryWordPopoverMessages } from "@/packages/dictionaries/editing-dictionaries/inspecting-words/dictionary-word-popover.messages";
+import { dictionaryWordsPanelMessages } from "@/packages/dictionaries/editing-dictionaries/dictionary-words-panel.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -423,13 +425,13 @@ describe("Spellcheck dictionaries", () => {
       await openDictionary(page, slug, deleted.id);
       await chooseMenuItem(
         page,
-        page.getByRole("button", { name: uiText(dictionaryDetailMessages.moreActions) }),
-        uiText(dictionaryDetailMessages.deleteDictionary),
+        page.getByRole("button", { name: uiText(dictionaryHeaderMessages.moreActions) }),
+        uiText(dictionaryHeaderMessages.deleteDictionary),
       );
       await page
         .getByRole("alertdialog")
         .getByRole("button", {
-          name: uiText(dictionaryDetailMessages.deleteDictionary),
+          name: uiText(dictionaryHeaderMessages.deleteDictionary),
           exact: true,
         })
         .click();
@@ -477,8 +479,8 @@ describe("Spellcheck dictionaries", () => {
       await word.waitFor({ state: "visible", timeout: 30_000 });
       const button = (name: string) => page.getByRole("button", { name, exact: true });
       for (const control of [
-        page.getByLabel(uiText(dictionaryDetailMessages.wordLabel), { exact: true }),
-        button(uiText(dictionaryDetailMessages.addWord)),
+        page.getByLabel(uiText(dictionaryWordFormMessages.wordLabel), { exact: true }),
+        button(uiText(dictionaryWordFormMessages.addWord)),
         button(uiText(dictionaryDetailMessages.addMany)),
         button(uiText(dictionaryDetailMessages.importWords)),
         button(uiText(dictionaryWordsPanelMessages.removeWord, { word: PRODUCT })),
