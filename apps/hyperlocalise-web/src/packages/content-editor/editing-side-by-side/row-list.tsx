@@ -285,131 +285,153 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
   });
 });
 
-export function ContentEditorSideBySideVirtualList({
-  segments,
-  focusedSegmentId,
-  dirtySegmentIds,
-  canEdit,
-  loadingSegmentIds,
-  isApproving = false,
-  isSavingDraft = false,
-  isPostingComment = false,
-  isLookingUpContext = false,
-  isAiSuggestionLoading = false,
-  isFormatChecksLoading = false,
-  isImageBusy = false,
-  isImageGenerating = false,
-  generatingImageSegmentId,
-  canUseAiRecommendation = false,
-  focusedIntelligence = null,
-  aiRecommendationError,
-  aiRecommendationCreditExhausted = false,
-  formatChecks = [],
-  segmentFormatChecks,
-  formatCheckLoadingSegmentIds,
-  primaryActionLabel,
-  segmentShareUrl = null,
-  onFocusSegment,
-  onVisibleRangeChange,
-  onTargetChange,
-  onApprove,
-  onSaveDraft,
-  onAddToIssueSheet,
-  onUseAiSuggestion,
-  onUseTmMatch,
-  onExplainGuideline,
-  explainingGuidelineCheckId = null,
-  onGenerateAiRecommendation,
-  onTreatAsImage,
-  onTreatAsVideo,
-  onRegenerateImage,
-  onUploadImage,
-  onToggleLocked,
-  checkedSegmentIds,
-  showSelection = false,
-  onToggleSegmentChecked,
-  onRowSelectGesture,
-  hasMore = false,
-  isLoadingMore = false,
-  onNearEnd,
-  density = "comfortable",
-  oneLine = false,
-  showSegmentNumbers = false,
-  showTmMatchColumn = false,
-  tmMatchPercentBySegmentId,
-  className,
-  renderRow = renderPlainRow,
-}: {
-  segments: ContentEditorSegment[];
-  focusedSegmentId: string;
-  dirtySegmentIds?: ReadonlySet<string>;
-  canEdit: boolean;
-  loadingSegmentIds?: ReadonlySet<string>;
-  isApproving?: boolean;
-  isSavingDraft?: boolean;
-  isPostingComment?: boolean;
-  isLookingUpContext?: boolean;
-  isAiSuggestionLoading?: boolean;
-  isFormatChecksLoading?: boolean;
-  isImageBusy?: boolean;
-  isImageGenerating?: boolean;
-  generatingImageSegmentId?: string;
-  canUseAiRecommendation?: boolean;
-  focusedIntelligence?: ContentEditorSegmentIntelligence | null;
-  aiRecommendationError?: string;
-  aiRecommendationCreditExhausted?: boolean;
-  formatChecks?: ContentEditorFormatCheck[];
-  segmentFormatChecks?: Record<string, ContentEditorFormatCheck[]>;
-  formatCheckLoadingSegmentIds?: ReadonlySet<string>;
-  primaryActionLabel?: string;
-  segmentShareUrl?: string | null;
-  onFocusSegment: (segmentId: string) => void;
-  onVisibleRangeChange: (range: { visibleSegmentIds: string[]; loadSegmentIds: string[] }) => void;
-  onTargetChange: (segmentId: string, value: string) => void;
-  onApprove?: (segmentId: string) => void;
-  onSaveDraft?: (segmentId: string) => void;
-  onAddToIssueSheet?: (segmentId: string) => void;
-  onUseAiSuggestion?: (segmentId: string) => void;
-  onUseTmMatch?: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => void;
-  onExplainGuideline?: (segmentId: string, check: ContentEditorFormatCheck) => void;
-  explainingGuidelineCheckId?: string | null;
-  onGenerateAiRecommendation?: (segmentId: string) => void;
-  onTreatAsImage?: (segmentId: string, treatAsImage: boolean) => void;
-  onTreatAsVideo?: (segmentId: string, treatAsVideo: boolean) => void;
-  onRegenerateImage?: (segmentId: string) => void;
-  onUploadImage?: (segmentId: string, file: File) => void;
-  onToggleLocked?: (segmentId: string) => void | Promise<void>;
-  checkedSegmentIds?: ReadonlySet<string>;
-  showSelection?: boolean;
-  onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
-  /** Cmd/Ctrl-click and Shift-click anywhere on a row; turns Select mode on as needed. */
-  onRowSelectGesture?: (segmentId: string, gesture: ContentEditorRowSelectGesture) => void;
-  hasMore?: boolean;
-  isLoadingMore?: boolean;
-  onNearEnd?: () => boolean | void;
-  density?: ContentEditorDensity;
-  /** Every row but the focused one is one line tall (the workspace root clips them). */
-  oneLine?: boolean;
-  /** Rows show the # (segment number) column. */
-  showSegmentNumbers?: boolean;
-  /** Rows show the Match % column after Status. */
-  showTmMatchColumn?: boolean;
-  /** Best translation memory match % per segment ID. */
-  tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
-  className?: string;
-  /** The row, for an app that adds to it. Keep it the same function, or every row draws again. */
-  renderRow?: RenderSideBySideRow;
-}) {
-  const parentRef = useRef<HTMLDivElement>(null);
-  // Forms of an Android <plurals> (a key per form) share one row (HL-1374).
-  const items = useMemo(() => groupSideBySidePluralForms(segments), [segments]);
-  // Rows are memoised: hand them one stable set of handlers that reads the latest
-  // props, so focusing a row or typing in it does not re-render every row.
-  const latestActions = useRef<SideBySideRowActionProps>({});
-  useLayoutEffect(() => {
-    latestActions.current = {
-      onFocusSegment,
-      onTargetChange,
+/** An observer, because it reads which strings are being checked, changed or loaded. */
+export const ContentEditorSideBySideVirtualList = observer(
+  function ContentEditorSideBySideVirtualList({
+    segments,
+    focusedSegmentId,
+    dirtySegmentIds,
+    canEdit,
+    loadingSegmentIds,
+    isApproving = false,
+    isSavingDraft = false,
+    isPostingComment = false,
+    isLookingUpContext = false,
+    isAiSuggestionLoading = false,
+    isFormatChecksLoading = false,
+    isImageBusy = false,
+    isImageGenerating = false,
+    generatingImageSegmentId,
+    canUseAiRecommendation = false,
+    focusedIntelligence = null,
+    aiRecommendationError,
+    aiRecommendationCreditExhausted = false,
+    formatChecks = [],
+    segmentFormatChecks,
+    formatCheckLoadingSegmentIds,
+    primaryActionLabel,
+    segmentShareUrl = null,
+    onFocusSegment,
+    onVisibleRangeChange,
+    onTargetChange,
+    onApprove,
+    onSaveDraft,
+    onAddToIssueSheet,
+    onUseAiSuggestion,
+    onUseTmMatch,
+    onExplainGuideline,
+    explainingGuidelineCheckId = null,
+    onGenerateAiRecommendation,
+    onTreatAsImage,
+    onTreatAsVideo,
+    onRegenerateImage,
+    onUploadImage,
+    onToggleLocked,
+    checkedSegmentIds,
+    showSelection = false,
+    onToggleSegmentChecked,
+    onRowSelectGesture,
+    hasMore = false,
+    isLoadingMore = false,
+    onNearEnd,
+    density = "comfortable",
+    oneLine = false,
+    showSegmentNumbers = false,
+    showTmMatchColumn = false,
+    tmMatchPercentBySegmentId,
+    className,
+    renderRow = renderPlainRow,
+  }: {
+    segments: ContentEditorSegment[];
+    focusedSegmentId: string;
+    dirtySegmentIds?: ReadonlySet<string>;
+    canEdit: boolean;
+    loadingSegmentIds?: ReadonlySet<string>;
+    isApproving?: boolean;
+    isSavingDraft?: boolean;
+    isPostingComment?: boolean;
+    isLookingUpContext?: boolean;
+    isAiSuggestionLoading?: boolean;
+    isFormatChecksLoading?: boolean;
+    isImageBusy?: boolean;
+    isImageGenerating?: boolean;
+    generatingImageSegmentId?: string;
+    canUseAiRecommendation?: boolean;
+    focusedIntelligence?: ContentEditorSegmentIntelligence | null;
+    aiRecommendationError?: string;
+    aiRecommendationCreditExhausted?: boolean;
+    formatChecks?: ContentEditorFormatCheck[];
+    segmentFormatChecks?: Record<string, ContentEditorFormatCheck[]>;
+    formatCheckLoadingSegmentIds?: ReadonlySet<string>;
+    primaryActionLabel?: string;
+    segmentShareUrl?: string | null;
+    onFocusSegment: (segmentId: string) => void;
+    onVisibleRangeChange: (range: {
+      visibleSegmentIds: string[];
+      loadSegmentIds: string[];
+    }) => void;
+    onTargetChange: (segmentId: string, value: string) => void;
+    onApprove?: (segmentId: string) => void;
+    onSaveDraft?: (segmentId: string) => void;
+    onAddToIssueSheet?: (segmentId: string) => void;
+    onUseAiSuggestion?: (segmentId: string) => void;
+    onUseTmMatch?: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => void;
+    onExplainGuideline?: (segmentId: string, check: ContentEditorFormatCheck) => void;
+    explainingGuidelineCheckId?: string | null;
+    onGenerateAiRecommendation?: (segmentId: string) => void;
+    onTreatAsImage?: (segmentId: string, treatAsImage: boolean) => void;
+    onTreatAsVideo?: (segmentId: string, treatAsVideo: boolean) => void;
+    onRegenerateImage?: (segmentId: string) => void;
+    onUploadImage?: (segmentId: string, file: File) => void;
+    onToggleLocked?: (segmentId: string) => void | Promise<void>;
+    checkedSegmentIds?: ReadonlySet<string>;
+    showSelection?: boolean;
+    onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
+    /** Cmd/Ctrl-click and Shift-click anywhere on a row; turns Select mode on as needed. */
+    onRowSelectGesture?: (segmentId: string, gesture: ContentEditorRowSelectGesture) => void;
+    hasMore?: boolean;
+    isLoadingMore?: boolean;
+    onNearEnd?: () => boolean | void;
+    density?: ContentEditorDensity;
+    /** Every row but the focused one is one line tall (the workspace root clips them). */
+    oneLine?: boolean;
+    /** Rows show the # (segment number) column. */
+    showSegmentNumbers?: boolean;
+    /** Rows show the Match % column after Status. */
+    showTmMatchColumn?: boolean;
+    /** Best translation memory match % per segment ID. */
+    tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+    className?: string;
+    /** The row, for an app that adds to it. Keep it the same function, or every row draws again. */
+    renderRow?: RenderSideBySideRow;
+  }) {
+    const parentRef = useRef<HTMLDivElement>(null);
+    // Forms of an Android <plurals> (a key per form) share one row (HL-1374).
+    const items = useMemo(() => groupSideBySidePluralForms(segments), [segments]);
+    // Rows are memoised: hand them one stable set of handlers that reads the latest
+    // props, so focusing a row or typing in it does not re-render every row.
+    const latestActions = useRef<SideBySideRowActionProps>({});
+    useLayoutEffect(() => {
+      latestActions.current = {
+        onFocusSegment,
+        onTargetChange,
+        onApprove,
+        onSaveDraft,
+        onAddToIssueSheet,
+        onUseAiSuggestion,
+        onUseTmMatch,
+        onExplainGuideline,
+        onGenerateAiRecommendation,
+        onTreatAsImage,
+        onTreatAsVideo,
+        onRegenerateImage,
+        onUploadImage,
+        onToggleLocked,
+        onToggleSegmentChecked,
+      };
+    });
+    const [rowActions] = useState(() => createSideBySideRowActions(latestActions));
+    const availableActions = useAvailableRowActions({
       onApprove,
       onSaveDraft,
       onAddToIssueSheet,
@@ -422,295 +444,281 @@ export function ContentEditorSideBySideVirtualList({
       onRegenerateImage,
       onUploadImage,
       onToggleLocked,
-      onToggleSegmentChecked,
-    };
-  });
-  const [rowActions] = useState(() => createSideBySideRowActions(latestActions));
-  const availableActions = useAvailableRowActions({
-    onApprove,
-    onSaveDraft,
-    onAddToIssueSheet,
-    onUseAiSuggestion,
-    onUseTmMatch,
-    onExplainGuideline,
-    onGenerateAiRecommendation,
-    onTreatAsImage,
-    onTreatAsVideo,
-    onRegenerateImage,
-    onUploadImage,
-    onToggleLocked,
-  });
-  const rowMenuSelection = useContentEditorRowMenuSelection();
-  const [rowMenu] = useState(() => createDropdownMenuController<string>());
-  const latestRowMenuInputs = useRef({ items, focusedSegmentId, segmentShareUrl, canEdit });
-  useLayoutEffect(() => {
-    latestRowMenuInputs.current = { items, focusedSegmentId, segmentShareUrl, canEdit };
-  });
-  const [rowMenuStringActions] = useState<ContentEditorRowMenuStringActions>(() => ({
-    findSegment: (segmentId) => {
-      for (const item of latestRowMenuInputs.current.items) {
-        if (item.segment.id === segmentId) return item.segment;
-        const form = item.pluralForms?.find((candidate) => candidate.id === segmentId);
-        if (form) return form;
-      }
-      return undefined;
-    },
-    pluralFormsOf: (segmentId) =>
-      latestRowMenuInputs.current.items.find((item) => item.segment.id === segmentId)?.pluralForms,
-    focus: (segmentId) => rowActions.focus(segmentId),
-    // The same path as the row's own Approve button: every pending form, or the empty one first.
-    approve: (segmentId) => {
-      const forms = latestRowMenuInputs.current.items.find(
-        (item) => item.segment.id === segmentId,
-      )?.pluralForms;
-      if (forms) approveKeyPluralForms(forms, rowActions);
-      else rowActions.approve(segmentId);
-    },
-    targetChange: (segmentId, value) => {
-      if (latestRowMenuInputs.current.canEdit) rowActions.targetChange(segmentId, value);
-    },
-    addToIssueSheet: (segmentId) => rowActions.addToIssueSheet(segmentId),
-    shareUrlFor: (segmentId) =>
-      latestRowMenuInputs.current.focusedSegmentId === segmentId
-        ? latestRowMenuInputs.current.segmentShareUrl
-        : null,
-  }));
-  const rowMenuStrings = useMemo<ContentEditorRowMenuStringActions>(
-    () => ({
-      ...rowMenuStringActions,
-      approve: availableActions.approve ? rowMenuStringActions.approve : undefined,
-      targetChange: canEdit ? rowMenuStringActions.targetChange : undefined,
-      addToIssueSheet: availableActions.addToIssueSheet
-        ? rowMenuStringActions.addToIssueSheet
-        : undefined,
-    }),
-    [availableActions, canEdit, rowMenuStringActions],
-  );
-  const openRowMenu = useCallback(
-    (segmentId: string) => {
-      // The row is not opened: that would grow it under the menu. Every action names its row.
-      rowMenuSelection?.checkForRowMenu(segmentId);
-    },
-    [rowMenuSelection],
-  );
-  const [isApple] = useState(isApplePlatform);
-  const checkForNearEnd = useNearEndPagination({
-    hasMore,
-    isLoadingMore,
-    itemCount: items.length,
-    prefetchDistance: EDITOR_LIST_PREFETCH_ROWS,
-    onNearEnd,
-  });
+    });
+    const rowMenuSelection = useContentEditorRowMenuSelection();
+    const [rowMenu] = useState(() => createDropdownMenuController<string>());
+    const latestRowMenuInputs = useRef({ items, focusedSegmentId, segmentShareUrl, canEdit });
+    useLayoutEffect(() => {
+      latestRowMenuInputs.current = { items, focusedSegmentId, segmentShareUrl, canEdit };
+    });
+    const [rowMenuStringActions] = useState<ContentEditorRowMenuStringActions>(() => ({
+      findSegment: (segmentId) => {
+        for (const item of latestRowMenuInputs.current.items) {
+          if (item.segment.id === segmentId) return item.segment;
+          const form = item.pluralForms?.find((candidate) => candidate.id === segmentId);
+          if (form) return form;
+        }
+        return undefined;
+      },
+      pluralFormsOf: (segmentId) =>
+        latestRowMenuInputs.current.items.find((item) => item.segment.id === segmentId)
+          ?.pluralForms,
+      focus: (segmentId) => rowActions.focus(segmentId),
+      // The same path as the row's own Approve button: every pending form, or the empty one first.
+      approve: (segmentId) => {
+        const forms = latestRowMenuInputs.current.items.find(
+          (item) => item.segment.id === segmentId,
+        )?.pluralForms;
+        if (forms) approveKeyPluralForms(forms, rowActions);
+        else rowActions.approve(segmentId);
+      },
+      targetChange: (segmentId, value) => {
+        if (latestRowMenuInputs.current.canEdit) rowActions.targetChange(segmentId, value);
+      },
+      addToIssueSheet: (segmentId) => rowActions.addToIssueSheet(segmentId),
+      shareUrlFor: (segmentId) =>
+        latestRowMenuInputs.current.focusedSegmentId === segmentId
+          ? latestRowMenuInputs.current.segmentShareUrl
+          : null,
+    }));
+    const rowMenuStrings = useMemo<ContentEditorRowMenuStringActions>(
+      () => ({
+        ...rowMenuStringActions,
+        approve: availableActions.approve ? rowMenuStringActions.approve : undefined,
+        targetChange: canEdit ? rowMenuStringActions.targetChange : undefined,
+        addToIssueSheet: availableActions.addToIssueSheet
+          ? rowMenuStringActions.addToIssueSheet
+          : undefined,
+      }),
+      [availableActions, canEdit, rowMenuStringActions],
+    );
+    const openRowMenu = useCallback(
+      (segmentId: string) => {
+        // The row is not opened: that would grow it under the menu. Every action names its row.
+        rowMenuSelection?.checkForRowMenu(segmentId);
+      },
+      [rowMenuSelection],
+    );
+    const [isApple] = useState(isApplePlatform);
+    const checkForNearEnd = useNearEndPagination({
+      hasMore,
+      isLoadingMore,
+      itemCount: items.length,
+      prefetchDistance: EDITOR_LIST_PREFETCH_ROWS,
+      onNearEnd,
+    });
 
-  const publishVisibleRange = useCallback(
-    (
-      virtualItems: Array<{ index: number; start: number; end: number }>,
-      metrics: { scrollOffset: number; viewportHeight: number },
-    ) => {
-      const range = partitionSideBySideVirtualItems({
-        items: virtualItems,
-        segments: items.map((item) => item.segment),
-        scrollOffset: metrics.scrollOffset,
-        viewportHeight: metrics.viewportHeight,
+    const publishVisibleRange = useCallback(
+      (
+        virtualItems: Array<{ index: number; start: number; end: number }>,
+        metrics: { scrollOffset: number; viewportHeight: number },
+      ) => {
+        const range = partitionSideBySideVirtualItems({
+          items: virtualItems,
+          segments: items.map((item) => item.segment),
+          scrollOffset: metrics.scrollOffset,
+          viewportHeight: metrics.viewportHeight,
+        });
+        // A plural row stands for all its forms.
+        const formIds = new Map(
+          items
+            .filter((item) => item.pluralForms)
+            .map((item) => [item.segment.id, sideBySideListItemSegmentIds(item)]),
+        );
+        const expand = (ids: string[]) => ids.flatMap((id) => formIds.get(id) ?? [id]);
+        onVisibleRangeChange({
+          visibleSegmentIds: expand(range.visibleSegmentIds),
+          loadSegmentIds: expand(range.loadSegmentIds),
+        });
+      },
+      [onVisibleRangeChange, items],
+    );
+
+    const previousSelectedId = useRef<string | null>(null);
+    const getItemKey = useCallback((index: number) => items[index]?.segment.id ?? index, [items]);
+
+    const virtualizer = useVirtualizer({
+      count: items.length,
+      getScrollElement: () => parentRef.current,
+      estimateSize: () => sideBySideRowEstimate(density, oneLine),
+      overscan: 6,
+      getItemKey,
+      onChange: (instance) => {
+        const virtualItems = instance.getVirtualItems();
+        const scrollElement = parentRef.current;
+        checkForNearEnd(virtualItems);
+        publishVisibleRange(virtualItems, {
+          scrollOffset: instance.scrollOffset ?? scrollElement?.scrollTop ?? 0,
+          viewportHeight: instance.scrollRect?.height ?? scrollElement?.clientHeight ?? 0,
+        });
+      },
+    });
+
+    // Rows change height with density and One line per segment: drop the old
+    // measurements and estimates, then measure the rows on screen again. Their resize
+    // observer reports only changes, so a row whose height stayed the same (the open
+    // one, which is never clipped) would otherwise keep the new, shorter estimate and
+    // the rows below would draw over it.
+    const measuredRowSize = useRef(`${density}:${oneLine}`);
+    useLayoutEffect(() => {
+      const rowSize = `${density}:${oneLine}`;
+      if (measuredRowSize.current === rowSize) return;
+      measuredRowSize.current = rowSize;
+      virtualizer.measure();
+      const frame = requestAnimationFrame(() => {
+        parentRef.current
+          ?.querySelectorAll<HTMLElement>("[data-index]")
+          .forEach((row) => virtualizer.measureElement(row));
       });
-      // A plural row stands for all its forms.
-      const formIds = new Map(
-        items
-          .filter((item) => item.pluralForms)
-          .map((item) => [item.segment.id, sideBySideListItemSegmentIds(item)]),
+      return () => cancelAnimationFrame(frame);
+    }, [density, oneLine, virtualizer]);
+
+    useEffect(() => {
+      if (previousSelectedId.current === focusedSegmentId) return;
+      const index = items.findIndex((item) =>
+        sideBySideListItemSegmentIds(item).includes(focusedSegmentId),
       );
-      const expand = (ids: string[]) => ids.flatMap((id) => formIds.get(id) ?? [id]);
-      onVisibleRangeChange({
-        visibleSegmentIds: expand(range.visibleSegmentIds),
-        loadSegmentIds: expand(range.loadSegmentIds),
-      });
-    },
-    [onVisibleRangeChange, items],
-  );
+      if (index < 0) return;
+      previousSelectedId.current = focusedSegmentId;
+      virtualizer.scrollToIndex(index, { align: "auto" });
+    }, [focusedSegmentId, items, virtualizer]);
 
-  const previousSelectedId = useRef<string | null>(null);
-  const getItemKey = useCallback((index: number) => items[index]?.segment.id ?? index, [items]);
-
-  const virtualizer = useVirtualizer({
-    count: items.length,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => sideBySideRowEstimate(density, oneLine),
-    overscan: 6,
-    getItemKey,
-    onChange: (instance) => {
-      const virtualItems = instance.getVirtualItems();
+    useEffect(() => {
+      const virtualItems = virtualizer.getVirtualItems();
       const scrollElement = parentRef.current;
       checkForNearEnd(virtualItems);
       publishVisibleRange(virtualItems, {
-        scrollOffset: instance.scrollOffset ?? scrollElement?.scrollTop ?? 0,
-        viewportHeight: instance.scrollRect?.height ?? scrollElement?.clientHeight ?? 0,
+        scrollOffset: virtualizer.scrollOffset ?? scrollElement?.scrollTop ?? 0,
+        viewportHeight: virtualizer.scrollRect?.height ?? scrollElement?.clientHeight ?? 0,
       });
-    },
-  });
+    }, [checkForNearEnd, publishVisibleRange, virtualizer]);
 
-  // Rows change height with density and One line per segment: drop the old
-  // measurements and estimates, then measure the rows on screen again. Their resize
-  // observer reports only changes, so a row whose height stayed the same (the open
-  // one, which is never clipped) would otherwise keep the new, shorter estimate and
-  // the rows below would draw over it.
-  const measuredRowSize = useRef(`${density}:${oneLine}`);
-  useLayoutEffect(() => {
-    const rowSize = `${density}:${oneLine}`;
-    if (measuredRowSize.current === rowSize) return;
-    measuredRowSize.current = rowSize;
-    virtualizer.measure();
-    const frame = requestAnimationFrame(() => {
-      parentRef.current
-        ?.querySelectorAll<HTMLElement>("[data-index]")
-        .forEach((row) => virtualizer.measureElement(row));
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [density, oneLine, virtualizer]);
-
-  useEffect(() => {
-    if (previousSelectedId.current === focusedSegmentId) return;
-    const index = items.findIndex((item) =>
-      sideBySideListItemSegmentIds(item).includes(focusedSegmentId),
+    useEffect(
+      () => () => {
+        onVisibleRangeChange({ visibleSegmentIds: [], loadSegmentIds: [] });
+      },
+      [onVisibleRangeChange],
     );
-    if (index < 0) return;
-    previousSelectedId.current = focusedSegmentId;
-    virtualizer.scrollToIndex(index, { align: "auto" });
-  }, [focusedSegmentId, items, virtualizer]);
 
-  useEffect(() => {
-    const virtualItems = virtualizer.getVirtualItems();
-    const scrollElement = parentRef.current;
-    checkForNearEnd(virtualItems);
-    publishVisibleRange(virtualItems, {
-      scrollOffset: virtualizer.scrollOffset ?? scrollElement?.scrollTop ?? 0,
-      viewportHeight: virtualizer.scrollRect?.height ?? scrollElement?.clientHeight ?? 0,
-    });
-  }, [checkForNearEnd, publishVisibleRange, virtualizer]);
+    return (
+      <div
+        ref={parentRef}
+        className={cn("min-h-0 flex-1 overflow-auto [overflow-anchor:none]", className)}
+      >
+        <div className="relative w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
+          {virtualizer.getVirtualItems().map((virtualRow) => {
+            const item = items[virtualRow.index];
+            if (!item) {
+              return null;
+            }
+            const pluralForms = item.pluralForms;
+            // A plural row acts on the form being edited: Approve, QA and the menu follow it.
+            const segment =
+              pluralForms?.find((form) => form.id === focusedSegmentId) ?? item.segment;
+            const isFocused = segment.id === focusedSegmentId;
 
-  useEffect(
-    () => () => {
-      onVisibleRangeChange({ visibleSegmentIds: [], loadSegmentIds: [] });
-    },
-    [onVisibleRangeChange],
-  );
-
-  return (
-    <div
-      ref={parentRef}
-      className={cn("min-h-0 flex-1 overflow-auto [overflow-anchor:none]", className)}
-    >
-      <div className="relative w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
-        {virtualizer.getVirtualItems().map((virtualRow) => {
-          const item = items[virtualRow.index];
-          if (!item) {
-            return null;
-          }
-          const pluralForms = item.pluralForms;
-          // A plural row acts on the form being edited: Approve, QA and the menu follow it.
-          const segment = pluralForms?.find((form) => form.id === focusedSegmentId) ?? item.segment;
-          const isFocused = segment.id === focusedSegmentId;
-
-          return (
-            <div
-              key={virtualRow.key}
-              ref={virtualizer.measureElement}
-              data-index={virtualRow.index}
-              // Why a string is locked, a failure or a result floats from its row over the rows after it.
-              className="absolute top-0 start-0 w-full has-data-[slot=locked-note]:z-10 has-data-[slot=string-failure]:z-20 has-data-[slot=string-result]:z-30"
-              style={{ transform: `translateY(${virtualRow.start}px)` }}
-              onMouseDown={
-                onRowSelectGesture
-                  ? (event) => {
-                      // Shift-click would otherwise select the page's text up to this row, and
-                      // either gesture would focus a preview button, which opens the row.
-                      if (rowSelectGesture(event, isApple)) event.preventDefault();
-                    }
-                  : undefined
-              }
-              // Capture, so a handled gesture never reaches a preview button that opens the row.
-              onClickCapture={
-                onRowSelectGesture
-                  ? (event) => {
-                      const gesture = rowSelectGesture(event, isApple);
-                      if (!gesture) return;
-                      event.preventDefault();
-                      event.stopPropagation();
-                      onRowSelectGesture(segment.id, gesture);
-                    }
-                  : undefined
-              }
-            >
-              <RowMenuAreaOrFragment
-                controller={rowMenuSelection ? rowMenu : null}
-                segmentId={segment.id}
-                onOpen={openRowMenu}
+            return (
+              <div
+                key={virtualRow.key}
+                ref={virtualizer.measureElement}
+                data-index={virtualRow.index}
+                // Why a string is locked, a failure or a result floats from its row over the rows after it.
+                className="absolute top-0 start-0 w-full has-data-[slot=locked-note]:z-10 has-data-[slot=string-failure]:z-20 has-data-[slot=string-result]:z-30"
+                style={{ transform: `translateY(${virtualRow.start}px)` }}
+                onMouseDown={
+                  onRowSelectGesture
+                    ? (event) => {
+                        // Shift-click would otherwise select the page's text up to this row, and
+                        // either gesture would focus a preview button, which opens the row.
+                        if (rowSelectGesture(event, isApple)) event.preventDefault();
+                      }
+                    : undefined
+                }
+                // Capture, so a handled gesture never reaches a preview button that opens the row.
+                onClickCapture={
+                  onRowSelectGesture
+                    ? (event) => {
+                        const gesture = rowSelectGesture(event, isApple);
+                        if (!gesture) return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        onRowSelectGesture(segment.id, gesture);
+                      }
+                    : undefined
+                }
               >
-                <SideBySideVirtualRow
-                  segment={segment}
-                  isFocused={isFocused}
-                  isDirty={
-                    pluralForms
-                      ? pluralForms.some((form) => dirtySegmentIds?.has(form.id))
-                      : (dirtySegmentIds?.has(segment.id) ?? false)
-                  }
-                  pluralForms={pluralForms}
-                  canEdit={canEdit}
-                  isTargetLoading={loadingSegmentIds?.has(segment.id) ?? false}
-                  isApproving={isApproving && isFocused}
-                  isSavingDraft={isSavingDraft && isFocused}
-                  isPostingComment={isPostingComment}
-                  isLookingUpContext={isLookingUpContext}
-                  isAiSuggestionLoading={isAiSuggestionLoading && isFocused}
-                  isFormatChecksLoading={
-                    (formatCheckLoadingSegmentIds?.has(segment.id) ?? false) ||
-                    (isFormatChecksLoading && isFocused)
-                  }
-                  isImageBusy={isImageBusy && isFocused}
-                  isImageGenerating={isContentEditorImageGenerating({
-                    isPending: isImageGenerating,
-                    pendingExternalStringId: generatingImageSegmentId,
-                    targetLocale: segment.targetLocale,
-                    externalStringId: segment.id,
-                  })}
-                  canUseAiRecommendation={canUseAiRecommendation}
-                  intelligence={isFocused ? focusedIntelligence : null}
-                  aiRecommendationError={isFocused ? aiRecommendationError : undefined}
-                  aiRecommendationCreditExhausted={isFocused && aiRecommendationCreditExhausted}
-                  formatChecks={
-                    segmentFormatChecks?.[segment.id] ??
-                    (isFocused ? formatChecks : NO_FORMAT_CHECKS)
-                  }
-                  primaryActionLabel={primaryActionLabel}
-                  segmentShareUrl={isFocused ? segmentShareUrl : null}
-                  explainingGuidelineCheckId={explainingGuidelineCheckId}
-                  checkedSegmentIds={checkedSegmentIds}
-                  density={density}
-                  showSegmentNumber={showSegmentNumbers}
-                  showTmMatch={showTmMatchColumn}
-                  tmMatchPercent={tmMatchPercentBySegmentId?.get(segment.id)}
-                  selectable={showSelection && Boolean(onToggleSegmentChecked)}
-                  actions={rowActions}
-                  available={availableActions}
-                  renderRow={renderRow}
-                />
-              </RowMenuAreaOrFragment>
-            </div>
-          );
-        })}
+                <RowMenuAreaOrFragment
+                  controller={rowMenuSelection ? rowMenu : null}
+                  segmentId={segment.id}
+                  onOpen={openRowMenu}
+                >
+                  <SideBySideVirtualRow
+                    segment={segment}
+                    isFocused={isFocused}
+                    isDirty={
+                      pluralForms
+                        ? pluralForms.some((form) => dirtySegmentIds?.has(form.id))
+                        : (dirtySegmentIds?.has(segment.id) ?? false)
+                    }
+                    pluralForms={pluralForms}
+                    canEdit={canEdit}
+                    isTargetLoading={loadingSegmentIds?.has(segment.id) ?? false}
+                    isApproving={isApproving && isFocused}
+                    isSavingDraft={isSavingDraft && isFocused}
+                    isPostingComment={isPostingComment}
+                    isLookingUpContext={isLookingUpContext}
+                    isAiSuggestionLoading={isAiSuggestionLoading && isFocused}
+                    isFormatChecksLoading={
+                      (formatCheckLoadingSegmentIds?.has(segment.id) ?? false) ||
+                      (isFormatChecksLoading && isFocused)
+                    }
+                    isImageBusy={isImageBusy && isFocused}
+                    isImageGenerating={isContentEditorImageGenerating({
+                      isPending: isImageGenerating,
+                      pendingExternalStringId: generatingImageSegmentId,
+                      targetLocale: segment.targetLocale,
+                      externalStringId: segment.id,
+                    })}
+                    canUseAiRecommendation={canUseAiRecommendation}
+                    intelligence={isFocused ? focusedIntelligence : null}
+                    aiRecommendationError={isFocused ? aiRecommendationError : undefined}
+                    aiRecommendationCreditExhausted={isFocused && aiRecommendationCreditExhausted}
+                    formatChecks={
+                      segmentFormatChecks?.[segment.id] ??
+                      (isFocused ? formatChecks : NO_FORMAT_CHECKS)
+                    }
+                    primaryActionLabel={primaryActionLabel}
+                    segmentShareUrl={isFocused ? segmentShareUrl : null}
+                    explainingGuidelineCheckId={explainingGuidelineCheckId}
+                    checkedSegmentIds={checkedSegmentIds}
+                    density={density}
+                    showSegmentNumber={showSegmentNumbers}
+                    showTmMatch={showTmMatchColumn}
+                    tmMatchPercent={tmMatchPercentBySegmentId?.get(segment.id)}
+                    selectable={showSelection && Boolean(onToggleSegmentChecked)}
+                    actions={rowActions}
+                    available={availableActions}
+                    renderRow={renderRow}
+                  />
+                </RowMenuAreaOrFragment>
+              </div>
+            );
+          })}
+        </div>
+        {hasMore ? (
+          <SideBySideMoreRowsPlaceholder height={sideBySideRowEstimate(density, oneLine)} />
+        ) : null}
+        {rowMenuSelection ? (
+          <ContentEditorRowContextMenu
+            controller={rowMenu}
+            selection={rowMenuSelection}
+            row={rowMenuStrings}
+          />
+        ) : null}
       </div>
-      {hasMore ? (
-        <SideBySideMoreRowsPlaceholder height={sideBySideRowEstimate(density, oneLine)} />
-      ) : null}
-      {rowMenuSelection ? (
-        <ContentEditorRowContextMenu
-          controller={rowMenu}
-          selection={rowMenuSelection}
-          row={rowMenuStrings}
-        />
-      ) : null}
-    </div>
-  );
-}
+    );
+  },
+);
 
 function RowMenuAreaOrFragment({
   controller,

@@ -53,6 +53,7 @@ import {
   SAVED,
   skipEditorIntroduction,
   typeTranslation,
+  readUploadedFile,
 } from "../helpers/content-editor-fixture";
 import {
   handTaskTo,
@@ -72,13 +73,13 @@ import {
 import { readJob } from "../helpers/job-page-fixture";
 import {
   addTeammate,
-  applyTemplate,
   claimStepForTeam,
   openNewTemplate,
   readChain,
   saveTemplateDialog,
   startWithoutAi,
   type Teammate,
+  readTemplate,
 } from "../helpers/job-template-fixture";
 import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
 import { expectKeptOut, openMembersPage, readMembership, removeMember } from "../helpers/members";
@@ -329,13 +330,16 @@ async function openMyJobs({ page }: Person) {
   await waitForSettledPage(page);
 }
 
+/** A task's name in a list, which leaves out when a template made it. */
+const listedName = ({ title }: PersonTask) => title.split(" · ")[0]!;
+
 /** Expects My jobs and go-svc to show this freelancer one task, and to refuse the other's. */
 async function expectOnlyTask(person: Person, own: PersonTask, other: PersonTask) {
   const { project } = w();
   const { page } = person;
   await openMyJobs(person);
-  await page.getByText(own.title).first().waitFor({ state: "visible", timeout: UI_TIMEOUT });
-  expect(await page.getByText(other.title).count()).toBe(0);
+  await page.getByText(listedName(own)).first().waitFor({ state: "visible", timeout: UI_TIMEOUT });
+  expect(await page.getByText(listedName(other)).count()).toBe(0);
   const list = await requestAs(person, "GET", "/jobs?relationship=assigned");
   expect(list.status).toBe(200);
   expect((list.body as { jobs: { id: string }[] }).jobs.map(({ id }) => id)).toEqual([own.id]);
@@ -563,7 +567,19 @@ describe.skipIf(!REPORTS_ENABLED)(
         await claimStepForTeam(page, dialog, 1, teamName);
         await claimStepForTeam(page, dialog, 2, teamName);
         await saveTemplateDialog(dialog);
-        await applyTemplate(page, project, { templateName: TEMPLATE, fileNames: [BOOKING] });
+        // Its steps are the whole job. The New job dialog would put a job of its own before them.
+        const template = await readTemplate(project.organizationId);
+        const file = await readUploadedFile(project.projectId, BOOKING);
+        const applied = await requestAs(
+          { identity: w().admin },
+          "POST",
+          `/job-templates/${template.id}/apply`,
+          {
+            projectId: project.projectId,
+            sourceFileIds: [file.storedFileId],
+          },
+        );
+        expect(applied.status, JSON.stringify(applied.body)).toBeLessThan(300);
 
         const chain = await vi.waitFor(async () => {
           const jobs = await readChain(project.projectId);

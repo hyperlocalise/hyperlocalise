@@ -428,6 +428,7 @@ export async function skipRow(page: Page, sourceText: string) {
 
 /** Sends a translated string back to its translator with a reason, from the string's menu. */
 export async function sendBackString(page: Page, row: Locator, reason: string) {
+  await openRow(row);
   await chooseStringAction(page, row, sendBackMessages.sendBackAction);
   const dialog = page.getByRole("dialog", { name: uiText(sendBackMessages.dialogTitle) });
   await dialog

@@ -167,7 +167,12 @@ export async function readUploadedFile(projectId: string, sourcePath: string): P
         schema.repositorySourceFileVersions.repositorySourceFileId,
       ),
     )
-    .where(eq(schema.repositorySourceFiles.projectId, projectId));
+    .where(
+      and(
+        eq(schema.repositorySourceFiles.projectId, projectId),
+        eq(schema.repositorySourceFiles.sourcePath, sourcePath),
+      ),
+    );
   const keys = await db
     .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
     .from(schema.projectTranslationKeys)
