@@ -148,6 +148,7 @@ const SIGNAL_KINDS: readonly ScopeKind[] = [
   ScopeKind.WORKSPACE_TASKS,
   ScopeKind.PERSON_TASKS,
   ScopeKind.WORKSPACE_GUIDELINES,
+  ScopeKind.PROJECT_PROGRESS,
 ];
 
 /** Whether the browser keeps a scope's rows. A status is of no use on the next visit. */
@@ -198,6 +199,7 @@ export function editText({ mutation: { intent }, valueText }: Pending): string |
       return intent.value.text;
     case "addQueryReply":
       return intent.value.body;
+    case "createQuery":
     case "updateQuery":
       return (
         [intent.value.title, intent.value.description].filter(Boolean).join("\n\n") || undefined
@@ -362,6 +364,34 @@ export function overlay(cache: EditedRows, edit: Pending, owner: Owner, version?
           resolvedByUserId: resolved ? owner.userId : "",
           resolvedByName: "",
           version: version ?? existing.version,
+        }),
+      );
+      return;
+    }
+    case "createQuery": {
+      const {
+        queryId,
+        issueType,
+        status,
+        $typeName: _type,
+        $unknown: _unknown,
+        ...fields
+      } = intent.value;
+      const existing = cache.queries.get(queryId);
+      if (existing && (version === undefined || isKnown(existing, version))) return;
+      const createdAt = timestampFromMs(edit.createdAt ?? 0);
+      cache.queries.set(
+        queryId,
+        create(QuerySchema, {
+          ...fields,
+          id: queryId,
+          issueType: issueType || "general_question",
+          ...withStatus(status || "open", createdAt),
+          reporterUserId: owner.userId,
+          assigneeName: edit.assigneeName ?? "",
+          createdAt,
+          updatedAt: createdAt,
+          version: version ?? BigInt(0),
         }),
       );
       return;
