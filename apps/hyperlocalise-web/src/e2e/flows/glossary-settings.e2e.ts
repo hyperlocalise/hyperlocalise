@@ -15,6 +15,7 @@
  * match, which languages every concept needs, and going back to an earlier version of a concept.
  */
 import { changedTextMessages } from "@/components/ui/changed-text.messages";
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
@@ -28,7 +29,7 @@ import { glossaryConceptHistoryMessages as historyMessages } from "@/packages/gl
 import { glossaryConceptEditorMessages as detailMessages } from "@/packages/glossaries/editing-concepts/glossary-concept-editor.messages";
 import { glossaryProjectsDialogMessages as projectsMessages } from "@/packages/glossaries/editing-glossaries/glossary-projects-dialog.messages";
 import { glossarySettingsPanelMessages as messages } from "@/packages/glossaries/editing-glossaries/glossary-settings-panel.messages";
-import { contentEditorIntelligencePanelMessages as panel } from "@/components/content-editor/shared/content-editor.messages";
+import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -146,7 +147,11 @@ async function expectEditorOffers(
     has: page.getByText(expected.target, { exact: true }),
   });
   await card.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  await expectTermStatus(card, expected.target, uiText(panel.glossaryPreferred));
+  await expectTermStatus(
+    card,
+    expected.target,
+    uiText(glossaryConceptCardMessages.glossaryPreferred),
+  );
   expect(await glossaryGuidance(page).getByText(expected.not, { exact: true }).count()).toBe(0);
 }
 
@@ -313,7 +318,7 @@ describe("glossary settings, priority and restore", () => {
       expect(await readGlossaryOrder(project.projectId)).toEqual([brand.id, product.id]);
       expect(await offeredTerms(owner, project, STRING)).toEqual(fromBrand);
       await cancelled
-        .getByRole("button", { name: uiText(projectsMessages.cancel), exact: true })
+        .getByRole("button", { name: uiText(formDialogMessages.cancel), exact: true })
         .click();
       await cancelled.waitFor({ state: "hidden" });
       expect(await readGlossaryOrder(project.projectId)).toEqual([brand.id, product.id]);

@@ -1,0 +1,154 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { FileLabel } from "@/components/ui/file-label";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import { useState } from "react";
+import { FormattedMessage, useIntl } from "react-intl";
+import { FileIcon } from "@phosphor-icons/react";
+
+import { Box } from "@/components/ui/layout/box";
+import { PropertyPill } from "@/components/ui/property-menu";
+import { LoadError } from "@/components/ui/load-error";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandItems,
+  CommandList,
+  CommandSeparator,
+} from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+import { issueSourcePathPickerMessages as messages } from "./issue-source-path-picker.messages";
+import {
+  buildIssueSourcePathOptions,
+  type IssueSourceFileOption,
+} from "./issue-source-path-options";
+
+/** The files of the project, to choose the one a query is about. */
+export type IssueSourceFiles = {
+  items: IssueSourceFileOption[];
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+};
+
+const CLEAR_SOURCE_PATH_VALUE = "__clear_source_path__";
+
+export function IssueSourcePathPicker({
+  files,
+  value,
+  emptyValue,
+  disabled = false,
+  onChange,
+}: {
+  files: IssueSourceFiles;
+  value: string | null;
+  emptyValue: string;
+  disabled?: boolean;
+  onChange: (sourcePath: string | null) => void;
+}) {
+  const intl = useIntl();
+  const [open, setOpen] = useState(false);
+  const options = buildIssueSourcePathOptions(files.items, value);
+  const linked = Boolean(value?.trim());
+  const triggerLabel = value?.trim() ? value : emptyValue;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <PropertyPill
+            // The name tells files apart in a slim panel. The list and the label have the path.
+            icon={
+              value?.trim() ? (
+                <FileKindIcon path={value} size="small" />
+              ) : (
+                <FileIcon aria-hidden className="text-subtle-foreground" />
+              )
+            }
+            empty={!linked}
+            disabled={disabled}
+            aria-label={`${intl.formatMessage(messages.triggerAria)}: ${triggerLabel}`}
+          />
+        }
+      >
+        {linked ? triggerLabel.split("/").at(-1) : triggerLabel}
+      </PopoverTrigger>
+      <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
+        <Command>
+          <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
+          <CommandList>
+            <CommandGroup>
+              <CommandItem
+                value={CLEAR_SOURCE_PATH_VALUE}
+                checked={!value?.trim()}
+                onSelect={() => {
+                  onChange(null);
+                  setOpen(false);
+                }}
+              >
+                <FormattedMessage {...messages.clear} />
+              </CommandItem>
+            </CommandGroup>
+            <CommandSeparator />
+            {files.isError ? null : (
+              <CommandGroup heading={intl.formatMessage(messages.filesGroup)}>
+                <CommandItems
+                  items={options}
+                  search={(file) => ({ label: file.filename, keywords: [file.sourcePath] })}
+                >
+                  {(file) => (
+                    <CommandItem
+                      key={file.sourcePath}
+                      value={file.sourcePath}
+                      checked={value === file.sourcePath}
+                      onSelect={() => {
+                        onChange(file.sourcePath);
+                        setOpen(false);
+                      }}
+                    >
+                      <FileLabel path={file.sourcePath} />
+                    </CommandItem>
+                  )}
+                </CommandItems>
+              </CommandGroup>
+            )}
+          </CommandList>
+          {files.isError ? (
+            <Box paddingX="1.5u" paddingY="0.5u">
+              <LoadError
+                size="compact"
+                title={<FormattedMessage {...messages.loadError} />}
+                onRetry={files.onRetry}
+                frame="none"
+              />
+            </Box>
+          ) : (
+            <CommandEmpty>
+              {files.isLoading ? (
+                <FormattedMessage {...messages.loading} />
+              ) : (
+                <FormattedMessage {...messages.empty} />
+              )}
+            </CommandEmpty>
+          )}
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}

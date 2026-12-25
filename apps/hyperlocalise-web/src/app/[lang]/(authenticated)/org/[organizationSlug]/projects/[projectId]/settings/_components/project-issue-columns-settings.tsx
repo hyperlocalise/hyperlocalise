@@ -37,8 +37,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
-import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
+import { IssueColumnIcon } from "@/packages/queries/customizing-columns/issue-column-icon";
+import { IssueColumnIconPicker } from "@/packages/queries/customizing-columns/issue-column-icon-picker";
 import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -50,14 +50,14 @@ import {
 import {
   ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS,
   type IssueSheetColumn,
-} from "../../../../_components/issue-detail/issue-sheet-column-types";
+} from "@/packages/queries/answering-queries/issue-sheet-column-types";
 import {
   issueSheetColumnsQueryKey,
   useIssueSheetColumnsQuery,
 } from "../../../../_components/issue-detail/use-issue-sheet-columns-query";
-import { IssueSheetColumnTypeIcon } from "../../issue-sheet/_components/issue-sheet-column-type-icon";
-import { IssueSheetCreateColumnDialog } from "../../issue-sheet/_components/issue-sheet-create-column-dialog";
-import { ProjectIssueColumnEditDialog } from "./project-issue-column-edit-dialog";
+import { IssueColumnTypeIcon } from "@/packages/queries/customizing-columns/issue-column-type-icon";
+import { WorkspaceCreateColumnDialog } from "../../issue-sheet/_components/workspace-create-column-dialog";
+import { WorkspaceEditColumnDialog } from "./workspace-edit-column-dialog";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 import { moveColumnIdInGroup } from "./project-issue-columns-order";
 import { projectIssueColumnsSettingsMessages as messages } from "./project-issue-columns-settings.messages";
@@ -245,7 +245,7 @@ export function ProjectIssueColumnsSettings({
               )}
             </Badge>
             <Badge variant="secondary">
-              <IssueSheetColumnTypeIcon type={column.type} />
+              <IssueColumnTypeIcon type={column.type} />
               {columnTypeLabel(intl, column.type)}
             </Badge>
             {column.hidden ? (
@@ -430,7 +430,7 @@ export function ProjectIssueColumnsSettings({
         </Box>
       ) : null}
 
-      <IssueSheetCreateColumnDialog
+      <WorkspaceCreateColumnDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
         organizationSlug={organizationSlug}
@@ -443,7 +443,7 @@ export function ProjectIssueColumnsSettings({
       />
 
       {edited ? (
-        <ProjectIssueColumnEditDialog
+        <WorkspaceEditColumnDialog
           key={edited.opened}
           open={editOpen}
           onOpenChange={setEditOpen}

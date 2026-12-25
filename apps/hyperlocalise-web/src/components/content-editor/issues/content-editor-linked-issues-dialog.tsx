@@ -17,10 +17,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  IssueSheetCreateIssueDialog,
-  type IssueSheetCreateStringLink,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
+import { WorkspaceCreateIssueDialog } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/workspace-create-issue-dialog";
+import type { NewIssueStringLink } from "@/packages/queries/creating-queries/create-issue-dialog";
 import { Row } from "@/components/ui/layout/row";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
@@ -205,7 +203,7 @@ export function ContentEditorLinkedIssuesDialog({
 
   // Keep a stable identity so the create form does not reinitialize (and discard
   // in-progress edits) whenever this dialog rerenders.
-  const createStringLink = useMemo<IssueSheetCreateStringLink | null>(() => {
+  const createStringLink = useMemo<NewIssueStringLink | null>(() => {
     if (!segment) {
       return null;
     }
@@ -365,7 +363,7 @@ export function ContentEditorLinkedIssuesDialog({
       </Dialog>
 
       {createStringLink ? (
-        <IssueSheetCreateIssueDialog
+        <WorkspaceCreateIssueDialog
           open={createOpen}
           onOpenChange={setCreateOpen}
           organizationSlug={organizationSlug}

@@ -673,8 +673,8 @@ export const hyperlabLibraryMessages = defineMessages({
   },
   columnFlagValue: {
     defaultMessage: "Flag",
-    id: "kr+Ar8nrql",
-    description: "Assignments table column for whether the flag is on, and its value",
+    id: "zPlZ0vsV3y",
+    description: "Assignments table column and dialog row for whether the flag is on",
   },
   columnActions: {
     defaultMessage: "Actions",

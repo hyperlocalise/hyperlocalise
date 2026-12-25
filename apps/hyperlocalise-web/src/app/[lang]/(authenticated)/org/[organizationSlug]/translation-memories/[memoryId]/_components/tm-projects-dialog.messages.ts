@@ -161,10 +161,10 @@ export const tmProjectsDialogMessages = defineMessages({
     id: "5jw1Q0kwBX",
     description: "Note on what the roles of a translation memory let a project do",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "n6JhFFJSwp",
-    description: "Button that closes the projects dialog without saving",
+  close: {
+    defaultMessage: "Close",
+    id: "31lK18Pbbr",
+    description: "Closes the projects of a translation memory for people who can't change them",
   },
   save: {
     defaultMessage: "Save changes",
@@ -173,14 +173,14 @@ export const tmProjectsDialogMessages = defineMessages({
   },
   saveFailed: {
     defaultMessage: "Couldn't save the projects",
-    id: "27M0qpI/sN",
-    description: "Toast when the projects of a translation memory could not be saved",
+    id: "v+NYa7FHdH",
+    description: "Warning when the projects of a translation memory could not be saved",
   },
   stale: {
     defaultMessage:
       "Someone else changed these projects. The list is up to date now, so make your changes again.",
-    id: "zrKdQH+sta",
+    id: "+5tOcDS1np",
     description:
-      "Toast when the projects of a translation memory changed while the person was editing them",
+      "Warning when the projects of a translation memory changed while the person was editing them",
   },
 });

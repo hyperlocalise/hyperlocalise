@@ -136,7 +136,7 @@ import type { ContentEditorDensity } from "@/components/content-editor/workspace
 import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
 import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
-import { glossarySourceTermsToHighlight } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
+import { glossarySourceTermsToHighlight } from "@/packages/content-editor/using-glossaries/glossary-checks";
 import { MatchScore } from "@/components/ui/match-score";
 import { bestInlineTmMatch } from "@/packages/content-editor/reusing-translations/tm-match-quality";
 import {

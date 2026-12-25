@@ -20,11 +20,13 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
 import { wordCompletionMessages } from "@/components/content-editor/editor/word-completion/word-completion.messages";
 import {
-  contentEditorGlossaryChecksMessages,
-  contentEditorIntelligencePanelMessages,
   contentEditorSideBySidePanelMessages,
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
+import { addToGlossaryMessages } from "../../packages/content-editor/using-glossaries/add-to-glossary.messages";
+import { glossaryGuidanceMessages } from "../../packages/content-editor/using-glossaries/glossary-guidance.messages";
+import { contentEditorGlossaryChecksMessages } from "../../packages/content-editor/using-glossaries/glossary-checks.messages";
 import { db, schema } from "@/lib/database/client";
 import { memoryMatchScore } from "@/lib/reporting/memory-match-index";
 
@@ -85,7 +87,6 @@ const UI_TIMEOUT_MS = 30_000;
 /** Long enough for a key press or a check to have reached the page, had it done anything. */
 const SETTLE_MS = 2_000;
 
-const panel = contentEditorIntelligencePanelMessages;
 const checks = contentEditorGlossaryChecksMessages;
 
 // Seeded values. Every match and warning below comes from one of these.
@@ -175,7 +176,11 @@ describe("glossary and translation memory help in the editor", () => {
         await card
           .getByText(glossary.name, { exact: true })
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        await expectTermStatus(card, "paiement", uiText(panel.glossaryPreferred));
+        await expectTermStatus(
+          card,
+          "paiement",
+          uiText(glossaryConceptCardMessages.glossaryPreferred),
+        );
         // The open row marks the glossary term in its source.
         await vi.waitFor(
           async () =>
@@ -532,17 +537,20 @@ describe("glossary and translation memory help in the editor", () => {
         await openEditorTool(page, "glossary");
         const guidance = glossaryGuidance(page);
         const addConcept = () =>
-          guidance.getByRole("button", { name: uiText(panel.addToGlossaryAction), exact: true });
+          guidance.getByRole("button", {
+            name: uiText(addToGlossaryMessages.addToGlossaryAction),
+            exact: true,
+          });
         await addConcept().first().click({ timeout: UI_TIMEOUT_MS });
         await guidance
-          .getByLabel(uiText(panel.addToGlossaryPrimaryLabel), { exact: true })
+          .getByLabel(uiText(addToGlossaryMessages.addToGlossaryPrimaryLabel), { exact: true })
           .fill("wishlist");
         await guidance
-          .getByLabel(uiText(panel.addToGlossaryTargetLabel), { exact: true })
+          .getByLabel(uiText(addToGlossaryMessages.addToGlossaryTargetLabel), { exact: true })
           .fill("liste de souhaits");
         await addConcept().first().click();
         await page
-          .getByText(uiText(panel.addToGlossarySuccess), { exact: true })
+          .getByText(uiText(addToGlossaryMessages.addToGlossarySuccess), { exact: true })
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
@@ -655,7 +663,11 @@ describe("glossary and translation memory help in the editor", () => {
         await openEditorTool(page, "glossary");
         const cart = conceptCard(page, "cart");
         await cart.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        await expectTermStatus(cart, "chariot", uiText(panel.glossaryNotRecommended));
+        await expectTermStatus(
+          cart,
+          "chariot",
+          uiText(glossaryConceptCardMessages.glossaryNotRecommended),
+        );
         await openEditorTool(page, "qa");
         await typeTranslation(page, cartRow, "Ajouter au chariot");
         await expectQaCheck(page, forbiddenChariot);
@@ -665,7 +677,7 @@ describe("glossary and translation memory help in the editor", () => {
         await openRow(basketRow);
         await openEditorTool(page, "glossary");
         await glossaryGuidance(page)
-          .getByText(uiPattern(panel.glossaryGuidanceEmptyTitle))
+          .getByText(uiPattern(glossaryGuidanceMessages.glossaryGuidanceEmptyTitle))
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await openEditorTool(page, "qa");
@@ -690,11 +702,19 @@ describe("glossary and translation memory help in the editor", () => {
         await openEditorTool(page, "glossary");
         const card = conceptCard(page, "checkout");
         await card.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        await expectTermStatus(card, "caisse", uiText(panel.glossaryObsolete));
-        await expectTermStatus(card, "paiement", uiText(panel.glossaryPreferred));
+        await expectTermStatus(
+          card,
+          "caisse",
+          uiText(glossaryConceptCardMessages.glossaryObsolete),
+        );
+        await expectTermStatus(
+          card,
+          "paiement",
+          uiText(glossaryConceptCardMessages.glossaryPreferred),
+        );
         expect(
           await conceptTermRow(card, "caisse")
-            .getByText(uiText(panel.glossaryPreferred), { exact: true })
+            .getByText(uiText(glossaryConceptCardMessages.glossaryPreferred), { exact: true })
             .count(),
         ).toBe(0);
 
@@ -765,7 +785,11 @@ describe("glossary and translation memory help in the editor", () => {
         await openEditorTool(page, "glossary");
         const card = conceptCard(page, "checkout");
         await card.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        await expectTermStatus(card, "paiement", uiText(panel.glossaryPreferred));
+        await expectTermStatus(
+          card,
+          "paiement",
+          uiText(glossaryConceptCardMessages.glossaryPreferred),
+        );
         const guidance = glossaryGuidance(page);
         expect(await guidance.getByText(OTHER_TERM, { exact: true }).count()).toBe(0);
         expect(await guidance.getByText(otherGlossary.name, { exact: true }).count()).toBe(0);
@@ -799,7 +823,10 @@ describe("glossary and translation memory help in the editor", () => {
         await conceptCard(page, "checkout").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         // Translators contribute to their team's glossary, so the editor offers Add concept.
         await glossaryGuidance(page)
-          .getByRole("button", { name: uiText(panel.addToGlossaryAction), exact: true })
+          .getByRole("button", {
+            name: uiText(addToGlossaryMessages.addToGlossaryAction),
+            exact: true,
+          })
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 

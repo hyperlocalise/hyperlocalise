@@ -20,7 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
-import { IssueAssigneeMenu } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-menu";
+import { IssueAssigneeMenu } from "@/packages/queries/tracking-queries/issue-assignee-menu";
 import type { AssignableIssueMember } from "@/packages/queries/tracking-queries/issue-assignee-picker";
 import { Button } from "@/components/ui/button";
 import {

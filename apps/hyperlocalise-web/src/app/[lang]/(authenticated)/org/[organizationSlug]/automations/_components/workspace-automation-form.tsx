@@ -60,6 +60,7 @@ import {
   siSanity,
   siStoryblok,
   siZendesk,
+  siNotion,
   siWebflow,
   siGoogledrive,
 } from "simple-icons";
@@ -207,6 +208,8 @@ import { WorkspaceAutomationWebflowSettings } from "./workspace-automation-webfl
 import { WorkspaceAutomationStoryblokSettings } from "./workspace-automation-storyblok-settings";
 import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
 import { WorkspaceAutomationZendeskSettings } from "./workspace-automation-zendesk-settings";
+import { WorkspaceAutomationNotionSettings } from "./workspace-automation-notion-settings";
+import { NOTION_PIPES_SLUG } from "@/lib/notion/constants";
 import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
 import type { WebflowConnectionSummary } from "@/lib/webflow/types";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -671,6 +674,18 @@ function toolCount(form: WorkspaceAutomationFormState) {
     Number(form.ahrefsEnabled) +
     Number(form.intercomEnabled) +
     Number(form.sanityEnabled) +
+    Number(form.webflowEnabled) +
+    Number(form.storyblokEnabled) +
+    Number(form.zendeskEnabled) +
+    Number(form.notionEnabled) +
+    Number(form.googleDriveEnabled) +
+    Number(form.brazeEnabled) +
+    Number(form.brazeCampaignsEnabled) +
+    Number(form.customerIoEnabled) +
+    Number(form.loopsEnabled) +
+    Number(form.iterableEnabled) +
+    Number(form.hubspotEnabled) +
+    Number(form.mailchimpEnabled) +
     Number(form.webSearchEnabled)
   );
 }
@@ -1161,6 +1176,7 @@ function AddToolMenu({
   webflowConnected,
   storyblokConnected,
   zendeskConnected,
+  notionConnected,
   brazeConnected,
   customerIoConnected,
   iterableConnected,
@@ -1193,6 +1209,7 @@ function AddToolMenu({
   webflowConnected: boolean;
   storyblokConnected: boolean;
   zendeskConnected: boolean;
+  notionConnected: boolean;
   brazeConnected: boolean;
   customerIoConnected: boolean;
   iterableConnected: boolean;
@@ -1581,6 +1598,22 @@ function AddToolMenu({
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
                 </DropdownMenuHint>
               ) : !zendeskConnected ? (
+                <DropdownMenuHint>
+                  <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
+                </DropdownMenuHint>
+              ) : null}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={form.notionEnabled || !notionConnected}
+              onClick={() => onChange({ ...form, notionEnabled: true })}
+            >
+              <AutomationToolMenuIcon icon={siNotion} />
+              <FormattedMessage {...workspaceAutomationFormMessages.syncNotionTitle} />
+              {form.notionEnabled ? (
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
+                </DropdownMenuHint>
+              ) : !notionConnected ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...choosingTriggersMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
@@ -2174,6 +2207,7 @@ const SKILL_INTEGRATION_LABELS: Record<WorkspaceAutomationSkillIntegration, Mess
   webflow: workspaceAutomationFormMessages.skillIntegrationWebflow,
   storyblok: workspaceAutomationFormMessages.skillIntegrationStoryblok,
   zendesk: workspaceAutomationFormMessages.skillIntegrationZendesk,
+  notion: workspaceAutomationFormMessages.skillIntegrationNotion,
   google_drive: workspaceAutomationFormMessages.skillIntegrationGoogleDrive,
   braze: workspaceAutomationFormMessages.skillIntegrationBraze,
   customer_io: workspaceAutomationFormMessages.skillIntegrationCustomerIo,
@@ -2226,6 +2260,8 @@ const SKILL_BRAND_ICONS: Partial<Record<WorkspaceAutomationSkillTool, SimpleIcon
   push_storyblok_translations: siStoryblok,
   import_zendesk_articles: siZendesk,
   push_zendesk_translations: siZendesk,
+  import_notion_pages: siNotion,
+  push_notion_translations: siNotion,
 };
 
 const SKILL_TOOL_ICONS: Partial<Record<WorkspaceAutomationSkillTool, Icon>> = {
@@ -2596,6 +2632,7 @@ function ToolsSettings({
   webflowConnected,
   storyblokConnected,
   zendeskConnected,
+  notionConnected,
   webflowConnections,
   storyblokConnections,
   zendeskConnections,
@@ -2638,6 +2675,7 @@ function ToolsSettings({
   webflowConnected: boolean;
   storyblokConnected: boolean;
   zendeskConnected: boolean;
+  notionConnected: boolean;
   webflowConnections: WebflowConnectionSummary[];
   storyblokConnections: StoryblokConnectionSummary[];
   zendeskConnections: ZendeskConnectionSummary[];
@@ -3576,6 +3614,44 @@ function ToolsSettings({
           </EditorRow>
         ) : null}
 
+        {form.notionEnabled ? (
+          <EditorRow
+            icon={<AutomationToolMenuIcon icon={siNotion} />}
+            tone="external"
+            title={
+              <>
+                <Text tagName="span" size="inherit">
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncNotionTitle} />
+                </Text>
+                {!notionConnected ? (
+                  <Badge variant="secondary">
+                    <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
+                  </Badge>
+                ) : null}
+              </>
+            }
+            description={intl.formatMessage(workspaceAutomationFormMessages.syncNotionDescription)}
+            action={
+              <DeleteToolButton
+                disabled={disabled}
+                requiredBySkills={skillTools.get("import_notion_pages")}
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncNotion)}
+                onClick={() => onChange({ ...form, notionEnabled: false })}
+              />
+            }
+          >
+            <WorkspaceAutomationNotionSettings
+              organizationSlug={organizationSlug}
+              form={form}
+              errors={errors}
+              notionConnected={notionConnected}
+              disabled={disabled}
+              onChange={onChange}
+            />
+            <FieldError size="xsmall">{errors.notion}</FieldError>
+          </EditorRow>
+        ) : null}
+
         {form.brazeEnabled ? (
           <EditorRow
             icon={<BrazeToolIcon />}
@@ -4384,6 +4460,7 @@ function ToolsSettings({
           webflowConnected={webflowConnected}
           storyblokConnected={storyblokConnected}
           zendeskConnected={zendeskConnected}
+          notionConnected={notionConnected}
           brazeConnected={brazeConnected}
           customerIoConnected={customerIoConnected}
           iterableConnected={iterableConnected}
@@ -4815,6 +4892,18 @@ export function WorkspaceAutomationEditor({
     },
   });
 
+  const notionPipesQuery = useQuery({
+    queryKey: ["pipes", organizationSlug, NOTION_PIPES_SLUG],
+    queryFn: async () => {
+      try {
+        const { pipe } = await goSvcClient.pipes.get(organizationSlug, NOTION_PIPES_SLUG);
+        return pipe;
+      } catch {
+        throw new Error("Couldn't load Notion connection");
+      }
+    },
+  });
+
   const ahrefsPipesQuery = useQuery({
     queryKey: ["pipes", organizationSlug, AHREFS_PIPES_SLUG],
     queryFn: async () => {
@@ -4886,6 +4975,7 @@ export function WorkspaceAutomationEditor({
   const storyblokConnected = storyblokConnections.length > 0;
   const zendeskConnections = zendeskConnectionsQuery.data ?? [];
   const zendeskConnected = zendeskConnections.length > 0;
+  const notionConnected = Boolean(notionPipesQuery.data?.connected);
   const mcpServerConnections = mcpServerConnectionsQuery.data ?? [];
   const semrushConnections = semrushConnectionsQuery.data ?? [];
   const zernioConnections = zernioConnectionsQuery.data ?? [];
@@ -4938,6 +5028,7 @@ export function WorkspaceAutomationEditor({
     webflow: webflowConnectionsQuery.isSuccess ? webflowConnected : undefined,
     storyblok: storyblokConnectionsQuery.isSuccess ? storyblokConnected : undefined,
     zendesk: zendeskConnectionsQuery.isSuccess ? zendeskConnected : undefined,
+    notion: notionPipesQuery.isSuccess ? notionConnected : undefined,
     google_drive: googleDrivePipesQuery.isSuccess ? googleDriveConnected : undefined,
     braze: brazePipesQuery.isSuccess ? brazeConnected : undefined,
     customer_io: customerIoPipesQuery.isSuccess ? customerIoConnected : undefined,
@@ -5018,6 +5109,7 @@ export function WorkspaceAutomationEditor({
     !webflowConnectionsQuery.isPending &&
     !storyblokConnectionsQuery.isPending &&
     !zendeskConnectionsQuery.isPending &&
+    !notionPipesQuery.isPending &&
     !brazePipesQuery.isPending &&
     !customerIoPipesQuery.isPending &&
     !iterablePipesQuery.isPending &&
@@ -5247,6 +5339,7 @@ export function WorkspaceAutomationEditor({
             webflowConnections={webflowConnections}
             storyblokConnected={storyblokConnected}
             zendeskConnected={zendeskConnected}
+            notionConnected={notionConnected}
             storyblokConnections={storyblokConnections}
             zendeskConnections={zendeskConnections}
             brazeConnected={brazeConnected}

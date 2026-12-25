@@ -48,6 +48,7 @@ export const AUTOMATION_ASSISTANT_INTEGRATION_LABELS: Record<
   webflow: workspaceAutomationFormMessages.skillIntegrationWebflow,
   storyblok: workspaceAutomationFormMessages.skillIntegrationStoryblok,
   zendesk: workspaceAutomationFormMessages.skillIntegrationZendesk,
+  notion: workspaceAutomationFormMessages.skillIntegrationNotion,
   google_drive: workspaceAutomationFormMessages.skillIntegrationGoogleDrive,
   braze: workspaceAutomationFormMessages.skillIntegrationBraze,
   customer_io: workspaceAutomationFormMessages.skillIntegrationCustomerIo,

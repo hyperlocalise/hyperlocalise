@@ -59,6 +59,7 @@ import {
 import { WebflowDataClient } from "@/lib/webflow/client";
 import { loadWebflowConnectionWithToken } from "@/lib/webflow/webflow-connection-access";
 import { loadStoryblokConnectionWithToken } from "@/lib/storyblok/storyblok-connection-access";
+import { getNotionPipesConnectionStatus, resolveNotionPipesWorkosUserId } from "@/lib/notion/pipes";
 import { getZendeskConnection } from "@/lib/zendesk/connections";
 import {
   areWebflowSourceLocalesCompatible,
@@ -117,6 +118,7 @@ import {
   hasWorkspaceAutomationWebflowTool,
   hasWorkspaceAutomationStoryblokTool,
   hasWorkspaceAutomationZendeskTool,
+  hasWorkspaceAutomationNotionTool,
   hasWorkspaceAutomationListIssuesTool,
   hoistLegacyWorkspaceAutomationProjectId,
   normalizeRepositoryTarget,
@@ -1293,12 +1295,51 @@ export async function validateWorkspaceAutomationIntegrations(input: {
     }
   }
 
+  if (input.toolConfig.notion?.enabled) {
+    const { sources, workosUserId } = input.toolConfig.notion;
+    if (!workosUserId) {
+      return err({
+        code: "notion_not_connected",
+        message: "Connect Notion in Integrations before using it.",
+      });
+    }
+    const status = await getNotionPipesConnectionStatus({
+      localOrganizationId: input.organizationId,
+      workosUserId,
+    });
+    if (isErr(status)) {
+      return err({
+        code: "notion_unavailable",
+        message: "Notion isn't available right now. Contact support if this continues.",
+      });
+    }
+    if (status.value.needsReauthorization) {
+      return err({
+        code: "notion_needs_reauthorization",
+        message: "Reconnect Notion in Integrations, then try again.",
+      });
+    }
+    if (!status.value.connected) {
+      return err({
+        code: "notion_not_connected",
+        message: "Connect Notion in Integrations before using it.",
+      });
+    }
+    if (sources.length === 0) {
+      return err({
+        code: "notion_sources_required",
+        message: "Choose at least one Notion page or database.",
+      });
+    }
+  }
+
   const cmsToolCount = [
     hasWorkspaceAutomationIntercomTool(input.toolConfig),
     hasWorkspaceAutomationSanityTool(input.toolConfig),
     hasWorkspaceAutomationWebflowTool(input.toolConfig),
     hasWorkspaceAutomationStoryblokTool(input.toolConfig),
     hasWorkspaceAutomationZendeskTool(input.toolConfig),
+    hasWorkspaceAutomationNotionTool(input.toolConfig),
     hasWorkspaceAutomationBrazeTool(input.toolConfig),
     hasWorkspaceAutomationBrazeCampaignsTool(input.toolConfig),
     hasWorkspaceAutomationLoopsTool(input.toolConfig),
@@ -1316,6 +1357,7 @@ export async function validateWorkspaceAutomationIntegrations(input: {
       !hasWorkspaceAutomationWebflowTool(input.toolConfig) &&
       !hasWorkspaceAutomationStoryblokTool(input.toolConfig) &&
       !hasWorkspaceAutomationZendeskTool(input.toolConfig) &&
+      !hasWorkspaceAutomationNotionTool(input.toolConfig) &&
       !hasWorkspaceAutomationLoopsTool(input.toolConfig) &&
       !hasWorkspaceAutomationHubspotTool(input.toolConfig) &&
       !hasWorkspaceAutomationMailchimpTool(input.toolConfig) &&
@@ -1980,6 +2022,22 @@ async function stampPipesUsersOnToolConfig(input: {
       ...toolConfig,
       googleDrive: {
         ...toolConfig.googleDrive,
+        enabled: true,
+        ...(workosUserId ? { workosUserId } : {}),
+      },
+    };
+  }
+
+  if (toolConfig.notion?.enabled) {
+    const workosUserId = await resolveNotionPipesWorkosUserId({
+      workosUserId: input.actorWorkosUserId,
+      localUserId: input.authorUserId,
+    });
+
+    toolConfig = {
+      ...toolConfig,
+      notion: {
+        ...toolConfig.notion,
         enabled: true,
         ...(workosUserId ? { workosUserId } : {}),
       },

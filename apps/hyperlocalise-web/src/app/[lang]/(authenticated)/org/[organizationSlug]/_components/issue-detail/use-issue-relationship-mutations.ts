@@ -19,8 +19,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { issueFeedQueryKey } from "./use-issue-feed";
 import { ISSUE_RELATIONSHIPS_QUERY_PREFIX } from "./use-issue-relationships-query";
-
-export type IssueRelationshipRequestKind = "related" | "blocks" | "blocked_by" | "duplicate_of";
+import type { IssueRelationshipRequestKind } from "@/packages/queries/answering-queries/issue-relationship";
 
 export function useIssueRelationshipMutations({
   organizationSlug,
@@ -84,9 +83,5 @@ export function useIssueRelationshipMutations({
     onSuccess: invalidate,
   });
 
-  return {
-    createRelationship,
-    deleteRelationship,
-    isPending: createRelationship.isPending || deleteRelationship.isPending,
-  };
+  return { createRelationship, deleteRelationship };
 }

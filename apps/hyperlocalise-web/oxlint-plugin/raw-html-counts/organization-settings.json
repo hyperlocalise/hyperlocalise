@@ -1,0 +1,9 @@
+{
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-log-list.tsx": 1,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/all-api-keys-table.tsx": 2,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-nav.tsx": 2,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/settings-page-chrome.tsx": 2,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/billing/_components/billing-card.tsx": 2,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/billing/_components/billing-settings-content.tsx": 3,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-page-view.tsx": 1
+}

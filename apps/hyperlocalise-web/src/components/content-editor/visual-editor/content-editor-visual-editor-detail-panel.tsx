@@ -23,7 +23,8 @@ import { ContentEditorEditorCommentsSection } from "@/components/content-editor/
 import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
 import { ContentEditorEditorSourceSection } from "@/components/content-editor/editor/content-editor-editor-source-section";
 import { ContentEditorEditorTargetSection } from "@/components/content-editor/editor/content-editor-editor-target-section";
-import { ContentEditorGlossaryGuidance } from "@/components/content-editor/intelligence/content-editor-glossary-guidance";
+import { renderGlossaryLink } from "@/components/content-editor/intelligence/render-glossary-link";
+import { ContentEditorGlossaryGuidance } from "@/packages/content-editor/using-glossaries/glossary-guidance";
 import { ContentEditorIntelligencePanel } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
 import { ContentEditorHiddenStringBadge } from "@/packages/strings/describing-strings/hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/packages/strings/describing-strings/locked-string-badge";
@@ -245,6 +246,7 @@ export function ContentEditorVisualEditorDetailPanel({
             }
           />
           <ContentEditorGlossaryGuidance
+            renderGlossaryLink={renderGlossaryLink}
             intelligence={intelligence}
             segmentId={segment.id}
             sourceText={segment.sourceText}

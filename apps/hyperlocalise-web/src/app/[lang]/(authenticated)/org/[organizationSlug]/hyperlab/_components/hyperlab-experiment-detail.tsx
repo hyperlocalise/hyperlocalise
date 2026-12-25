@@ -22,17 +22,7 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -455,60 +445,46 @@ const AddVariantDialog = observer(function AddVariantDialog({
   });
 
   return (
-    <Dialog
-      open={uiStore.addVariantOpen}
-      onOpenChange={(open) => {
-        uiStore.setAddVariantOpen(open);
-        failure.clear();
-      }}
-    >
-      <DialogTrigger render={<Button variant="secondary" />}>
+    <>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => {
+          failure.clear();
+          uiStore.setAddVariantOpen(true);
+        }}
+      >
         <PlusIcon data-icon="inline-start" />
         <FormattedMessage {...messages.addVariant} />
-      </DialogTrigger>
-      <DialogContent>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            addVariant.mutate();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.addVariantTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage
-                {...(isActive ? messages.addVariantRunningHint : messages.addVariantDescription)}
-              />
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="hyperlab-new-variant-key">
-              <FormattedMessage {...messages.variantKeyLabel} />
-            </FieldLabel>
-            <Input
-              id="hyperlab-new-variant-key"
-              value={uiStore.variantKey}
-              onChange={(event) => uiStore.setVariantKey(event.target.value)}
-              placeholder={intl.formatMessage(messages.variantKeyPlaceholder)}
-              required
-            />
-          </Field>
-          {failure.notice}
-          <DialogFooter>
-            <Button
-              type="submit"
-              pending={addVariant.isPending}
-              disabled={!uiStore.variantKey.trim()}
-            >
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.addVariant} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      </Button>
+      <FormDialog
+        open={uiStore.addVariantOpen}
+        onOpenChange={(open) => {
+          uiStore.setAddVariantOpen(open);
+          failure.clear();
+        }}
+        title={<FormattedMessage {...messages.addVariantTitle} />}
+        description={
+          <FormattedMessage
+            {...(isActive ? messages.addVariantRunningHint : messages.addVariantDescription)}
+          />
+        }
+        showDescription
+        failure={failure.notice}
+        submitIcon={<PlusIcon data-icon="inline-start" />}
+        submitLabel={<FormattedMessage {...messages.addVariant} />}
+        submitDisabled={!uiStore.variantKey.trim()}
+        pending={addVariant.isPending}
+        onSubmit={() => addVariant.mutate()}
+      >
+        <FormDialogName
+          label={intl.formatMessage(messages.variantKeyLabel)}
+          placeholder={intl.formatMessage(messages.variantKeyPlaceholder)}
+          value={uiStore.variantKey}
+          disabled={addVariant.isPending}
+          onValueChange={(key) => uiStore.setVariantKey(key)}
+        />
+      </FormDialog>
+    </>
   );
 });

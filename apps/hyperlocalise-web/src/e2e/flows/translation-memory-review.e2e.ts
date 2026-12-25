@@ -15,6 +15,7 @@
  * reused, and a bulk action changes exactly the entries it names, so each test compares the entries
  * in the database before and after.
  */
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
 import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
@@ -766,7 +767,10 @@ describe("translation memory entries", () => {
         await textField(dialog, uiText(replaceMessages.findLabel)).fill("Acme");
         await textField(dialog, uiText(replaceMessages.replaceLabel)).fill("Nova");
         await dialog
-          .getByRole("button", { name: uiText(replaceMessages.fieldBoth), exact: true })
+          .getByRole("combobox", { name: uiText(replaceMessages.fieldLabel), exact: true })
+          .click();
+        await page
+          .getByRole("option", { name: uiText(replaceMessages.fieldBoth), exact: true })
           .click();
         await chooseLocale(dialog, uiText(replaceMessages.localeLabel), "fr-FR");
         await dialog
@@ -783,7 +787,7 @@ describe("translation memory entries", () => {
 
       let dialog = await openPreview();
       await dialog
-        .getByRole("button", { name: uiText(replaceMessages.cancel), exact: true })
+        .getByRole("button", { name: uiText(formDialogMessages.cancel), exact: true })
         .click();
       await dialog.waitFor({ state: "hidden" });
       await waitForSettledPage(page);

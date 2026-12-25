@@ -1,0 +1,4 @@
+{
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-distributions-tab.tsx": 1,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/releases/_components/release-review-dialog.tsx": 1
+}

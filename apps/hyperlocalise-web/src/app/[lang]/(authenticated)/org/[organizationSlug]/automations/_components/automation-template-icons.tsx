@@ -30,6 +30,7 @@ import {
   siSanity,
   siStoryblok,
   siZendesk,
+  siNotion,
   siWebflow,
 } from "simple-icons";
 import Image from "next/image";
@@ -55,6 +56,7 @@ type IconBucket =
   | "webflow"
   | "storyblok"
   | "zendesk"
+  | "notion"
   | "google-drive"
   | "braze"
   | "iterable"
@@ -79,6 +81,7 @@ const BRAND_TOOL_IDS = new Set([
   "webflow",
   "storyblok",
   "zendesk",
+  "notion",
   "customer-io",
   "loops",
   "hubspot",
@@ -114,6 +117,8 @@ function iconBucketForNode(node: WorkspaceAutomationTemplateFlowNode): IconBucke
       return "storyblok";
     case "zendesk":
       return "zendesk";
+    case "notion":
+      return "notion";
     case "google-drive":
       return "google-drive";
     case "braze":
@@ -186,6 +191,8 @@ function FlowIcon({ bucket, className }: { bucket: IconBucket; className?: strin
       return <SimpleBrandIcon icon={siStoryblok} colored className={iconClassName} />;
     case "zendesk":
       return <SimpleBrandIcon icon={siZendesk} colored className={iconClassName} />;
+    case "notion":
+      return <SimpleBrandIcon icon={siNotion} colored className={iconClassName} />;
     case "google-drive":
       return <SimpleBrandIcon icon={siGoogledrive} colored className={iconClassName} />;
     case "braze":

@@ -131,7 +131,7 @@ export class AddDomainController {
 
   /** Saves the locales of a domain that is linked already. */
   saveMarkets() {
-    return this.finish((api, linkedDomain) =>
+    return this.finish("saveMarketsError", (api, linkedDomain) =>
       api.updateMarkets(linkedDomain.id, { marketIds: this.store.selectedMarketIds }),
     );
   }
@@ -139,11 +139,7 @@ export class AddDomainController {
   /** Verifies the domain and links it to the chosen project. */
   async link() {
     const { method, projectId, projectMode, selectedMarketIds: marketIds } = this.store;
-    if (projectMode === "existing" && !projectId) {
-      this.store.fail({ code: "selectProjectError" });
-      return;
-    }
-    await this.finish((api, linkedDomain) =>
+    await this.finish("addError", (api, linkedDomain) =>
       api.verifyLinkedDomain(linkedDomain.id, {
         method,
         ...(projectMode === "existing"
@@ -155,6 +151,7 @@ export class AddDomainController {
   }
 
   private async finish(
+    failure: "addError" | "saveMarketsError",
     request: (
       api: AddDomainApi,
       linkedDomain: LinkedDomain,
@@ -172,7 +169,7 @@ export class AddDomainController {
       store.finishRequest();
       this.ports.onComplete(linkedDomain);
     } catch (error) {
-      store.fail({ code: "saveMarketsError", reason: reasonOf(error) });
+      store.fail({ code: failure, reason: reasonOf(error) });
     }
   }
 }

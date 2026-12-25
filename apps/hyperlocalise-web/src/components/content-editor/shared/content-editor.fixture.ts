@@ -26,7 +26,7 @@ import {
 } from "@/packages/strings/showing-messages/message-format";
 import type { ContentEditorMessageParityIssue } from "@/packages/strings/showing-messages/message-format";
 import { localizeCatMessageParityIssue } from "@/packages/strings/showing-messages/message-format-i18n";
-import { glossaryFormatChecksForSegment } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
+import { glossaryFormatChecksForSegment } from "@/packages/content-editor/using-glossaries/glossary-checks";
 import { toQueueSegment } from "@/components/content-editor/workspace/store/content-editor-segment-view";
 
 const fixtureIntl = getIntlShape("en");
