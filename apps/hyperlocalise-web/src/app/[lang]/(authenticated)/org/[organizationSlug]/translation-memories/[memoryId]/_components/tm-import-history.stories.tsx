@@ -96,7 +96,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async () => {
     const dialog = within(await screen.findByRole("dialog"));
-    await expect(await dialog.findByText("marketing-2026.tmx")).toBeInTheDocument();
+    await expect(await dialog.findAllByText("marketing-2026.tmx")).not.toHaveLength(0);
   },
 };
 

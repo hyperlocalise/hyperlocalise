@@ -13,11 +13,11 @@
 import type { AddDomainApi, DomainMarket, LinkedDomain } from "./linked-domain";
 
 export const storyMarkets: DomainMarket[] = [
-  { id: "france-fr", label: "French (France)" },
-  { id: "germany-de", label: "German (Germany)" },
-  { id: "japan-ja", label: "Japanese (Japan)" },
-  { id: "spain-es", label: "Spanish (Spain)" },
-  { id: "italy-it", label: "Italian (Italy)" },
+  { id: "france-fr", label: "French (France)", locale: "fr-FR" },
+  { id: "germany-de", label: "German (Germany)", locale: "de-DE" },
+  { id: "japan-ja", label: "Japanese (Japan)", locale: "ja-JP" },
+  { id: "spain-es", label: "Spanish (Spain)", locale: "es-ES" },
+  { id: "italy-it", label: "Italian (Italy)", locale: "it-IT" },
 ];
 
 export const storyPendingDomain: LinkedDomain = {
