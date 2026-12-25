@@ -28,7 +28,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import { LanguageList } from "@/components/ui/language";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
-import { isOverviewJobKind } from "@/lib/workspace/overview-snapshot-model";
+import { isOverviewJobKind } from "@/packages/workspace/viewing-overview/overview";
 import { JOB_STATUS_STYLES, isJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import {
   buildMyJobsSections,

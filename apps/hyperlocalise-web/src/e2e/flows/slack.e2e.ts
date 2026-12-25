@@ -18,7 +18,7 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { slackConnectInviteBannerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/slack-connect-invite-banner.messages";
+import { slackInviteCardMessages } from "@/packages/workspace/connecting-slack/slack-invite-card.messages";
 import { slackIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/slack-integration-row.messages";
 import { slackConnectChannelName } from "@/lib/agents/slack/connect-channel-name";
 import { db, schema } from "@/lib/database/client";
@@ -137,13 +137,13 @@ describe("Slack", () => {
       await openPage(page, organizationDashboardPath(admin.organizationSlug), "page-dashboard");
       const overview = page.getByTestId("page-dashboard");
       const requestInvite = overview.getByRole("button", {
-        name: uiText(slackConnectInviteBannerMessages.requestInvite),
+        name: uiText(slackInviteCardMessages.requestInvite),
         exact: true,
       });
       await requestInvite.click({ timeout: UI_TIMEOUT_MS });
       await waitForDone(page, doneMarkMessages.sent);
       await overview
-        .getByText(uiText(slackConnectInviteBannerMessages.invitedTitle), { exact: true })
+        .getByText(uiText(slackInviteCardMessages.invitedTitle), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       const [channel, ...others] = await readSlackConnectChannels(organizationId);
@@ -176,7 +176,7 @@ describe("Slack", () => {
 
       // Asking again at once sends nothing more.
       await requestInvite.click({ timeout: UI_TIMEOUT_MS });
-      await expectFailure(page, uiPattern(slackConnectInviteBannerMessages.rateLimited));
+      await expectFailure(page, uiPattern(slackInviteCardMessages.rateLimited));
       const [unchanged] = await readSlackConnectChannels(organizationId);
       expect(unchanged!.connectInvites).toHaveLength(1);
     },
