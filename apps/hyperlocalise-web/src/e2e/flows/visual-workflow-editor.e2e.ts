@@ -24,12 +24,14 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { askingTheAssistantMessages as assistantMessages } from "@/packages/automations/asking-the-assistant/asking-the-assistant.messages";
 import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { automationsPageViewMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-page-view.messages";
-import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { visualWorkflowEditorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
+import { changingStepSettingsMessages as messages } from "@/packages/workflows/changing-step-settings/changing-step-settings.messages";
 import { testingStepsMessages } from "@/packages/workflows/testing-steps/testing-steps.messages";
 import { addingStepsMessages } from "@/packages/workflows/adding-steps/adding-steps.messages";
 import { arrangingStepsMessages } from "@/packages/workflows/arranging-steps/arranging-steps.messages";
 import { checkingWorkflowsMessages } from "@/packages/workflows/checking-workflows/checking-workflows.messages";
 import { editingWorkflowsMessages } from "@/packages/workflows/editing-workflows/editing-workflows.messages";
+import { workflowEditorMessages } from "@/packages/workflows/editing-workflows/workflow-editor.messages";
 import { settingUpStepsMessages } from "@/packages/workflows/setting-up-steps/setting-up-steps.messages";
 import { pastSyncPickerMessages as pastMessages } from "@/packages/workflows/testing-steps/past-sync-picker.messages";
 import { visualWorkflowsPageMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflows-page.messages";
@@ -316,7 +318,10 @@ describe("building a visual workflow", () => {
       await test.click();
       await page.getByText(uiText(addingStepsMessages.nodeWebhookTrigger)).last().waitFor();
       await page
-        .getByRole("button", { name: uiText(messages.testRunMissingDataShow), exact: true })
+        .getByRole("button", {
+          name: uiText(workflowEditorMessages.testRunMissingDataShow),
+          exact: true,
+        })
         .waitFor({ state: "visible" });
       expect(await readWorkflowRuns(id)).toEqual([]);
 
@@ -689,7 +694,7 @@ describe("building a visual workflow", () => {
       await waitForDone(colleague, doneMarkMessages.saved);
       await workflowNameBox(page).fill("Hourly export");
       await saveWorkflow(page);
-      await waitForNotice(page, uiText(messages.saveFailed));
+      await waitForNotice(page, uiText(visualWorkflowEditorMessages.saveFailed));
       expect((await readWorkflow(id)).name).toBe("Daily export");
 
       await statusSwitch(colleague, "active").click();

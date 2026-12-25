@@ -93,7 +93,7 @@ import {
   ShortcutHintAnchor,
 } from "@/packages/automations/editing-automations/automation-shortcut-hint";
 import { automationShortcutsMessages } from "@/packages/automations/editing-automations/automation-shortcuts.messages";
-import { useAutomationPowerShortcuts } from "./use-automation-power-shortcuts";
+import { useAutomationPowerShortcuts } from "@/packages/automations/editing-automations/use-automation-power-shortcuts";
 import {
   useAutomationUndoNotice,
   useShortcutLabels,
