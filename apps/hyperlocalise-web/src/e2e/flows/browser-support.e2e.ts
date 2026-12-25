@@ -73,6 +73,11 @@ describe("browser support", () => {
         });
       }, SAVED);
 
+      // Chromium without a window refuses what a page copies, unless it has the permission. Firefox
+      // and WebKit have no such permission.
+      if (page.context().browser()?.browserType().name() === "chromium") {
+        await page.context().grantPermissions(["clipboard-write"]);
+      }
       await chooseStringAction(page, thanks, contentEditorSegmentActionsMessages.copyLink);
       await page
         .getByText(uiText(contentEditorSegmentActionsMessages.linkCopied), { exact: true })
