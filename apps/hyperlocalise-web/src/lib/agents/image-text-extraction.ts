@@ -25,7 +25,11 @@ import {
   imageTextRegionsSchema,
   type ImageTextRegion,
 } from "@/lib/projects/files/image-text-layers";
+import { createLogger } from "@/lib/log";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
+
+const logger = createLogger("image-text-extraction");
 
 export async function extractImageText(input: {
   content: Uint8Array;
@@ -81,7 +85,11 @@ export async function extractImageText(input: {
       aiCreditSource: "image_text_extraction",
     });
     return ok(regions);
-  } catch {
+  } catch (error) {
+    logger.error(
+      { fileId: input.fileId, projectId: input.projectId, ...safeErrorLogFields(error) },
+      "image text extraction failed",
+    );
     return err({ code: "image_text_extraction_failed" });
   }
 }

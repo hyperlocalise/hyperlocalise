@@ -41,6 +41,7 @@ const PRETRANSLATION_FIELDS = [
   "lockExactMatches",
   "aiFill",
   "strictTerminology",
+  "memoryExamples",
 ] as const satisfies readonly (keyof PretranslationPolicy)[];
 
 const localeKey = (locale: string) => canonicalizeLocale(locale) ?? locale.toLowerCase();
@@ -342,6 +343,12 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
               .boolean()
               .optional()
               .describe("AI translates what memory did not fill; off leaves it to people."),
+            memoryExamples: z
+              .boolean()
+              .optional()
+              .describe(
+                "Show AI up to three approved translations of similar strings with each string.",
+              ),
             strictTerminology: z
               .boolean()
               .optional()

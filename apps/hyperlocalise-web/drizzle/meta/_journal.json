@@ -2444,6 +2444,13 @@
       "when": 1798188793881,
       "tag": "0349_contentful_content_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 350,
+      "version": "7",
+      "when": 1798193366691,
+      "tag": "0350_pretranslation_memory_examples",
+      "breakpoints": true
     }
   ]
 }

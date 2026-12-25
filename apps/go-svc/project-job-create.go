@@ -317,7 +317,7 @@ func (b jobCreateBody) checkPretranslation(actor projectActor, forPeople bool) (
 	if err != nil || patch.MemoryThreshold != nil &&
 		(*patch.MemoryThreshold < nativeproject.MinPretranslationMemoryThreshold || *patch.MemoryThreshold > nativeproject.MaxPretranslationMemoryThreshold) {
 		return nil, projectFailure(http.StatusBadRequest, "invalid_pretranslation",
-			"pretranslation takes memoryThreshold (50 to 100), confirmExactMatches, lockExactMatches, aiFill and strictTerminology")
+			"pretranslation takes memoryThreshold (50 to 100), confirmExactMatches, lockExactMatches, aiFill, strictTerminology and memoryExamples")
 	}
 	if forPeople {
 		return nil, projectFailure(http.StatusBadRequest, "invalid_pretranslation", "A task for people has no pre-translation")

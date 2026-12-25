@@ -146,6 +146,21 @@ export function PretranslationFields({
         />
       </Row>
       <Row
+        id={`${idPrefix}-memory-examples`}
+        done={markAt?.("memoryExamples")}
+        label={<FormattedMessage {...pretranslationFieldsMessages.memoryExamplesLabel} />}
+        description={
+          <FormattedMessage {...pretranslationFieldsMessages.memoryExamplesDescription} />
+        }
+      >
+        <Switch
+          id={`${idPrefix}-memory-examples`}
+          checked={value.aiFill && value.memoryExamples}
+          disabled={disabled || !value.aiFill}
+          onCheckedChange={(checked) => onChange({ memoryExamples: checked })}
+        />
+      </Row>
+      <Row
         id={`${idPrefix}-strict-terminology`}
         done={markAt?.("strictTerminology")}
         label={<FormattedMessage {...pretranslationFieldsMessages.strictTerminologyLabel} />}

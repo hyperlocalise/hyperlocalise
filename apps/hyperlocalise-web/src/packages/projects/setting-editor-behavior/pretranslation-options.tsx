@@ -105,6 +105,15 @@ export function PretranslationOptions({
           {formatMessage(optionMessages.aiFill)}
         </OptionCheckbox>
       </OptionRow>
+      <OptionRow label={formatMessage(messages.memoryExamplesLabel)}>
+        <OptionCheckbox
+          checked={value.aiFill && value.memoryExamples}
+          disabled={disabled || !value.aiFill}
+          onCheckedChange={(checked) => onChange({ memoryExamples: checked })}
+        >
+          {formatMessage(optionMessages.memoryExamples)}
+        </OptionCheckbox>
+      </OptionRow>
       <OptionRow label={formatMessage(messages.strictTerminologyLabel)}>
         <OptionCheckbox
           checked={value.strictTerminology}

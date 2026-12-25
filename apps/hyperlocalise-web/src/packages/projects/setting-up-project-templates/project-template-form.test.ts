@@ -79,6 +79,7 @@ describe("project template form", () => {
         lockExactMatches: true,
         aiFill: false,
         strictTerminology: true,
+        memoryExamples: true,
       },
       memoryIds: ["m2", "m1"],
       memoryRoles: {},
@@ -107,6 +108,7 @@ describe("project template form", () => {
         lockExactMatches: true,
         aiFill: false,
         strictTerminology: true,
+        memoryExamples: true,
       },
       memoryIds: ["m2", "m1"],
       // A template saved before roles: the first memory was the working one.

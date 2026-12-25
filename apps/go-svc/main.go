@@ -182,6 +182,7 @@ func main() {
 			h.members.seats = autumnMemberSeats{client: client}
 			h.projects.autumn = client
 			h.billing.autumn = client
+			h.settings.autumn = client
 		}
 	}
 	var membershipLookup organizationMembershipLookup
@@ -189,6 +190,7 @@ func main() {
 	if key := strings.TrimSpace(os.Getenv("WORKOS_API_KEY")); key != "" {
 		workosClient = workos.NewClient(key, workos.WithBaseURL(publicauth.WorkOSAPIBaseURL()))
 		membershipLookup = publicauth.NewWorkOSMembershipLookup(key)
+		h.settings.signIn = workosSignIn{client: workosClient}
 		h.members.workos = newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL())
 		h.teams.workosSynced = h.members.workos != nil
 		if identity := newLiveMemberWorkos(key, publicauth.WorkOSAPIBaseURL()); identity != nil {

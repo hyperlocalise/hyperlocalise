@@ -67,6 +67,18 @@ export const pretranslationFieldsMessages = defineMessages({
     id: "9uLFUwwD5Z",
     description: "Description of the AI fill setting",
   },
+  memoryExamplesLabel: {
+    defaultMessage: "Show AI your past translations",
+    id: "sfiJxTvIAb",
+    description:
+      "Label for whether AI sees approved translations of similar strings while it translates",
+  },
+  memoryExamplesDescription: {
+    defaultMessage:
+      "With each string, AI sees up to three approved translations of similar strings from this project's translation memories, and follows their wording and style.",
+    id: "iD3XQGJjc9",
+    description: "Description of the setting that shows AI similar approved translations",
+  },
   strictTerminologyLabel: {
     defaultMessage: "Strict terminology",
     id: "agFs7K/lV3",

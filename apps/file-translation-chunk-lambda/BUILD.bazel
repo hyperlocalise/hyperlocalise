@@ -19,6 +19,7 @@ go_library(
         "//internal/filetranslation/chunktranslate",
         "//internal/filetranslation/joblifecycle",
         "//internal/filetranslation/pipeline",
+        "//internal/filetranslation/projecttm",
         "//internal/filetranslation/promptctx",
         "//internal/i18n/translator",
         "//internal/secretsmanager",
