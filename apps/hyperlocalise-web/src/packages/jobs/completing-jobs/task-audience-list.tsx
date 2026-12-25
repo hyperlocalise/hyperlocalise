@@ -98,7 +98,7 @@ export function TaskAudienceList({
     value: `${kind}:${choice.id}`,
     label: choice.label,
     description: choice.description,
-    keywords: choice.description ? [choice.description] : undefined,
+    keywords: typeof choice.description === "string" ? [choice.description] : undefined,
     icon: choice.icon,
     checked: value.some((entry) => entry.kind === kind && entry.id === choice.id),
     onSelect: () => toggle(kind, choice.id),
