@@ -48,8 +48,11 @@ export async function exportBilingualFile(
     name: uiText(contentEditorExportDialogMessages.title),
   });
   await dialog.waitFor({ state: "visible" });
-  // The format buttons show the format's name, which has no message.
-  await dialog.getByRole("radio", { name: format, exact: true }).click();
+  await dialog
+    .getByRole("combobox", { name: uiText(contentEditorExportDialogMessages.formatLabel) })
+    .click();
+  // An option starts with the format's name, which has no message.
+  await page.getByRole("option", { name: new RegExp(`^${format}\\b`) }).click();
   const download = page.waitForEvent("download", { timeout });
   await dialog
     .getByRole("button", { name: uiText(contentEditorExportDialogMessages.download), exact: true })

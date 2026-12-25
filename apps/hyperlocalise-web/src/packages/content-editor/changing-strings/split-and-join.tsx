@@ -26,20 +26,13 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { ScissorsIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { cn } from "@/lib/primitives/cn";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
@@ -249,90 +242,88 @@ export function ContentEditorSegmentSplitDialog({
   };
 
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open) => {
         if (!open && !isPending) {
           onCancel();
         }
       }}
+      title={<FormattedMessage {...messages.splitTitle} />}
+      description={
+        <FormattedMessage
+          {...(joined ? messages.splitJoinedDescription : messages.splitDescription)}
+        />
+      }
+      showDescription={points.length > 0}
+      failure={failure}
+      submitIcon={<ScissorsIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.splitConfirm} />}
+      closeOnly={points.length === 0 ? <FormattedMessage {...messages.close} /> : undefined}
+      pending={isPending}
+      onSubmit={() => {
+        if (offset !== undefined) onSplit(offset);
+      }}
     >
-      <DialogContent size="xl">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.splitTitle} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage
-              {...(joined ? messages.splitJoinedDescription : messages.splitDescription)}
-            />
-          </DialogDescription>
-        </DialogHeader>
-        {points.length === 0 ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.noSplitPoints} />
-          </Text>
-        ) : (
-          <ScrollArea
-            frame="outline"
-            maxHeight="medium"
-            overscroll="contain"
-            list={
-              <div
-                role="listbox"
-                tabIndex={0}
-                autoFocus
-                aria-label={intl.formatMessage(messages.splitPointsLabel)}
-                aria-activedescendant={`segment-split-piece-${choice + 1}`}
-                onKeyDown={onKeyDown}
-                className="p-3 text-sm leading-7"
-              >
-                {pieces.map((piece, index) => {
-                  const second = index > choice;
-                  return (
-                    <Text tagName="span" size="inherit" key={`${index}-${points[index - 1] ?? 0}`}>
-                      {index === choice + 1 ? (
-                        <span
-                          aria-hidden
-                          className="mx-0.5 inline-block h-5 w-0.5 translate-y-1 rounded-full bg-primary"
-                        />
-                      ) : null}
-                      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The listbox around it handles the keys. */}
+      {points.length === 0 ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.noSplitPoints} />
+        </Text>
+      ) : (
+        <ScrollArea
+          frame="outline"
+          maxHeight="medium"
+          overscroll="contain"
+          list={
+            <div
+              role="listbox"
+              tabIndex={0}
+              autoFocus
+              aria-label={intl.formatMessage(messages.splitPointsLabel)}
+              aria-activedescendant={`segment-split-piece-${choice + 1}`}
+              onKeyDown={onKeyDown}
+              className="p-3 text-sm leading-7"
+            >
+              {pieces.map((piece, index) => {
+                const second = index > choice;
+                return (
+                  <Text tagName="span" size="inherit" key={`${index}-${points[index - 1] ?? 0}`}>
+                    {index === choice + 1 ? (
                       <span
-                        id={`segment-split-piece-${index}`}
-                        role={index > 0 ? "option" : undefined}
-                        aria-selected={index > 0 ? index === choice + 1 : undefined}
-                        onClick={index > 0 ? () => setChoice(index - 1) : undefined}
-                        className={cn(
-                          "rounded-sm whitespace-pre-wrap",
-                          index > 0 && "cursor-pointer hover:bg-accent-muted",
-                          second ? "text-foreground" : "text-muted-foreground",
-                          joined && index > 0 && "block",
-                        )}
-                      >
-                        <MessageText text={piece} />
-                      </span>
-                    </Text>
-                  );
-                })}
-              </div>
-            }
+                        aria-hidden
+                        className="mx-0.5 inline-block h-5 w-0.5 translate-y-1 rounded-full bg-primary"
+                      />
+                    ) : null}
+                    {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The listbox around it handles the keys. */}
+                    <span
+                      id={`segment-split-piece-${index}`}
+                      role={index > 0 ? "option" : undefined}
+                      aria-selected={index > 0 ? index === choice + 1 : undefined}
+                      onClick={index > 0 ? () => setChoice(index - 1) : undefined}
+                      className={cn(
+                        "rounded-sm whitespace-pre-wrap",
+                        index > 0 && "cursor-pointer hover:bg-accent-muted",
+                        second ? "text-foreground" : "text-muted-foreground",
+                        joined && index > 0 && "block",
+                      )}
+                    >
+                      <MessageText text={piece} />
+                    </span>
+                  </Text>
+                );
+              })}
+            </div>
+          }
+        />
+      )}
+      {offset === undefined ? null : (
+        <Text size="xsmall" tone="subtle" aria-live="polite">
+          <FormattedMessage
+            {...messages.splitPosition}
+            values={{ current: choice + 1, total: points.length }}
           />
-        )}
-        {failure}
-        <DialogFooter>
-          <Button variant="outline" onClick={onCancel} disabled={isPending}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          <Button
-            onClick={() => offset !== undefined && onSplit(offset)}
-            pending={isPending}
-            disabled={offset === undefined}
-          >
-            <FormattedMessage {...messages.splitConfirm} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </Text>
+      )}
+    </FormDialog>
   );
 }

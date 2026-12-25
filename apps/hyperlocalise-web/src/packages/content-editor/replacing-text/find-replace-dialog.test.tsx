@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -86,8 +86,8 @@ function renderDialog(handlers: Partial<ContentEditorFindReplaceHandlers> = {}) 
 }
 
 async function find(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText("Find"), "Acme");
-  await user.type(screen.getByLabelText("Replace with"), "Nova");
+  await user.type(screen.getByRole("textbox", { name: "Find" }), "Acme");
+  await user.type(screen.getByRole("textbox", { name: "Replace with" }), "Nova");
   await user.click(screen.getByRole("button", { name: "Find" }));
 }
 
@@ -129,7 +129,9 @@ describe("ContentEditorFindReplaceDialog", () => {
     expect(screen.getByText(/Replace in 2 strings\?/)).toBeInTheDocument();
     expect(handlers.apply).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Replace" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Replace" }),
+    );
     await waitFor(() =>
       expect(handlers.apply).toHaveBeenCalledWith(expect.anything(), ["first", "third"]),
     );
@@ -142,9 +144,10 @@ describe("ContentEditorFindReplaceDialog", () => {
     renderDialog({
       preview: vi.fn(async () => preview({ canReplace: false, replaceableCount: 0 })),
     });
-    await user.click(screen.getByRole("button", { name: "Source" }));
-    expect(screen.getByLabelText("Replace with")).toBeDisabled();
-    await user.type(screen.getByLabelText("Find"), "Acme");
+    await user.click(screen.getByRole("combobox", { name: "Look in" }));
+    await user.click(await screen.findByRole("option", { name: "Source" }));
+    expect(screen.getByRole("textbox", { name: "Replace with" })).toBeDisabled();
+    await user.type(screen.getByRole("textbox", { name: "Find" }), "Acme");
     await user.click(screen.getByRole("button", { name: "Find" }));
 
     expect(await screen.findByText(/only searched/)).toBeInTheDocument();

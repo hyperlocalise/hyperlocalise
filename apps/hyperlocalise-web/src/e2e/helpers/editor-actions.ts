@@ -417,7 +417,7 @@ export async function skipRow(page: Page, sourceText: string) {
 /** Sends a translated string back to its translator with a reason, from the string's menu. */
 export async function sendBackString(page: Page, row: Locator, reason: string) {
   await chooseStringAction(page, row, sendBackMessages.sendBackAction);
-  const dialog = page.getByTestId("content-editor-send-back-dialog");
+  const dialog = page.getByRole("dialog", { name: uiText(sendBackMessages.dialogTitle) });
   await dialog
     .getByRole("textbox", { name: uiText(sendBackMessages.reasonLabel) })
     .fill(reason, { timeout: UI_TIMEOUT_MS });
