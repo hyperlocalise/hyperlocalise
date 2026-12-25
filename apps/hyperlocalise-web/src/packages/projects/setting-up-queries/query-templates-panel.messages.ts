@@ -21,9 +21,8 @@ export const projectIssueTemplatesPanelMessages = defineMessages({
     description: "Title of the project issue templates settings section",
   },
   description: {
-    defaultMessage:
-      "Choose the template preselected when someone creates an issue for this project, and who each template should default to assigning. The Content Editor always preselects Context request, regardless of this setting.",
-    id: "TdxzXMOinv",
+    defaultMessage: "The Content Editor always starts with Context request.",
+    id: "QALKPq/F80",
     description: "Description of the project issue templates settings section",
   },
   loadFailed: {

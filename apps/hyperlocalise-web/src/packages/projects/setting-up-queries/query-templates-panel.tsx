@@ -12,10 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
+import { Rows } from "@/components/ui/layout/rows";
+import { SettingsItem } from "@/components/settings/settings-item";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { useEffect, useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-
-import { FileIcon } from "@phosphor-icons/react";
 
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
@@ -23,13 +25,9 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useAction } from "@/hooks/use-action";
-import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 import {
   issueSheetTemplateLabel,
   issueSheetTemplates,
@@ -165,9 +163,8 @@ export function QueryTemplatesPanel({
   });
 
   const heading = (
-    <ProjectSettingsSectionHeading
-      icon={FileIcon}
-      tone="beam"
+    <PageHeader
+      titleVisibility="visible"
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} />}
     />
@@ -175,22 +172,14 @@ export function QueryTemplatesPanel({
 
   if (isError && !config) {
     return (
-      <Box
-        tagName="section"
-        display="grid"
-        spacing="2u"
-        borderRadius="medium"
-        border="standard"
-        background="muted"
-        padding="2u"
-      >
+      <Rows spacing="3u">
         {heading}
         <LoadError
           size="compact"
           title={<FormattedMessage {...messages.loadFailed} />}
           onRetry={onRetry}
         />
-      </Box>
+      </Rows>
     );
   }
 
@@ -206,110 +195,83 @@ export function QueryTemplatesPanel({
   ];
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
-    >
+    <Rows spacing="3u">
       {heading}
 
-      <Field density="compact">
-        <FieldLabel htmlFor="default-issue-template">
-          <FormattedMessage {...messages.defaultTemplateLabel} />
-        </FieldLabel>
-        <Select
-          value={defaultTemplateKey ?? NO_TEMPLATE_VALUE}
-          items={templateItems}
-          onValueChange={(value) =>
-            setDefaultTemplateKey(!value || value === NO_TEMPLATE_VALUE ? null : value)
-          }
-          disabled={isLoading || save.isPending}
+      <Rows spacing="0">
+        <SettingsItem
+          control="select"
+          htmlFor="default-issue-template"
+          label={<FormattedMessage {...messages.defaultTemplateLabel} />}
         >
-          <SelectTrigger id="default-issue-template">
-            {defaultTemplateKey
-              ? issueSheetTemplateLabel(intl, defaultTemplateKey)
-              : intl.formatMessage(issueSheetTemplateMessages.noTemplateLabel)}
-          </SelectTrigger>
-          <SelectContent>
-            {templateItems.map((item) => (
-              <SelectItem key={item.value} value={item.value} label={item.label}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
+          <Select
+            value={defaultTemplateKey ?? NO_TEMPLATE_VALUE}
+            items={templateItems}
+            onValueChange={(value) =>
+              setDefaultTemplateKey(!value || value === NO_TEMPLATE_VALUE ? null : value)
+            }
+            disabled={isLoading || save.isPending}
+          >
+            <SelectTrigger id="default-issue-template" variant="ghost" tone="subtle">
+              {defaultTemplateKey
+                ? issueSheetTemplateLabel(intl, defaultTemplateKey)
+                : intl.formatMessage(issueSheetTemplateMessages.noTemplateLabel)}
+            </SelectTrigger>
+            <SelectContent>
+              {templateItems.map((item) => (
+                <SelectItem key={item.value} value={item.value} label={item.label}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingsItem>
+      </Rows>
 
-      <FieldSet density="compact">
-        <FieldLegend variant="label">
-          <FormattedMessage {...messages.assigneeByTemplateLabel} />
-        </FieldLegend>
-        <Box display="grid" spacing="1u">
-          {issueSheetTemplates.map((template) => {
-            const serverBinding = serverBindingByTemplate.get(template.key);
-            const draftUserId = assigneeByTemplate[template.key] ?? null;
-            // Stale only while the draft still matches the exact binding the server flagged as
-            // no-longer-assignable — picking any member from the (already-filtered-to-assignable)
-            // picker below replaces it and clears this.
-            const isStale = Boolean(
-              draftUserId && isUnchangedStaleAssignee(serverBinding, draftUserId),
-            );
+      <SettingsSection title={<FormattedMessage {...messages.assigneeByTemplateLabel} />}>
+        {issueSheetTemplates.map((template) => {
+          const serverBinding = serverBindingByTemplate.get(template.key);
+          const draftUserId = assigneeByTemplate[template.key] ?? null;
+          // Stale only while the draft still matches the exact binding the server flagged as
+          // no-longer-assignable — picking any member from the (already-filtered-to-assignable)
+          // picker below replaces it and clears this.
+          const isStale = Boolean(
+            draftUserId && isUnchangedStaleAssignee(serverBinding, draftUserId),
+          );
 
-            return (
-              <Box
-                key={template.key}
-                display="flex"
-                alignY="center"
-                alignX="spaceBetween"
-                spacing="1.5u"
-                borderRadius="standard"
-                border="standard"
-                background="canvas"
-                paddingX="1.5u"
-                paddingY="1u"
-              >
-                <Text tagName="span" size="small">
-                  {issueSheetTemplateLabel(intl, template.key)}
-                </Text>
-                <Row spacing="1u" alignY="center" width="auto">
-                  {isStale ? (
-                    <Badge variant="outline">
-                      <FormattedMessage {...messages.staleAssigneeBadge} />
-                    </Badge>
-                  ) : null}
-                  <IssueAssigneePicker
-                    value={isStale ? null : draftUserId}
-                    members={members}
-                    isLoading={areMembersLoading}
-                    disabled={save.isPending}
-                    size="sm"
-                    onChange={(userId) =>
-                      setAssigneeByTemplate((current) => {
-                        const next = { ...current };
-                        if (userId) {
-                          next[template.key] = userId;
-                        } else {
-                          delete next[template.key];
-                        }
-                        return next;
-                      })
+          return (
+            <SettingsItem key={template.key} label={issueSheetTemplateLabel(intl, template.key)}>
+              {isStale ? (
+                <Badge variant="outline">
+                  <FormattedMessage {...messages.staleAssigneeBadge} />
+                </Badge>
+              ) : null}
+              <IssueAssigneePicker
+                value={isStale ? null : draftUserId}
+                members={members}
+                isLoading={areMembersLoading}
+                disabled={save.isPending}
+                size="sm"
+                onChange={(userId) =>
+                  setAssigneeByTemplate((current) => {
+                    const next = { ...current };
+                    if (userId) {
+                      next[template.key] = userId;
+                    } else {
+                      delete next[template.key];
                     }
-                  />
-                </Row>
-              </Box>
-            );
-          })}
-        </Box>
-      </FieldSet>
+                    return next;
+                  })
+                }
+              />
+            </SettingsItem>
+          );
+        })}
+      </SettingsSection>
 
       <Box display="flex" alignX="end" border="top" paddingTop="2u">
         <Button
           type="button"
-          size="sm"
           pending={save.isPending}
           done={done.labelAt()}
           pendingLabel={<FormattedMessage {...messages.saving} />}
@@ -320,6 +282,6 @@ export function QueryTemplatesPanel({
         </Button>
       </Box>
       {failure.notice}
-    </Box>
+    </Rows>
   );
 }

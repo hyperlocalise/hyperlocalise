@@ -24,7 +24,7 @@ import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { projectLocalePickerMessages as pickerMessages } from "@/packages/projects/editing-projects/project-locale-picker.messages";
+import { localeMenuMessages } from "@/components/locale-menu/locale-menu.messages";
 import { projectOverviewFocusMessages as focusMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-focus.messages";
 import { projectOverviewLanguagesMessages as languagesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-languages.messages";
 import { projectOverviewPanelsMessages as panelsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-panels.messages";
@@ -108,7 +108,7 @@ import {
   openLocaleSettings,
   readTargetLocales,
   saveLocalesButton,
-  targetLocaleButton,
+  targetLocalesField,
 } from "../helpers/project-locales";
 import {
   expectLanguageRow,
@@ -189,18 +189,6 @@ async function approveAll(
   await vi.waitFor(async () => {
     expect(await readTranslations(projectId, locale)).toEqual(expected);
   }, SAVED);
-}
-
-/** Types a language on the open locale settings and chooses Add. */
-async function typeTargetLocale(page: Page, locale: string) {
-  const input = page.getByPlaceholder(uiText(pickerMessages.otherTargetLocalePlaceholder));
-  if (!(await input.isVisible())) {
-    await page
-      .getByRole("button", { name: uiText(pickerMessages.addOtherTargetLocale), exact: true })
-      .click({ timeout: UI_TIMEOUT_MS });
-  }
-  await input.fill(locale);
-  await page.getByRole("button", { name: uiText(pickerMessages.add), exact: true }).click();
 }
 
 /** Reads a file's strings in one language from go-svc, as the editor does. */
@@ -636,20 +624,18 @@ describe("adding a language to a translated project", () => {
       const { projectId } = project;
 
       await openLocaleSettings(page, project);
-      const frenchButton = targetLocaleButton(page, FRENCH);
-      await frenchButton.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      expect(await targetLocaleButton(page, SOURCE).count()).toBe(0);
-      await typeTargetLocale(page, SOURCE);
-      await page
-        .getByRole("alert")
-        .filter({ hasText: uiText(pickerMessages.targetMatchesSource) })
-        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await targetLocalesField(page).click({ timeout: UI_TIMEOUT_MS });
+      const search = page.getByPlaceholder(uiText(localeMenuMessages.searchOrCode));
+      // Neither is offered as a new language, also when its code is typed.
+      await search.fill(SOURCE);
+      await expect.poll(() => page.getByRole("option").filter({ hasText: SOURCE }).count()).toBe(0);
       // HL-1974: this took French out of the project's languages.
-      await typeTargetLocale(page, FRENCH);
-      await page
-        .getByPlaceholder(uiText(pickerMessages.otherTargetLocalePlaceholder))
-        .waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-      expect(await frenchButton.getAttribute("aria-pressed")).toBe("true");
+      await search.fill(FRENCH);
+      const frenchOption = page.getByRole("option").filter({ hasText: FRENCH });
+      await frenchOption.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await frenchOption.count()).toBe(1);
+      expect(await frenchOption.getAttribute("aria-checked")).toBe("true");
+      await page.keyboard.press("Escape");
       expect(await saveLocalesButton(page).isDisabled()).toBe(true);
 
       const patchLocales = (targetLocales: string[]) =>

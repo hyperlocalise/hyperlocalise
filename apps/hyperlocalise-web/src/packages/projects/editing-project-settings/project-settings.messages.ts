@@ -20,12 +20,6 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "s0zzQZDyx9",
     description: "Heading for the external TMS source connection section",
   },
-  sourceConnectionDescription: {
-    defaultMessage:
-      "External TMS projects inherit source data and locales from the connected provider.",
-    id: "P8FDaqATCf",
-    description: "Description for the external TMS source connection section",
-  },
   openInProvider: {
     defaultMessage: "Open in provider",
     id: "pk2cfeU9zV",
@@ -66,11 +60,6 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "riG8529T+y",
     description: "Heading for the general project settings section",
   },
-  generalDescription: {
-    defaultMessage: "Name the project and capture operational notes for the team.",
-    id: "anx6vfTB7A",
-    description: "Description for the general project settings section",
-  },
   nameAndDescriptionViewOnly: {
     defaultMessage: "The name and description are view only.",
     id: "FFeVDzO24e",
@@ -94,9 +83,8 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "Label for the project issue ID prefix field",
   },
   identifierHelp: {
-    defaultMessage:
-      "Used as the prefix for new issue IDs (e.g. HL-12). Must be unique among projects in this workspace. Existing issue IDs are kept.",
-    id: "o/5bDmAGTd",
+    defaultMessage: "Starts the ID of each new issue, such as HL-12.",
+    id: "9nrViUOjtT",
     description: "Help text under the project issue identifier field",
   },
   descriptionLabel: {
@@ -104,20 +92,14 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "Vd2zLJN2br",
     description: "Label for the project description field",
   },
-  descriptionHelp: {
-    defaultMessage: "Use this for project scope, release, and ownership notes.",
-    id: "gCJJUH5CEa",
-    description: "Help text under the project description field",
-  },
   styleGuideTitle: {
     defaultMessage: "Style guide",
     id: "PBd06JWdET",
     description: "Heading for the project style guide settings section",
   },
   styleGuideDescription: {
-    defaultMessage:
-      "Tone, terminology, and formatting rules for translators and agents. Write this as markdown.",
-    id: "E316KXeVHB",
+    defaultMessage: "Tone, terms and formatting for translators and AI.",
+    id: "NBRNh5eVk2",
     description: "Description for the project style guide settings section",
   },
   styleGuideLabel: {
@@ -136,11 +118,6 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "gpourmIR9e",
     description: "Heading for the project locales settings section",
   },
-  localesEditableDescription: {
-    defaultMessage: "Edit the source locale and target locales for this native project.",
-    id: "advxgHaDz+",
-    description: "Description when project locales can be edited",
-  },
   localesReadOnlyDescription: {
     defaultMessage: "Change the locales in the connected TMS.",
     id: "sqxpJrNJZK",
@@ -149,8 +126,8 @@ export const projectSettingsPageContentMessages = defineMessages({
   },
   sourceLocaleLockedDescription: {
     defaultMessage:
-      "The source locale can't change once the project has strings, translations or source files. Create a new project to use a different source locale.",
-    id: "H0OVGZEpxf",
+      "Can't change once the project has content. To use another, create a new project.",
+    id: "3MDplsJOKu",
     description:
       "Help text under the disabled source locale picker explaining why it cannot be changed",
   },
@@ -174,15 +151,25 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "nII61cJyZ7",
     description: "The project is not active at the connected translation provider",
   },
+  chooseSourceLocale: {
+    defaultMessage: "Choose a locale",
+    id: "4TA/KRXMEq",
+    description: "Shown for the source locale of a project while none is chosen",
+  },
+  changeTargetLocales: {
+    defaultMessage: "Add or remove",
+    id: "KgQdhw99zQ",
+    description: "Opens the list of locales to change a project's target locales, listed beside it",
+  },
   sourceLocaleDetail: {
     defaultMessage: "Source locale",
-    id: "kIXr7Yh92R",
-    description: "Label of the read-only source language of the project",
+    id: "VcmncbJndO",
+    description: "Label of the source language of the project",
   },
   targetLocalesDetail: {
     defaultMessage: "Target locales",
-    id: "W9k7e8+aNn",
-    description: "Label of the read-only list of target languages of the project",
+    id: "nqkNu5gyjm",
+    description: "Label of the target languages of the project",
   },
   saveFailed: {
     defaultMessage: "Couldn't save the project settings",

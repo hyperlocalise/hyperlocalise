@@ -12,19 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
+import { SettingsItem } from "@/components/settings/settings-item";
 import type { ReactElement } from "react";
-import { CodeIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
-import { TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 
 import { projectNativeConnectCliPanelMessages } from "./project-native-connect-cli-panel.messages";
-import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 
 /** Languages for a project that has none yet: `hl` refuses a config without them. */
 const EXAMPLE_SOURCE_LOCALE = "en";
@@ -81,54 +81,40 @@ export function ProjectNativeConnectCliPanel({
   const sampleConfig = buildSampleI18nYaml({ projectId, sourceLocale, targetLocales });
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
-    >
-      <ProjectSettingsSectionHeading
-        icon={CodeIcon}
-        tone="beam"
+    <Rows spacing="3u">
+      <PageHeader
+        titleVisibility="visible"
         title={<FormattedMessage {...projectNativeConnectCliPanelMessages.title} />}
         description={<FormattedMessage {...projectNativeConnectCliPanelMessages.description} />}
       />
 
-      <Rows spacing="1u">
-        <TypographyP capitalization="label" size="xsmall" weight="medium" tone="subtle">
-          <FormattedMessage {...projectNativeConnectCliPanelMessages.projectIdLabel} />
-        </TypographyP>
-        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-          <code className="rounded-md border border-border bg-background px-2 py-1 font-mono text-xs">
+      <Rows spacing="0">
+        <SettingsItem
+          control="select"
+          label={<FormattedMessage {...projectNativeConnectCliPanelMessages.projectIdLabel} />}
+        >
+          <Text tagName="span" size="small" font="mono" tone="subtle" breakBehavior="word">
             {projectId}
-          </code>
+          </Text>
           <CopyButton value={projectId}>
             <FormattedMessage {...projectNativeConnectCliPanelMessages.copy} />
           </CopyButton>
-        </Row>
-      </Rows>
-
-      <Rows spacing="1u">
-        <Row
-          spacing="1u"
-          alignX="spaceBetween"
-          alignY="center"
-          wrap="wrap"
-          constrainChildren={false}
+        </SettingsItem>
+        <SettingsItem
+          control="below"
+          label={<FormattedMessage {...projectNativeConnectCliPanelMessages.sampleConfigLabel} />}
         >
-          <TypographyP capitalization="label" size="xsmall" weight="medium" tone="subtle">
-            <FormattedMessage {...projectNativeConnectCliPanelMessages.sampleConfigLabel} />
-          </TypographyP>
-          <CopyButton value={sampleConfig}>
-            <FormattedMessage {...projectNativeConnectCliPanelMessages.copyConfig} />
-          </CopyButton>
-        </Row>
-        <pre className="overflow-x-auto rounded-md border border-border bg-background p-3 text-xs leading-6 text-subtle-foreground">
-          {sampleConfig}
-        </pre>
+          <Rows spacing="1u">
+            <pre className="overflow-x-auto rounded-md border border-border bg-muted p-3 text-xs leading-6 text-foreground">
+              {sampleConfig}
+            </pre>
+            <Box display="flex">
+              <CopyButton value={sampleConfig}>
+                <FormattedMessage {...projectNativeConnectCliPanelMessages.copyConfig} />
+              </CopyButton>
+            </Box>
+          </Rows>
+        </SettingsItem>
       </Rows>
 
       <Row spacing="1u" wrap="wrap" constrainChildren={false} textSize="small" width="auto">
@@ -164,6 +150,6 @@ export function ProjectNativeConnectCliPanel({
           <FormattedMessage {...projectNativeConnectCliPanelMessages.apiKeys} />
         </Button>
       </Row>
-    </Box>
+    </Rows>
   );
 }

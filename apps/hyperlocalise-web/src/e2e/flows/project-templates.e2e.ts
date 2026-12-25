@@ -16,7 +16,6 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { projectDialogMessages } from "@/packages/projects/editing-projects/project-dialog.messages";
-import { projectLocalePickerMessages } from "@/packages/projects/editing-projects/project-locale-picker.messages";
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { saveAsTemplateDialogMessages } from "@/packages/projects/editing-projects/save-as-template-dialog.messages";

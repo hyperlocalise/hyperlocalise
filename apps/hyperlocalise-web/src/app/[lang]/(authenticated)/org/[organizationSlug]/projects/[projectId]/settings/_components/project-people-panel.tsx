@@ -18,7 +18,7 @@ import Link from "next/link";
 import { useIntl } from "react-intl";
 
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
-import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { goSvcErrorMessage, withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
 import type { ProjectGrantList } from "@/lib/go-svc/go-svc-project-grant-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
@@ -114,7 +114,7 @@ export function ProjectPeoplePanel({
   const cannotManage = grantsQuery.isError && isForbiddenOrMissing(grantsQuery.error);
 
   return (
-    <Box display="grid" spacing="2u">
+    <Rows spacing="4u">
       <ProjectSharingPanel
         sharing={grantsQuery.data}
         isLoading={grantsQuery.isPending}
@@ -167,6 +167,6 @@ export function ProjectPeoplePanel({
           error={accessPeopleQuery.isError ? accessPeopleQuery.error.message : null}
         />
       ) : null}
-    </Box>
+    </Rows>
   );
 }

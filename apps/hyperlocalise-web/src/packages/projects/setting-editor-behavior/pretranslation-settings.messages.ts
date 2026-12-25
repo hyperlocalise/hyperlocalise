@@ -21,9 +21,8 @@ export const projectPretranslationMessages = defineMessages({
     description: "Project settings section title for how translation jobs fill strings",
   },
   description: {
-    defaultMessage:
-      "Choose how translation jobs fill strings from translation memory before AI translates the rest. A job can change these for itself.",
-    id: "JCy020+8Np",
+    defaultMessage: "How jobs fill strings first. Each job can change this.",
+    id: "F8KJVUEeeq",
     description: "Project settings pre-translation section description",
   },
 });

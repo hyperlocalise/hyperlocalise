@@ -12,25 +12,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { TranslateIcon } from "@phosphor-icons/react";
+import { PageHeader } from "@/components/ui/page-header";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { LockedNote } from "@/components/ui/locked";
+import { LocaleMenu } from "@/components/locale-menu/locale-menu";
+import { LocalesMenu } from "@/components/locale-menu/locales-menu";
+import { FieldError } from "@/components/ui/field";
+import { LockedIcon, LockedNote } from "@/components/ui/locked";
 import { Language, LanguageList } from "@/components/ui/language";
-import { Box } from "@/components/ui/layout/box";
-import { Grid } from "@/components/ui/layout/grid";
-import {
-  ProjectSourceLocalePicker,
-  ProjectTargetLocalesPicker,
-} from "@/packages/projects/editing-projects/project-locale-picker";
+import { NoValue } from "@/components/ui/no-value";
+import { SettingsItem } from "@/components/settings/settings-item";
+import { Text } from "@/components/ui/typography";
+import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 
 import { projectSettingsPageContentMessages as messages } from "./project-settings.messages";
-import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 import type { ProjectSettingsSectionProps } from "./project-settings-section";
 import { ProjectTargetLocaleRemovalDialog } from "./project-target-locale-removal-dialog";
 import { SectionSave } from "./saving-sections/section-save";
-import { DetailRow } from "./showing-details/detail-row";
 
 /** The languages of a project. It asks before a save that removes some of them. */
 export function LocalesSettings({
@@ -57,26 +58,24 @@ export function LocalesSettings({
   onConfirmRemoval: () => void;
 }) {
   const intl = useIntl();
+  const sourceLocked = project.sourceLocaleLocked === true;
+
+  function changeSourceLocale(sourceLocale: string) {
+    onChange("sourceLocale", sourceLocale);
+    // Nothing is translated into its own locale.
+    const targets = values.targetLocales.filter(
+      (locale) => locale.toLowerCase() !== sourceLocale.toLowerCase(),
+    );
+    if (targets.length !== values.targetLocales.length) onChange("targetLocales", targets);
+  }
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
-    >
+    <Rows spacing="3u">
+      <PageHeader
+        titleVisibility="visible"
+        title={<FormattedMessage {...messages.localesTitle} />}
+      />
       <form onSubmit={onSubmit} className="grid gap-4">
-        <ProjectSettingsSectionHeading
-          icon={TranslateIcon}
-          tone="spruce"
-          title={<FormattedMessage {...messages.localesTitle} />}
-          description={
-            localesEditable ? <FormattedMessage {...messages.localesEditableDescription} /> : null
-          }
-        />
         {localesEditable ? null : (
           <LockedNote kind="viewOnly">
             <FormattedMessage {...messages.localesReadOnlyDescription} />
@@ -84,24 +83,67 @@ export function LocalesSettings({
         )}
         {localesEditable ? (
           <>
-            <ProjectSourceLocalePicker
-              value={values.sourceLocale}
-              onChange={(sourceLocale) => onChange("sourceLocale", sourceLocale)}
-              disabled={isSaving || project.sourceLocaleLocked === true}
-              error={errors.sourceLocale}
-              description={
-                project.sourceLocaleLocked ? (
-                  <FormattedMessage {...messages.sourceLocaleLockedDescription} />
-                ) : undefined
-              }
-            />
-            <ProjectTargetLocalesPicker
-              value={values.targetLocales}
-              sourceLocale={values.sourceLocale}
-              onChange={(targetLocales) => onChange("targetLocales", targetLocales)}
-              disabled={isSaving}
-              error={errors.targetLocales}
-            />
+            <Rows spacing="0">
+              <SettingsItem
+                control="select"
+                label={<FormattedMessage {...messages.sourceLocaleDetail} />}
+                done={sourceLocked ? <LockedIcon kind="viewOnly" size="sm" /> : null}
+                description={
+                  sourceLocked ? (
+                    <FormattedMessage {...messages.sourceLocaleLockedDescription} />
+                  ) : null
+                }
+                note={
+                  errors.sourceLocale ? (
+                    <FieldError errors={[{ message: errors.sourceLocale }]} />
+                  ) : null
+                }
+              >
+                {sourceLocked ? (
+                  <Text size="small" weight="medium">
+                    <Language locale={values.sourceLocale} />
+                  </Text>
+                ) : (
+                  <LocaleMenu
+                    name={intl.formatMessage(messages.sourceLocaleDetail)}
+                    value={values.sourceLocale || null}
+                    placeholder={intl.formatMessage(messages.chooseSourceLocale)}
+                    locales={COMMON_LOCALES}
+                    allowOther
+                    showCaret
+                    disabled={isSaving}
+                    onValueChange={changeSourceLocale}
+                  />
+                )}
+              </SettingsItem>
+              <SettingsItem
+                control="select"
+                label={<FormattedMessage {...messages.targetLocalesDetail} />}
+              >
+                <LocalesMenu
+                  name={intl.formatMessage(messages.targetLocalesDetail)}
+                  placeholder={intl.formatMessage(messages.changeTargetLocales)}
+                  action={intl.formatMessage(messages.changeTargetLocales)}
+                  value={values.targetLocales}
+                  sourceLocale={values.sourceLocale}
+                  showCaret
+                  disabled={isSaving}
+                  onValueChange={(targetLocales) =>
+                    onChange("targetLocales", targetLocales.toSorted())
+                  }
+                />
+              </SettingsItem>
+              <Box paddingBottom="2u">
+                <Rows spacing="1u">
+                  <Text tagName="span" size="small">
+                    <LanguageList locales={values.targetLocales} show="full" />
+                  </Text>
+                  <FieldError
+                    errors={errors.targetLocales ? [{ message: errors.targetLocales }] : undefined}
+                  />
+                </Rows>
+              </Box>
+            </Rows>
             <ProjectTargetLocaleRemovalDialog
               removedLocales={removedLocales}
               onCancel={onCancelRemoval}
@@ -116,22 +158,26 @@ export function LocalesSettings({
             {failure}
           </>
         ) : (
-          <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
-            <DetailRow
-              label={intl.formatMessage(messages.sourceLocaleDetail)}
-              value={project.sourceLocale ? <Language locale={project.sourceLocale} /> : null}
-            />
-            <DetailRow
-              label={intl.formatMessage(messages.targetLocalesDetail)}
-              value={
-                project.targetLocales?.length > 0 ? (
-                  <LanguageList locales={project.targetLocales} limit={4} />
-                ) : null
-              }
-            />
-          </Grid>
+          <Rows spacing="0">
+            <SettingsItem
+              control="select"
+              label={<FormattedMessage {...messages.sourceLocaleDetail} />}
+            >
+              {project.sourceLocale ? <Language locale={project.sourceLocale} /> : <NoValue />}
+            </SettingsItem>
+            <SettingsItem
+              control="select"
+              label={<FormattedMessage {...messages.targetLocalesDetail} />}
+            >
+              {project.targetLocales?.length > 0 ? (
+                <LanguageList locales={project.targetLocales} limit={4} />
+              ) : (
+                <NoValue />
+              )}
+            </SettingsItem>
+          </Rows>
         )}
       </form>
-    </Box>
+    </Rows>
   );
 }

@@ -21,9 +21,8 @@ export const projectNativeConnectCliPanelMessages = defineMessages({
     description: "Heading for the native project CLI and CI connection panel",
   },
   description: {
-    defaultMessage:
-      "Use native sync to push source files and pull translations without creating jobs from the CLI.",
-    id: "61v3qyuVPR",
+    defaultMessage: "Push source files and pull translations from the command line.",
+    id: "9aYPkqhonb",
     description: "Description for the native project CLI and CI connection panel",
   },
   projectIdLabel: {

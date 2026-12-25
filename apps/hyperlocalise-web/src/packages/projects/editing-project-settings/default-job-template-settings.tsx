@@ -12,19 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SettingsSection } from "@/components/settings/settings-section";
 import type { ComponentProps } from "react";
-import { StackIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Box } from "@/components/ui/layout/box";
 import { useAction } from "@/hooks/use-action";
 import { DefaultJobTemplateSelect } from "@/packages/projects/editing-projects/default-job-template-select";
 
 import { projectDefaultJobTemplateSettingsMessages as messages } from "./default-job-template-settings.messages";
-import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 
 /** Picks the job template that new jobs of a project start from; each change saves right away. */
 export function DefaultJobTemplateSettings({
@@ -54,34 +52,21 @@ export function DefaultJobTemplateSettings({
   const value = save.isPending ? (save.input ?? null) : defaultJobTemplateId;
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
-    >
-      <ProjectSettingsSectionHeading
-        icon={StackIcon}
-        tone="spruce"
-        title={<FormattedMessage {...messages.title} />}
-        description={<FormattedMessage {...messages.description} />}
-      />
+    <SettingsSection title={<FormattedMessage {...messages.title} />}>
       <DefaultJobTemplateSelect
         value={value}
         done={done.markAt()}
         options={options}
         disabled={save.isPending || isLoading}
+        description={<FormattedMessage {...messages.description} />}
         error={loadError}
+        failure={failure.notice}
         onChange={(next) => {
           if (next !== defaultJobTemplateId) {
             save.start(next);
           }
         }}
       />
-      {failure.notice}
-    </Box>
+    </SettingsSection>
   );
 }
