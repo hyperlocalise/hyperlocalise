@@ -54,13 +54,16 @@ type overviewActivityItem struct {
 }
 
 type overviewProjectItem struct {
-	ID             string                 `json:"id"`
-	Name           string                 `json:"name"`
-	Description    *string                `json:"description"`
-	Icon           json.RawMessage        `json:"icon"`
-	Source         string                 `json:"source"`
-	ProviderKind   *string                `json:"providerKind"`
-	Domain         *string                `json:"domain"`
+	ID            string          `json:"id"`
+	Name          string          `json:"name"`
+	Description   *string         `json:"description"`
+	Icon          json.RawMessage `json:"icon"`
+	Source        string          `json:"source"`
+	ProviderKind  *string         `json:"providerKind"`
+	Domain        *string         `json:"domain"`
+	SourceLocale  *string         `json:"sourceLocale"`
+	TargetLocales []string        `json:"targetLocales"`
+	// The same languages as one text. Iris still shows it.
 	LocaleRoute    string                 `json:"localeRoute"`
 	LatestJobTitle *overviewResolvedTitle `json:"latestJobTitle"`
 	LatestJobAt    *string                `json:"latestJobAt"`

@@ -408,6 +408,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
       <ContentEditorPresenceField segmentIds={[form.id]} targetLocale={form.targetLocale}>
         <textarea
           id={fieldId}
+          {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
           ref={fieldRef}
           dir="auto"
           lang={contentLang(form.targetLocale)}

@@ -63,8 +63,7 @@
         {
           "id": "markets.tips",
           "title": "Get tips for new markets from what people search for",
-          "who": "Manager",
-          "missing": "No test yet."
+          "who": "Manager"
         }
       ]
     }

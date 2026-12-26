@@ -13,6 +13,7 @@
 // @vitest-environment happy-dom
 
 import { act, cleanup, fireEvent } from "@testing-library/react";
+import { runInAction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
@@ -117,6 +118,38 @@ describe("useContentEditorChromeHotkeys with the dockable workspace", () => {
     });
     expect(workspace.layout.isSlotCollapsed("right")).toBe(true);
     expect(workspace.layout.isVisible("tm")).toBe(false);
+  });
+
+  it("opens the search box in a narrow workspace, over any open panel", () => {
+    const workspace = setup({ docked: false });
+    workspace.viewInputs.setCompact(true);
+    workspace.viewInputs.setCompactTool("glossary");
+
+    press({ key: "F", code: "KeyF", ctrlKey: true, shiftKey: true });
+    expect(workspace.viewInputs.compactPanel).toBe("ai");
+    expect(workspace.viewInputs.compactTool).toBeNull();
+    expect(workspace.ui.tmSearchRequest).toEqual({ query: "", nonce: 1 });
+  });
+
+  it("opens the search box over a file preview, which has no tabs", () => {
+    const workspace = setup({ docked: false });
+    workspace.viewInputs.setCompact(true);
+    runInAction(() => {
+      workspace.fileContext = { ...workspace.fileContext, sourcePath: "banner.png" };
+    });
+    expect(workspace.compactShowsFilePane).toBe(true);
+
+    press({ key: "F", code: "KeyF", ctrlKey: true, shiftKey: true });
+    expect(workspace.viewInputs.compactTool).toBe("tm");
+    expect(workspace.viewInputs.compactPanel).toBe("edit");
+  });
+
+  it("leaves the narrow workspace's tabs alone while the panels are docked", () => {
+    const workspace = setup({ docked: true });
+
+    press({ key: "F", code: "KeyF", ctrlKey: true, shiftKey: true });
+    expect(workspace.viewInputs.compactPanel).toBe("edit");
+    expect(workspace.viewInputs.compactTool).toBeNull();
   });
 
   it("leaves layout shortcuts off without docking", () => {

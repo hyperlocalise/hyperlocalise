@@ -326,7 +326,7 @@ export const ONE_PIXEL_PNG = Buffer.from(
 export async function addScreenshot(page: Page, name: string) {
   await openPanel(page, "visual");
   await page
-    .locator('input[type="file"][accept*="image/png"]')
+    .locator('input[type="file"][accept*="image/png"]:not([data-markdown-image-input])')
     .first()
     .setInputFiles({ name, mimeType: "image/png", buffer: ONE_PIXEL_PNG });
   await page.locator("figure img").first().waitFor({ timeout: UI_TIMEOUT_MS });

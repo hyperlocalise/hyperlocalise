@@ -104,6 +104,7 @@ export function NewJobDialog({
   people,
   agentAvailable,
   canSplitByWords,
+  customFields,
   templateProperty,
   templateSteps,
   withTemplate = false,
@@ -143,6 +144,8 @@ export function NewJobDialog({
   };
   agentAvailable: boolean;
   canSplitByWords: boolean;
+  /** The workspace's own fields, as rows of the form. */
+  customFields?: ReactNode;
   /** Picks a job template, where the project can use one. */
   templateProperty?: ReactNode;
   /** What the picked template does. */
@@ -467,6 +470,7 @@ export function NewJobDialog({
           disabled={pending}
           fileMeta={files.meta}
         />
+        {customFields}
         {templateSteps}
         {model.note}
       </Box>

@@ -1,5 +1,5 @@
 {
-  "id": "51377c0c-e050-4f17-9d05-49cc1af73456",
+  "id": "57199632-e287-441a-9001-82ee521dfd9f",
   "prevId": "844b94a5-3961-4934-93a0-3e7c77c65c0d",
   "version": "7",
   "dialect": "postgresql",
@@ -3610,13 +3610,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "live_preview_urls": {
-          "name": "live_preview_urls",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
         },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
@@ -8655,6 +8648,34 @@
           "primaryKey": false,
           "notNull": true
         },
+        "used_on_projects": {
+          "name": "used_on_projects",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "used_on_jobs": {
+          "name": "used_on_jobs",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "required": {
+          "name": "required",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "created_by_user_id": {
           "name": "created_by_user_id",
           "type": "uuid",
@@ -8755,6 +8776,114 @@
           "value": "\"custom_fields\".\"type\" in ('text', 'number', 'date', 'url', 'checkbox', 'single_select', 'multi_select')"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.job_custom_field_values": {
+      "name": "job_custom_field_values",
+      "schema": "",
+      "columns": {
+        "job_id": {
+          "name": "job_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "field_id": {
+          "name": "field_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_by_user_id": {
+          "name": "updated_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_job_custom_field_values_field_id": {
+          "name": "idx_job_custom_field_values_field_id",
+          "columns": [
+            {
+              "expression": "field_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "job_custom_field_values_job_id_jobs_id_fk": {
+          "name": "job_custom_field_values_job_id_jobs_id_fk",
+          "tableFrom": "job_custom_field_values",
+          "tableTo": "jobs",
+          "columnsFrom": [
+            "job_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "job_custom_field_values_field_id_custom_fields_id_fk": {
+          "name": "job_custom_field_values_field_id_custom_fields_id_fk",
+          "tableFrom": "job_custom_field_values",
+          "tableTo": "custom_fields",
+          "columnsFrom": [
+            "field_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "job_custom_field_values_updated_by_user_id_users_id_fk": {
+          "name": "job_custom_field_values_updated_by_user_id_users_id_fk",
+          "tableFrom": "job_custom_field_values",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "job_custom_field_values_pkey": {
+          "name": "job_custom_field_values_pkey",
+          "columns": [
+            "job_id",
+            "field_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.project_custom_field_values": {

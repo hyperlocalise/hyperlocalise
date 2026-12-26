@@ -106,6 +106,7 @@ import { ContentEditorSegmentSendBackProvider } from "@/packages/content-editor/
 import { buildAvailablePlansHref } from "@/lib/billing/plan-usage";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { withCatBranch } from "@/lib/go-svc/go-svc-cat-api";
+import { useJobReferenceFiles } from "@/components/content-editor/reference-files/use-job-reference-files";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useProjectLocaleProgressQuery } from "@/lib/projects/use-project-locale-progress";
 import { goSvcErrorMessage, isCatDeferredToApp } from "@/lib/go-svc/go-svc-error";
@@ -298,6 +299,7 @@ export function ProjectFileContentEditorWorkspace({
   initialSearch = "",
   initialQueueFilterQualifier,
   initialQueueAdvanced,
+  jobId = null,
   sourcePathsFilter = null,
   branch = null,
   layout = "default",
@@ -332,6 +334,11 @@ export function ProjectFileContentEditorWorkspace({
   initialSearch?: string;
   initialQueueFilterQualifier?: string;
   initialQueueAdvanced?: ContentEditorAdvancedQueueFilter;
+  /**
+   * The job whose page the editor was opened from, for the files that go with it. The strings of a
+   * job made of strings open in the project's editor, which gets the job in its filter.
+   */
+  jobId?: string | null;
   sourcePathsFilter?: string | null;
   branch?: string | null;
   layout?: "default" | "fullscreen";
@@ -712,6 +719,14 @@ export function ProjectFileContentEditorWorkspace({
   const [isImportingBilingualFile, setIsImportingBilingualFile] = useState(false);
 
   const isNativeProject = !isExternalProject && isNativeContentEditorFile(contentEditorFile);
+  // The job the editor opened on, also after "Show all strings" takes it out of the filter.
+  const [openedFromJobId] = useState(jobId ?? initialQueueAdvanced?.jobId ?? null);
+  const referenceFilesQuery = useJobReferenceFiles(
+    organizationSlug,
+    isNativeProject ? openedFromJobId : null,
+  );
+  const hasReferenceFiles =
+    referenceFilesQuery.isLoadingError || (referenceFilesQuery.data?.length ?? 0) > 0;
   const handleDownloadFilteredView = useCallback(
     async (format: ContentEditorFilteredExportFormat) => {
       if (!targetLocale || isExporting) {
@@ -888,6 +903,7 @@ export function ProjectFileContentEditorWorkspace({
     saveTranslation,
     postComment,
     resolveComment,
+    uploadCommentImage,
     regenerateImage,
     editImage,
     uploadImage,
@@ -1781,11 +1797,17 @@ export function ProjectFileContentEditorWorkspace({
   );
 
   const commentMentions = useStringCommentMentions(organizationSlug, projectId);
+  const uploadCommentImageRef = useRef(uploadCommentImage);
+  uploadCommentImageRef.current = uploadCommentImage;
   const commentThreads = useMemo(
     () =>
       isNativeProject
         ? {
             mentions: commentMentions,
+            imagesFor: (segmentId: string, options?: { targetLocale?: string }) => ({
+              upload: (image: File) =>
+                uploadCommentImageRef.current(image, { externalStringId: segmentId, ...options }),
+            }),
             onReopenComment: handleReopenComment,
             // A go-svc that does not send the flag yet still refuses what it must.
             canResolve: (comment: { canResolve?: boolean }) =>
@@ -3320,6 +3342,10 @@ export function ProjectFileContentEditorWorkspace({
                                             }
                                             onPageLimitChange={setPageLimit}
                                             nativeIssuesEnabled={isNativeProject && !taskScoped}
+                                            referenceFilesJobId={
+                                              hasReferenceFiles ? openedFromJobId : null
+                                            }
+                                            referenceFileCount={referenceFilesQuery.data?.length}
                                             onDownloadFilteredView={handleDownloadFilteredView}
                                             isDownloadingFilteredView={isExporting}
                                             onImportBilingualFile={

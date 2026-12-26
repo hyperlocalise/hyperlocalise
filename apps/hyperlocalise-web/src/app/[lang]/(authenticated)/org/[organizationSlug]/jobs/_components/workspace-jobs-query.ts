@@ -11,11 +11,26 @@
  * Version 2.0 or later.
  */
 import type { GoSvcJobApi } from "@/lib/go-svc/go-svc-job-api";
+import type { FieldFilter } from "@/packages/custom-fields/listing-by-fields/field-list";
+import {
+  writeFieldSort,
+  type FieldSort,
+} from "@/packages/custom-fields/listing-by-fields/field-table-view";
 import { isNativeWorkspaceJob } from "@/lib/projects/workspace-resource-capabilities";
 import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
 import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 
 import type { ApiJob, JobRow, JobsScope, JobsStatusFilter } from "./job-row";
+
+/** Narrows and sorts native jobs by the workspace's own fields. */
+export type JobFieldQuery = { filters: readonly FieldFilter[]; sort: FieldSort | null };
+
+export const fieldQueryParams = (fields: JobFieldQuery | undefined) => ({
+  ...(fields?.filters.length
+    ? { field: fields.filters.map(({ fieldId, value }) => `${fieldId}:${value}`) }
+    : {}),
+  ...(fields?.sort ? { sortField: writeFieldSort(fields.sort) } : {}),
+});
 
 /** Shared by the job pages and the workspace overview, so both read one cached list. */
 export function nativeJobsQueryKey(
@@ -25,6 +40,7 @@ export function nativeJobsQueryKey(
     statusFilter: JobsStatusFilter;
     projectId?: string;
     availableOnly?: boolean;
+    fields?: JobFieldQuery;
   },
 ) {
   return [
@@ -35,6 +51,7 @@ export function nativeJobsQueryKey(
     input.statusFilter,
     input.projectId ?? "workspace",
     input.availableOnly ? "available" : "all",
+    ...(input.fields?.filters.length || input.fields?.sort ? [input.fields] : []),
   ] as const;
 }
 
@@ -117,9 +134,11 @@ export async function fetchNativeWorkspaceJobs(
   organizationSlug: string,
   statusFilter: JobsStatusFilter,
   relationship?: "assigned" | "created" | "available",
+  fields?: JobFieldQuery,
 ) {
   const body = await jobApi.list<JobListResponse>(organizationSlug, {
     limit: NATIVE_JOBS_LIMIT,
+    ...fieldQueryParams(fields),
     ...(relationship ? { relationship } : {}),
     ...(statusFilter === "all" ? {} : { status: statusFilter }),
   });

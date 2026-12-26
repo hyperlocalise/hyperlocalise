@@ -140,6 +140,9 @@ func (api *projectAPI) createSplitJobs(ctx context.Context, actor projectActor, 
 		}
 		jobs = append(jobs, partJobs...)
 	}
+	if err := setNewJobFields(ctx, tx, actor, request, jobs); err != nil {
+		return nil, 0, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, fmt.Errorf("commit split jobs: %w", err)
 	}

@@ -143,6 +143,8 @@ export interface ContentEditorWorkspaceContainerProps {
   onPageLimitChange?: (pageLimit: number) => void;
   pageNavigationGuardRef?: ContentEditorPageNavigationGuardRef;
   nativeIssuesEnabled?: boolean;
+  referenceFilesJobId?: ContentEditorWorkspaceViewProps["referenceFilesJobId"];
+  referenceFileCount?: number;
   onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
   isDownloadingFilteredView?: boolean;
   onImportBilingualFile?: CatBilingualImportHandler;
@@ -196,6 +198,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
     canLookupFreshContext,
     onPageLimitChange,
     nativeIssuesEnabled = false,
+    referenceFilesJobId,
+    referenceFileCount,
     onDownloadFilteredView,
     isDownloadingFilteredView = false,
     onImportBilingualFile,
@@ -489,6 +493,8 @@ const ContentEditorWorkspaceContainerObserver = observer(
               organizationSlug={lazySegment?.organizationSlug}
               projectId={lazySegment?.projectId}
               nativeIssuesEnabled={nativeIssuesEnabled}
+              referenceFilesJobId={referenceFilesJobId}
+              referenceFileCount={referenceFileCount}
               onReloadConcordance={(segmentId) => {
                 void controller.handleReloadConcordance(segmentId);
               }}

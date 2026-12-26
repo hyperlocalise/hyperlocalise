@@ -106,6 +106,7 @@ export function JobSelectionBar({
   run,
   failure,
   result,
+  moreActions,
   onAction,
   onSelectAll,
   onClear,
@@ -138,6 +139,8 @@ export function JobSelectionBar({
   /** Why the last action failed. */
   failure: ReactNode;
   result: SelectionResultState;
+  /** Other buttons, before Cancel and Delete. */
+  moreActions?: ReactNode;
   onAction: (action: JobSelectionAction) => void;
   onSelectAll: () => void;
   onClear: () => void;
@@ -317,6 +320,7 @@ export function JobSelectionBar({
           </DropdownMenuContent>
         </DropdownMenu>
 
+        {moreActions}
         <SelectionBarAction
           icon={<ProhibitIcon />}
           tone="warning"

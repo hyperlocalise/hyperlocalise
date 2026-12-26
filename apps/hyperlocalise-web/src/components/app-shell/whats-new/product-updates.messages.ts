@@ -59,8 +59,9 @@ export const productUpdatesMessages = defineMessages({
     description: "Title of a product update about files that explain a job",
   },
   referenceFilesText: {
-    defaultMessage: "Download the brief, the layout or an older translation from the job's page.",
-    id: "ImaNrb/VMq",
+    defaultMessage:
+      "Read the brief or the layout beside your strings in the editor, or download it from the job's page.",
+    id: "DnF8lDXRcF",
     description: "Text of a product update about files that explain a job",
   },
   spellingTitle: {
@@ -72,6 +73,23 @@ export const productUpdatesMessages = defineMessages({
     defaultMessage: "Arabic, Czech, Danish, Greek, Ukrainian and more, with fewer wrong warnings.",
     id: "uzt+mDjcL2",
     description: "Text of a product update about spelling checks",
+  },
+  customFieldsTitle: {
+    defaultMessage: "Fields of your own on jobs and projects",
+    id: "OeWmCMizG3",
+    description: "Title of a product update about the workspace's own fields",
+  },
+  customFieldsText: {
+    defaultMessage:
+      "Track a client, a PO number or a budget. Ask for them in New job, then sort, group and filter the new Table view by them.",
+    id: "HJ1TEpV8Mc",
+    description: "Text of a product update about the workspace's own fields",
+  },
+  openCustomFields: {
+    defaultMessage: "Open Custom fields",
+    id: "CEVL9uYblf",
+    description:
+      "Link of a product update that opens the settings page with the workspace's own fields",
   },
   sampleCheckTitle: {
     defaultMessage: "Check a random sample before you deliver",

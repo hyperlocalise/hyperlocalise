@@ -125,7 +125,7 @@ func (s *postgresStore) createProject(ctx context.Context, actor principal, req 
 		return project{}, err
 	}
 	if len(req.CustomFields) > 0 {
-		if err := customfield.SetProjectValues(ctx, tx, actor.OrganizationID, actor.UserID, projectID, req.CustomFields); err != nil {
+		if err := customfield.SetValues(ctx, tx, customfield.Projects, actor.OrganizationID, actor.UserID, []string{projectID}, req.CustomFields); err != nil {
 			return project{}, err
 		}
 	}

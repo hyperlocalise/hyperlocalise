@@ -1,12 +1,12 @@
 ---
 title: "Custom fields API"
 sidebarTitle: "Custom fields"
-description: "Define project fields such as a request reference or target markets, with option lists for select fields, and set their values with a personal access token."
+description: "Define fields of your own for projects and jobs, such as a PO number or target markets, with option lists for select fields, and set their values with a personal access token."
 ---
 
-Custom fields add your own structured data to projects: a request reference, the requester, a link to the brief, or the markets a request is for. You define each field once for the workspace, then set values on projects. Select fields offer a fixed list of options, so every project uses the same spelling.
+Custom fields add your own structured data to projects and jobs: a PO number, the requester, a link to the brief, or the markets a request is for. You define each field once for the workspace, then set values on projects and jobs. Select fields offer a fixed list of options, so everyone uses the same spelling.
 
-Custom fields belong to projects, not jobs. Creating a job with a `customFields` object is refused with `400`, because a job has nowhere to store it. Set the values on the job's project instead.
+You can do the same in the app: admins and localization managers set fields up in **Settings > Custom fields**, and values show on each job and project and as columns in the job and project lists.
 
 ## Base URL and authentication
 
@@ -22,6 +22,8 @@ Send a [personal access token](/platform/settings#api-keys) in the `x-api-key` h
 | Create, change, or delete fields | `custom-fields:write` (included with `files:write` for admins and localization managers) |
 | Read a project's values | `projects:read` |
 | Set a project's values | `projects:write` (included with `files:write` for admins, localization managers, and developers) |
+| Read a job's values | `jobs:read` |
+| Set a job's values | `jobs:write` |
 
 ## Field types
 
@@ -52,15 +54,20 @@ curl --fail-with-body \
   }'
 ```
 
+Two more settings are optional:
+
+- `usedOn` says where the field is used: `["project"]`, `["job"]` or both. Leave it out for projects only. If you later take a place away, its values are hidden there, and come back if you add it again.
+- `required` makes the app's own forms ask for a value. The API never refuses a request because one is missing.
+
 The key starts with a lowercase letter and uses lowercase letters, digits, and underscores. Every route that takes `{fieldId}` also accepts the key, so `GET /v1/custom-fields/markets/options` lists that field's options.
 
 ### Change options
 
 `PATCH /v1/custom-fields/{fieldId}` with `options` replaces the whole list, in display order:
 
-- An entry with `id` keeps that option and renames it to `value`. Projects that chose it keep their choice.
+- An entry with `id` keeps that option and renames it to `value`. Projects and jobs that chose it keep their choice.
 - An entry without `id` adds an option.
-- Options you leave out are removed, along with every project's choice of them.
+- Options you leave out are removed, along with every choice of them.
 
 ```bash
 curl --fail-with-body \
@@ -70,7 +77,7 @@ curl --fail-with-body \
   -d '{ "options": [{ "id": "'$EU_OPTION_ID'", "value": "Europe" }, { "value": "MEA" }] }'
 ```
 
-Deleting a field removes every project's value for it.
+Deleting a field removes every project's and job's value for it.
 
 ## Set values on a project
 
@@ -125,6 +132,27 @@ curl --fail-with-body \
 ```
 
 If a value is invalid, the project is not created.
+
+## Set values on a job
+
+`PUT /v1/jobs/{jobId}/custom-fields` works the same way for a field used on jobs, also when the job is finished. `GET` on the same path lists the values.
+
+`POST /v1/jobs` accepts `customFields` too, for every type of job:
+
+```bash
+curl --fail-with-body \
+  -X POST "https://api.hyperlocalise.com/v1/jobs" \
+  -H "x-api-key: $HYPERLOCALISE_API_KEY" \
+  -H "content-type: application/json" \
+  -d '{
+    "type": "string",
+    "projectId": "'$PROJECT_ID'",
+    "customFields": { "po_number": "PO-48213" },
+    "stringInput": { "sourceText": "Pay now", "sourceLocale": "en-US", "targetLocales": ["fr-FR"] }
+  }'
+```
+
+If a value is invalid, or its field is not used on jobs, no job is created. The older `POST /api/v1/jobs` route does not take `customFields` and refuses it with `400`.
 
 ## Next
 

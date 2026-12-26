@@ -10,5 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-/** Marks a plural field, so a surrounding cell editor lets Tab move between forms. */
+/**
+ * Marks a plural field: a surrounding cell editor lets Tab move between forms, and shortcuts that
+ * change the translation work in it.
+ */
 export const PLURAL_FORM_FIELD_ATTRIBUTE = "data-plural-form-field";
+
+/** True for a text area that holds something else than a translation, such as a comment. */
+export function isOutsidePluralFormField(target: EventTarget | null) {
+  return target instanceof HTMLTextAreaElement && !target.hasAttribute(PLURAL_FORM_FIELD_ATTRIBUTE);
+}

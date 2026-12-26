@@ -29,7 +29,6 @@ import { filterNameMessages } from "../../packages/content-editor/filtering-stri
 import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
 import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
-import { tmMatchesMessages } from "@/packages/content-editor/reusing-translations/tm-matches.messages";
 import { pluralSuggestionCoverageMessages } from "@/packages/content-editor/reusing-translations/plural-suggestion-coverage.messages";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
@@ -1019,10 +1018,9 @@ describe("plural forms, one field per form", () => {
           { exact: true },
         )
         .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
-      // Not Alt+1: it does nothing in a plural form's field (HL-2520).
-      await toolPanel(page, "tm")
-        .getByRole("button", { name: uiText(tmMatchesMessages.useTmMatch), exact: true })
-        .click();
+      // From inside a form's field, as people press it while they type.
+      await pluralField(row, "one").click();
+      await page.keyboard.press("Alt+Digit1");
 
       const forms = {
         one: "# element",

@@ -57,14 +57,12 @@
             {
               "id": "home.overview.news",
               "title": "See what is new for your role, without a pop-up",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             },
             {
               "id": "home.overview.first-delivery",
               "title": "Follow the first steps up to the first delivery, and each one ticks itself",
-              "who": "Manager",
-              "missing": "No test yet."
+              "who": "Manager"
             }
           ]
         },
@@ -250,26 +248,28 @@
             {
               "id": "home.settings.slack",
               "title": "Get your notifications as Slack direct messages",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             },
             {
               "id": "home.settings.language",
               "title": "Get emails in your own language, and the daily one in your own morning",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             },
             {
               "id": "home.settings.health",
               "title": "Be told when a connection stops working or AI credit runs low",
               "who": "Manager",
-              "missing": "No test yet."
+              "bugs": [
+                {
+                  "ticket": "HL-2527",
+                  "title": "The Inbox gives the wrong reason when a GitLab content sync fails"
+                }
+              ]
             },
             {
               "id": "home.settings.size",
               "title": "A task email says how many words it is and when it is due",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             }
           ]
         }
