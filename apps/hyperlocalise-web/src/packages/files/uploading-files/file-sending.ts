@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { FileProgress } from "@/components/ui/file-progress-icon";
+
 import { fileKey } from "./picked-files";
 
 /** Where one file of an upload is. `sent` is in bytes. */
@@ -18,7 +20,31 @@ export type FileSending =
   /** Every byte was sent, and the server still has to save the file. */
   | { state: "finishing" }
   | { state: "uploaded" }
-  | { state: "failed" };
+  /** `reason` is what the server said, when it said why. */
+  | { state: "failed"; reason: string | null };
+
+/**
+ * The upload around a file's icon. A file that failed keeps it until the next upload; the rest of
+ * an upload that ended is ready to go again.
+ */
+export function fileProgress(
+  file: File,
+  sending: FileSending | undefined,
+  uploading: boolean,
+): FileProgress {
+  if (sending?.state === "failed") return { state: "failed" };
+  if (!uploading) return { state: "picked" };
+  switch (sending?.state) {
+    case undefined:
+      return { state: "waiting" };
+    case "sending":
+      return { state: "sending", sent: file.size > 0 ? sending.sent / file.size : 0 };
+    case "finishing":
+      return { state: "finishing" };
+    case "uploaded":
+      return { state: "done" };
+  }
+}
 
 /** The bytes sent out of all of them. A file that failed no longer counts, so the bar can end. */
 export function bytesToSend(

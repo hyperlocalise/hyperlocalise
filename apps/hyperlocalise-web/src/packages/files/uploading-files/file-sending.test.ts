@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { bytesToSend } from "./file-sending";
+import { bytesToSend, fileProgress } from "./file-sending";
 import { fileKey } from "./picked-files";
 
 const sized = (name: string, bytes: number) => new File(["x".repeat(bytes)], name);
@@ -28,11 +28,31 @@ describe("bytesToSend", () => {
     const sending = new Map([
       [fileKey(done!), { state: "uploaded" as const }],
       [fileKey(half!), { state: "sending" as const, sent: 10 }],
-      [fileKey(failed!), { state: "failed" as const }],
+      [fileKey(failed!), { state: "failed" as const, reason: null }],
     ]);
     expect(bytesToSend([done!, half!, waiting!, failed!], sending)).toEqual({
       sent: 20,
       total: 60,
     });
+  });
+});
+
+describe("fileProgress", () => {
+  const file = sized("home.json", 40);
+
+  it("follows the bytes while the upload runs", () => {
+    expect(fileProgress(file, undefined, true)).toEqual({ state: "waiting" });
+    expect(fileProgress(file, { state: "sending", sent: 10 }, true)).toEqual({
+      state: "sending",
+      sent: 0.25,
+    });
+    expect(fileProgress(file, { state: "uploaded" }, true)).toEqual({ state: "done" });
+  });
+
+  it("keeps only a failure once the upload has ended", () => {
+    expect(fileProgress(file, { state: "failed", reason: null }, false)).toEqual({
+      state: "failed",
+    });
+    expect(fileProgress(file, { state: "uploaded" }, false)).toEqual({ state: "picked" });
   });
 });

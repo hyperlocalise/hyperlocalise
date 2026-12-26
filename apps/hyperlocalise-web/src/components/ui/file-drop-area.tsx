@@ -17,6 +17,7 @@ import { UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import * as SDK from "@ui-sdk/react/file-input";
 import { fileKindOf } from "@/components/ui/file-kind";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
+import { FileProgressIcon, type FileProgress } from "@/components/ui/file-progress-icon";
 import { fileKindMessages } from "@/components/ui/file-kind.messages";
 import { useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
@@ -258,6 +259,8 @@ type FileRowProps = {
   path?: string;
   /** Where the file goes, as a `PropertyMenu showCaret` under its name. */
   into?: React.ReactNode;
+  /** How far its upload is, drawn around the icon. Say it in words in `detail` too. */
+  progress?: FileProgress;
   /** Replaces the kind and size. */
   detail?: React.ReactNode;
   /** Why the file can't be used yet, in red below it. */
@@ -284,6 +287,7 @@ function FileRow({
   file,
   path = file.name,
   into,
+  progress,
   detail,
   problem,
   onRemove,
@@ -303,9 +307,13 @@ function FileRow({
           : "items-center rounded-lg border border-border px-3 py-2",
       )}
     >
-      <span className={cn("flex shrink-0", bare && "h-5 items-center")}>
-        <FileKindIcon path={file.name} size={bare ? "medium" : "large"} />
-      </span>
+      {progress ? (
+        <FileProgressIcon path={file.name} progress={progress} />
+      ) : (
+        <span className={cn("flex shrink-0", bare && "h-5 items-center")}>
+          <FileKindIcon path={file.name} size={bare ? "medium" : "large"} />
+        </span>
+      )}
       <div className="grid min-w-0 flex-1 gap-0.5">
         <span className="flex min-w-0 text-sm font-medium text-foreground">
           <MiddleCutText>{path}</MiddleCutText>

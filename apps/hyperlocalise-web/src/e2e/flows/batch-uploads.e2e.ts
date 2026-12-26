@@ -193,9 +193,10 @@ async function expectUploadRefused(
     error: refusal.error,
   });
   await page
+    .getByRole("listitem")
+    .filter({ hasText: name })
     .getByText(
-      uiText(projectFilesPageContentMessages.uploadFileFailedWithReason, {
-        sourcePath: name,
+      uiText(filesToUploadMessages.fileFailedWithReason, {
         reason: body.message.replace(/\.$/, ""),
       }),
     )

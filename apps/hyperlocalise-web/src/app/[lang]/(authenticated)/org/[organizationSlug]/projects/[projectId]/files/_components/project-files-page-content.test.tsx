@@ -665,7 +665,19 @@ describe("ProjectFilesPageContent uploads", () => {
     expect(screen.queryByText("home.json")).not.toBeInTheDocument();
     expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["project-files"] });
     expect(screen.getByText("File uploaded")).toBeInTheDocument();
-    expect(screen.getByText("Couldn't upload en.json: offline")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't upload 1 file")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't upload: offline")).toBeInTheDocument();
+  });
+
+  it("names the files that one upload has no room for", () => {
+    const files = Array.from({ length: 16 }, (_, index) => new File(["{}"], `${index + 1}.json`));
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files },
+    });
+    expect(screen.getByText("Couldn't add 6 files")).toBeInTheDocument();
+    expect(
+      screen.getByText(/then add 11\.json, 12\.json, 13\.json, and 3 more\./),
+    ).toBeInTheDocument();
   });
 
   it("says on the row that one file uploaded, and at the list's title that several did", async () => {
