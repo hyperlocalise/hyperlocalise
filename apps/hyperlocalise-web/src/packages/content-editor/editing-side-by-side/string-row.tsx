@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { contentLang, needsLargerText } from "@/lib/i18n/content-language";
-import { LockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
+import { formatLockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
 import { LockedIcon, LockedMark, LockedNote } from "@/components/ui/locked";
 import { PadlockIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
 import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
@@ -984,11 +984,6 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     (showReviewActions && Boolean(onSaveDraft)) ||
     showToolbarLockToggle ||
     Boolean(compactAiItem);
-  const lockedReason = segment.isLocked
-    ? contentEditorLockedStringMessages.lockedBanner
-    : segment.sourceReviewPending
-      ? contentEditorSourceReviewMessages.banner
-      : contentEditorOutsideTaskMessages.banner;
   // An empty string that can't be translated says so, and doesn't invite a click.
   const emptyReadOnlyMessage = segment.isLocked
     ? contentEditorLockedStringMessages.locked
@@ -997,12 +992,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       : segment.outsideTask
         ? contentEditorOutsideTaskMessages.badge
         : sideBySideMessages.noTranslation;
-  const lockReason = isReadOnly ? <LockedStringReason segment={segment} /> : null;
+  const lockReason = isReadOnly
+    ? formatLockedStringReason(intl, segment, canEdit && Boolean(onToggleLocked))
+    : null;
   // Compact marks the row with a padlock. Opening the row says why in a note that floats, so the
   // row keeps its height.
-  const compactLock = isReadOnly ? (
-    <LockedMark kind="locked" reason={intl.formatMessage(lockedReason)} />
-  ) : null;
+  const compactLock = lockReason ? <LockedMark kind="locked" reason={lockReason} /> : null;
   const unlockButton =
     segment.isLocked && showLockToggle && onToggleLocked ? (
       <ContentEditorSegmentLockToggle
