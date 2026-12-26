@@ -854,10 +854,7 @@ func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, project
 	var word *regexp.Regexp
 	if query.wholeWord {
 		keyText, translationText = `, `+editorCatKeySearchTextSQL, `, t.text`
-		allText = `, ` + editorCatKeySearchTextSQL + ` || chr(31) || coalesce((
-            select t.text from project_translations t
-            where t.translation_key_id=s.id and t.project_id=$2 and t.organization_id=$1
-              and t.target_locale=$4), '')`
+		allText = `, ` + editorCatKeySearchTextSQL + ` || chr(31) || coalesce(t.text, '')`
 		var err error
 		if word, err = regexp.Compile(`(?i)` + regexp.QuoteMeta(search)); err != nil {
 			return nil, err
@@ -897,13 +894,13 @@ func searchEditorCatKeys(ctx context.Context, tx pgx.Tx, organizationID, project
 		args = append(args, query.branch)
 	}
 	rows, err := tx.Query(ctx, `
-        select s.id`+allText+` from project_translation_keys s
+        select s.id`+allText+`
+        from project_translation_keys s
+        left join project_translations t on t.translation_key_id=s.id and t.project_id=$2 and t.organization_id=$1
+          and t.target_locale=$4
         where s.project_id=$2 and s.organization_id=$1 and `+scope+`
-          and (`+editorCatNFCTextSQL(editorCatKeySearchTextSQL)+` ilike $3 escape '\' or exists (
-            select 1 from project_translations t
-            where t.translation_key_id=s.id and t.project_id=$2 and t.organization_id=$1
-              and t.target_locale=$4 and `+editorCatNFCTextSQL("t.text")+` ilike $3 escape '\'
-          ))`, args...)
+          and (`+editorCatNFCTextSQL(editorCatKeySearchTextSQL)+` ilike $3 escape '\'
+            or `+editorCatNFCTextSQL("t.text")+` ilike $3 escape '\')`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -1106,9 +1103,22 @@ func isValidEditorCatQueueSort(sort string) bool {
 	}
 }
 
-// editorCatQueueOrderSQL returns the ORDER BY clause for listKeys, appending targetLocale to args
-// only when the sort expression references it (pgx rejects unused arguments).
-func editorCatQueueOrderSQL(query editorCatQueueQuery, includeSourcePath bool, args *[]any) string {
+// editorCatQueueOrder is how a queue's keys are sorted.
+type editorCatQueueOrder struct {
+	// join adds the string's translation in the queue's language as st, for the sorts that read it.
+	// It goes after the queue scope's own join, and never adds or removes a key.
+	join string
+	// by is the ORDER BY clause.
+	by string
+}
+
+// editorCatQueueOrderSQL returns the order for listKeys, appending targetLocale to args only when the
+// sort references it (pgx rejects unused arguments).
+//
+// A sort by translation needs the translation of every key in the queue. It is joined, because a
+// subquery would look each one up on its own: in a project of 1,000,000 strings that took 5 times as
+// long.
+func editorCatQueueOrderSQL(query editorCatQueueQuery, includeSourcePath bool, args *[]any) editorCatQueueOrder {
 	// Keys read in the file's order; keys whose format reports none (null sorts last) by key.
 	fileOrder := `k.position, k.key, k.id`
 	reverseFileOrder := `k.position desc nulls first, k.key desc, k.id desc`
@@ -1116,64 +1126,62 @@ func editorCatQueueOrderSQL(query editorCatQueueQuery, includeSourcePath bool, a
 		fileOrder = `f.source_path, ` + fileOrder
 		reverseFileOrder = `f.source_path desc, ` + reverseFileOrder
 	}
-	bindLocale := func() string {
+	keysOnly := func(by string) editorCatQueueOrder { return editorCatQueueOrder{by: by} }
+	withTranslation := func(by string) editorCatQueueOrder {
 		*args = append(*args, query.targetLocale)
-		return strconv.Itoa(len(*args))
+		return editorCatQueueOrder{
+			join: `
+            left join project_translations st on st.translation_key_id=k.id and st.organization_id=$1 and st.project_id=$2 and st.target_locale=$` + strconv.Itoa(len(*args)),
+			by: by,
+		}
 	}
-	// A string with no translation gives null, which these sorts put last in both directions: they
-	// are for looking at translations.
-	targetText := func() string {
-		return `(select t.text from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + bindLocale() + ` and trim(t.text) != '')`
-	}
+	// A string with no translation gives null, which the sorts by it put last in both directions:
+	// they are for looking at translations.
+	const targetText = `(case when trim(st.text) != '' then st.text end)`
+	// greatest leaves out the null of a string with no translation.
+	const updatedAt = `greatest(k.updated_at, st.updated_at)`
 	switch query.queueSort {
 	case "file_order_desc":
-		return reverseFileOrder
+		return keysOnly(reverseFileOrder)
 	case "untranslated_first":
-		localeN := bindLocale()
-		rank := `case
+		return withTranslation(`case
             when k.is_hidden then 3
-            when not exists (select 1 from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + ` and trim(t.text) != '') then 0
-            when exists (select 1 from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + ` and trim(t.text) != '' and t.status != 'approved') then 1
-            else 2 end`
-		return rank + `, ` + fileOrder
+            when coalesce(trim(st.text), '') = '' then 0
+            when st.status != 'approved' then 1
+            else 2 end, ` + fileOrder)
 	case "key_asc":
-		return `lower(k.key) asc, k.key asc, k.id asc`
+		return keysOnly(`lower(k.key) asc, k.key asc, k.id asc`)
 	case "key_desc":
-		return `lower(k.key) desc, k.key desc, k.id desc`
+		return keysOnly(`lower(k.key) desc, k.key desc, k.id desc`)
 	case "source_length_asc":
-		return `char_length(k.source_text) asc, ` + fileOrder
+		return keysOnly(`char_length(k.source_text) asc, ` + fileOrder)
 	case "source_length_desc":
-		return `char_length(k.source_text) desc, ` + fileOrder
+		return keysOnly(`char_length(k.source_text) desc, ` + fileOrder)
 	case "source_text_asc":
-		return editorCatAlphabeticalSQL(`k.source_text`, query.textCollation) + ` asc, ` + fileOrder
+		return keysOnly(editorCatAlphabeticalSQL(`k.source_text`, query.textCollation) + ` asc, ` + fileOrder)
 	case "source_text_desc":
-		return editorCatAlphabeticalSQL(`k.source_text`, query.textCollation) + ` desc, ` + fileOrder
+		return keysOnly(editorCatAlphabeticalSQL(`k.source_text`, query.textCollation) + ` desc, ` + fileOrder)
 	case "target_text_asc":
-		return editorCatAlphabeticalSQL(targetText(), query.textCollation) + ` asc nulls last, ` + fileOrder
+		return withTranslation(editorCatAlphabeticalSQL(targetText, query.textCollation) + ` asc nulls last, ` + fileOrder)
 	case "target_text_desc":
-		return editorCatAlphabeticalSQL(targetText(), query.textCollation) + ` desc nulls last, ` + fileOrder
+		return withTranslation(editorCatAlphabeticalSQL(targetText, query.textCollation) + ` desc nulls last, ` + fileOrder)
 	case "target_length_asc":
-		return `char_length(` + targetText() + `) asc nulls last, ` + fileOrder
+		return withTranslation(`char_length(` + targetText + `) asc nulls last, ` + fileOrder)
 	case "target_length_desc":
-		return `char_length(` + targetText() + `) desc nulls last, ` + fileOrder
+		return withTranslation(`char_length(` + targetText + `) desc nulls last, ` + fileOrder)
 	case "updated_desc":
-		localeN := bindLocale()
-		updatedAt := `greatest(k.updated_at, coalesce((select t.updated_at from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + `), k.updated_at))`
-		return updatedAt + ` desc, ` + fileOrder
+		return withTranslation(updatedAt + ` desc, ` + fileOrder)
 	case "updated_asc":
-		localeN := bindLocale()
-		updatedAt := `greatest(k.updated_at, coalesce((select t.updated_at from project_translations t where t.translation_key_id=k.id and t.organization_id=$1 and t.project_id=$2 and t.target_locale=$` + localeN + `), k.updated_at))`
-		return updatedAt + ` asc, ` + fileOrder
+		return withTranslation(updatedAt + ` asc, ` + fileOrder)
 	case "created_desc":
-		return `k.created_at desc, ` + fileOrder
+		return keysOnly(`k.created_at desc, ` + fileOrder)
 	case "created_asc":
-		return `k.created_at asc, ` + fileOrder
+		return keysOnly(`k.created_at asc, ` + fileOrder)
 	case "qa_issues_desc":
-		localeN := bindLocale()
-		qaCount := `(select count(*) from translation_qa_findings q where q.translation_key_id=k.id and q.organization_id=$1 and q.project_id=$2 and q.target_locale=$` + localeN + ` and q.status='open' and q.run_id=(select r.id from translation_qa_runs r where r.organization_id=$1 and r.project_id=$2 and r.status='succeeded' and not (r.summary ? 'scope') order by r.completed_at desc nulls last, r.created_at desc limit 1))`
-		return qaCount + ` desc, ` + fileOrder
+		*args = append(*args, query.targetLocale)
+		return keysOnly(`(select count(*) from translation_qa_findings q where q.translation_key_id=k.id and q.organization_id=$1 and q.project_id=$2 and q.target_locale=$` + strconv.Itoa(len(*args)) + ` and q.status='open' and q.run_id=(select r.id from translation_qa_runs r where r.organization_id=$1 and r.project_id=$2 and r.status='succeeded' and not (r.summary ? 'scope') order by r.completed_at desc nulls last, r.created_at desc limit 1)) desc, ` + fileOrder)
 	default:
-		return fileOrder
+		return keysOnly(fileOrder)
 	}
 }
 
@@ -1181,7 +1189,7 @@ func editorCatQueueOrderSQL(query editorCatQueueQuery, includeSourcePath bool, a
 // key ranked first is the row a grouped queue shows for the group. queue_rank is the key's place in the
 // queue's order, so a reader can sort the groups without reading the keys again. words is the group's
 // stored word count, or null when it has none or countsWords is false.
-func editorCatGroupedMatchSQL(scope editorCatQueueScope, order string, localeN int, countsWords bool) string {
+func editorCatGroupedMatchSQL(scope editorCatQueueScope, order editorCatQueueOrder, localeN int, countsWords bool) string {
 	identity := editorCatGroupIdentitySQL("k")
 	words := `null::int`
 	if countsWords {
@@ -1191,9 +1199,9 @@ func editorCatGroupedMatchSQL(scope editorCatQueueScope, order string, localeN i
 	lockedRank := `exists(select 1 from project_cat_segment_locks l where l.organization_id=$1 and l.project_id=$2 and l.target_locale=$` + strconv.Itoa(localeN) + ` and l.external_string_id=k.id::text)`
 	return `
             select k.id, k.is_hidden, ` + identity + ` as group_identity,
-                row_number() over (partition by ` + identity + ` order by ` + lockedRank + `, ` + order + `) as group_rank,
-                row_number() over (order by ` + order + `) as queue_rank, ` + words + ` as words
-            from project_translation_keys k` + scope.join + `
+                row_number() over (partition by ` + identity + ` order by ` + lockedRank + `, ` + order.by + `) as group_rank,
+                row_number() over (order by ` + order.by + `) as queue_rank, ` + words + ` as words
+            from project_translation_keys k` + scope.join + order.join + `
             where ` + scope.where
 }
 
@@ -1279,6 +1287,10 @@ func countEditorCatQueueWords(ctx context.Context, tx pgx.Tx, query editorCatQue
 	return total, err
 }
 
+// editorCatDeepOffset is the offset from which a page in file order is found by sorting the whole
+// queue instead of reading the rows before it.
+const editorCatDeepOffset = 10_000
+
 func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) ([]editorCatSegment, editorCatQueueSize, error) {
 	tx, err := api.beginQueueRead(r.Context())
 	if err != nil {
@@ -1325,29 +1337,31 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
             select k.id, count(*) over () as total,
                 coalesce(sum(k.source_word_count) over (), 0) as words,
                 count(*) filter (where k.source_word_count is null) over () as uncounted
-            from project_translation_keys k` + join + `
+            from project_translation_keys k` + join + order.join + `
             where ` + where + `
-            order by ` + order + `
+            order by ` + order.by + `
             limit $` + limitN + ` offset $` + offsetN + `
         )
         select ` + selectCols + `, ` + sizeCols + `
-        from project_translation_keys k` + join + `
+        from project_translation_keys k` + join + order.join + `
         where k.id = any(array(select id from page))
-        order by ` + order
+        order by ` + order.by
 	// A queue in file order with no search or filter stops reading at the end of its page, so its
 	// length is counted on its own. A filter may match only in the last files, and would be checked
-	// against all translations again for each file on the way there.
+	// against all translations again for each file on the way there. A page far from the start would
+	// load the columns of every row before it, so it is found like a sorted one.
 	isFiltered := editorCatQueueIsFiltered(query)
 	countsApart := query.queueSort == "file_order" && !isFiltered && !query.grouped
-	if countsApart && !includeSourcePath {
+	readsInOrder := countsApart && query.offset < editorCatDeepOffset
+	if readsInOrder && !includeSourcePath {
 		listSQL = `
         select ` + selectCols + `, ` + noSizeCols + `
         from project_translation_keys k
         where ` + where + `
-        order by ` + order + `
+        order by ` + order.by + `
         limit $` + limitN + ` offset $` + offsetN
 	}
-	if countsApart && includeSourcePath {
+	if readsInOrder && includeSourcePath {
 		// The files come first in path order (the offset 0 keeps that subquery apart), and each
 		// file's keys are read in file order through its index, so a page stops once it has its
 		// rows instead of sorting every key on the branch.
@@ -1366,7 +1380,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
             where k.repository_source_file_id = f.id and ` + where + `
             order by k.position, k.key, k.id
         ) k
-        order by ` + order + `
+        order by ` + order.by + `
         limit $` + limitN + ` offset $` + offsetN
 	}
 	if query.grouped {
@@ -1391,9 +1405,9 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
             from page join occurrences o on o.group_identity = page.group_identity
             where page.id = k.id
         )
-        from project_translation_keys k` + join + `
+        from project_translation_keys k` + join + order.join + `
         where k.id = any(array(select id from page))
-        order by ` + order
+        order by ` + order.by
 	}
 	segments := make([]editorCatSegment, 0)
 	var total, words, uncounted, countedApart int
