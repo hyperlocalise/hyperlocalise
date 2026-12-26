@@ -176,7 +176,7 @@ describe("issue inbox notifications email strings sent back", () => {
 describe("issue inbox notifications email declined tasks", () => {
   const declined = qaItem({
     type: "job_declined",
-    issueLabel: "Task",
+    issueLabel: "Job",
     issueTitle: "Proofread the cart",
     actorName: "Ana Ruiz",
     errorsChange: null,
@@ -187,12 +187,12 @@ describe("issue inbox notifications email declined tasks", () => {
       props([{ ...declined, excerpt: "On holiday until Monday" }]),
     );
     expect(text).toContain("Proofread the cart");
-    expect(text).toContain("Ana Ruiz declined this task: On holiday until Monday");
+    expect(text).toContain("Ana Ruiz declined this job: On holiday until Monday");
   });
 
   it("asks for someone else when no reason was given", () => {
     expect(issueInboxNotificationsPlainText(props([declined]))).toContain(
-      "Ana Ruiz declined this task. Give it to someone else.",
+      "Ana Ruiz declined this job. Give it to someone else.",
     );
   });
 });
@@ -226,7 +226,7 @@ describe("issue inbox notifications email subject and reader", () => {
   const subjectOf = (...items: EmailNotificationItem[]) => createEmailCopy().subject(items);
 
   it("names what one notification is about, and counts several", () => {
-    expect(subjectOf(task)).toBe("New task: Proofread the cart");
+    expect(subjectOf(task)).toBe("New job for you: Proofread the cart");
     expect(
       subjectOf(qaItem({ type: "sent_back", issueTitle: "checkout.cta", actorName: "Riley" })),
     ).toBe("Riley sent a string back to you: checkout.cta");
@@ -235,12 +235,12 @@ describe("issue inbox notifications email subject and reader", () => {
 
   it("keeps a long title of several lines to one short line, without cutting a character in two", () => {
     const subject = subjectOf({ ...task, issueTitle: `Is this\r\na greeting? ${"👩‍👩‍👧".repeat(90)}` });
-    expect(subject).toMatch(/^New task: Is this a greeting\? (👩‍👩‍👧)+…$/u);
+    expect(subject).toMatch(/^New job for you: Is this a greeting\? (👩‍👩‍👧)+…$/u);
   });
 
   it("does not read braces or tags in a title as part of the message", () => {
     expect(subjectOf({ ...task, issueTitle: "{count} <b>items</b>" })).toBe(
-      "New task: {count} <b>items</b>",
+      "New job for you: {count} <b>items</b>",
     );
   });
 
@@ -248,7 +248,7 @@ describe("issue inbox notifications email subject and reader", () => {
     const dueAt = "2026-12-28T17:00:00Z";
     const sized = { ...task, wordCount: 1240, dueAt };
     expect(issueInboxNotificationsPlainText(props([sized]))).toContain(
-      "- You have a new task.\n  1,240 words, due Dec 28, 5:00 PM UTC\n",
+      "- You were given a new job.\n  1,240 words, due Dec 28, 5:00 PM UTC\n",
     );
     expect(await render(IssueInboxNotificationsEmail(props([sized])))).toContain(
       "1,240 words, due Dec 28, 5:00 PM UTC",

@@ -236,7 +236,7 @@ func (task declinedTask) notificationTitle() string {
 		return strings.TrimSpace(*task.title)
 	}
 	kind := strings.ReplaceAll(task.kind, "_", " ")
-	label := strings.ToUpper(kind[:1]) + kind[1:] + " task"
+	label := strings.ToUpper(kind[:1]) + kind[1:] + " job"
 	if locales := jobPayloadLocales(task.locales); len(locales) > 0 {
 		label += " · " + strings.Join(locales, ", ")
 	}

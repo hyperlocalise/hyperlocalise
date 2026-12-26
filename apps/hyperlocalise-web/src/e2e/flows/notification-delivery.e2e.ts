@@ -196,7 +196,7 @@ describe("notifications outside the Inbox", () => {
         keyIds: payNow,
         dueAt: DUE_AT,
       });
-      const firstText = "New task: First in Slack";
+      const firstText = "New job for you: First in Slack";
       expect(await textsOf(slackAna)).toEqual([SLACK_HELLO, firstText]);
       const [, message] = await readSlackDirectMessages(slackAna);
       const blocks = JSON.stringify(message!.blocks);
@@ -206,7 +206,7 @@ describe("notifications outside the Inbox", () => {
       // What Slack turns away is sent again later, once.
       await makeSlackBusy(slack, 1);
       const second = await giveTask(project, ana, { title: "While Slack is busy", keyIds: payNow });
-      const secondText = "New task: While Slack is busy";
+      const secondText = "New job for you: While Slack is busy";
       expect(await textsOf(slackAna)).toEqual([SLACK_HELLO, firstText]);
       // Still after she connected: the sweep leaves the newest ones to the request that made them.
       await db
@@ -231,7 +231,7 @@ describe("notifications outside the Inbox", () => {
       await giveTask(project, ana, { title: "Only in the Inbox", keyIds: payNow });
       await saveSetting(page, () => tasksInSlack.click());
       await giveTask(project, ana, { title: "In Slack again", keyIds: payNow });
-      const all = [SLACK_HELLO, firstText, secondText, "New task: In Slack again"];
+      const all = [SLACK_HELLO, firstText, secondText, "New job for you: In Slack again"];
       expect(await textsOf(slackAna)).toEqual(all);
 
       await button(slackChannelMessages.disconnect).click();
@@ -370,8 +370,8 @@ describe("notifications outside the Inbox", () => {
       const [anaEmails, benEmails] = await Promise.all(
         [ana, ben].map(({ identity }) => notificationEmailsTo(identity.email)),
       );
-      expect(anaEmails!.map(({ subject }) => subject)).toEqual(["New task: Whole cart"]);
-      expect(benEmails!.map(({ subject }) => subject)).toEqual(["New task: Only the total"]);
+      expect(anaEmails!.map(({ subject }) => subject)).toEqual(["New job for you: Whole cart"]);
+      expect(benEmails!.map(({ subject }) => subject)).toEqual(["New job for you: Only the total"]);
       for (const body of [anaEmails![0]!.html, anaEmails![0]!.text]) {
         expect(body).toContain("7 words, due Jan 5, 8:00 AM UTC");
       }

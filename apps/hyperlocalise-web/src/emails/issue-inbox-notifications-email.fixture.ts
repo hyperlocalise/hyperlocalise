@@ -96,7 +96,7 @@ export const newTaskNotification: EmailNotificationItem = {
   subjectKind: "job",
   groupKey: "job:job_1",
   issueId: null,
-  issueLabel: "Task",
+  issueLabel: "Job",
   issueTitle: "Proofread the checkout in French",
   actorName: "Mina Chen",
   actorInitials: "MC",

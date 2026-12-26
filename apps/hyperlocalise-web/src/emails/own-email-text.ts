@@ -133,8 +133,8 @@ export function sampleNotifications(
       "sample-1",
       intl.formatMessage({
         defaultMessage: "Checkout page",
-        id: "ofsHsawUCy",
-        description: "Made-up name of a task or project in the preview of a notification email",
+        id: "dKWK691xHI",
+        description: "Made-up name of a job or project in the preview of a notification email",
       }),
       1240,
       3,
@@ -143,8 +143,8 @@ export function sampleNotifications(
       "sample-2",
       intl.formatMessage({
         defaultMessage: "Help center",
-        id: "ZDC/uKornS",
-        description: "Made-up name of a task or project in the preview of a notification email",
+        id: "hp34zJ3dwU",
+        description: "Made-up name of a job or project in the preview of a notification email",
       }),
       560,
       5,

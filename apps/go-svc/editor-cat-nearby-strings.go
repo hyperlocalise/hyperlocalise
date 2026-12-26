@@ -162,8 +162,10 @@ func (api *editorCatAPI) loadNearbyStrings(r *http.Request, actor editorCatActor
 	var stringID string
 	var isAfter, translated, approved bool
 	var row editorCatNearbyString
-	_, err = pgx.ForEachRow(rows, []any{&stringID, &isAfter, &row.ExternalStringID, &row.Key, &row.SourceText,
-		&row.IsHidden, &row.TargetText, &translated, &approved}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{
+		&stringID, &isAfter, &row.ExternalStringID, &row.Key, &row.SourceText,
+		&row.IsHidden, &row.TargetText, &translated, &approved,
+	}, func() error {
 		if last := len(neighbours) - 1; last < 0 || neighbours[last].ExternalStringID != stringID {
 			neighbours = append(neighbours, editorCatStringNeighbours{ExternalStringID: stringID, Before: []string{}, After: []string{}})
 		}

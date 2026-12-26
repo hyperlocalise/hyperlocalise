@@ -198,8 +198,8 @@ describe("stripTitleLocaleSuffix", () => {
     expect(stripTitleLocaleSuffix("Post-edit page-1-0-1.json (de-DE)", ["de-DE"])).toBe(
       "Post-edit page-1-0-1.json",
     );
-    expect(stripTitleLocaleSuffix("Translation task · de-DE, fr-FR", ["de-DE", "fr-FR"])).toBe(
-      "Translation task",
+    expect(stripTitleLocaleSuffix("Translation job · de-DE, fr-FR", ["de-DE", "fr-FR"])).toBe(
+      "Translation job",
     );
   });
 
