@@ -965,6 +965,9 @@ func (api *projectAPI) nativeJobActionHandler(r *http.Request, actor projectActo
 		// untranslated strings.
 		CompleteWithUntranslated bool `json:"completeWithUntranslated"`
 		Cascade                  bool `json:"cascade"`
+		// Title and Description are an edit's. A null description takes it away.
+		Title       json.RawMessage `json:"title"`
+		Description json.RawMessage `json:"description"`
 		// Scope is a retry's: "remaining" retries only the languages that did not finish.
 		Scope string `json:"scope"`
 	}
@@ -1003,6 +1006,8 @@ func (api *projectAPI) nativeJobActionHandler(r *http.Request, actor projectActo
 		}
 	case "assign", "due":
 		err = api.changeProjectJob(ctx, actor, scope, body.Action, body.AssigneeUserID, body.DueAt)
+	case "edit":
+		err = api.editProjectJob(ctx, actor, scope, body.Title, body.Description)
 	case "claim", "release":
 		if err = api.requireManagedProjectJob(ctx, actor, scope, false); err == nil {
 			if body.Action == "claim" {
@@ -1077,6 +1082,44 @@ func (api *projectAPI) changeProjectJob(ctx context.Context, actor projectActor,
 			}
 			changes.dueAt = &parsed
 		}
+	}
+	if len(changes.changedFields()) == 0 {
+		return invalid("Nothing to change")
+	}
+	jobID, _ := scope.args[len(scope.args)-1].(string)
+	return api.saveJobChanges(ctx, actor, jobID, changes)
+}
+
+// editProjectJob changes what a job is called and what it says.
+func (api *projectAPI) editProjectJob(ctx context.Context, actor projectActor, scope jobScope, title, description json.RawMessage) error {
+	invalid := func(message string) error {
+		return projectFailure(http.StatusBadRequest, "invalid_request_body", message)
+	}
+	if err := api.requireManagedProjectJob(ctx, actor, scope, true); err != nil {
+		return err
+	}
+	changes := bulkJobChanges{}
+	if len(title) > 0 {
+		var value string
+		if json.Unmarshal(title, &value) != nil {
+			return invalid("Invalid title")
+		}
+		value = strings.TrimSpace(value)
+		if value == "" || utf16Length(value) > jobTitleMax {
+			return invalid("Title must be between 1 and 256 characters")
+		}
+		changes.title = &value
+	}
+	if len(description) > 0 {
+		var value string
+		if json.Unmarshal(description, &value) != nil {
+			return invalid("Invalid description")
+		}
+		value = strings.TrimSpace(value)
+		if utf16Length(value) > jobDescriptionMax {
+			return invalid("Description must be 20,000 characters or fewer")
+		}
+		changes.description = &value
 	}
 	if len(changes.changedFields()) == 0 {
 		return invalid("Nothing to change")

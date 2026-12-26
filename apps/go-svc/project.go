@@ -197,6 +197,8 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	routeFileUpload("POST "+project+"/files", bindActor(api, (*projectAPI).uploadFileHandler))
 	api.registerContentSync(routeWorkflow, project)
 	routeWorkflow("GET "+project+"/repositories", bindActor(api, (*projectAPI).projectRepositoriesHandler))
+	routeWorkflow("GET "+project+"/job-models", bindActor(api, (*projectAPI).jobModelsHandler))
+	routeWorkflow("POST "+project+"/job-cost-estimates", bindActor(api, (*projectAPI).jobCostEstimateHandler))
 	routeWorkflow("PUT "+project+"/repositories", bindActor(api, (*projectAPI).updateProjectRepositoriesHandler))
 	routeWorkflow("DELETE "+project+"/files", bindActor(api, (*projectAPI).deleteFileHandler))
 	routeWorkflow("POST "+project+"/files/move", bindActor(api, (*projectAPI).moveFileHandler))

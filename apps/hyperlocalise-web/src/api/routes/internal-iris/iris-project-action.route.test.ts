@@ -241,4 +241,108 @@ describe("internal iris project-action route", () => {
     expect(download.status).toBe(404);
     await expect(download.json()).resolves.toMatchObject({ error: "project_not_found" });
   });
+
+  describe("the model of a new job", () => {
+    const managed = { source: "managed", provider: "openai", id: "gpt-5.4-mini" };
+
+    async function seedCaller() {
+      const { organization, user, project } = await seedNativeProject();
+      return { organizationId: organization.id, userId: user.id, projectId: project.id };
+    }
+
+    it("lists the workspace's models without its keys", async () => {
+      const caller = await seedCaller();
+      await db.insert(schema.organizationLlmProviderCredentials).values({
+        organizationId: caller.organizationId,
+        provider: "openai",
+        defaultModel: "gpt-5.4-mini",
+        maskedApiKeySuffix: "1234",
+        encryptionAlgorithm: "aes-256-gcm",
+        ciphertext: "x",
+        iv: "x",
+        authTag: "x",
+        keyVersion: 1,
+        createdByUserId: caller.userId,
+        updatedByUserId: caller.userId,
+        lastValidatedAt: new Date(),
+      });
+      const response = await postAction("job_models_get", caller);
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        result: {
+          canChangeModels: true,
+          models: { canManage: false, connections: [{ provider: "openai" }] },
+        },
+      });
+    });
+
+    it("says how a job stores its model and who pays for it", async () => {
+      const response = await postAction("job_model_pin", {
+        ...(await seedCaller()),
+        model: managed,
+        targetLocales: ["fr-FR"],
+      });
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({
+        result: {
+          source: "managed",
+          metadata: {
+            modelSource: "managed",
+            modelProvider: "openai",
+            modelId: "gpt-5.4-mini",
+          },
+        },
+      });
+    });
+
+    it("refuses a model it doesn't know, and one whose key is gone", async () => {
+      const caller = { ...(await seedCaller()), targetLocales: ["fr-FR"] };
+      const unknown = await postAction("job_model_pin", {
+        ...caller,
+        model: { ...managed, id: "no-such-model" },
+      });
+      expect(unknown.status).toBe(400);
+      await expect(unknown.json()).resolves.toMatchObject({ error: "invalid_job_model" });
+
+      const withoutKey = await postAction("job_model_pin", {
+        ...caller,
+        model: { ...managed, source: "byok" },
+      });
+      expect(withoutKey.status).toBe(400);
+      await expect(withoutKey.json()).resolves.toMatchObject({
+        error: "translation_model_key_missing",
+      });
+    });
+
+    it("estimates only jobs in the project's languages", async () => {
+      const caller = await seedCaller();
+      const parts = (targetLocales: string[]) => [
+        {
+          model: managed,
+          jobs: [
+            {
+              type: "keys",
+              keysInput: { sourceLocale: "en-US", targetLocales, keys: ["checkout.title"] },
+            },
+          ],
+        },
+      ];
+      const estimate = await postAction("job_cost_estimate", {
+        ...caller,
+        parts: parts(["fr-FR"]),
+      });
+      expect(estimate.status).toBe(200);
+      await expect(estimate.json()).resolves.toHaveProperty("result.estimate.languages");
+
+      const elsewhere = await postAction("job_cost_estimate", {
+        ...caller,
+        parts: parts(["de-DE"]),
+      });
+      expect(elsewhere.status).toBe(400);
+      const unreadable = await postAction("job_cost_estimate", caller);
+      await expect(unreadable.json()).resolves.toMatchObject({
+        error: "invalid_job_cost_estimate",
+      });
+    });
+  });
 });
