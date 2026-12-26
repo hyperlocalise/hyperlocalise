@@ -24,8 +24,8 @@ func TestServiceConnections(t *testing.T) {
         values ($1, 'Site', 'space', '["post"]', ` + secret + `, 'SECRET')`,
 		`insert into zendesk_connections (organization_id, display_name, subdomain, help_center_subdomain, client_id, encryption_algorithm, ciphertext, iv, auth_tag, masked_secret_suffix, key_version)
         values ($1, 'Help', 'acme', 'acme', 'client', ` + secret + `, 'SECRET', 1)`,
-		`insert into mcp_server_connections (organization_id, display_name, server_url, allowed_tools, enabled)
-        values ($1, 'Docs', 'https://mcp.example.com', '["search"]', false)`,
+		`insert into mcp_server_connections (organization_id, display_name, server_url, allowed_tools, enabled, encryption_algorithm, ciphertext, iv, auth_tag, masked_token_suffix)
+        values ($1, 'Docs', 'https://mcp.example.com', '["search"]', false, ` + secret + `, 'SECRET')`,
 		`insert into semrush_connections (organization_id, display_name, encryption_algorithm, ciphertext, iv, auth_tag, masked_api_key_suffix, created_at)
         values ($1, 'Old', ` + secret + `, 'SECRET', now() - interval '1 day')`,
 		`insert into semrush_connections (organization_id, display_name, encryption_algorithm, ciphertext, iv, auth_tag, masked_api_key_suffix)
