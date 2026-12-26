@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
@@ -139,6 +139,20 @@ describe("WorkspaceJobManagerNote", () => {
       baseVersion: 2,
     });
     expect(await screen.findByRole("button", { name: "Edit note" })).toBeTruthy();
+  });
+
+  it("doesn't replace the other text while the keys are still held down", async () => {
+    mocks.managerNote.mockResolvedValueOnce({ note: note("First", 1) });
+    mocks.managerNote.mockResolvedValue({ note: note("Theirs", 2, "Jonas Weber") });
+    mocks.saveManagerNote.mockRejectedValue(changedMeanwhile());
+    renderNote();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit note" }));
+    await userEvent.type(textBox(), ", mine{Control>}{Enter}{/Control}");
+    await screen.findByRole("button", { name: "Replace with mine" });
+    fireEvent.keyDown(textBox(), { key: "Enter", ctrlKey: true, repeat: true });
+    expect(mocks.saveManagerNote).toHaveBeenCalledTimes(1);
+    expect(textBox()).toHaveFocus();
   });
 
   it("keeps the text when saving fails, and never loses it to Escape", async () => {

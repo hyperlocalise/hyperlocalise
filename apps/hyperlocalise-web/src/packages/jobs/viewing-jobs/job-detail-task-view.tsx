@@ -137,18 +137,21 @@ export function JobDetailTaskView({
         background="surface"
         padding="2u"
       >
-        <Row spacing="1u" alignY="center" alignX="spaceBetween" wrap="wrap">
-          <Row spacing="1u" alignY="center" width="auto">
-            <Title tagName="h2" typographyRole="card-title">
-              <FormattedMessage {...messages.descriptionHeading} />
-            </Title>
-            {descriptionDone.markAt()}
-          </Row>
-          {managerNote ? (
-            <JobReadersLabel>
-              <FormattedMessage {...messages.descriptionReaders} />
-            </JobReadersLabel>
-          ) : null}
+        <Row
+          spacing="1u"
+          alignY="center"
+          alignX={managerNote ? "spaceBetween" : undefined}
+          wrap={managerNote ? "wrap" : undefined}
+        >
+          <Title tagName="h2" typographyRole="card-title">
+            <FormattedMessage {...messages.descriptionHeading} />
+          </Title>
+          {descriptionDone.markAt() ??
+            (managerNote ? (
+              <JobReadersLabel>
+                <FormattedMessage {...messages.descriptionReaders} />
+              </JobReadersLabel>
+            ) : null)}
         </Row>
         <Box>
           {renderDescriptionField({
