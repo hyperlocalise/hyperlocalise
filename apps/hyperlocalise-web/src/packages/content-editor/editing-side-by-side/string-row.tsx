@@ -836,7 +836,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </DropdownMenuItem>
       ) : aiSuggestionText ? (
         <DropdownMenuItem disabled={isTargetLoading} onClick={onUseAiSuggestion}>
-          <UnicornIcon className="size-4 text-success" aria-hidden />
+          <UnicornIcon className="size-4" aria-hidden />
           <FormattedMessage {...translationActionsMessages.useAiSuggestion} />
         </DropdownMenuItem>
       ) : onGenerateAiRecommendation ? (
@@ -845,7 +845,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           disabled={isOutOfCredit(aiCost)}
           onClick={onGenerateAiRecommendation}
         >
-          <UnicornIcon className="size-4 text-success" aria-hidden />
+          <UnicornIcon className="size-4" aria-hidden />
           <SmallAiActionLabel cost={aiCost}>
             <FormattedMessage {...suggestionsMessages.generateAiSuggestion} />
           </SmallAiActionLabel>

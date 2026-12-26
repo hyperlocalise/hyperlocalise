@@ -379,7 +379,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
               <Spinner size="sm" />
             </Box>
           ) : (
-            <UnicornIcon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
+            <UnicornIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           )}
           {ai.error ? (
             <Text size="xsmall" tone="critical" lineClamp={1}>

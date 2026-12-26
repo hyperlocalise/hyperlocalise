@@ -337,6 +337,26 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`screenshots-page.tsx`](apps/hyperlocalise-web/src/packages/screenshots/managing-screenshots/screenshots-page.tsx).
   <!-- 2026-12-23: "we would like to use Unicorn for AI related, just like iris, can you look at some of the lint that Iris has" -->
 
+- **A picture has one job, and a screen has at most one picture. When none of these jobs fits, the screen has no picture.**
+
+  | Picture | It says | Where | Not for |
+  | --- | --- | --- | --- |
+  | The unicorn's face | This is AI | Buttons, menu items, the agent's avatar, the writer of a text | Decoration, automations without AI |
+  | The unicorn moving | The agent is working right now | The agent's progress and chat | Loading, saving, uploading, exporting |
+  | The unicorn standing | Nothing to do here, and that is fine | Whole pages: nothing yet, all done, a new chat, not found, offline or an outage, a long export | Empty search results, no access, errors, dialogs, small panels |
+  | A place, from the craft landscapes | You arrive somewhere | Setup, invitations, the page of one market, marketing pages | Working screens, billing, beside the unicorn |
+  | A sketch of the product | This is how it works | The first visit to a feature, What's new, product pages | A feature people already use |
+
+  The face on a button is an icon and doesn't count as the picture of the screen. A color gradient is a background: it can sit behind a sketch and means nothing alone. In a sketch the unicorn plays the agent, so it may move once.
+  Why: people learn what a picture means only when it always means the same, and a picture without a job is in the way of the work.
+  <!-- 2026-12-26: "What about the design language for including iris the unicorn and illustrations", then chose "A. Rules, fixes and project letters" (HL-2513) -->
+
+- **The unicorn has two drawings: the face from 14 to 32px ([`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx)), and the whole body from 40px. It is never recolored, cropped or drawn again. It stays calm: the object beside it is empty, unplugged or asleep, and the unicorn never cries, panics, says sorry or speaks an error.**
+  A new object for [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx) comes from translation work and stands on the left. It has a plum line of 2.2, flat fills in the unicorn's colors and a soft shadow, holds no words, and reads on white and on dark. Look through the scenes we have first.
+  Why: the whole body is a smudge at 20px, and several unicorns look like several products.
+  Lint: `hyperlocalise/one-unicorn`. [`empty-scene.test.tsx`](apps/hyperlocalise-web/src/components/ui/empty-scene.test.tsx) checks the colors and the line of every scene.
+  <!-- 2026-12-26: same request and choice; four drawings of the unicorn were in use -->
+
 - **The whole unicorn appears on an empty screen at five moments: the first visit to a feature ([`FirstRun`](apps/hyperlocalise-web/src/components/ui/first-run.tsx)), a page with nothing yet, all done, a new chat, and page not found (all four with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. Leave it out when search or a filter finds nothing, in small panels, pickers and dialogs, when loading fails, and when people have no access.**
   Why: people see these screens rarely, so the mascot stays a treat. Standing still keeps it apart from the unicorn's face, which means AI, and from movement and the rainbow, which mean an agent is working.
   Example: [`my-jobs-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.tsx).

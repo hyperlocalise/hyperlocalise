@@ -40,6 +40,7 @@ import noSparklesIcon from "./rules/no-sparkles-icon.ts";
 import noSuccessToast from "./rules/no-success-toast.ts";
 import oneChangedText from "./rules/one-changed-text.ts";
 import oneIconPerMeaning from "./rules/one-icon-per-meaning.ts";
+import oneUnicorn from "./rules/one-unicorn.ts";
 import packageBoundaries from "./rules/package-boundaries.ts";
 import requireCenteredScrollGutter from "./rules/require-centered-scroll-gutter.ts";
 import requireFieldName from "./rules/require-field-name.ts";
@@ -83,6 +84,7 @@ export default definePlugin({
     "no-success-toast": noSuccessToast,
     "one-changed-text": oneChangedText,
     "one-icon-per-meaning": oneIconPerMeaning,
+    "one-unicorn": oneUnicorn,
     "package-boundaries": packageBoundaries,
     "require-centered-scroll-gutter": requireCenteredScrollGutter,
     "require-field-name": requireFieldName,

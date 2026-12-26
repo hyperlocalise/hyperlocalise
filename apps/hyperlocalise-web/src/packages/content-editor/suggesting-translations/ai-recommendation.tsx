@@ -76,7 +76,7 @@ export function ContentEditorEditorAiRecommendation({
       aria-busy={isLoading}
     >
       <Row spacing="1u" alignY="center" width="auto">
-        <UnicornIcon className="size-3.5 shrink-0 text-success" aria-hidden />
+        <UnicornIcon className="size-3.5 shrink-0" aria-hidden />
         <Text size="xsmall" weight="medium" tone="subtle">
           <FormattedMessage {...suggestionsMessages.aiRecommendation} />
         </Text>
