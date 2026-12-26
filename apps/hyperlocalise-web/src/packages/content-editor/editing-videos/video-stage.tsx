@@ -19,9 +19,10 @@ import { useIntl } from "react-intl";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Title } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { videoWorkspaceMessages as messages } from "./video-workspace.messages";
 
@@ -85,7 +86,10 @@ export function VideoStage({
         paddingY="1.5u"
       >
         <Title tagName="h2" typographyRole="group-title" wrapStyle="balance">
-          {`${title} · ${locale}`}
+          {`${title} · `}
+          <Text tagName="span" size="inherit" weight="regular">
+            <Language locale={locale} />
+          </Text>
         </Title>
         {action}
       </Box>

@@ -55,11 +55,9 @@ export const Default: Story = {
     );
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Paused 1" }));
-    await expect(canvas.getByRole("button", { name: "Paused 1" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const paused = canvas.getByRole("radio", { name: "Paused 1" });
+    await userEvent.click(paused);
+    await expect(paused).toBeChecked();
   },
 };
 

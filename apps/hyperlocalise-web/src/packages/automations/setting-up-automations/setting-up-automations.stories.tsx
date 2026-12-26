@@ -96,6 +96,7 @@ function EditorStory({
       }}
       renderTriggerSettings={() => null}
       renderToolSettings={() => null}
+      renderToolValues={() => null}
       renderIntegrationsLink={(words) => <a href="#integrations">{words}</a>}
       guidelineLink={<a href="#guideline">Guideline</a>}
     />

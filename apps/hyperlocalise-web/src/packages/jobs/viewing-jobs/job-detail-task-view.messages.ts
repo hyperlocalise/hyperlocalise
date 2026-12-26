@@ -20,6 +20,12 @@ export const jobDetailTaskViewMessages = defineMessages({
     id: "2XHcKlFYBF",
     description: "Heading for the job description section on the task overview tab",
   },
+  descriptionReaders: {
+    defaultMessage: "Everyone on this job sees this",
+    id: "pduWiyg/Vn",
+    description:
+      "Beside the heading of a job's description, for managers only: the people doing the job read it too",
+  },
   overviewTab: {
     defaultMessage: "Overview",
     id: "OhpM+OYfcF",

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FilePdfIcon, PaperclipIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
+import { FilePdfIcon, NoteIcon, PaperclipIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import type { MessageDescriptor } from "react-intl";
 
 import { vendorHomePath } from "@/api/auth/vendor-access";
@@ -111,6 +111,16 @@ export const PRODUCT_UPDATES: readonly WorkspaceUpdate[] = [
     text: messages.scannedPdfsText,
     place: "files",
     audiences: PROJECT_OWNERS,
+  },
+  {
+    id: "manager-notes",
+    publishedAt: "2026-12-26",
+    icon: NoteIcon,
+    tone: "category-4",
+    title: messages.managerNotesTitle,
+    text: messages.managerNotesText,
+    place: "jobs",
+    audiences: ["manager"],
   },
   {
     id: "urgent-jobs",

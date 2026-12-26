@@ -184,10 +184,11 @@ describe("WorkspaceCreateIssueDialog", () => {
     expect(screen.getByLabelText("Title")).toHaveValue("Context needed: segment-1");
     expect(screen.getByLabelText("Status")).toBeInTheDocument();
     expect(screen.getByLabelText("Priority")).toBeInTheDocument();
+    expect(screen.getByLabelText("Language")).toHaveTextContent("French (France)");
 
     await openMoreProperties(user);
-    await openSubmenuItem(user, "Set language");
-    expect(await screen.findByRole("menuitemradio", { name: /French \(France\)/ })).toBeChecked();
+    expect(await screen.findByRole("menuitem", { name: "Set type" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Set language" })).toBeNull();
     expect(await screen.findByLabelText("Source path")).toHaveValue("marketing/home.json");
   });
 

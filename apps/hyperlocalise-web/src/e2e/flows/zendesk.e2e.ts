@@ -15,6 +15,7 @@
  * translations back. Zendesk is docker/zendesk-mock-e2e, at addresses that Zendesk's own accounts have.
  */
 
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
@@ -37,6 +38,9 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
+  tickToolContent,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -239,12 +243,10 @@ describe("Zendesk", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the articles.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncZendeskTitle),
-      );
-      await page.getByRole("checkbox", { name: "Orders" }).click({ timeout: UI_TIMEOUT_MS });
+      await addTool(page, uiText(formMessages.syncZendeskTitle));
+      await changeToolSettings(page, uiText(formMessages.syncZendeskTitle), async () => {
+        await tickToolContent(page, uiText(toolValuesMessages.sections), "Orders");
+      });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;

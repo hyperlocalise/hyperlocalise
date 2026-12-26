@@ -30,6 +30,7 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useStoryblokDefaults } from "./use-storyblok-tool";
 import { WorkspaceAutomationStoryblokSettings } from "./workspace-automation-storyblok-settings";
 
 const mocks = vi.hoisted(() => ({
@@ -53,24 +54,34 @@ type Options = {
   connected?: boolean;
 };
 
+const CONNECTIONS = [storyblokConnectionFixture];
+
 function Harness({ form: overrides, errors = {}, connected = true }: Options) {
   const [form, setForm] = useState<WorkspaceAutomationFormState>(() => ({
     ...createDefaultWorkspaceAutomationFormState(),
     storyblokEnabled: true,
     ...overrides,
   }));
+  const connections = connected ? CONNECTIONS : [];
+  const onChange = (next: WorkspaceAutomationFormState) => {
+    mocks.onForm(next);
+    setForm(next);
+  };
+  useStoryblokDefaults({
+    form,
+    storyblokConnected: connected,
+    connections,
+    onChange,
+  });
   return (
     <WorkspaceAutomationStoryblokSettings
       organizationSlug="acme"
       form={form}
       errors={errors}
       storyblokConnected={connected}
-      connections={connected ? [storyblokConnectionFixture] : []}
+      connections={connections}
       projectTargetLocales={["fr-FR", "ja-JP"]}
-      onChange={(next) => {
-        mocks.onForm(next);
-        setForm(next);
-      }}
+      onChange={onChange}
     />
   );
 }
@@ -101,30 +112,36 @@ describe("WorkspaceAutomationStoryblokSettings", () => {
   it("shows loading, not an empty space, while the session starts", async () => {
     mocks.session.loading = true;
     renderSettings();
-    expect(await screen.findByText("Loading folders…")).toBeInTheDocument();
+    expect(await screen.findByText("Loading…")).toBeInTheDocument();
     expect(screen.getByText("Loading languages…")).toBeInTheDocument();
     expect(mocks.discover).not.toHaveBeenCalled();
   });
 
   it("picks the first connection and loads its space", async () => {
     renderSettings();
-    expect(await screen.findByRole("checkbox", { name: /Blog/ })).not.toBeChecked();
+    expect(await screen.findByRole("button", { name: /^Folders:/ })).toHaveTextContent(
+      "All folders",
+    );
     expect(mocks.discover).toHaveBeenCalledWith(
       "acme",
       { connectionId: storyblokConnectionFixture.id, spaceId: "101" },
       { signal: expect.any(AbortSignal) },
     );
-    expect(screen.getByText(/→ French \(fr\)$/)).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("listitem").find((item) => item.textContent?.includes("fr")),
+    ).toHaveTextContent("French");
     expect(screen.getByText(/No matching Storyblok language, skipped/)).toBeInTheDocument();
   });
 
   it("saves the folders and existing translation choice", async () => {
     const user = renderSettings();
-    await user.click(await screen.findByRole("checkbox", { name: /News/ }));
+    await user.click(await screen.findByRole("button", { name: /^Folders:/ }));
+    await user.click(await screen.findByRole("option", { name: /News/ }));
     expectForm({ storyblokFolderSlugs: ["news"] });
-    await user.click(screen.getByRole("checkbox", { name: /News/ }));
+    await user.click(screen.getByRole("option", { name: /News/ }));
     expectForm({ storyblokFolderSlugs: [] });
-    await user.click(screen.getByLabelText("Existing Storyblok translations"));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("combobox", { name: "Existing translations" }));
     await user.click(await screen.findByRole("option", { name: "Refresh imported languages" }));
     expectForm({ storyblokExistingTranslationPolicy: "refresh_imported" });
   });

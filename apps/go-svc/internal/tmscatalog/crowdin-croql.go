@@ -45,15 +45,7 @@ func crowdinStringsCroql(query StringListQuery, fileIDs []int, status string) st
 		parts = append(parts, fmt.Sprintf("(identifier contains %[1]s or text contains %[1]s)", croqlString(search)))
 	}
 	language := crowdinLanguageCroql("language = @language:" + croqlString(query.Locale))
-	if query.Filter == "needs_review" && query.withQueries() {
-		// On its own this status leaves strings with a query out; asked for together, they stay.
-		parts = append(parts, language.status(query.Filter))
-	} else {
-		parts = append(parts, language.queueFilter(query.Filter, query.Qualifier)...)
-	}
-	if query.Advanced != nil {
-		parts = append(parts, language.advancedFilter(*query.Advanced)...)
-	}
+	parts = append(parts, language.filters(query)...)
 	if status != "" && status != query.Filter {
 		parts = append(parts, language.status(status))
 	}
@@ -121,16 +113,64 @@ func (l crowdinLanguageCroql) queueFilter(filter, qualifier string) []string {
 	}
 }
 
-func (l crowdinLanguageCroql) advancedFilter(filter StringFilter) []string {
-	parts := []string{}
+// filters are the conditions of the query's filters: all of them, or a single one that asks for any
+// of them.
+func (l crowdinLanguageCroql) filters(query StringListQuery) []string {
+	matchAny := query.Advanced != nil && query.Advanced.Match == matchAnyFilter
+	status := func(filter, qualifier string) []string {
+		if filter == "needs_review" && query.withQueries() && !matchAny {
+			// On its own this status leaves strings with a query out; asked for together, they stay.
+			return []string{l.status(filter)}
+		}
+		return l.queueFilter(filter, qualifier)
+	}
+	var conditions [][]string
+	add := func(parts []string) {
+		if len(parts) > 0 {
+			conditions = append(conditions, parts)
+		}
+	}
+	add(status(query.Filter, query.Qualifier))
+	if query.Advanced != nil {
+		var statuses [][]string
+		for _, filter := range query.Advanced.Statuses {
+			if slices.Contains(crowdinUntranslatedFirst, filter) {
+				statuses = append(statuses, status(filter, ""))
+			}
+		}
+		if len(statuses) > 0 {
+			add([]string{croqlAnyOf(statuses)})
+		}
+		for _, parts := range l.advancedFilter(*query.Advanced) {
+			add(parts)
+		}
+	}
+	if matchAny && len(conditions) > 1 {
+		return []string{croqlAnyOf(conditions)}
+	}
+	return slices.Concat(conditions...)
+}
+
+// croqlAnyOf is met when all the parts of one of the conditions are.
+func croqlAnyOf(conditions [][]string) string {
+	groups := make([]string, len(conditions))
+	for i, parts := range conditions {
+		groups[i] = "(" + strings.Join(parts, " and ") + ")"
+	}
+	return "(" + strings.Join(groups, " or ") + ")"
+}
+
+// advancedFilter returns the parts of each field that the filter sets.
+func (l crowdinLanguageCroql) advancedFilter(filter StringFilter) [][]string {
+	fields := [][]string{}
 	add := func(part string) {
 		if part != "" {
-			parts = append(parts, part)
+			fields = append(fields, []string{part})
 		}
 	}
 	add(croqlDays("added", filter.AddedFrom, filter.AddedTo))
 	add(croqlDays("updated", filter.UpdatedFrom, filter.UpdatedTo))
-	parts = append(parts, croqlLabels(filter)...)
+	fields = append(fields, croqlLabels(filter)...)
 	add(map[string]string{
 		"plain": "type is plain", "plural": "type is plural", "icu": "type is icu", "asset": "type is asset",
 	}[filter.StringType])
@@ -150,10 +190,10 @@ func (l crowdinLanguageCroql) advancedFilter(filter StringFilter) []string {
 	add(map[string]string{"hidden": "is hidden", "visible": "not is hidden"}[filter.Visibility])
 	for _, quick := range [][2]string{{"has_issues", filter.Queries}, {"machine_translated", filter.MachineTranslated}} {
 		if quick[1] != "" {
-			parts = append(parts, l.queueFilter(quick[0], strings.TrimPrefix(quick[1], anyQualifier))...)
+			fields = append(fields, l.queueFilter(quick[0], strings.TrimPrefix(quick[1], anyQualifier)))
 		}
 	}
-	return parts
+	return fields
 }
 
 func croqlDays(field, from, to string) string {
@@ -170,26 +210,27 @@ func croqlDays(field, from, to string) string {
 	}
 }
 
-func croqlLabels(filter StringFilter) []string {
-	parts := []string{}
+// croqlLabels returns the parts of each label field: no labels, the included and the excluded ones.
+func croqlLabels(filter StringFilter) [][]string {
+	fields := [][]string{}
 	if filter.WithoutLabels {
-		parts = append(parts, "count of labels = 0")
+		fields = append(fields, []string{"count of labels = 0"})
 	}
 	if ids := croqlLabelIDs(filter.IncludeLabelIDs); len(ids) > 0 {
 		if filter.IncludeLabelMode == "include_any" {
-			parts = append(parts, "count of labels where ("+strings.Join(ids, " or ")+") > 0")
+			fields = append(fields, []string{"count of labels where (" + strings.Join(ids, " or ") + ") > 0"})
 		} else {
-			parts = append(parts, croqlHasLabels(ids)...)
+			fields = append(fields, croqlHasLabels(ids))
 		}
 	}
 	if ids := croqlLabelIDs(filter.ExcludeLabelIDs); len(ids) > 0 {
 		if filter.ExcludeLabelMode == "exclude_any" {
-			parts = append(parts, "count of labels where ("+strings.Join(ids, " or ")+") = 0")
+			fields = append(fields, []string{"count of labels where (" + strings.Join(ids, " or ") + ") = 0"})
 		} else {
-			parts = append(parts, "not ("+strings.Join(croqlHasLabels(ids), " and ")+")")
+			fields = append(fields, []string{"not (" + strings.Join(croqlHasLabels(ids), " and ") + ")"})
 		}
 	}
-	return parts
+	return fields
 }
 
 func croqlLabelIDs(ids []string) []string {

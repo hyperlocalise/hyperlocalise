@@ -30,6 +30,7 @@ import {
   type WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 
+import { useWebflowDefaults } from "./use-webflow-tool";
 import { WorkspaceAutomationWebflowSettings } from "./workspace-automation-webflow-settings";
 
 const mocks = vi.hoisted(() => ({
@@ -53,25 +54,36 @@ type Options = {
   connected?: boolean;
 };
 
+const CONNECTIONS = [webflowConnectionFixture];
+
 function Harness({ form: overrides, errors = {}, connected = true }: Options) {
   const [form, setForm] = useState<WorkspaceAutomationFormState>(() => ({
     ...createDefaultWorkspaceAutomationFormState(),
     webflowEnabled: true,
     ...overrides,
   }));
+  const connections = connected ? CONNECTIONS : [];
+  const onChange = (next: WorkspaceAutomationFormState) => {
+    mocks.onForm(next);
+    setForm(next);
+  };
+  useWebflowDefaults({
+    organizationSlug: "acme",
+    form,
+    webflowConnected: connected,
+    connections,
+    onChange,
+  });
   return (
     <WorkspaceAutomationWebflowSettings
       organizationSlug="acme"
       form={form}
       errors={errors}
       webflowConnected={connected}
-      connections={connected ? [webflowConnectionFixture] : []}
+      connections={connections}
       projectSourceLocale="en-US"
       projectTargetLocales={["fr-FR", "ja-JP"]}
-      onChange={(next) => {
-        mocks.onForm(next);
-        setForm(next);
-      }}
+      onChange={onChange}
     />
   );
 }
@@ -103,14 +115,15 @@ describe("WorkspaceAutomationWebflowSettings", () => {
     mocks.session.loading = true;
     renderSettings({ form: { webflowConnectionId: webflowConnectionFixture.id } });
     expect(mocks.discover).not.toHaveBeenCalled();
-    expect(screen.getByText("Loading collections…")).toBeInTheDocument();
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
     expect(screen.getByText("Loading site locales…")).toBeInTheDocument();
   });
 
   it("picks the first connection and all its collections", async () => {
     renderSettings();
-    expect(await screen.findByRole("checkbox", { name: "Blog posts" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Help articles" })).toBeChecked();
+    expect(await screen.findByRole("button", { name: /^Collections:/ })).toHaveTextContent(
+      "Blog posts, Help articles",
+    );
     expect(mocks.discover).toHaveBeenCalledWith(
       "acme",
       { connectionId: webflowConnectionFixture.id },
@@ -125,7 +138,9 @@ describe("WorkspaceAutomationWebflowSettings", () => {
 
   it("ticks the collections of a site whose primary language is not the form's", async () => {
     renderSettings({ form: { webflowSourceLocale: "de" } });
-    expect(await screen.findByRole("checkbox", { name: "Blog posts" })).toBeChecked();
+    expect(await screen.findByRole("button", { name: /^Collections:/ })).toHaveTextContent(
+      "Blog posts",
+    );
     expectForm({
       webflowCollectionIds: ["collection_blog", "collection_help"],
       webflowSourceLocale: webflowDiscoveryFixture.locales!.primary.tag,
@@ -134,17 +149,24 @@ describe("WorkspaceAutomationWebflowSettings", () => {
 
   it("maps project locales to the site's locales", async () => {
     renderSettings();
-    expect(await screen.findByText(/French.*→.*French/)).toBeInTheDocument();
-    expect(screen.getByText(/Japanese.*→ Unmapped, skipped/)).toBeInTheDocument();
+    await screen.findByRole("list", { name: "Translations" });
+    expect(
+      screen.getAllByRole("listitem").find((item) => item.textContent?.includes("fr")),
+    ).toHaveTextContent("French");
+    expect(
+      screen.getAllByRole("listitem").find((item) => item.textContent?.includes("ja")),
+    ).toHaveTextContent("skipped");
   });
 
   it("saves the collections and publishing choice", async () => {
     const user = renderSettings();
-    await user.click(await screen.findByRole("checkbox", { name: "Help articles" }));
+    await user.click(await screen.findByRole("button", { name: /^Collections:/ }));
+    await user.click(await screen.findByRole("option", { name: /Help articles/ }));
     expectForm({ webflowCollectionIds: ["collection_blog"] });
+    await user.keyboard("{Escape}");
     await user.click(screen.getByRole("checkbox", { name: "Publish pushed locales live" }));
     expectForm({ webflowPublishOnPush: true });
-    await user.click(screen.getByLabelText("Existing Webflow translations"));
+    await user.click(screen.getByRole("combobox", { name: "Existing translations" }));
     await user.click(await screen.findByRole("option", { name: "Overwrite all languages" }));
     expectForm({ webflowExistingTranslationPolicy: "overwrite_all" });
   });

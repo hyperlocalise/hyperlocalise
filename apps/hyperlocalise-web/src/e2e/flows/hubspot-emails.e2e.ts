@@ -36,6 +36,8 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -151,9 +153,13 @@ async function openNewAutomation(page: Page, project: NativeProjectFixture, quer
 
 /** Ticks an email in the open form, and creates the automation. */
 async function createWithEmail(page: Page, name: string) {
-  await page
-    .getByRole("checkbox", { name: uiText(choosingContentMessages.selectItem, { name }) })
-    .click({ timeout: UI_TIMEOUT_MS });
+  await changeToolSettings(page, uiText(formMessages.syncHubspotTitle), async () => {
+    await page
+      .getByRole("checkbox", { name: uiText(choosingContentMessages.selectItem, { name }) })
+      .click({ timeout: UI_TIMEOUT_MS });
+    // Copies in other languages are not offered.
+    expect(await page.getByText("[de-DE]").count()).toBe(0);
+  });
   await formButton(page, uiText(newPageMessages.createAutomation)).click();
   await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   return new URL(page.url()).pathname.split("/").at(-1)!;
@@ -186,14 +192,7 @@ describe("HubSpot emails", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the emails.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncHubspotTitle),
-      );
-      // Copies in other languages are not offered.
-      await page.getByText("Spring sale", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
-      expect(await page.getByText("Newsletter [de-DE]", { exact: true }).count()).toBe(0);
+      await addTool(page, uiText(formMessages.syncHubspotTitle));
       const automationId = await createWithEmail(page, "Ferry welcome");
       expect(await readAutomation(automationId)).toMatchObject({
         toolConfig: {

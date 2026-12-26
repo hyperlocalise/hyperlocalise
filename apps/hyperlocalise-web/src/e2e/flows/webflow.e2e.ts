@@ -15,6 +15,7 @@
  * site's other languages. Webflow is docker/webflow-mock-e2e, at its real address.
  */
 
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
@@ -36,6 +37,9 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
+  tickToolContent,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -219,16 +223,11 @@ describe("Webflow", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the posts.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncWebflowTitle),
-      );
+      await addTool(page, uiText(formMessages.syncWebflowTitle));
       // The form ticks every collection of the site.
-      await page
-        .getByRole("checkbox", { name: "Blog posts", checked: true })
-        .waitFor({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("checkbox", { name: "Authors", checked: true }).click();
+      await changeToolSettings(page, uiText(formMessages.syncWebflowTitle), async () => {
+        await tickToolContent(page, uiText(toolValuesMessages.collections), "Authors");
+      });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;

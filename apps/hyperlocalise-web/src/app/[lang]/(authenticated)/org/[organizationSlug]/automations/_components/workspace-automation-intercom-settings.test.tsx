@@ -30,6 +30,7 @@ import {
   intercomCollectionSummariesFixture,
   intercomHelpCenterSummariesFixture,
 } from "./intercom-api.fixture";
+import { useIntercomDefaults } from "./use-intercom-tool";
 import { WorkspaceAutomationIntercomSettings } from "./workspace-automation-intercom-settings";
 
 const mocks = vi.hoisted(() => ({
@@ -61,6 +62,16 @@ function Harness({ form: overrides, errors = {}, connected = true }: Options) {
     intercomEnabled: true,
     ...overrides,
   }));
+  const onChange = (next: WorkspaceAutomationFormState) => {
+    mocks.onForm(next);
+    setForm(next);
+  };
+  useIntercomDefaults({
+    organizationSlug: "acme",
+    form,
+    intercomConnected: connected,
+    onChange,
+  });
   return (
     <WorkspaceAutomationIntercomSettings
       organizationSlug="acme"
@@ -69,10 +80,7 @@ function Harness({ form: overrides, errors = {}, connected = true }: Options) {
       intercomConnected={connected}
       projectSourceLocale="en-US"
       projectTargetLocales={["fr-FR", "ja-JP"]}
-      onChange={(next) => {
-        mocks.onForm(next);
-        setForm(next);
-      }}
+      onChange={onChange}
     />
   );
 }
@@ -108,7 +116,7 @@ describe("WorkspaceAutomationIntercomSettings", () => {
     mocks.session.loading = true;
     renderSettings({ form: { intercomHelpCenterId: "123" } });
     expect(screen.getByText("Loading help centers…")).toBeInTheDocument();
-    expect(screen.getByText("Loading collections…")).toBeInTheDocument();
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
     expect(mocks.helpCenters).not.toHaveBeenCalled();
     expect(mocks.collections).not.toHaveBeenCalled();
   });
@@ -116,7 +124,9 @@ describe("WorkspaceAutomationIntercomSettings", () => {
   it("picks the first Help Center and the account's region", async () => {
     renderSettings();
     expect(await screen.findByText("Connected region: Europe")).toBeInTheDocument();
-    expect(screen.getByLabelText("Help Center")).toHaveTextContent("Customer Support");
+    expect(screen.getByRole("combobox", { name: "Help Center" })).toHaveTextContent(
+      "Customer Support",
+    );
     await waitFor(() =>
       expect(mocks.collections).toHaveBeenCalledWith("acme", "123", {
         signal: expect.any(AbortSignal),
@@ -127,7 +137,9 @@ describe("WorkspaceAutomationIntercomSettings", () => {
       intercomHelpCenterId: "123",
       intercomHelpCenterLocales: ["en", "de", "fr"],
     });
-    expect(screen.getByText(/Japanese.*→ Unmapped, skipped/)).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("listitem").find((item) => item.textContent?.includes("ja")),
+    ).toHaveTextContent("Unmapped, skipped");
   });
 
   it("switches Help Center", async () => {

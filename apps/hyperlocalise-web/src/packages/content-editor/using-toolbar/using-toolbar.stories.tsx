@@ -32,6 +32,7 @@ type Args = {
 function Toolbar({ selecting, oneTask, isImporting, onFindReplace, ...toolbar }: Args) {
   const [store] = useState(() => new ViewToolbarStore());
   const [search, setSearch] = useState("");
+  const [wholeWord, setWholeWord] = useState(false);
   const [selectionMode, setSelectionMode] = useState(selecting);
   const [filesShown, setFilesShown] = useState(true);
   const [preference, setPreference] = useState<ContentEditorGroupingViewMode | null>(null);
@@ -40,6 +41,8 @@ function Toolbar({ selecting, oneTask, isImporting, onFindReplace, ...toolbar }:
       {...toolbar}
       search={search}
       onSearchChange={setSearch}
+      wholeWord={wholeWord}
+      onWholeWordChange={setWholeWord}
       selectionMode={selectionMode}
       onSelectionModeChange={setSelectionMode}
       visibleCount={48}
@@ -96,6 +99,18 @@ export const Default: Story = {
     await waitFor(() => expect(item).toBeVisible());
     await userEvent.click(item);
     await expect(args.onFindReplace).toHaveBeenCalled();
+  },
+};
+
+/** Once there is something to search for, it can be a whole word. */
+export const WholeWords: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByRole("searchbox"), "cat");
+    await userEvent.click(canvas.getByRole("button", { name: "Whole words only" }));
+    await expect(canvas.getByRole("button", { name: "Whole words only" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   },
 };
 

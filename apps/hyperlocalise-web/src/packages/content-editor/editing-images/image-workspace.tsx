@@ -22,6 +22,7 @@ import { textFrameId } from "./text-frames";
 import { ContentEditorFileGenerateDialog } from "@/packages/content-editor/generating-files/file-generate-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -361,12 +362,18 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
       behavior: byPointer ? preferredScrollBehavior() : "auto",
     });
   }
-  const originalLabel = intl.formatMessage(messages.original, {
-    locale: props.sourceLocale,
-  });
-  const translatedLabel = intl.formatMessage(messages.translated, {
-    locale: props.targetLocale,
-  });
+  const originalLabel = (
+    <FormattedMessage
+      {...messages.original}
+      values={{ locale: <Language locale={props.sourceLocale} /> }}
+    />
+  );
+  const translatedLabel = (
+    <FormattedMessage
+      {...messages.translated}
+      values={{ locale: <Language locale={props.targetLocale} /> }}
+    />
+  );
   const displaySource = view === "source" || (!props.targetSrc && !props.sourcePaneVisible);
   const mainSrc = displaySource ? props.sourceSrc : props.targetSrc;
   const viewMode: ImageViewMode = wipe
@@ -570,13 +577,17 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                     paddingY="1.5u"
                   >
                     <Title tagName="h2" typographyRole="group-title">
-                      {showGenerationCard
-                        ? translatedLabel
-                        : wipe
-                          ? `${originalLabel} / ${translatedLabel}`
-                          : displaySource
-                            ? originalLabel
-                            : translatedLabel}
+                      {showGenerationCard ? (
+                        translatedLabel
+                      ) : wipe ? (
+                        <>
+                          {originalLabel} / {translatedLabel}
+                        </>
+                      ) : displaySource ? (
+                        originalLabel
+                      ) : (
+                        translatedLabel
+                      )}
                     </Title>
                     <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                       {props.actions}

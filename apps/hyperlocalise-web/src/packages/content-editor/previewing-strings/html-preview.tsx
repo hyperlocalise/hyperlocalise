@@ -32,7 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import type { ContentEditorVisualContextPreviewLoader } from "./preview-loaders";
 import { isErr } from "@/lib/primitives/result/results";
 import type { ContentEditorVisualContextAsset } from "@/packages/strings/describing-strings/visual-context";
@@ -139,42 +139,35 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
       ) : null}
       {screen.captures.length > 1 ? (
         <ChoiceRow label={messages.viewportLabel}>
-          <ToggleGroup
+          <SegmentedControl
             size="compact"
-            font="mono"
-            variant="separate"
+            variant="outline"
             aria-label={intl.formatMessage(messages.viewportLabel)}
-            value={[capture.captureId]}
-            onValueChange={(values: string[]) => {
-              const next = values[0];
-              if (next) choose({ screenKey: screen.key, captureId: next });
-            }}
+            value={capture.captureId}
+            onValueChange={(captureId) => choose({ screenKey: screen.key, captureId })}
           >
             {screen.captures.map((candidate) => (
-              <ToggleGroupItem key={candidate.captureId} value={candidate.captureId}>
+              <SegmentedControlItem key={candidate.captureId} value={candidate.captureId}>
                 {htmlPreviewCaptureLabel(screen, candidate)}
-              </ToggleGroupItem>
+              </SegmentedControlItem>
             ))}
-          </ToggleGroup>
+          </SegmentedControl>
         </ChoiceRow>
       ) : null}
       <ChoiceRow label={messages.textLabel}>
-        <ToggleGroup
+        <SegmentedControl
           size="compact"
           aria-label={intl.formatMessage(messages.textLabel)}
-          value={[mode]}
-          onValueChange={(values: string[]) => {
-            const next = values[0];
-            if (next === "target" || next === "source") setMode(next);
-          }}
+          value={mode}
+          onValueChange={setMode}
         >
-          <ToggleGroupItem value="target">
+          <SegmentedControlItem value="target">
             <FormattedMessage {...messages.showTranslation} />
-          </ToggleGroupItem>
-          <ToggleGroupItem value="source">
+          </SegmentedControlItem>
+          <SegmentedControlItem value="source">
             <FormattedMessage {...messages.showSource} />
-          </ToggleGroupItem>
-        </ToggleGroup>
+          </SegmentedControlItem>
+        </SegmentedControl>
       </ChoiceRow>
 
       <figure className="overflow-hidden rounded-xl border border-border bg-background">

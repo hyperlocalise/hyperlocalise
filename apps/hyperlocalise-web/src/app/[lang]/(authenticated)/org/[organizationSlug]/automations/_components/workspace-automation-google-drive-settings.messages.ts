@@ -47,6 +47,11 @@ export const workspaceAutomationGoogleDriveSettingsMessages = defineMessages({
     defaultMessage: "Folder per language: vi-VN/overview.docx",
     description: "Google Drive translation output option: locale folder",
   },
+  earlierTranslations: {
+    defaultMessage: "Translations",
+    id: "am94cYT8nC",
+    description: "Names the checkbox that also brings in Google Drive files that look translated",
+  },
   includeTranslatedFiles: {
     id: "GLMzG733Rw",
     defaultMessage: "Include existing translation output files (for example {example})",

@@ -32,7 +32,7 @@ import { IconTile } from "@/components/ui/icon-tile";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
@@ -213,22 +213,18 @@ export function ReleaseActivity({
     <Rows spacing="2u">
       <Box>
         <ViewToolbar variant="page">
-          <ToggleGroup<ReleaseActivityFilters["category"]>
-            size="sm"
-            value={[filters.category]}
+          <SegmentedControl<ReleaseActivityFilters["category"]>
+            variant="pill"
+            value={filters.category}
             aria-label={intl.formatMessage(messages.categoryLabel)}
-            onValueChange={([category]) => {
-              if (category) {
-                updateFilters({ category });
-              }
-            }}
+            onValueChange={(category) => updateFilters({ category })}
           >
             {categories.map((category) => (
-              <ToggleGroupItem<ReleaseActivityFilters["category"]> key={category} value={category}>
+              <SegmentedControlItem key={category} value={category}>
                 <FormattedMessage {...CATEGORY_MESSAGES[category]} />
-              </ToggleGroupItem>
+              </SegmentedControlItem>
             ))}
-          </ToggleGroup>
+          </SegmentedControl>
           <ViewToolbarControls>
             <DateRangeFilter value={filters.dates} onChange={(dates) => updateFilters({ dates })} />
             <ViewToolbarFilterMenu<"distributionId" | "actorId">

@@ -119,6 +119,7 @@ import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
 import { isClosedJobStatus, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import { urgentBadgeMessages } from "@/packages/jobs/tracking-jobs/urgent-badge.messages";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
+import { WorkspaceJobManagerNote } from "./workspace-job-manager-note";
 import { WorkspaceJobReferenceFiles } from "./workspace-job-reference-files";
 import { WorkspaceJobOpenQueriesNotice } from "./workspace-job-open-queries-notice";
 import type { TaskAnswerState } from "@/packages/jobs/completing-jobs/task-answer-actions";
@@ -217,7 +218,7 @@ export function NativeJobDetailContent({
   canHandOutTask?: boolean;
   /** Whether a task owner may finish their own task: a vendor, or a role that works on jobs. */
   canMarkOwnTaskDone?: boolean;
-  /** Managers reopen any done task; others only a task they created. */
+  /** Managers reopen any done task; others only a task they created. Only managers see its note. */
   canManageAnyJobs?: boolean;
   currentUserId?: string;
 }) {
@@ -1082,6 +1083,11 @@ export function NativeJobDetailContent({
                   <MarkdownPreview value={fieldDescription} variant="minimal" />
                 )
               : undefined
+        }
+        managerNote={
+          job && !isProviderBacked && canManageAnyJobs ? (
+            <WorkspaceJobManagerNote organizationSlug={organizationSlug} jobId={jobId} />
+          ) : null
         }
         referenceFiles={
           job && !isProviderBacked && job.projectId ? (

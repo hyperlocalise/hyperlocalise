@@ -15,6 +15,7 @@
  * translations back as drafts. Intercom is docker/intercom-mock-e2e, at its real addresses.
  */
 
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -36,6 +37,9 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
+  tickToolContent,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -225,15 +229,11 @@ describe("Intercom", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the articles.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncIntercomTitle),
-      );
+      await addTool(page, uiText(formMessages.syncIntercomTitle));
       // The form picks the only Help Center by itself. Only one of its collections is imported.
-      await page.locator("#intercom-collections").click({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("option").filter({ hasText: "Visits" }).click();
-      await page.keyboard.press("Escape");
+      await changeToolSettings(page, uiText(formMessages.syncIntercomTitle), async () => {
+        await tickToolContent(page, uiText(toolValuesMessages.collections), "Visits");
+      });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;

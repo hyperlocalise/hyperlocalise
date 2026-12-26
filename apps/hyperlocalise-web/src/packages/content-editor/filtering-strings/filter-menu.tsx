@@ -80,9 +80,11 @@ import {
   clearQueueFilterField,
   clearQueueFilters,
   NO_LABEL_VALUE,
+  queueFilterMatch,
   selectedQueueFilterValues,
   setAdvancedQueueFilter,
   setCommentTextFilter,
+  setQueueFilterMatch,
   statusFilters,
   toggleQueueFilterValue,
   type ContentEditorQueueFilterField,
@@ -248,7 +250,6 @@ function buildFields({
     id: "status",
     label: text(messages.status),
     icon: <CircleDashedIcon className="size-4" aria-hidden />,
-    choice: "one",
     options: statusFilters
       .filter((filter) => available.has(filter))
       .map((filter) => ({ value: filter, label: text(queueFilterMessageByValue[filter]) })),
@@ -563,6 +564,9 @@ export const ContentEditorQueueFilterRegistration = observer(
     const extension = useMemo<ViewToolbarExtension>(() => {
       const available = new Set(availableQueueFilters);
       const selected = selectedQueueFilterValues(filters);
+      const match = isAdvancedQueueFilterSupportedForProvider(providerKind)
+        ? queueFilterMatch(filters)
+        : null;
       return {
         id: CONTENT_EDITOR_QUEUE_FILTER_EXTENSION_ID,
         order: 0,
@@ -583,6 +587,11 @@ export const ContentEditorQueueFilterRegistration = observer(
           onChange(toggleQueueFilterValue(filters, field as ContentEditorQueueFilterField, value)),
         onClearFilterField: (field) =>
           onChange(clearQueueFilterField(filters, field as ContentEditorQueueFilterField)),
+        filterMatch: () =>
+          match && {
+            value: match,
+            onChange: (value) => onChange(setQueueFilterMatch(filters, value)),
+          },
         onClearAllFilters: () => onChange(clearQueueFilters(filters)),
       };
     }, [

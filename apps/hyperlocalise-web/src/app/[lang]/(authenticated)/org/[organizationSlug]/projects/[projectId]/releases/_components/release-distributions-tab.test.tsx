@@ -931,7 +931,7 @@ describe("release review", () => {
       "/org/acme/projects/project_1/files/content-editor?sourcePath=messages.json&locale=fr-FR&branch=main&segment=key_3",
     );
 
-    await user.click(within(review).getByRole("button", { name: /^Added/ }));
+    await user.click(within(review).getByRole("radio", { name: /^Added/ }));
     expect(await within(review).findByText("greeting")).toBeTruthy();
     expect(window.location.search).toBe("?review=dist_1&reviewChange=added");
     expect(within(review).getByRole("button", { name: "Publish 2 strings" })).toBeTruthy();
@@ -1487,7 +1487,7 @@ describe("release review", () => {
       expect(page.getByText("Not published")).toBeTruthy();
       expect(window.location.search).toContain("release=release_24");
 
-      await user.click(page.getByRole("button", { name: "Added 1" }));
+      await user.click(page.getByRole("radio", { name: "Added 1" }));
       expect(page.queryByText("Salut")).toBeNull();
       expect(page.getByText("Au revoir")).toBeTruthy();
 

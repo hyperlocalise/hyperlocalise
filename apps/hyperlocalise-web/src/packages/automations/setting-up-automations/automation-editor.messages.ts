@@ -70,26 +70,6 @@ export const automationEditorMessages = defineMessages({
     id: "fBOGoQ4jb4",
     description: "Header summary for a source upload trigger when no project is selected",
   },
-  connectGithubForRepository: {
-    defaultMessage: "Connect GitHub to choose a repository",
-    id: "StXIOq7nWw",
-    description: "Placeholder when GitHub is not connected so repositories cannot be chosen",
-  },
-  selectChannel: {
-    defaultMessage: "Select channel",
-    id: "J7Yta0PrqK",
-    description: "Placeholder when no Slack channel is selected",
-  },
-  searchChannelPlaceholder: {
-    defaultMessage: "Search by name or paste a channel ID",
-    id: "EnR+0v6FUm",
-    description: "Placeholder for Slack channel search input",
-  },
-  selectConnection: {
-    defaultMessage: "Select connection",
-    id: "x6H592pqcv",
-    description: "Placeholder when no Contentful connection is selected",
-  },
   selectProject: {
     defaultMessage: "Select project",
     id: "CQAPVFsXtD",
@@ -125,11 +105,6 @@ export const automationEditorMessages = defineMessages({
     id: "UQM29Qy4Ux",
     description: "Shortcut hint when a trigger or tool is already added",
   },
-  enableFirstShortcut: {
-    defaultMessage: "Connect first",
-    id: "G7es7H7NT8",
-    description: "Shortcut hint when an email provider must be connected first",
-  },
   scheduleTimezoneAriaLabel: {
     defaultMessage: "Schedule timezone",
     id: "VFS/q4p0GR",
@@ -140,31 +115,6 @@ export const automationEditorMessages = defineMessages({
     id: "FCdijMuIQ9",
     description: "Button to open the add-tool menu",
   },
-  builtInTools: {
-    defaultMessage: "Built-in",
-    id: "8Ktyj8rNhr",
-    description: "Dropdown section label for built-in automation tools",
-  },
-  supportedTools: {
-    defaultMessage: "Supported tools",
-    id: "WsiwWcs52J",
-    description: "Dropdown section label for available automation tools",
-  },
-  githubToolsMenu: {
-    defaultMessage: "GitHub",
-    id: "g4VoT0162y",
-    description: "Submenu label grouping GitHub automation tools",
-  },
-  jobsToolsMenu: {
-    defaultMessage: "Jobs",
-    id: "fyM/dYzEbh",
-    description: "Submenu label grouping native TMS job automation tools",
-  },
-  issuesToolsMenu: {
-    defaultMessage: "Queries",
-    id: "5yzXr6bGIC",
-    description: "Submenu label grouping Queries automation tools",
-  },
   memories: {
     defaultMessage: "Use workspace guideline",
     id: "cTokIumPvG",
@@ -174,27 +124,6 @@ export const automationEditorMessages = defineMessages({
     defaultMessage: "Use the workspace guideline as guidance for this automation.",
     id: "WGmc876gab",
     description: "Description for the workspace guideline automation tool",
-  },
-  memoriesUnavailableDescription: {
-    defaultMessage:
-      "Enable the workspace guideline for this organization before using it in automations.",
-    id: "cK7XskRaCj",
-    description: "Description when the workspace guideline cannot be used yet",
-  },
-  manageMemories: {
-    defaultMessage: "Manage",
-    id: "p5GBATu78J",
-    description: "Button to open the workspace guideline sheet from an automation",
-  },
-  manageMemoriesTitle: {
-    defaultMessage: "Guideline",
-    id: "SiOUPw8jfE",
-    description: "Title for the workspace guideline management sheet",
-  },
-  manageMemoriesDescription: {
-    defaultMessage: "Manage the shared workspace guideline documents used by this automation.",
-    id: "gDQWtH8Qce",
-    description: "Description for the workspace guideline management sheet",
   },
   openGuideline: {
     defaultMessage: "Open Guideline",
@@ -232,26 +161,11 @@ export const automationEditorMessages = defineMessages({
     id: "T2EdA2K7Vf",
     description: "Accessible label to remove the GitLab agent repository tool",
   },
-  gitlabProjectLabel: {
-    defaultMessage: "Project",
-    id: "UeXfiGEdpn",
-    description: "Label for the GitLab project select",
-  },
-  connectGitlabForProject: {
-    defaultMessage: "Connect GitLab to choose a project",
-    id: "+TLsx7a6do",
-    description: "Placeholder when GitLab is not connected so projects cannot be chosen",
-  },
   gitlabProjectsLoadFailed: {
     defaultMessage: "Couldn't load projects from GitLab",
     id: "uyHddFItti",
     description:
       "Placeholder when the GitLab project list failed to load, for example because the workspace's GitLab token was refused",
-  },
-  selectGitlabProject: {
-    defaultMessage: "Select a GitLab project",
-    id: "aD9snRqB1l",
-    description: "Placeholder when no GitLab project is selected",
   },
   useBitbucketRepo: {
     defaultMessage: "Use Bitbucket repo",
@@ -269,16 +183,6 @@ export const automationEditorMessages = defineMessages({
     id: "z4YI595nWW",
     description: "Accessible label to remove the Bitbucket agent repository tool",
   },
-  bitbucketRepositoryLabel: {
-    defaultMessage: "Repository",
-    id: "o+E9E4pxoI",
-    description: "Label for the Bitbucket repository select",
-  },
-  connectBitbucketForRepository: {
-    defaultMessage: "Connect Bitbucket to choose a repository",
-    id: "5FzQe9/xce",
-    description: "Placeholder when Bitbucket is not connected so repositories cannot be chosen",
-  },
   bitbucketRepositoriesLoadFailed: {
     defaultMessage: "Couldn't load repositories from Bitbucket",
     id: "htzStQfF3Q",
@@ -289,11 +193,6 @@ export const automationEditorMessages = defineMessages({
     id: "3b6fyEcm3v",
     description:
       "Placeholder when Bitbucket is connected but the workspace's connection can read no repositories",
-  },
-  selectBitbucketRepository: {
-    defaultMessage: "Select a Bitbucket repository",
-    id: "GwSTJhZ612",
-    description: "Placeholder when no Bitbucket repository is selected",
   },
   githubSyncWorkflows: {
     defaultMessage: "GitHub sync workflows",
@@ -377,11 +276,6 @@ export const automationEditorMessages = defineMessages({
     description:
       "Warning under the MCP server chosen in an automation when it has no allowed tools",
   },
-  mcpServerDisconnectedDescription: {
-    defaultMessage: "Connect an MCP server in Integrations before using this tool.",
-    id: "TuGOT1kPBK",
-    description: "Description when no MCP server connection is available",
-  },
   removeMcpServerTool: {
     defaultMessage: "Remove MCP Server tool",
     id: "ykXAFysnC5",
@@ -397,11 +291,6 @@ export const automationEditorMessages = defineMessages({
     id: "ObwCSlFgt9",
     description: "Description for the Semrush automation tool when a connection exists",
   },
-  semrushDisconnectedDescription: {
-    defaultMessage: "Connect Semrush with an API key in Integrations before using this tool.",
-    id: "GwX/prLtJh",
-    description: "Description when no Semrush connection is available",
-  },
   removeSemrushTool: {
     defaultMessage: "Remove Semrush tool",
     id: "s7935wKE28",
@@ -416,11 +305,6 @@ export const automationEditorMessages = defineMessages({
     defaultMessage: "Create paid ads through your connected Zernio API key.",
     id: "vD18ztXAAC",
     description: "Description for the Zernio automation tool when a connection exists",
-  },
-  zernioDisconnectedDescription: {
-    defaultMessage: "Connect Zernio with an API key in Integrations before using this tool.",
-    id: "uZhoOxPmIG",
-    description: "Description when no Zernio connection is available",
   },
   removeZernioTool: {
     defaultMessage: "Remove Zernio tool",
@@ -438,11 +322,6 @@ export const automationEditorMessages = defineMessages({
     id: "0udJ5Zg8a7",
     description: "Description for the Crowdin automation tool when Crowdin is connected",
   },
-  crowdinDisconnectedDescription: {
-    defaultMessage: "Connect Crowdin in <link>Integrations</link> to use this tool.",
-    id: "Ka+KmK/Z9+",
-    description: "Description when Crowdin is not connected",
-  },
   removeCrowdinTool: {
     defaultMessage: "Remove Crowdin tool",
     id: "aQKVpqRw8t",
@@ -457,11 +336,6 @@ export const automationEditorMessages = defineMessages({
     defaultMessage: "Query Ahrefs SEO data through the connection in Integrations.",
     id: "q/krUbYzC9",
     description: "Description for the Ahrefs automation tool when a connection exists",
-  },
-  ahrefsDisconnectedDescription: {
-    defaultMessage: "Connect Ahrefs in Integrations before using this tool.",
-    id: "a1tmRYQQWa",
-    description: "Description when Ahrefs is not connected",
   },
   removeAhrefsTool: {
     defaultMessage: "Remove Ahrefs tool",
@@ -508,11 +382,6 @@ export const automationEditorMessages = defineMessages({
     defaultMessage: "Coming soon",
     id: "lvwFhMaVAT",
     description: "Dropdown section label for tools that are not yet available",
-  },
-  contentfulTargetLocalesEmpty: {
-    defaultMessage: "Select a Contentful connection to choose target languages.",
-    id: "sC/4yr5uQo",
-    description: "Empty state when Contentful target locales cannot be chosen yet",
   },
   skillsSection: {
     defaultMessage: "Skills",
@@ -736,25 +605,10 @@ export const automationEditorMessages = defineMessages({
     id: "jCbFiXpIeD",
     description: "Toggle label for the validation GitHub sync workflow",
   },
-  connectFirstBadge: {
-    defaultMessage: "Connect first",
-    id: "e9TsGisohb",
-    description: "Badge when a tool requires connecting an integration first",
-  },
-  enableFirstBadge: {
-    defaultMessage: "Connect first",
-    id: "LoDf9OMJWo",
-    description: "Badge when email notifications require connecting an email provider first",
-  },
   slackConnectedDescription: {
     defaultMessage: "Notify a channel when runs reach a terminal state.",
     id: "7vHEse/Aa+",
     description: "Description for Slack notifications when Slack is connected",
-  },
-  slackDisconnectedDescription: {
-    defaultMessage: "Connect Slack in <link>Integrations</link> to use this tool.",
-    id: "so9cmZxAcw",
-    description: "Description for Slack notifications when Slack is not connected",
   },
   githubCommentConnectedDescription: {
     defaultMessage:
@@ -762,11 +616,6 @@ export const automationEditorMessages = defineMessages({
     id: "tp0Edn/npM",
     description:
       "Description for GitHub pull request comment notifications when GitHub is connected",
-  },
-  githubCommentDisconnectedDescription: {
-    defaultMessage: "Connect GitHub in <link>Integrations</link> to comment on pull requests.",
-    id: "Gsz+RNFKoM",
-    description: "Description for GitHub comment notifications when GitHub is not connected",
   },
   removeGithubCommentNotifications: {
     defaultMessage: "Remove GitHub comment notifications",
@@ -782,12 +631,6 @@ export const automationEditorMessages = defineMessages({
     defaultMessage: "Send terminal run summaries through your connected email provider.",
     id: "cs9xdfnPbE",
     description: "Description for email notifications when email is enabled",
-  },
-  emailDisconnectedDescription: {
-    defaultMessage:
-      "Connect Resend or SendGrid in <link>Integrations</link> to use email notifications.",
-    id: "Vl/WJ79qHw",
-    description: "Description for email notifications when email is not enabled",
   },
   emailProviderLabel: {
     defaultMessage: "Provider",
@@ -830,20 +673,10 @@ export const automationEditorMessages = defineMessages({
     id: "t11/mMIbiZ",
     description: "Description for Contentful translate when Contentful is connected",
   },
-  contentfulTranslateDisconnectedDescription: {
-    defaultMessage: "Connect Contentful in <link>Integrations</link> to use this tool.",
-    id: "E0kqf33f8D",
-    description: "Description for Contentful translate when Contentful is not connected",
-  },
   removeContentfulTranslate: {
     defaultMessage: "Remove Contentful translate",
     id: "8pW28B/viJ",
     description: "Accessible label to remove the Contentful translate tool",
-  },
-  connectionLabel: {
-    defaultMessage: "Connection",
-    id: "BntV+FD+ax",
-    description: "Label for the Contentful connection select",
   },
   connectionDisabledSuffix: {
     defaultMessage: "{name} (disabled)",
@@ -900,11 +733,6 @@ export const automationEditorMessages = defineMessages({
     defaultMessage: "Remove Translate with agent",
     id: "9u6IERsgZA",
     description: "Accessible label to remove the Translate with agent tool",
-  },
-  useProjectTargetLocales: {
-    defaultMessage: "Use project target languages",
-    id: "jCUQbvZRfs",
-    description: "Toggle label to use the project’s configured target locales",
   },
   chooseProjectForTargetLocales: {
     defaultMessage: "Choose a project above to pick target languages.",
@@ -1140,11 +968,6 @@ export const automationEditorMessages = defineMessages({
     defaultMessage: "Copy chat URL",
     id: "iMohNHospZ",
     description: "Button to copy the public web chat URL",
-  },
-  chatUrlCopied: {
-    defaultMessage: "Chat URL copied",
-    id: "lERlTBAMnZ",
-    description: "Toast after copying the public web chat URL",
   },
   knowledgeFiles: {
     defaultMessage: "Knowledge files",

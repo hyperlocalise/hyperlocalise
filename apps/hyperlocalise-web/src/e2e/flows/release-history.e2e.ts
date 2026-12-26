@@ -175,8 +175,8 @@ async function expectActivity(page: Page, entries: readonly string[]) {
 
 function pickKind(page: Page, kind: "Publishing" | "Distributions" | "Experiments") {
   return page
-    .getByRole("group", { name: uiText(releasesActivityMessages.categoryLabel) })
-    .getByRole("button", { name: uiText(releasesActivityMessages[`category${kind}`]), exact: true })
+    .getByRole("radiogroup", { name: uiText(releasesActivityMessages.categoryLabel) })
+    .getByRole("radio", { name: uiText(releasesActivityMessages[`category${kind}`]), exact: true })
     .click();
 }
 
@@ -271,13 +271,15 @@ describe("Releases: history", () => {
         ["save", french, null, second.save],
       ];
       expect(await readComparison(page)).toEqual(changes);
-      const kinds = comparison.getByRole("group", { name: uiText(messages.changeFilterLabel) });
+      const kinds = comparison.getByRole("radiogroup", {
+        name: uiText(messages.changeFilterLabel),
+      });
       for (const [kind, change] of [
         [messages.filterRemoved, changes[0]],
         [messages.filterUpdated, changes[1]],
         [messages.filterAdded, changes[2]],
       ] as const) {
-        await kinds.getByRole("button", { name: uiText(kind, { count: 1 }) }).click();
+        await kinds.getByRole("radio", { name: uiText(kind, { count: 1 }) }).click();
         await vi.waitFor(async () => expect(await readComparison(page)).toEqual([change]), LISTED);
       }
 
@@ -567,10 +569,10 @@ describe("Releases: activity", () => {
         await openReleases(page, project, { tab: "activity" });
         await expectActivity(page, releases);
         await waitForSettledPage(page);
-        const kinds = page.getByRole("group", {
+        const kinds = page.getByRole("radiogroup", {
           name: uiText(releasesActivityMessages.categoryLabel),
         });
-        expect(await kinds.getByRole("button").allTextContents()).toEqual([
+        expect(await kinds.getByRole("radio").allTextContents()).toEqual([
           uiText(releasesActivityMessages.categoryAll),
           uiText(releasesActivityMessages.categoryPublishing),
           uiText(releasesActivityMessages.categoryDistributions),

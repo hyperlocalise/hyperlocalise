@@ -116,12 +116,12 @@ describe("WorkspaceAutomationEditor Bitbucket repo tool", () => {
 
     await user.click(await screen.findByRole("button", { name: /add tool/i }));
     await waitFor(() =>
-      expect(screen.getByRole("menuitem", { name: /use bitbucket repo/i })).not.toHaveAttribute(
+      expect(screen.getByRole("option", { name: /use bitbucket repo/i })).not.toHaveAttribute(
         "aria-disabled",
         "true",
       ),
     );
-    await user.click(screen.getByRole("menuitem", { name: /use bitbucket repo/i }));
+    await user.click(screen.getByRole("option", { name: /use bitbucket repo/i }));
 
     expect(onFormChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -142,7 +142,7 @@ describe("WorkspaceAutomationEditor Bitbucket repo tool", () => {
 
     await user.click(await screen.findByRole("button", { name: /add tool/i }));
 
-    expect(await screen.findByRole("menuitem", { name: /use bitbucket repo/i })).toHaveAttribute(
+    expect(await screen.findByRole("option", { name: /use bitbucket repo/i })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
@@ -158,9 +158,9 @@ describe("WorkspaceAutomationEditor Bitbucket repo tool", () => {
       errors: { bitbucketRepository: "Connect Bitbucket in Integrations before using it." },
     });
 
-    // The options stay in the page, hidden, so look at the trigger instead of the text.
-    const repository = await screen.findByRole("combobox", { name: "Repository" });
-    await waitFor(() => expect(repository.textContent).toContain("acme/docs"));
+    expect(
+      await screen.findByRole("button", { name: "Repository: acme/docs" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Connect Bitbucket in Integrations before using it.")).toBeTruthy();
   });
 

@@ -916,7 +916,10 @@ describe("IssueNotificationService", () => {
   });
 
   describe("an answer to the query of someone who has only their task", () => {
-    async function createVendorQuery(jobValues: Partial<typeof schema.jobs.$inferInsert> = {}) {
+    async function createVendorQuery({
+      taskLocales = ["fr-FR"],
+      ...jobValues
+    }: Partial<typeof schema.jobs.$inferInsert> & { taskLocales?: string[] } = {}) {
       const setup = await createProjectWithAssignee();
       const { actor, assigneeUserId: vendorUserId, organization, project } = setup;
       await db
@@ -991,7 +994,7 @@ describe("IssueNotificationService", () => {
           status: "waiting_for_review",
           assigneeType: "user",
           ownerUserId: vendorUserId,
-          inputPayload: { sourceFileId: storedFileId, targetLocales: ["fr-FR"] },
+          inputPayload: { sourceFileId: storedFileId, targetLocales: taskLocales },
           ...jobValues,
         },
       });
@@ -1061,9 +1064,31 @@ describe("IssueNotificationService", () => {
       expect(fromAgent).toMatchObject({ type: "query_answered", payload: { actorKind: "agent" } });
     });
 
+    it("tells them about a query for all languages in the first language of their task", async () => {
+      const { answer, answers, jobId, keyId, queryId } = await createVendorQuery({
+        taskLocales: ["ja-JP", "de-DE"],
+      });
+      await db
+        .update(schema.issueSheetIssues)
+        .set({ targetLocale: null })
+        .where(eq(schema.issueSheetIssues.id, queryId));
+
+      await notificationService.notifyAgentReplied({
+        ...answer,
+        recipientUserId: randomUUID(),
+      });
+      expect(await answers()).toMatchObject([
+        {
+          type: "query_answered",
+          jobId,
+          payload: { queryId, translationKeyId: keyId, targetLocale: "ja-JP" },
+        },
+      ]);
+    });
+
     it.each([
       ["has ended", { status: "succeeded" as const }],
-      ["is in another language", { inputPayload: { targetLocales: ["de-DE"] } }],
+      ["is in another language", { taskLocales: ["de-DE"] }],
       ["is someone else's", { ownerUserId: null }],
     ])("tells nobody when the task %s", async (_name, jobValues) => {
       const { actor, answer, answers } = await createVendorQuery(jobValues);

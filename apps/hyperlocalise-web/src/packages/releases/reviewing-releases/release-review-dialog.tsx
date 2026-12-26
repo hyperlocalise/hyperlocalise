@@ -26,7 +26,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { PropertyMenu } from "@/components/ui/property-menu";
 import { SearchField } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import type { ReleaseLoad } from "@/packages/releases/browsing-distributions/release-load";
 
@@ -276,21 +276,16 @@ function ReviewToolbar({
 
   return (
     <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-      <ToggleGroup<ReviewChangeFilter>
-        size="sm"
-        value={[filters.change]}
+      <SegmentedControl<ReviewChangeFilter>
+        variant="pill"
+        value={filters.change}
         aria-label={intl.formatMessage(messages.changeFilterLabel)}
-        onValueChange={(next) => {
-          const [choice] = next;
-          if (choice) {
-            onFiltersChange({ ...filters, change: choice });
-          }
-        }}
+        onValueChange={(change) => onFiltersChange({ ...filters, change })}
       >
         {REVIEW_CHANGE_FILTERS.map((filter) => {
           const { message, count, intent } = CHANGE_FILTERS[filter];
           return (
-            <ToggleGroupItem<ReviewChangeFilter> key={filter} value={filter}>
+            <SegmentedControlItem key={filter} value={filter}>
               <FormattedMessage {...message} />
               {count ? (
                 <>
@@ -304,10 +299,10 @@ function ReviewToolbar({
                   </Badge>
                 </>
               ) : null}
-            </ToggleGroupItem>
+            </SegmentedControlItem>
           );
         })}
-      </ToggleGroup>
+      </SegmentedControl>
       <PropertyMenu
         showCaret
         width="lg"

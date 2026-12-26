@@ -103,9 +103,25 @@ export function describeContentEditorQueueFilters(
         : intl.formatMessage(messages.activeFilter, { filter }),
     );
   }
+  const statuses = filters.queueAdvanced?.statuses ?? [];
+  if (statuses.length > 0) {
+    lines.push(
+      intl.formatMessage(messages.activeStatuses, {
+        statuses: intl.formatList(
+          statuses.map((status) => intl.formatMessage(queueFilterMessageByValue[status])),
+          { type: "disjunction" },
+        ),
+      }),
+    );
+  }
   const search = filters.search.trim();
   if (search) {
-    lines.push(intl.formatMessage(messages.activeSearch, { search }));
+    lines.push(
+      intl.formatMessage(
+        filters.queueAdvanced?.wholeWord ? messages.activeWholeWordSearch : messages.activeSearch,
+        { search },
+      ),
+    );
   }
   const tags = filters.tagsShown ? (filters.queueAdvanced?.includeLabelIds ?? []) : [];
   if (tags.length > 0) {
@@ -123,6 +139,7 @@ export function describeContentEditorQueueFilters(
   const others = countAdvancedQueueFilterFields({
     ...withoutShownScope(filters.queueAdvanced, filters.tagsShown),
     commentText: undefined,
+    statuses: undefined,
   });
   if (others > 0) {
     lines.push(intl.formatMessage(messages.activeAdvanced, { count: others }));

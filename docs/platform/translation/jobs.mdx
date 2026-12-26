@@ -34,6 +34,18 @@ Give the people who do a job what they need to read, such as a brief, a layout, 
 
 You can attach files to Hyperlocalise's own jobs, not to jobs from an external TMS.
 
+## Leave a note that only managers see
+
+Write down what the people doing the job shouldn't read, such as the budget, the real deadline, or what to check before delivery. Open the job, and under its description select **Add a note for managers**. While you can write one, the page also says that everyone on the job sees the description.
+
+- Only admins and localization managers see the note. Translators, reviewers, developers, members and [vendors](/platform/workspace/roles#vendors) don't, and nothing tells them that there is one. That includes the person who created the job, when they are not a manager.
+- The API, webhooks, the assistant, AI translation and the job's **Activity** never include it.
+- Each job has one note, which all managers share. It shows who changed it last and when. If another manager saves while you are writing, you see their text before you replace it.
+- To remove a note, select **Edit note**, delete its text, and select **Save note**.
+- Each step of a job has its own note. A note is deleted together with its job.
+
+You can leave notes on Hyperlocalise's own jobs, not on jobs from an external TMS.
+
 ## File translation activity
 
 Native **file translation** and **proofread** jobs on uploaded project files show an **Activity** feed on the job detail page. While a translation job is **Queued** or **Running**, the page refreshes the feed and status about every three seconds; polling stops in a terminal state.

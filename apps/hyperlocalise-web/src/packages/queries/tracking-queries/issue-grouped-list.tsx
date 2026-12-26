@@ -15,7 +15,7 @@
 import { NoValue } from "@/components/ui/no-value";
 import { createElement, useState, type ReactNode, type SyntheticEvent } from "react";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
@@ -38,7 +38,8 @@ import { RelativeTime } from "@/components/ui/relative-time";
 
 import { IssuePriorityIcon } from "./issue-priority-icon";
 import { IssueStatusIcon } from "./issue-status-icon";
-import { issueStatusLabel } from "./issue-labels";
+import { isForAllLanguages, issueStatusLabel } from "./issue-labels";
+import { issueLabelMessages } from "./issue-labels.messages";
 import {
   groupIssuesByStatus,
   type IssueListSummaryCounts,
@@ -53,6 +54,8 @@ export type IssueGroupedListItem = {
   title: string;
   status: string;
   targetLocale: string | null;
+  /** The string it is about. Without a language, it is then about the string in all of them. */
+  key?: string | null;
   assignee: string | null;
   assigneeUserId: string | null;
   updatedAt: string;
@@ -199,6 +202,12 @@ function IssueListRow({
               <Text tagName="span" font="mono" size="inherit" numeric="tabular">
                 {issue.identifier}
               </Text>
+              {/* The narrow panel lists one language's queries, so only these need a mark. */}
+              {isForAllLanguages(issue) ? (
+                <Text tagName="span" size="inherit" lineClamp={1}>
+                  <FormattedMessage {...issueLabelMessages.allLanguages} />
+                </Text>
+              ) : null}
               <RelativeTime value={issue.updatedAt} format="compact" />
               <Box pushToEnd>{assignee}</Box>
             </Box>
@@ -258,6 +267,10 @@ function IssueListRow({
                     <Box hideAbove="small">
                       <Language locale={issue.targetLocale} show="code" />
                     </Box>
+                  ) : isForAllLanguages(issue) ? (
+                    <Box hideAbove="small">
+                      <FormattedMessage {...issueLabelMessages.allLanguages} />
+                    </Box>
                   ) : null}
                   {issue.projectName
                     ? renderProjectLink?.({
@@ -270,9 +283,11 @@ function IssueListRow({
                       })
                     : null}
                 </RecordLineFacts>
-                <span className="hidden w-20 shrink-0 truncate sm:inline">
+                <span className="hidden w-24 shrink-0 truncate sm:inline">
                   {issue.targetLocale ? (
                     <Language locale={issue.targetLocale} show="code" />
+                  ) : isForAllLanguages(issue) ? (
+                    <FormattedMessage {...issueLabelMessages.allLanguages} />
                   ) : (
                     <NoValue />
                   )}

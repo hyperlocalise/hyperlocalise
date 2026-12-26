@@ -226,6 +226,13 @@ describe("nativeQueueFilterCondition", () => {
     }
   });
 
+  it("finds the queries of the language and those for all languages of the string", () => {
+    const condition = nativeQueueFilterCondition({ ...scope, queueFilter: "has_issues" })!;
+    expect(new PgDialect().sqlToQuery(condition).sql.replaceAll('"', "")).toMatch(
+      /\(issue_sheet_issues\.target_locale in \(\$\d+\) or \(issue_sheet_issues\.target_locale is null and issue_sheet_issues\.translation_key_id is not null\)\)/,
+    );
+  });
+
   it("builds comment presence SQL for the preset and advanced without invert", () => {
     const withComments = filterSql({ ...scope, queueFilter: "with_comments" });
     expect(withComments).toContain("exists (");
@@ -409,6 +416,24 @@ describe("nativeQueueFilterCondition across languages, labels and days", () => {
 
     const utc = filterSql({ ...scope, advancedFilter: { updatedFrom: "2026-11-10" } });
     expect(utc).toContain("AT TIME ZONE UTC::text");
+  });
+
+  it("joins the filters with or, but never the task", () => {
+    const filters = {
+      ...scope,
+      queueFilter: "reviewed" as const,
+      advancedFilter: { statuses: ["untranslated" as const], withoutLabels: true, jobId: "job_1" },
+    };
+    const render = (condition: SQL | undefined) => new PgDialect().sqlToQuery(condition!).sql;
+    expect(render(nativeQueueFilterCondition(filters))).not.toContain(" or ");
+    const any = render(
+      nativeQueueFilterCondition({
+        ...filters,
+        advancedFilter: { ...filters.advancedFilter, match: "any" },
+      }),
+    );
+    expect(any.split(" or ")).toHaveLength(3);
+    expect(any).toMatch(/cardinality\([^)]*\) = 0\) and \(exists/);
   });
 
   it("falls back to UTC for a missing or unknown zone", () => {

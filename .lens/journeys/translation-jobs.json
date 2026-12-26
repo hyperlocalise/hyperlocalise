@@ -295,6 +295,7 @@
       "id": "manage",
       "title": "A manager steps in",
       "steps": [
+        { "id": "manage.note", "title": "Leave a note on a job that only managers see", "who": "Manager" },
         { "id": "manage.reassign", "title": "Give an open task to someone else", "who": "Manager" },
         {
           "id": "manage.due",

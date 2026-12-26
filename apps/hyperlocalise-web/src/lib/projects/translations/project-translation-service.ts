@@ -140,11 +140,19 @@ export function excludeMarkdownCalloutFenceKeys() {
   )`;
 }
 
-function queueShowsHidden(input: {
+/** Leaves out the strings that a sync or an upload dropped, unless hidden strings are asked for. */
+function withoutSyncHiddenKeys(input: {
   queueFilter?: ProjectFileContentEditorQueueFilter;
   advancedFilter?: ContentEditorAdvancedQueueFilter;
 }) {
-  return input.queueFilter === "hidden" || input.advancedFilter?.visibility === "hidden";
+  const { hiddenBySyncAt, isHidden } = schema.projectTranslationKeys;
+  const showsHidden =
+    input.queueFilter === "hidden" || input.advancedFilter?.visibility === "hidden";
+  if (!showsHidden) return sql`${hiddenBySyncAt} is null`;
+  // Beside hidden strings, `any` shows strings that match another filter.
+  return input.advancedFilter?.match === "any" && !input.advancedFilter.jobId
+    ? sql`(${hiddenBySyncAt} is null or ${isHidden})`
+    : undefined;
 }
 
 function translationKeysFileConditions(input: {
@@ -160,9 +168,7 @@ function translationKeysFileConditions(input: {
     eq(schema.projectTranslationKeys.organizationId, input.organizationId),
     eq(schema.projectTranslationKeys.projectId, input.projectId),
     eq(schema.projectTranslationKeys.repositorySourceFileId, input.repositorySourceFileId),
-    input.includeSyncHidden || queueShowsHidden(input)
-      ? undefined
-      : sql`${schema.projectTranslationKeys.hiddenBySyncAt} is null`,
+    input.includeSyncHidden ? undefined : withoutSyncHiddenKeys(input),
     excludeMarkdownCalloutFenceKeys(),
   );
 }
@@ -177,9 +183,7 @@ function translationKeysProjectConditions(
     eq(schema.projectTranslationKeys.organizationId, input.organizationId),
     eq(schema.projectTranslationKeys.projectId, input.projectId),
     eq(schema.projectTranslationKeys.branchName, input.branchName?.trim() || "main"),
-    queueShowsHidden(input)
-      ? undefined
-      : sql`${schema.projectTranslationKeys.hiddenBySyncAt} is null`,
+    withoutSyncHiddenKeys(input),
     excludeMarkdownCalloutFenceKeys(),
   );
 }
@@ -206,12 +210,50 @@ function escapeIlikePattern(value: string) {
   return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 }
 
-function translationKeysSearchCondition(input: {
+type TranslationKeysSearch = {
   search?: string;
   organizationId: string;
   projectId: string;
   targetLocale?: string;
-}) {
+  advancedFilter?: ContentEditorAdvancedQueueFilter;
+};
+
+function translationKeysSearchCondition(input: TranslationKeysSearch) {
+  const contains = translationKeysContainCondition(input);
+  return contains && input.advancedFilter?.wholeWord
+    ? and(contains, translationKeysWholeWordCondition(input))
+    : contains;
+}
+
+/**
+ * Leaves out a search that is only found inside longer words. Letters, digits and underscores make
+ * a word, as in go-svc's `editorCatIsWholeWord`.
+ */
+function translationKeysWholeWordCondition(input: TranslationKeysSearch) {
+  const query = (input.search ?? "").trim().normalize("NFC");
+  const escaped = query.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+  const word = `(?<![[:alnum:]_])${escaped}(?![[:alnum:]_])`;
+  const keys = schema.projectTranslationKeys;
+  const translations = schema.projectTranslations;
+  return or(
+    sql`normalize(${keys.key}, NFC) ~* ${word}`,
+    sql`normalize(${keys.sourceText}, NFC) ~* ${word}`,
+    sql`normalize(${keys.context}, NFC) ~* ${word}`,
+    input.targetLocale
+      ? sql`exists (
+          select 1
+          from ${translations}
+          where ${translations.translationKeyId} = ${keys.id}
+            and ${translations.organizationId} = ${input.organizationId}
+            and ${translations.projectId} = ${input.projectId}
+            and ${translations.targetLocale} = ${input.targetLocale}
+            and normalize(${translations.text}, NFC) ~* ${word}
+        )`
+      : undefined,
+  );
+}
+
+function translationKeysContainCondition(input: TranslationKeysSearch) {
   // NFC on both sides so combining accents match the same letters stored precomposed.
   const query = input.search?.trim().normalize("NFC");
   if (!query) {

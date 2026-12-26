@@ -208,7 +208,7 @@ describe("AutomationsPageContent", () => {
     expect(iconTile?.style.getPropertyValue("--project-icon-bg")).toBe(
       PROJECT_ICON_SWATCHES[defaultProjectIcon(agent.id).color].background,
     );
-    expect(screen.getByRole("button", { name: "Draft 1" })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Draft 1" })).toBeTruthy();
   });
 
   it("does not ask for workflows without access to them", async () => {
@@ -241,11 +241,11 @@ describe("AutomationsPageContent", () => {
     renderPage();
     await listLoaded();
 
-    const paused = screen.getByRole("button", { name: "Paused 1" });
+    const paused = screen.getByRole("radio", { name: "Paused 1" });
     await user.click(paused);
-    expect(paused).toHaveAttribute("aria-pressed", "true");
+    expect(paused).toBeChecked();
     await user.click(paused);
-    expect(paused).toHaveAttribute("aria-pressed", "true");
+    expect(paused).toBeChecked();
     expect(screen.getByText("Weekly sync")).toBeTruthy();
     expect(screen.queryByText("Validate localisation on push")).toBeNull();
 

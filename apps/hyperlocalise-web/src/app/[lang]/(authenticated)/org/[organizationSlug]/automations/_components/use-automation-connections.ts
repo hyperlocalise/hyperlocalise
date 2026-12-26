@@ -46,6 +46,7 @@ import type {
   SemrushConnectionOption,
   ZernioConnectionOption,
 } from "@/packages/automations/setting-up-automations/automation-connections";
+import type { AutomationToolId } from "@/packages/automations/setting-up-automations/automation-tool";
 import { isCrowdinAutomationConnected } from "@/packages/automations/setting-up-automations/crowdin-projects";
 
 import { useGitLabServerConnection } from "../../integrations/_components/use-gitlab-server-connection";
@@ -481,6 +482,14 @@ export function useAutomationConnections(
         ? false
         : undefined,
   };
+  const unknownTools: AutomationToolId[] = [
+    ...(gitlabPipesQuery.isSuccess || gitlabConnected ? [] : ["gitlab" as const]),
+    ...(bitbucketRepositoriesQuery.isPending ? ["bitbucket" as const] : []),
+    ...(ahrefsPipesQuery.isSuccess ? [] : ["ahrefs" as const]),
+    ...(mcpServerConnectionsQuery.isSuccess ? [] : ["mcp" as const]),
+    ...(semrushConnectionsQuery.isSuccess ? [] : ["semrush" as const]),
+    ...(zernioConnectionsQuery.isSuccess ? [] : ["zernio" as const]),
+  ];
   // The assistant waits for these before its first turn, so it knows what is connected.
   const skillConnectionsSettled =
     !projectsQuery.isPending &&
@@ -543,6 +552,7 @@ export function useAutomationConnections(
     hubspotConnected,
     mailchimpConnected,
     skillConnections,
+    unknownTools,
   } satisfies AutomationConnections;
   return { connections, skillConnectionsSettled };
 }

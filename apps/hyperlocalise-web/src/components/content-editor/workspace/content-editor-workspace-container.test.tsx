@@ -546,7 +546,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: /Localised · vi/i })).toBeInTheDocument(),
+      expect(screen.getByRole("heading", { name: /Localised · Vietnamese/i })).toBeInTheDocument(),
     );
     expect(screen.queryByRole("progressbar", { name: "Generating image" })).not.toBeInTheDocument();
     expect(screen.getByAltText("Localised image")).toBeInTheDocument();
@@ -565,9 +565,9 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: /Localised · vi/i })).toBeInTheDocument(),
+      expect(screen.getByRole("heading", { name: /Localised · Vietnamese/i })).toBeInTheDocument(),
     );
-    const preview = filePreviewPanel(/Original · en-US/i);
+    const preview = filePreviewPanel(/Original · English/i);
     expect(preview.getByText("marketing/hero.png")).toBeInTheDocument();
     expect(preview.getByAltText("Localised image")).toBeInTheDocument();
     expect(preview.getByAltText("Original image")).toBeInTheDocument();
@@ -588,12 +588,14 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: /Translated · vi/i })).toBeInTheDocument(),
+      expect(screen.getByRole("heading", { name: /Translated · Vietnamese/i })).toBeInTheDocument(),
     );
-    const preview = filePreviewPanel(/Original · en-US/i);
+    const preview = filePreviewPanel(/Original · English/i);
     expect(preview.getByRole("tab", { name: "Sound" })).toBeInTheDocument();
     expect(preview.getByText("onboarding/walkthrough.mp4")).toBeInTheDocument();
-    expect(filePreviewPanelElement(/Original · en-US/i).querySelectorAll("video")).toHaveLength(2);
+    expect(filePreviewPanelElement(/Original · English/i).querySelectorAll("video")).toHaveLength(
+      2,
+    );
     expect(preview.getByText("Upload translated file")).toBeInTheDocument();
     expect(preview.getByRole("button", { name: /^Approve$/i })).toBeEnabled();
   });
@@ -675,7 +677,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByRole("heading", { name: /Localised · vi/i })).toBeInTheDocument(),
+      expect(screen.getByRole("heading", { name: /Localised · Vietnamese/i })).toBeInTheDocument(),
     );
 
     expect(screen.queryByRole("button", { name: /^Filter queue/ })).not.toBeInTheDocument();

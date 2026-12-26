@@ -118,6 +118,7 @@ go_library(
         "//internal/projecttemplate",
         "//internal/publicauth",
         "//internal/qapolicy",
+        "//internal/queries",
         "//internal/reporting",
         "//internal/servicelog",
         "//internal/sourcereview",

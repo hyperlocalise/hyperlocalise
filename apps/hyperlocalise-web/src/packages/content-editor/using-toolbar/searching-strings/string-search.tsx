@@ -12,12 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, TextAUnderlineIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { SearchField } from "@/components/ui/search-field";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CONTENT_EDITOR_SEARCH_MAX_LENGTH } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { useContentEditorTagSearch } from "@/packages/content-editor/filtering-strings/tag-search";
 import { contentEditorTagSearchMessages } from "@/packages/content-editor/filtering-strings/tag-search.messages";
@@ -25,20 +31,59 @@ import { ContentEditorShortcutHint } from "@/packages/content-editor/using-short
 
 import { stringsToolbarMessages } from "@/packages/content-editor/using-toolbar/strings-toolbar.messages";
 
+/** Looks for the text as a whole word, so "cat" doesn't find "catalog". */
+function WholeWordToggle({
+  pressed,
+  onPressedChange,
+}: {
+  pressed: boolean;
+  onPressedChange: (pressed: boolean) => void;
+}) {
+  const label = useIntl().formatMessage(stringsToolbarMessages.wholeWord);
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <InputGroupButton
+            size="icon-xs"
+            variant="quiet"
+            aria-label={label}
+            aria-pressed={pressed}
+            data-active={pressed ? "" : undefined}
+            onClick={() => onPressedChange(!pressed)}
+          />
+        }
+      >
+        <TextAUnderlineIcon aria-hidden />
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 /** Searches the strings, and turns a `tag:` word into a filter where the project has tags. */
 export function StringSearch({
   search,
   onSearchChange,
   isSearching,
   tagSearch,
+  wholeWord = false,
+  onWholeWordChange,
 }: {
   search: string;
   onSearchChange: (value: string) => void;
   isSearching: boolean;
   /** Left out where people can't search by tag. */
   tagSearch?: ReturnType<typeof useContentEditorTagSearch>;
+  wholeWord?: boolean;
+  /** Left out where the search can't tell words apart. */
+  onWholeWordChange?: (wholeWord: boolean) => void;
 }) {
   const intl = useIntl();
+  const wholeWordToggle =
+    onWholeWordChange && (wholeWord || search.trim()) ? (
+      <WholeWordToggle pressed={wholeWord} onPressedChange={onWholeWordChange} />
+    ) : null;
   return (
     <div className="relative min-w-0 flex-1 basis-full sm:basis-40">
       {tagSearch?.active ? (
@@ -63,9 +108,10 @@ export function StringSearch({
             font="mono"
             data-content-editor-string-search="true"
           />
-          {isSearching ? (
+          {isSearching || wholeWordToggle ? (
             <InputGroupAddon align="inline-end">
-              <Spinner size="sm" />
+              {isSearching ? <Spinner size="sm" /> : null}
+              {wholeWordToggle}
             </InputGroupAddon>
           ) : null}
         </InputGroup>
@@ -80,6 +126,7 @@ export function StringSearch({
           placeholder={intl.formatMessage(stringsToolbarMessages.searchPlaceholder)}
           label={intl.formatMessage(stringsToolbarMessages.searchAria)}
           data-content-editor-string-search="true"
+          action={wholeWordToggle}
         />
       )}
       {isSearching && tagSearch?.active ? null : (

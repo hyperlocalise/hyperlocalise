@@ -20,7 +20,7 @@ const CONTROL_CLASS_NAMES = {
   inline: "flex shrink-0 items-center gap-2",
   // A long value is cut off before it squeezes the label.
   select: "flex min-w-0 items-center gap-2 sm:max-w-1/2 sm:shrink-0",
-  field: "flex w-full min-w-0 items-center gap-2 sm:w-80 sm:shrink-0",
+  field: "flex w-full min-w-0 items-center gap-2 sm:w-auto sm:shrink-0 sm:grow sm:basis-80",
   below: "w-full min-w-0",
 } as const;
 
@@ -57,7 +57,9 @@ export function SettingsItem({
         control === "inline" && "items-center gap-6",
         control === "below" && "flex-col gap-3",
         (control === "select" || control === "field") &&
-          "flex-col gap-3 sm:flex-row sm:items-center sm:gap-6",
+          "flex-col gap-3 sm:flex-row sm:items-center sm:gap-x-6",
+        // The field goes under its label where both don't fit, such as beside an open side panel.
+        control === "field" && "sm:flex-wrap sm:*:first:grow-999 sm:*:first:basis-60",
         className,
       )}
     >

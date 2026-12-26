@@ -359,9 +359,9 @@ describe("ContentEditorFileViewPanel", () => {
       </ContentEditorTestProviders>,
     );
 
-    expect(screen.getByRole("heading", { name: /Localised · de/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Localised · German/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · en)/i }),
+      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
     ).toBeInTheDocument();
     expect(screen.getByAltText("Localised image")).toHaveAttribute(
       "src",
@@ -372,8 +372,10 @@ describe("ContentEditorFileViewPanel", () => {
       "https://example.com/source.png",
     );
 
-    const sourceHeading = screen.getByRole("heading", { name: /(?:Source \(en\)|Original · en)/i });
-    const translatedHeading = screen.getByRole("heading", { name: /Localised · de/i });
+    const sourceHeading = screen.getByRole("heading", {
+      name: /(?:Source \(en\)|Original · English)/i,
+    });
+    const translatedHeading = screen.getByRole("heading", { name: /Localised · German/i });
     expect(
       sourceHeading.compareDocumentPosition(translatedHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -523,7 +525,7 @@ describe("ContentEditorFileViewPanel", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · en)/i }),
+      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
     ).toBeInTheDocument();
 
     rerender(
@@ -536,7 +538,7 @@ describe("ContentEditorFileViewPanel", () => {
     );
 
     expect(
-      screen.queryByRole("heading", { name: /(?:Source \(en\)|Original · en)/i }),
+      screen.queryByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Compare original/i })).toBeInTheDocument();
   });
@@ -551,13 +553,13 @@ describe("ContentEditorFileViewPanel", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · en)/i }),
+      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Close comparison/i }));
     await waitFor(() =>
       expect(
-        screen.queryByRole("heading", { name: /(?:Source \(en\)|Original · en)/i }),
+        screen.queryByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
       ).not.toBeInTheDocument(),
     );
     expect(screen.getByRole("button", { name: /Compare original/i })).toHaveAttribute(
@@ -567,7 +569,7 @@ describe("ContentEditorFileViewPanel", () => {
 
     await user.click(screen.getByRole("button", { name: /Compare original/i }));
     expect(
-      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · en)/i }),
+      screen.getByRole("heading", { name: /(?:Source \(en\)|Original · English)/i }),
     ).toBeInTheDocument();
   });
 });

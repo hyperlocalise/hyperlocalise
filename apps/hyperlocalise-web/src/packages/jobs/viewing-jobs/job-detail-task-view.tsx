@@ -27,6 +27,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Title } from "@/components/ui/typography";
 
+import { JobReadersLabel } from "@/packages/jobs/editing-jobs/job-readers-label";
+
 import {
   defaultRenderError,
   type JobDetailBackLinkRenderer,
@@ -62,6 +64,7 @@ export function JobDetailTaskView({
   headerNotice,
   isLoading,
   jobId,
+  managerNote,
   metrics = [],
   properties,
   renderBackLink,
@@ -85,6 +88,11 @@ export function JobDetailTaskView({
   headerNotice?: ReactNode;
   isLoading: boolean;
   jobId: string;
+  /**
+   * The note that only managers see, under the description. Pass it to managers only: the
+   * description then says that everyone reads it, so nobody writes in the wrong one.
+   */
+  managerNote?: ReactNode;
   metrics?: JobDetailViewMetric[];
   properties: JobDetailViewProperty[];
   renderBackLink?: JobDetailBackLinkRenderer;
@@ -129,11 +137,18 @@ export function JobDetailTaskView({
         background="surface"
         padding="2u"
       >
-        <Row spacing="1u" alignY="center">
-          <Title tagName="h2" typographyRole="card-title">
-            <FormattedMessage {...messages.descriptionHeading} />
-          </Title>
-          {descriptionDone.markAt()}
+        <Row spacing="1u" alignY="center" alignX="spaceBetween" wrap="wrap">
+          <Row spacing="1u" alignY="center" width="auto">
+            <Title tagName="h2" typographyRole="card-title">
+              <FormattedMessage {...messages.descriptionHeading} />
+            </Title>
+            {descriptionDone.markAt()}
+          </Row>
+          {managerNote ? (
+            <JobReadersLabel>
+              <FormattedMessage {...messages.descriptionReaders} />
+            </JobReadersLabel>
+          ) : null}
         </Row>
         <Box>
           {renderDescriptionField({
@@ -194,6 +209,7 @@ export function JobDetailTaskView({
 
       <TabsContent value="overview" spacing="2u">
         {descriptionSection}
+        {managerNote}
         {referenceFiles}
         {renderExtraMain?.()}
       </TabsContent>
@@ -226,6 +242,7 @@ export function JobDetailTaskView({
   ) : (
     <>
       {descriptionSection}
+      {managerNote}
       {referenceFiles}
       {renderExtraMain?.()}
     </>

@@ -37,6 +37,7 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
   chooseFormMenuItem,
   formButton,
   waitForAutomationRuns,
@@ -193,11 +194,7 @@ describe("Loops emails", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the emails.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncLoopsTitle),
-      );
+      await addTool(page, uiText(formMessages.syncLoopsTitle));
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;

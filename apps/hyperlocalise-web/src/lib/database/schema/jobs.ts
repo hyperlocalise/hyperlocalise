@@ -198,6 +198,39 @@ export const jobs = pgTable(
 );
 
 /**
+ * A note on a job that only managers read, such as the budget or the real deadline. It has a table
+ * of its own because everything that reads `jobs`, such as vendors' pages, webhooks, the public API
+ * and agents, must never carry it. Only go-svc's `project-job-manager-note.go` reads it.
+ */
+export const jobManagerNotes = pgTable(
+  "job_manager_notes",
+  {
+    jobId: text("job_id")
+      .primaryKey()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    // Empty once the note was removed. The row stays, so that `version` never starts again.
+    body: text("body").notNull(),
+    // Goes up with each save. A save names the version its writer read.
+    version: integer("version").notNull().default(1),
+    updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    index("idx_job_manager_notes_organization").on(table.organizationId),
+    index("idx_job_manager_notes_updated_by_user").on(table.updatedByUserId),
+  ],
+);
+
+/**
  * Who may take a task for people (`jobs.assignment_mode` `claim`): any mix of people and teams,
  * each optionally narrowed to some workspace roles. Team membership is read live, so someone who
  * joins the team later can take the task. See `src/lib/projects/jobs/task-audience.ts` and

@@ -19,6 +19,7 @@ import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Language } from "@/components/ui/language";
 import { CopyButton } from "@/components/ui/copy-button";
 import { ExpandableContent } from "@/components/ui/expandable-content";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
@@ -165,9 +166,9 @@ function ConceptTermRow({
 
   return (
     <Box display="flex" alignY="start" spacing="1u" paddingY="0.5u">
-      <Badge variant="outline" size="sm">
-        {canonicalizeLocale(term.locale) ?? term.locale}
-      </Badge>
+      <Text tagName="span" size="xsmall" tone="subtle">
+        <Language locale={canonicalizeLocale(term.locale) ?? term.locale} show="code" />
+      </Text>
       <Box display="flex" minWidth="0" flexSize="grow" flexWrap="wrap" alignY="center" spacing="1u">
         <Column minWidth="6rem" alignY="center">
           <Text size="small" weight="medium" lineHeight="snug" breakBehavior="word" tone="content">

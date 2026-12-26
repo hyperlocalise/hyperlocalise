@@ -247,7 +247,9 @@ describe("reviewer in the editor", () => {
 
       // Approvals only: the translator's edit leaves the list.
       await page
-        .getByRole("group", { name: uiText(contentEditorSegmentActivityListMessages.filterLabel) })
+        .getByRole("radiogroup", {
+          name: uiText(contentEditorSegmentActivityListMessages.filterLabel),
+        })
         .getByText(uiText(contentEditorSegmentActivityListMessages.filterApprovals), {
           exact: true,
         })

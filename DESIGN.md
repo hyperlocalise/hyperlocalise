@@ -244,7 +244,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   Where a row is too narrow for a word, such as the content editor's compact view, `StatusMark` shows the circle alone and the word on hover. Never a colored box or a colored word, and never colour alone.
   Why: "Succeeded" was blue on one page and green on another. One look lets people read a list by colour, and the circle says the same to people who can't tell the colours apart. The color stays in the circle, so a long list is calm and the names in it stand out.
   Not for: a kind of thing, a count or a priority (`Badge`), and rows in a [`StatusPanel`](#progress-and-waiting).
-  Lint: `hyperlocalise/status-badge`, which also stops solid badges.
+  Lint: `hyperlocalise/status-badge`, which also stops solid badges and status words in a `Badge`.
   Example: the Kinds story in [`status-badge.stories.tsx`](apps/hyperlocalise-web/src/components/ui/status-badge.stories.tsx).
   <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384); 2026-12-25: "Let do the linear way, more subtle", which took the box away -->
 
@@ -427,8 +427,9 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 ## Interaction
 
 - **A view has one solid blue button, for what most people do next. In a list that repeats an action, only one row's button is solid. The other actions are outlined or quiet.**
-  A page with nothing yet has its button in the middle, not also in its header. A choice is a `SegmentedControl` or a `ToggleGroup`, never a row of buttons with the chosen one solid. Buttons with only an icon, such as Play and Send, don't count.
+  A page with nothing yet has its button in the middle, not also in its header. A choice of one is a `SegmentedControl` and a choice of several is a `ToggleGroup`, never a row of buttons with the chosen one solid. Buttons with only an icon, such as Play and Send, don't count.
   Why: the solid button answers "what now?", and two of them ask the question again.
+  Lint: `hyperlocalise/one-choice-control`, for a `ToggleGroup` where one option is always chosen.
   Example: the One Solid Button story in [`composition.stories.tsx`](apps/hyperlocalise-web/src/components/ui/composition.stories.tsx).
   Check: `vp run test:stories` ([`page-layout.ts`](apps/hyperlocalise-web/.storybook/page-layout.ts)), which also fails on text that is cut off above or below.
   <!-- 2026-12-24: same request as the type pairs -->

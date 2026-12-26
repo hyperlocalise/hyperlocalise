@@ -143,6 +143,7 @@ import {
 } from "@/packages/content-editor/filtering-strings/queue-filter";
 import {
   advancedQueueFilterRequestParam,
+  besideChosenQuickFilter,
   withIncludedTag,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -2046,6 +2047,15 @@ export function ProjectFileContentEditorWorkspace({
 
   // A merged row stands for several strings, and an edit would change only one of them.
   const canEditKeyDetails = Boolean(editorBehavior?.canEditKeyDetails && isNativeProject);
+  // The filter menu sets the qualifier and the other fields after this.
+  const showQuickFilter = useCallback(
+    (filter: ContentEditorQueueFilter) => {
+      setQueueFilter(filter);
+      setQueueFilterQualifier(undefined);
+      setQueueAdvanced(besideChosenQuickFilter);
+    },
+    [setQueueAdvanced, setQueueFilter, setQueueFilterQualifier],
+  );
   const filterByKeyTag = useCallback(
     (tag: string) => setQueueAdvanced((current) => withIncludedTag(current, tag)),
     [setQueueAdvanced],
@@ -3280,7 +3290,7 @@ export function ProjectFileContentEditorWorkspace({
                                             queueSearch={search}
                                             onQueueSearchChange={setSearch}
                                             queueFilter={queueFilter}
-                                            onQueueFilterChange={setQueueFilter}
+                                            onQueueFilterChange={showQuickFilter}
                                             availableQueueFilters={availableQueueFilters}
                                             queueSort={queueSort}
                                             onQueueSortChange={setQueueSort}
@@ -3352,10 +3362,7 @@ export function ProjectFileContentEditorWorkspace({
                       queueFilter={queueFilter}
                       hasQualifier={queueFilterQualifier !== undefined}
                       availableQueueFilters={availableQueueFilters}
-                      onQueueFilterChange={(filter) => {
-                        setQueueFilter(filter);
-                        setQueueFilterQualifier(undefined);
-                      }}
+                      onQueueFilterChange={showQuickFilter}
                     />
                     <ContentEditorLinkedIssuesDialog
                       open={linkedIssuesOpen}

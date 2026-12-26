@@ -158,13 +158,17 @@ Nothing is marked until you accept it. You can select **Suggest again** later, f
 
 Use **Filter queue** and **Search key, source, or translation…** to narrow the list.
 
-Pick a field in the **Filter queue** menu, then a value. The list changes at once. You can also type in the menu's search box to find a value directly, such as "plural" or a label. Add more fields to narrow further: a string must match all of them.
+On native projects, select **Whole words only** in the search box to leave out matches inside longer words, so that *cat* doesn't find *catalog*. The button appears once you type.
+
+Pick a field in the **Filter queue** menu, then a value. The list changes at once. You can also type in the menu's search box to find a value directly, such as "plural" or a label. Add more fields to narrow further.
+
+With two or more filters on, a string must match all of them. On native and Crowdin projects, select **Match all filters** at the start of the row and choose **Match any filter** to show the strings that match at least one. The search box and a task's strings always narrow the list, whichever you choose.
 
 The filters that are on show in a row above the strings. Select a value to change it, select **+ Filter** to add another, use × to remove one, or choose **Clear** to remove them all. On a task's strings, **Clear** keeps the task.
 
 While a filter or a search is on, the count beside the file name also shows the source words of the matching strings, such as **12 strings · 148 words**. It counts every match, including strings further down that have not loaded yet. With **Merge identical strings** on, a merged row counts once. Files in a connected TMS show the strings only.
 
-**Status** values:
+**Status** values, of which you can tick several to see the strings of any of them:
 
 - **Untranslated**: on native projects, this includes strings whose translation was rejected
 - **Not approved**
@@ -172,10 +176,9 @@ While a filter or a search is on, the count beside the file name also shows the 
 - **Source to review**, in a project that [reviews source text first](/platform/projects/settings#review-the-source-text-first)
 - **Source changed**
 - **New or changed since last sync** (native projects only): source strings the last repository sync or upload added or changed
-- **Unsaved translations**
-- **Skipped**
+- **Unsaved translations** and **Skipped**: known only to your browser, so each takes the place of the other statuses and can't be part of **Match any filter**
 
-Strings with open queries are under **Queries**. Provider-specific filters such as **QA issues** and **Pre-translated** appear when the connected TMS supports them. Native and Crowdin projects can also filter by **Labels**, **Added** and **Updated** dates, **String type**, **Screenshots**, **Comments** and **Visibility**. **Status**, **Queries**, **Translated by**, **Text from** and **Pre-translated** can't be combined with each other yet: choosing one replaces the other.
+Strings with open queries are under **Queries**. Provider-specific filters such as **QA issues** and **Pre-translated** appear when the connected TMS supports them. Native and Crowdin projects can also filter by **Labels**, **Added** and **Updated** dates, **String type**, **Screenshots**, **Comments** and **Visibility**.
 
 On native projects, labels are the strings' tags. Choose them under **Labels**, type `tag:` and the tag's name in the search box and pick it from the suggestions, or click a tag in the context panel. Labels picked in the menu show strings with any of them. To show only strings that carry all of them, select **any of** in the row to change it to **all of**.
 
@@ -244,6 +247,12 @@ For complete target files, use the project’s **Download translations** action.
 Open the **Comments** panel to ask about a string. Type `@` to mention someone on the project: they get an Inbox notification that links to the string. You can also mention a team or **Everyone**: each person in it who can open the project is told, and the list shows how many that is. Reply to keep the answer in the same thread.
 
 On a native project, select **Resolve** when a thread is answered, and **Reopen** to continue it. You can do this on threads you started. People who can approve translations in that language can do it on any thread.
+
+## Queries
+
+On a native project, open the **Queries** panel to see the queries about a string, and select **New query** to ask one. A query is for the language you are working in. When the question is about the source text, choose **All languages** beside the status: the query and its answer then show beside the string in every language, and resolving it closes it for all of them.
+
+To change this later, open the query and pick a language, or **All languages**, under its status. A query that isn't about one string has **No language** there instead.
 
 ## Board
 

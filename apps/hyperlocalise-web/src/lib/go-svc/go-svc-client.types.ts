@@ -1179,7 +1179,8 @@ export type IssueSheetListQuery = GoSvcPageQuery & {
     | "qa_failure"
     | "all";
   priority?: "P0" | "P1" | "P2";
-  locale?: string;
+  /** Queries in any of these languages, and the ones about a string in every language. */
+  locale?: string | string[];
   assignee?: string;
   translationKeyId?: string;
   qaCheckType?: string;
@@ -1188,7 +1189,8 @@ export type IssueSheetListQuery = GoSvcPageQuery & {
   sortDir?: "asc" | "desc";
 };
 
-export type OrganizationIssuesListQuery = IssueSheetListQuery & {
+export type OrganizationIssuesListQuery = Omit<IssueSheetListQuery, "locale"> & {
+  locale?: string;
   projectId?: string;
 };
 

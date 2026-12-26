@@ -40,6 +40,21 @@ it("reads back what it wrote, without the task", () => {
   expect(format.write(read)).toEqual(written);
 });
 
+it("keeps any-match and several statuses, and whole words only with a search", () => {
+  const any = { statuses: ["untranslated", "reviewed"], comments: "with", match: "any" } as const;
+  const written = format.write({
+    ...all,
+    advanced: { ...any, statuses: [...any.statuses], wholeWord: true },
+    search: "cat",
+  });
+  expect(format.read(JSON.parse(JSON.stringify(written)))).toMatchObject({
+    filter: "all",
+    advanced: { ...any, wholeWord: true },
+    search: "cat",
+  });
+  expect(format.write({ ...all, advanced: { wholeWord: true } })).toEqual({});
+});
+
 it("writes the same filters the same way, wherever they are held", () => {
   expect(format.write({ ...all, filter: "translated_by", qualifier: "agent" })).toEqual(
     format.write({ ...all, advanced: { translatedBy: "agent" } }),
