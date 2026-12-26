@@ -83,6 +83,12 @@ func TestCommentExcerptTruncatesLongMarkdown(t *testing.T) {
 	require.Contains(t, excerpt, "Hello")
 }
 
+func TestCommentExcerptMarksPictures(t *testing.T) {
+	require.Equal(t, "It's cut off here: 🖼️ checkout", commentExcerpt("It's cut off here:\n\n![checkout](/api/orgs/acme/files/file_1)"))
+	require.Equal(t, "🖼️ image", commentExcerpt("![image](/api/orgs/acme/files/file_1)"))
+	require.Equal(t, "🖼️", commentExcerpt("![](/api/orgs/acme/files/file_1)"))
+}
+
 func TestIssueSheetUpdateCommentNotifiesOnlyNewMentions(t *testing.T) {
 	api, scope := issueSheetTestAPI(t, true)
 	team := scope.MustTeam(t, "default", "Default", "")

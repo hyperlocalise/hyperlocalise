@@ -215,16 +215,14 @@
             {
               "id": "translate.evals.api",
               "title": "Start and read a comparison of models with an API key",
-              "who": "Developer",
-              "missing": "No test yet."
+              "who": "Developer"
             }
           ]
         },
         {
           "id": "translate.examples",
           "title": "AI sees how you translated similar strings before",
-          "who": "Manager",
-          "missing": "No test yet."
+          "who": "Manager"
         }
       ]
     },

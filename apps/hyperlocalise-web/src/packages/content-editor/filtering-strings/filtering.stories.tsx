@@ -106,6 +106,23 @@ export const MatchAnyFilter: Story = {
   },
 };
 
+/** Leaves out strings that repeat, and strings that are only numbers. */
+export const RepetitionsAndNumbers: Story = {
+  render: () => <Filters initial={{ filter: "all", advanced: { numbers: "not_only" } }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /^Filter queue/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Repetitions" }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Not repeated" }));
+    await expect(
+      await canvas.findByRole("button", { name: /Not repeated/, hidden: true }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: /Not only numbers/, hidden: true }),
+    ).toBeVisible();
+  },
+};
+
 /** Finds strings by the words in their comments, in the same menu as With comments. */
 export const WordsInComments: Story = {
   render: () => <Filters initial={{ filter: "all" }} />,

@@ -1171,6 +1171,37 @@ export function useContentEditorMutations(input: {
     },
   });
 
+  /**
+   * Stores a picture for a comment on the string, with the file and language the comment will be
+   * in. Fails with the codes that the markdown editor explains.
+   */
+  const uploadCommentImage = async (
+    image: File,
+    target: { externalStringId: string; targetLocale?: string },
+  ) => {
+    const { sourcePath } = resolveCatMutationFileIdentity(input, target.externalStringId, intl);
+    if (!input.goSvcClient) {
+      throw new Error("image_upload_failed");
+    }
+    try {
+      return await input.goSvcClient.cat.uploadCommentImage(
+        input.organizationSlug,
+        input.projectId,
+        image,
+        { sourcePath, targetLocale: target.targetLocale ?? input.targetLocale },
+        catOptions,
+      );
+    } catch (error) {
+      if (error instanceof GoSvcClientError && error.code === "file_upload_too_large") {
+        throw new Error("image_too_large", { cause: error });
+      }
+      if (error instanceof GoSvcClientError && error.code === "unsupported_image_type") {
+        throw new Error("unsupported_image_type", { cause: error });
+      }
+      throw error;
+    }
+  };
+
   const resolveCommentMutation = useMutation({
     ...editOptions,
     mutationFn: async (mutationInput: {
@@ -2327,6 +2358,7 @@ export function useContentEditorMutations(input: {
     saveTranslation,
     commentMutation,
     postComment,
+    uploadCommentImage,
     resolveCommentMutation,
     resolveComment,
     regenerateImageMutation,

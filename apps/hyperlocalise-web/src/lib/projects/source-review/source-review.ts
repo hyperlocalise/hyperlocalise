@@ -49,7 +49,7 @@ export function awaitsSourceReviewSql(): SQL<boolean> {
 }
 
 /** SQL for whether a string is an image or a video: go-svc's `sourcereview.MediaSQL`. */
-function isMediaKeySql(): SQL<boolean> {
+export function isMediaKeySql(): SQL<boolean> {
   const { metadata, sourceText } = schema.projectTranslationKeys;
   return sql<boolean>`(coalesce(${metadata}->>'contentKind', '') in ('image_url', 'video_url')
     or ((trim(${sourceText}) like 'http://%' or trim(${sourceText}) like 'https://%')

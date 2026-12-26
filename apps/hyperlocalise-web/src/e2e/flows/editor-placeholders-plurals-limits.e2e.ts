@@ -29,6 +29,8 @@ import { filterNameMessages } from "../../packages/content-editor/filtering-stri
 import { rowChecksMessages } from "../../packages/content-editor/showing-checks/row-checks.messages";
 import { lengthLimitMessages } from "../../packages/content-editor/changing-strings/length-limit.messages";
 import { characterMeterMessages } from "../../packages/strings/describing-strings/character-meter.messages";
+import { tmMatchesMessages } from "@/packages/content-editor/reusing-translations/tm-matches.messages";
+import { pluralSuggestionCoverageMessages } from "@/packages/content-editor/reusing-translations/plural-suggestion-coverage.messages";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import { contentEditorViewTitleMessages } from "@/packages/content-editor/arranging-panels/panels.messages";
 import { qaCheckMessages } from "@/packages/qa/setting-checks/qa-check-label.messages";
@@ -55,7 +57,9 @@ import {
   filterQueue,
 } from "../helpers/content-editor-fixture";
 import { expectNoBlockingFinding } from "../helpers/editor-actions";
+import { openEditorTool, toolPanel } from "../helpers/editor-glossary-tm-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
 import {
   chooseApprovedOnly,
   chooseFileAction,
@@ -978,6 +982,69 @@ describe("plural forms, one field per form", () => {
         await downloadFile(page, project, sourcePath, "pl-PL", { approvedOnly: true }),
       );
       expect(downloaded).toEqual({ items: polish });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey editor.plural.keep
+  it(
+    "fills the forms a memory match has, and keeps the text in the others",
+    async () => {
+      const { page, project, sourcePath } = await provisionUploadedFile(
+        { items: SOURCE },
+        { targetLocales: ["pl-PL"] },
+      );
+      // An English-shaped match: Polish also needs `few` and `many`.
+      const memory = await seedMemory(project.organizationId);
+      await seedMemoryEntries(
+        memory.id,
+        { [SOURCE]: "{count, plural, one {# element} other {# elementu}}" },
+        "pl-PL",
+      );
+      await attachMemory(project, memory.id);
+
+      await openContentEditor(page, project, sourcePath, undefined, "pl-PL");
+      const row = editorRow(page, "item");
+      await fillPluralForms(row, { few: "# elementy", many: "# elementów", other: "old text" });
+      await openEditorTool(page, "tm");
+      // The match says beforehand what it fills and what it leaves.
+      const list = (forms: string[]) =>
+        new Intl.ListFormat("en", { type: "conjunction", style: "narrow" }).format(forms);
+      await toolPanel(page, "tm")
+        .getByText(
+          uiText(pluralSuggestionCoverageMessages.suggestionFillsSomeForms, {
+            filled: list(["one", "other"]),
+            missing: list(["few", "many"]),
+          }),
+          { exact: true },
+        )
+        .waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+      // Not Alt+1: it does nothing in a plural form's field (HL-2520).
+      await toolPanel(page, "tm")
+        .getByRole("button", { name: uiText(tmMatchesMessages.useTmMatch), exact: true })
+        .click();
+
+      const forms = {
+        one: "# element",
+        few: "# elementy",
+        many: "# elementów",
+        other: "# elementu",
+      };
+      await vi.waitFor(async () => {
+        for (const [form, text] of Object.entries(forms)) {
+          expect(await pluralField(row, form).inputValue(), form).toBe(text);
+        }
+      }, SAVED);
+      await expectNoBlockingFinding(row);
+      await chooseStringAction(page, row, translationActionsMessages.draftAction);
+      await vi.waitFor(async () => {
+        expect(await readTranslations(project.projectId, "pl-PL")).toEqual({
+          items: {
+            text: "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}",
+            status: "draft",
+          },
+        });
+      }, SAVED);
     },
     TEST_TIMEOUT_MS,
   );

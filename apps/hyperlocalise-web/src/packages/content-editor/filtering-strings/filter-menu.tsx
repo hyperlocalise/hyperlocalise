@@ -19,6 +19,8 @@ import {
   CircleDashedIcon,
   ClockCounterClockwiseIcon,
   EyeIcon,
+  HashIcon,
+  RepeatIcon,
   TagIcon,
   TextTIcon,
   TranslateIcon,
@@ -51,6 +53,7 @@ import {
   advancedQueueFilterSupportsLabels,
   advancedQueueFilterSupportsPartialStatuses,
   advancedQueueFilterSupportsScreenshots,
+  advancedQueueFilterSupportsSourceText,
   advancedQueueFilterSupportsUnreviewedScreenshots,
   browserTimeZone,
   contentEditorAdvancedQueueFilterLabelLimit,
@@ -456,6 +459,30 @@ function buildFields({
       { value: "plural", label: text(advancedMessages.typePlural) },
       { value: "icu", label: text(advancedMessages.typeIcu) },
       { value: "asset", label: text(advancedMessages.typeAsset) },
+    ],
+  });
+  add(advancedQueueFilterSupportsSourceText(providerKind), {
+    id: "repetitions",
+    label: text(messages.repetitions),
+    icon: <RepeatIcon className="size-4" aria-hidden />,
+    choice: "one",
+    operator: "none",
+    secondary: true,
+    options: [
+      { value: "repeated", label: text(messages.repeated) },
+      { value: "not_repeated", label: text(messages.notRepeated) },
+    ],
+  });
+  add(advancedQueueFilterSupportsSourceText(providerKind), {
+    id: "numbers",
+    label: text(messages.numbers),
+    icon: <HashIcon className="size-4" aria-hidden />,
+    choice: "one",
+    operator: "none",
+    secondary: true,
+    options: [
+      { value: "only", label: text(messages.onlyNumbers) },
+      { value: "not_only", label: text(messages.notOnlyNumbers) },
     ],
   });
   add(supportsAdvanced && advancedQueueFilterSupportsScreenshots(providerKind), {
