@@ -233,6 +233,11 @@ export const aiUsageLabelsMessages = defineMessages({
     defaultMessage: "Editor suggestions",
     description: "AI feature: AI suggestions in the content editor",
   },
+  feature_content_editor_dictation: {
+    defaultMessage: "Dictated translations",
+    id: "kqb9ai3HLc",
+    description: "AI feature: turning translations spoken in the content editor into text",
+  },
   feature_content_editor_document_regenerate: {
     id: "5uG1s/Tj9f",
     defaultMessage: "Document regenerating",

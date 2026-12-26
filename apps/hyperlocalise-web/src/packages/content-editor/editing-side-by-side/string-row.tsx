@@ -21,6 +21,12 @@ import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-str
 import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
 import { useContentEditorLiveEditing } from "@/packages/content-editor/working-together/live-editing";
 import type { ContentEditorGroupVariantsAi } from "@/packages/content-editor/translating-identical-strings/different-translations";
+import {
+  DictateButton,
+  useCanDictate,
+} from "@/packages/content-editor/dictating-translations/dictate-button";
+import type { InsertSpokenText } from "@/packages/content-editor/dictating-translations/dictation";
+import { dictationPhrases } from "@/packages/content-editor/dictating-translations/spoken-text";
 import type { WordCompletionSource } from "@/packages/content-editor/writing-translations/word-completion-source";
 import {
   CheckIcon,
@@ -38,7 +44,7 @@ import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { observer } from "mobx-react-lite";
-import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -425,6 +431,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     [isAssetSegment, segment.messageFormat, segment.placeholderPatterns, segment.sourceText],
   );
   // A lone ICU plural edits one form per line while the row is focused (HL-1374).
+  const canDictate = useCanDictate();
+  const spokenTextRef = useRef<InsertSpokenText | null>(null);
   const isPluralSource = useMemo(
     () => !isAssetSegment && parsePluralMessage(segment.sourceText, segment.messageFormat) !== null,
     [isAssetSegment, segment.messageFormat, segment.sourceText],
@@ -792,8 +800,24 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         disabled={isActionBlocked}
       />
     ) : null;
+  const dictateButton =
+    canDictate &&
+    isFocused &&
+    canEditTarget &&
+    !isAssetSegment &&
+    !isPluralSource &&
+    !pluralForms &&
+    !hasTranslationVariants ? (
+      <DictateButton
+        look={isCompact ? "smallIcon" : "icon"}
+        segment={segment}
+        insertRef={spokenTextRef}
+        getPhrases={() => dictationPhrases(intelligence?.glossaryTerms ?? [])}
+        disabled={isTargetLoading}
+      />
+    ) : null;
   const renderTargetToolbar = (trigger: ReactNode) => {
-    if (!trigger && !showActionBar) {
+    if (!trigger && !showActionBar && !dictateButton) {
       return null;
     }
 
@@ -805,6 +829,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         {primaryActions}
         <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
           {trigger}
+          {dictateButton}
           {toolbarLockToggle}
           {secondaryActions}
         </Row>
@@ -976,6 +1001,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     >
       <ContentEditorApproveSourceButton segment={segment} />
       {compactLock}
+      {dictateButton}
       {showReviewActions && onApprove ? (
         <Tooltip>
           <TooltipTrigger
@@ -1522,6 +1548,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             highlightStatus={highlightStatus}
                             highlightWholeTerm={highlightWholeTerm}
                             completion={completion}
+                            spokenTextRef={spokenTextRef}
                             onChange={onTargetChange}
                           />
                         )}
@@ -1560,6 +1587,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                                 highlightStatus={highlightStatus}
                                 highlightWholeTerm={highlightWholeTerm}
                                 completion={completion}
+                                spokenTextRef={spokenTextRef}
                                 onChange={onTargetChange}
                               />
                             )}
