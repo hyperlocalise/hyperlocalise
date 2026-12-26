@@ -246,8 +246,7 @@ func (g *Gateway) beginHTTP(w http.ResponseWriter, r *http.Request) (harmonia.Fo
 func readHTTPBody(w http.ResponseWriter, r *http.Request, format harmonia.Format, limit int64, message proto.Message) bool {
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
 			return false
 		}

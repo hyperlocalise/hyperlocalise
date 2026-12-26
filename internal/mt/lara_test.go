@@ -360,7 +360,7 @@ type blockingLaraTranslator struct {
 	release chan struct{}
 }
 
-func (b *blockingLaraTranslator) Translate(text interface{}, _ string, _ string, _ lara.TranslateOptions) (*lara.TextResult, error) {
+func (b *blockingLaraTranslator) Translate(text any, _ string, _ string, _ lara.TranslateOptions) (*lara.TextResult, error) {
 	<-b.release
 	return &lara.TextResult{Translation: lara.Translation{Strings: text.([]string)}}, nil
 }
@@ -397,9 +397,7 @@ func TestLaraTranslateConcurrentCallsShareClient(t *testing.T) {
 	var wg sync.WaitGroup
 	errs := make(chan error, callers)
 	for i := range callers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			source := fmt.Sprintf("text-%d", i)
 			resp, err := client.Translate(context.Background(), Request{SourceLocale: "en", TargetLocale: "es", Sources: []string{source}})
 			if err != nil {
@@ -409,7 +407,7 @@ func TestLaraTranslateConcurrentCallsShareClient(t *testing.T) {
 			if resp.Translations[0] != source+" [es]" {
 				errs <- fmt.Errorf("unexpected translation %q", resp.Translations[0])
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	close(errs)

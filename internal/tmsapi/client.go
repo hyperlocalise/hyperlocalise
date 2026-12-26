@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -200,9 +201,7 @@ func (c *client) send(ctx context.Context, in Request, body []byte, contentType 
 	if err != nil {
 		return nil, err
 	}
-	for name, values := range in.Header {
-		req.Header[name] = values
-	}
+	maps.Copy(req.Header, in.Header)
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
@@ -237,9 +236,7 @@ func truncate(raw []byte) string {
 // response. It returns the response headers.
 func (c *client) JSON(ctx context.Context, in Request, out any) (http.Header, error) {
 	header := http.Header{"Accept": {"application/json"}}
-	for name, values := range in.Header {
-		header[name] = values
-	}
+	maps.Copy(header, in.Header)
 	in.Header = header
 	res, err := c.Do(ctx, in)
 	if err != nil {
@@ -323,9 +320,7 @@ func (l List) pages(limit int, fetch func(page, limit int, query url.Values) (co
 			return fmt.Errorf("pagination exceeded %d pages", l.MaxPages)
 		}
 		query := url.Values{}
-		for name, values := range l.Query {
-			query[name] = values
-		}
+		maps.Copy(query, l.Query)
 		count, last, err := fetch(page, limit, query)
 		if err != nil {
 			return err

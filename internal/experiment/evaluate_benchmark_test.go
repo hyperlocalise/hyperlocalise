@@ -219,7 +219,7 @@ func benchEvalStore(flagCount int, criterion json.RawMessage) (*MemoryStore, []F
 	store := NewMemoryStore("org-1")
 	flags := make([]FlagRecord, flagCount)
 	rows := make([]EvalRow, flagCount)
-	for i := 0; i < flagCount; i++ {
+	for i := range flagCount {
 		id := fmt.Sprintf("f-%d", i)
 		flags[i] = FlagRecord{ID: id, Key: fmt.Sprintf("flag-%d", i), Kind: "experiment"}
 		rows[i] = EvalRow{

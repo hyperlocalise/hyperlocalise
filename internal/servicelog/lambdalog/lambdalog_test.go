@@ -35,7 +35,7 @@ func (b *syncBuffer) lines(t *testing.T) []map[string]any {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	var entries []map[string]any
-	for _, raw := range strings.Split(strings.TrimSpace(b.buf.String()), "\n") {
+	for raw := range strings.SplitSeq(strings.TrimSpace(b.buf.String()), "\n") {
 		if raw == "" {
 			continue
 		}

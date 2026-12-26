@@ -69,8 +69,7 @@ func (h *prepareHandler) handleRecord(ctx context.Context, record events.SQSMess
 	outcome, err := h.prepare.Prepare(ctx, message, final)
 	if err != nil {
 		stage, code, text := "prepare", codePrepareFailed, messagePrepareFail
-		var staged *stageError
-		if errors.As(err, &staged) {
+		if staged, ok := errors.AsType[*stageError](err); ok {
 			stage, code, text = staged.Stage, staged.Code, staged.Message
 		}
 		// The error's text may quote the file, so only its kind is logged.

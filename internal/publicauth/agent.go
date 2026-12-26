@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -76,12 +77,7 @@ func IsCompactJWT(token string) bool {
 	if len(parts) != 3 {
 		return false
 	}
-	for _, part := range parts {
-		if part == "" {
-			return false
-		}
-	}
-	return true
+	return !slices.Contains(parts, "")
 }
 
 // Verify checks the token's RS256 signature, issuer and audience, and returns its claims.
@@ -139,10 +135,8 @@ func (v *AgentVerifier) Verify(ctx context.Context, token string) (AgentClaims, 
 
 func agentAudienceAllowed(audience jwt.ClaimStrings, allowed []string) bool {
 	for _, value := range audience {
-		for _, candidate := range allowed {
-			if value == candidate {
-				return true
-			}
+		if slices.Contains(allowed, value) {
+			return true
 		}
 	}
 	return false

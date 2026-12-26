@@ -372,8 +372,7 @@ func failedGuidelineTrace(localeCount int, err error) *GuidelineTrace {
 		trace.Result = GuidelineResultTimeout
 		return trace
 	}
-	var clientErr *GoSvcError
-	if errors.As(err, &clientErr) {
+	if clientErr, ok := errors.AsType[*GoSvcError](err); ok {
 		code := clientErr.Code
 		trace.ErrorCode = &code
 	}

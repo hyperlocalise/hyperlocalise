@@ -47,12 +47,7 @@ func appendBigrams(points []rune, into []uint64) []uint64 {
 const linearDistinctLimit = 64
 
 func containsKey(keys []uint64, key uint64) bool {
-	for _, existing := range keys {
-		if existing == key {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(keys, key)
 }
 
 // sortedDistinct sorts keys and drops repeats, for building postings where order is not needed.

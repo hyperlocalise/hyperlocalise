@@ -218,12 +218,10 @@ func (m Mutator) applyOnce(ctx context.Context, tx pgx.Tx, identity harmoniagate
 }
 
 func (r *mutationRun) noteRejection(err error) {
-	var cat *contenteditor.Error
-	var conflict *staleTranslation
-	if errors.As(err, &cat) {
+	if cat, ok := errors.AsType[*contenteditor.Error](err); ok {
 		r.code = cat.Code
 	}
-	if errors.As(err, &conflict) {
+	if conflict, ok := errors.AsType[*staleTranslation](err); ok {
 		r.code = "stale_base"
 		r.currentVersion = conflict.current.GetTranslation().GetVersion()
 	}

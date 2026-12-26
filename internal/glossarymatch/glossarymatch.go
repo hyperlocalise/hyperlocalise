@@ -189,8 +189,8 @@ func NormalizeLocale(locale string) string {
 // Language is the language of a locale: "fr" for "fr-FR".
 func Language(locale string) string {
 	normalized := NormalizeLocale(locale)
-	if i := strings.IndexByte(normalized, '-'); i >= 0 {
-		return normalized[:i]
+	if before, _, ok := strings.Cut(normalized, "-"); ok {
+		return before
 	}
 	return normalized
 }

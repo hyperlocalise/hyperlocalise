@@ -261,8 +261,7 @@ func isTransient(err error) bool {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return false
 	}
-	var upstream *httpError
-	if errors.As(err, &upstream) {
+	if upstream, ok := errors.AsType[*httpError](err); ok {
 		return upstream.status == http.StatusTooManyRequests || upstream.status >= 500
 	}
 	return true

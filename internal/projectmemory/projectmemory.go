@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 
@@ -60,9 +61,7 @@ func (e Entry) ContextKey() string {
 
 func (e Entry) metadataJSON() ([]byte, error) {
 	metadata := make(map[string]any, len(e.Metadata)+2)
-	for key, value := range e.Metadata {
-		metadata[key] = value
-	}
+	maps.Copy(metadata, e.Metadata)
 	delete(metadata, "segmentKey")
 	delete(metadata, "context")
 	if e.SegmentKey != "" {

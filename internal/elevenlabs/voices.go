@@ -2,6 +2,7 @@ package elevenlabs
 
 import (
 	"context"
+	"maps"
 	"regexp"
 	"strings"
 	"unicode"
@@ -83,8 +84,6 @@ func NormalizeVoiceName(value string) string {
 
 func copyVoiceMap(in map[string]string) map[string]string {
 	out := make(map[string]string, len(in))
-	for key, value := range in {
-		out[key] = value
-	}
+	maps.Copy(out, in)
 	return out
 }
