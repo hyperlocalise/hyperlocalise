@@ -202,6 +202,12 @@ function IssueListRow({
               <Text tagName="span" font="mono" size="inherit" numeric="tabular">
                 {issue.identifier}
               </Text>
+              {/* The narrow panel lists one language's queries, so only these need a mark. */}
+              {isForAllLanguages(issue) ? (
+                <Text tagName="span" size="inherit" lineClamp={1}>
+                  <FormattedMessage {...issueLabelMessages.allLanguages} />
+                </Text>
+              ) : null}
               <RelativeTime value={issue.updatedAt} format="compact" />
               <Box pushToEnd>{assignee}</Box>
             </Box>
@@ -277,7 +283,7 @@ function IssueListRow({
                       })
                     : null}
                 </RecordLineFacts>
-                <span className="hidden w-20 shrink-0 truncate sm:inline">
+                <span className="hidden w-24 shrink-0 truncate sm:inline">
                   {issue.targetLocale ? (
                     <Language locale={issue.targetLocale} show="code" />
                   ) : isForAllLanguages(issue) ? (

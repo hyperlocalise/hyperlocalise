@@ -214,7 +214,7 @@ function StringLanguage({ locale }: { locale: string }) {
     <Language locale={locale} show="name" />
   ) : (
     <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
-      <TranslateIcon aria-hidden className="size-3.5" />
+      <TranslateIcon aria-hidden className="h-3.5 w-5" />
       <FormattedMessage {...issueLabelMessages.allLanguages} />
     </Row>
   );
@@ -928,7 +928,7 @@ export function CreateIssueDialog({
                     >
                       <StringLanguage locale={targetLocale} />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent align="start" alignItemWithTrigger={false} width="content">
                       {stringLanguageItems.map((item) => (
                         <SelectItem key={item.value} value={item.value} label={item.label}>
                           <StringLanguage
