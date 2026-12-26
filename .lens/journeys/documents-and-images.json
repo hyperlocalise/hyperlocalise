@@ -199,8 +199,7 @@
             {
               "id": "document.image.original",
               "title": "Hold a key to see the original under the translated picture or video",
-              "who": "Reviewer",
-              "missing": "No test yet."
+              "who": "Reviewer"
             }
           ]
         },

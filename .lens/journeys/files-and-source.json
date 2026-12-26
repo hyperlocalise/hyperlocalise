@@ -110,8 +110,7 @@
             {
               "id": "files.video.list",
               "title": "Edit every text of a video in a list beside it",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             }
           ]
         }
@@ -187,7 +186,12 @@
               "id": "files.format.games",
               "title": "Upload Unity string tables as they are, and check the plurals of Unity and Unreal text",
               "who": "Developer",
-              "missing": "No test yet."
+              "bugs": [
+                {
+                  "ticket": "HL-2521",
+                  "title": "Spell check flags \"few\" and \"many\" in correct Unreal plurals"
+                }
+              ]
             }
           ]
         },
