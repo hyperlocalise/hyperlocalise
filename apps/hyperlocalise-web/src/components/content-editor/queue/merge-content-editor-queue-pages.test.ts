@@ -44,7 +44,7 @@ describe("mergeContentEditorQueuePages", () => {
             type: null,
           },
         ],
-        { offset: 0, limit: 1, returnedCount: 1, totalCount: 2, hasMore: true },
+        { offset: 0, limit: 1, returnedCount: 1, totalCount: 2, hasMore: true, wordCount: 7 },
       ),
       queuePage(
         [
@@ -56,7 +56,7 @@ describe("mergeContentEditorQueuePages", () => {
             type: null,
           },
         ],
-        { offset: 1, limit: 1, returnedCount: 1, totalCount: 2, hasMore: false },
+        { offset: 1, limit: 1, returnedCount: 1, totalCount: 2, hasMore: false, wordCount: 7 },
       ),
     ]);
 
@@ -65,6 +65,8 @@ describe("mergeContentEditorQueuePages", () => {
       offset: 0,
       returnedCount: 2,
       hasMore: false,
+      // Every page has the words of the whole list, so they are not added up.
+      wordCount: 7,
     });
   });
 });

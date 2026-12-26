@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -26,6 +27,13 @@ const (
 // preferences for the first time. Rows that existed before the setting were
 // backfilled to "comfortable" by the migration that added it.
 const defaultUserEditorDensity = "compact"
+
+// defaultUserEditorTextSize is the content editor's text size, in percent, until
+// someone picks another.
+const defaultUserEditorTextSize = 100
+
+// The web app's USER_EDITOR_TEXT_SIZES.
+var userEditorTextSizes = []int{100, 110, 125, 150, 175, 200}
 
 // The web app's SUPPORTED_APP_LOCALES; a web unit test compares the two lists.
 var supportedUserAppearanceLocales = map[string]struct{}{
@@ -52,6 +60,8 @@ type userAppearancePreferences struct {
 	HourCycle     string `json:"hourCycle"`
 	EditorDensity string `json:"editorDensity"`
 	EditorOneLine bool   `json:"editorOneLine"`
+	// EditorTextSize is the size of sources and translations in the editor, in percent.
+	EditorTextSize int `json:"editorTextSize"`
 	// EditorTipsSeen lists what the person has already been shown, so it doesn't
 	// repeat in another browser: content editor tips, and product news such as
 	// "news:2026-12-26".
@@ -61,12 +71,13 @@ type userAppearancePreferences struct {
 // userAppearancePreferencesPatch is the PATCH body. The editor fields are
 // optional so clients that predate them keep the stored values.
 type userAppearancePreferencesPatch struct {
-	Theme         string  `json:"theme"`
-	Locale        string  `json:"locale"`
-	Timezone      string  `json:"timezone"`
-	HourCycle     string  `json:"hourCycle"`
-	EditorDensity *string `json:"editorDensity"`
-	EditorOneLine *bool   `json:"editorOneLine"`
+	Theme          string  `json:"theme"`
+	Locale         string  `json:"locale"`
+	Timezone       string  `json:"timezone"`
+	HourCycle      string  `json:"hourCycle"`
+	EditorDensity  *string `json:"editorDensity"`
+	EditorOneLine  *bool   `json:"editorOneLine"`
+	EditorTextSize *int    `json:"editorTextSize"`
 	// EditorTipsSeen is merged into the saved list, never replacing it, so two
 	// browsers marking different tips at once both keep theirs.
 	EditorTipsSeen []string `json:"editorTipsSeen"`
@@ -111,9 +122,9 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
 	}
 	var saved userAppearancePreferences
 	if err := api.pool.QueryRow(r.Context(), `
-        insert into user_preferences (user_id, theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_tips_seen, updated_at)
+        insert into user_preferences (user_id, theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_text_size, editor_tips_seen, updated_at)
         values (
-            $1, $2, $3, $4, $5, coalesce($6::text, $8), coalesce($7::boolean, false),
+            $1, $2, $3, $4, $5, coalesce($6::text, $8), coalesce($7::boolean, false), coalesce($11::integer, $12),
             array(select distinct tip from unnest($9::text[]) as tip order by tip),
             now()
         )
@@ -124,6 +135,7 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
             hour_cycle = excluded.hour_cycle,
             editor_density = coalesce($6::text, user_preferences.editor_density),
             editor_one_line = coalesce($7::boolean, user_preferences.editor_one_line),
+            editor_text_size = coalesce($11::integer, user_preferences.editor_text_size),
             editor_tips_seen = array(
                 select distinct tip
                 from unnest(user_preferences.editor_tips_seen || $9::text[]) as tip
@@ -131,11 +143,12 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
                 limit $10
             ),
             updated_at = excluded.updated_at
-        returning theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_tips_seen`,
+        returning theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_text_size, editor_tips_seen`,
 		account.ID, body.Theme, body.Locale, body.Timezone, body.HourCycle,
 		body.EditorDensity, body.EditorOneLine, defaultUserEditorDensity,
 		tipsSeen, userEditorTipsSeenMax,
-	).Scan(&saved.Theme, &saved.Locale, &saved.Timezone, &saved.HourCycle, &saved.EditorDensity, &saved.EditorOneLine, &saved.EditorTipsSeen); err != nil {
+		body.EditorTextSize, defaultUserEditorTextSize,
+	).Scan(&saved.Theme, &saved.Locale, &saved.Timezone, &saved.HourCycle, &saved.EditorDensity, &saved.EditorOneLine, &saved.EditorTextSize, &saved.EditorTipsSeen); err != nil {
 		logRequestFailure(r, "session_account_request_failed", "update_appearance_preferences", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{
 			"error":   "internal_error",
@@ -180,6 +193,9 @@ func validateUserAppearancePreferences(body userAppearancePreferencesPatch) erro
 			return errors.New("invalid editor density")
 		}
 	}
+	if body.EditorTextSize != nil && !slices.Contains(userEditorTextSizes, *body.EditorTextSize) {
+		return errors.New("invalid editor text size")
+	}
 	if len(body.EditorTipsSeen) > userEditorTipsSeenMax {
 		return errors.New("too many editor tips")
 	}
@@ -218,11 +234,11 @@ func isUserEditorTipID(tip string) bool {
 func loadUserAppearancePreferences(ctx context.Context, db dictionaryDB, userID string) (*userAppearancePreferences, error) {
 	var preferences userAppearancePreferences
 	err := db.QueryRow(ctx, `
-        select theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_tips_seen
+        select theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_text_size, editor_tips_seen
         from user_preferences
         where user_id = $1`,
 		userID,
-	).Scan(&preferences.Theme, &preferences.Locale, &preferences.Timezone, &preferences.HourCycle, &preferences.EditorDensity, &preferences.EditorOneLine, &preferences.EditorTipsSeen)
+	).Scan(&preferences.Theme, &preferences.Locale, &preferences.Timezone, &preferences.HourCycle, &preferences.EditorDensity, &preferences.EditorOneLine, &preferences.EditorTextSize, &preferences.EditorTipsSeen)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

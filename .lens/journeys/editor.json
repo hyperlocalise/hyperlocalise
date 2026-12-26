@@ -97,6 +97,11 @@
               "title": "A saved row stays in place until the list is read again",
               "who": "Translator"
             },
+            {
+              "id": "editor.find.words",
+              "title": "See how many words a search or filter leaves",
+              "who": "Translator"
+            },
             { "id": "editor.find.none", "title": "No string matches", "who": "Translator" },
             {
               "id": "editor.find.keep",
@@ -507,6 +512,7 @@
               "title": "Compact or comfortable rows",
               "who": "Anyone"
             },
+            { "id": "editor.layout.text-size", "title": "Choose the text size", "who": "Anyone" },
             {
               "id": "editor.layout.safe",
               "title": "The translation box is always there",

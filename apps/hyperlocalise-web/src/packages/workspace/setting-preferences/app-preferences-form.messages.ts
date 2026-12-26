@@ -166,6 +166,16 @@ export const preferencesFormMessages = defineMessages({
     id: "3AEPtv8LF7",
     description: "Helper text under the one line per string switch",
   },
+  textSizeLabel: {
+    defaultMessage: "Text size in the editor",
+    id: "oLe6xSKbAu",
+    description: "Label for how large sources and translations are in the translation editor",
+  },
+  textSizeHelp: {
+    defaultMessage: "How large sources, translations and memory matches are.",
+    id: "kIi8YO8y1B",
+    description: "Description of the text size of the translation editor",
+  },
   saving: {
     defaultMessage: "Saving…",
     id: "R57BrBtQO4",

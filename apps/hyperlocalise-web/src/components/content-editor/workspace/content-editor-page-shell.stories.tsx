@@ -417,12 +417,14 @@ export const FilteredQueue: Story = {
       returnedCount: 24,
       totalCount: 24,
       hasMore: false,
+      wordCount: 148,
     },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
 
+    await expect(await canvas.findByText("24 strings · 148 words")).toBeVisible();
     await userEvent.click(await canvas.findByRole("button", { name: "Filter queue 3" }));
     await userEvent.click(await page.findByRole("menuitem", { name: "Comments" }));
     await userEvent.click(await page.findByRole("menuitemradio", { name: "With comments" }));
