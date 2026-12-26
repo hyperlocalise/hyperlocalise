@@ -42,6 +42,7 @@ import {
 } from "@/packages/integrations/automating-repositories/github-repository-automation-view-model";
 import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/packages/integrations/automating-repositories/github-repository-automation-view-model.messages";
 
+import { WorkspaceAutomationCost } from "./workspace-automation-cost";
 import { WebChatUrlCopyField } from "./web-chat-url-copy-field";
 import { automationEditorMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
 
@@ -304,6 +305,15 @@ export function TriggerSettings(props: TriggerSettingsProps) {
       unavailable={unavailable}
       fields={fields}
       details={details}
+      cost={
+        props.automationId ? (
+          <WorkspaceAutomationCost
+            organizationSlug={props.organizationSlug}
+            automationId={props.automationId}
+            form={form}
+          />
+        ) : null
+      }
       error={errors.trigger}
       disabled={disabled}
       onSelect={(trigger) => onChange(selectTrigger(form, trigger, repositories))}

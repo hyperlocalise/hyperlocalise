@@ -560,12 +560,14 @@ function WorkActions({
         ) : null
       ) : selectingLanguages ? (
         <Button type="button" variant="outline" onClick={onTranslateAll}>
+          {/* oxlint-disable-next-line hyperlocalise/ai-button-cost -- It opens the dialog that shows the cost. */}
           <UnicornIcon data-icon="inline-start" />
           <FormattedMessage {...messages.translateAllLanguages} values={{ count: languageCount }} />
         </Button>
       ) : (
         <>
           <Button type="button" onClick={onTranslateAll} disabled={aiAccess === "loading"}>
+            {/* oxlint-disable-next-line hyperlocalise/ai-button-cost -- It opens the dialog that shows the cost. */}
             <UnicornIcon data-icon="inline-start" />
             <FormattedMessage {...messages.translateChanges} />
           </Button>

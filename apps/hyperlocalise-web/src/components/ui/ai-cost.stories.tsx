@@ -13,8 +13,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
-import { AiCostLine, type AiCreditBefore } from "./ai-cost";
+import { AiCostLine, aiCostHint, NoAiCredit, type AiCreditBefore } from "./ai-cost";
+import { sampleAiCost } from "./ai-cost.fixture";
+import { Button } from "./button";
 import { Estimate, NumberSource } from "./estimate";
+import { Row } from "./layout/row";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { Text } from "./typography";
 
 const RENEWS = Date.UTC(2027, 0, 1, 12);
@@ -143,5 +147,36 @@ export const WithoutBar: Story = {
   args: { bar: false },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("meter")).toBeNull();
+  },
+};
+
+/** A small action, such as one suggestion, has its cost in the tooltip. */
+export const SmallAction: Story = {
+  render: () => (
+    <Tooltip defaultOpen>
+      <TooltipTrigger render={<Button variant="outline" size="sm" />}>Suggest</TooltipTrigger>
+      <TooltipContent>{aiCostHint(sampleAiCost(0.004))}</TooltipContent>
+    </Tooltip>
+  ),
+  play: async () => {
+    await waitFor(() =>
+      expect(screen.getByRole("tooltip")).toHaveTextContent("Uses under $0.01 of AI credit"),
+    );
+  },
+};
+
+/** Once no credit is left, the reason stands beside the button. */
+export const SmallActionOutOfCredit: Story = {
+  render: () => (
+    <Row spacing="1u" alignY="center" wrap="wrap">
+      <Button variant="outline" size="sm" disabled>
+        Suggest
+      </Button>
+      <NoAiCredit cost={sampleAiCost(0.004, 0)} />
+    </Row>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/No AI credit left until Jan 1\./)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Change plan" })).toBeVisible();
   },
 };

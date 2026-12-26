@@ -17,9 +17,12 @@ import { useState } from "react";
 import { CircleDashedIcon, FileTextIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { timesAiCost } from "@/components/ui/ai-cost";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
 import { OptionRow, OptionSelect, OptionText } from "@/components/ui/option-row";
+
+import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 
 import { type DocumentTranslateScope } from "./document-translation-plan";
 import { documentEditorMessages as messages } from "./document-editor.messages";
@@ -53,6 +56,8 @@ export function DocumentTranslateDialog({
   const [instructions, setInstructions] = useState("");
   const effectiveScope = counts.untranslated === 0 ? "all" : scope;
   const count = counts[effectiveScope];
+  // Each block is asked for on its own.
+  const cost = timesAiCost(useSmallAiCost("passage"), count);
 
   return (
     <FormDialog
@@ -65,6 +70,7 @@ export function DocumentTranslateDialog({
       submitIcon={<UnicornIcon data-icon="inline-start" />}
       submitLabel={intl.formatMessage(messages.translateStart)}
       submitDisabled={count === 0}
+      aiCost={cost ?? undefined}
       onSubmit={() => {
         onStart(effectiveScope, instructions.trim());
         onOpenChange(false);

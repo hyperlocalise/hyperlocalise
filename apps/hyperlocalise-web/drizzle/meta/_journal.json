@@ -2479,6 +2479,13 @@
       "when": 1798200173476,
       "tag": "0354_slack_direct_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 355,
+      "version": "7",
+      "when": 1798243638662,
+      "tag": "0355_job_estimated_ai_cost",
+      "breakpoints": true
     }
   ]
 }

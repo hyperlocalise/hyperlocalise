@@ -21,8 +21,12 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
+import { aiCostHint, isOutOfCredit, NoAiCredit } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
+
+import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 
 import { suggestionsMessages } from "./suggestions.messages";
 import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
@@ -58,6 +62,7 @@ export function ContentEditorEditorAiRecommendation({
   useActions?: ReactNode;
   className?: string;
 }) {
+  const cost = useSmallAiCost("suggestion");
   const hasSuggestion = Boolean(intelligence.aiSuggestion);
   const canGenerate = Boolean(onGenerateAiRecommendation) && !(error && aiCreditExhausted);
   const showActions = hasSuggestion || canGenerate || Boolean(upgradeButton);
@@ -136,19 +141,32 @@ export function ContentEditorEditorAiRecommendation({
             {upgradeButton ? (
               upgradeButton
             ) : canGenerate ? (
-              <Button
-                variant={hasSuggestion ? "ghost" : "outline"}
-                size="xs"
-                onClick={onGenerateAiRecommendation}
-                pending={isLoading}
-              >
-                <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
-                {hasSuggestion ? (
-                  <FormattedMessage {...suggestionsMessages.regenerate} />
-                ) : (
-                  <FormattedMessage {...suggestionsMessages.getRecommendation} />
-                )}
-              </Button>
+              <>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant={hasSuggestion ? "ghost" : "outline"}
+                        size="xs"
+                        onClick={onGenerateAiRecommendation}
+                        pending={isLoading}
+                        disabled={isOutOfCredit(cost)}
+                      />
+                    }
+                  >
+                    <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+                    {hasSuggestion ? (
+                      <FormattedMessage {...suggestionsMessages.regenerate} />
+                    ) : (
+                      <FormattedMessage {...suggestionsMessages.getRecommendation} />
+                    )}
+                  </TooltipTrigger>
+                  <TooltipContent>{aiCostHint(cost)}</TooltipContent>
+                </Tooltip>
+                <Text tagName="div" size="xsmall">
+                  <NoAiCredit cost={cost} />
+                </Text>
+              </>
             ) : null}
           </Box>
         </Box>

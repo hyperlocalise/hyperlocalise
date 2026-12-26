@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CoinsIcon } from "@phosphor-icons/react";
+import { JobAiCredit } from "@/packages/jobs/viewing-jobs/job-ai-credit";
 import { IssueAssigneeMenu } from "@/packages/queries/tracking-queries/issue-assignee-menu";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -583,5 +585,29 @@ export const AgentContext: Story = {
     await waitFor(async () =>
       expect(await canvas.findByRole("heading", { name: "Translation context" })).toBeVisible(),
     );
+  },
+};
+
+const finishedJob = { ...timeoutJob, status: "succeeded", lastError: null } as typeof timeoutJob;
+
+/** Once the work has run, the details say what it used beside what was estimated. */
+export const AgentFinished: Story = {
+  args: {
+    ...AgentRunning.args,
+    ...agentViewArgs(finishedJob),
+    properties: [
+      ...agentViewArgs(finishedJob).properties,
+      {
+        id: "ai-credit",
+        icon: CoinsIcon,
+        label: "AI credit",
+        value: <JobAiCredit usedUsd={1.79} estimatedUsd={1.86} finished />,
+      },
+    ],
+    statusPanel: agentPanel(timedOutJobEvents.slice(0, -3), "succeeded", "Succeeded"),
+    renderExtraMain: undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("img", { name: "about $1.86" })).toBeVisible();
   },
 };

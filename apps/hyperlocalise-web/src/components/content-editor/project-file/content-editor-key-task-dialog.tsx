@@ -242,6 +242,7 @@ export function ContentEditorKeyTaskDialog({
         kind: "translation",
         assignToAgent: true,
         ...(model ? { model } : {}),
+        ...jobModel.estimate,
         title: intl.formatMessage(messages.aiTaskTitle, { count: stringIds.length }),
         keysInput: aiKeysInput,
       },

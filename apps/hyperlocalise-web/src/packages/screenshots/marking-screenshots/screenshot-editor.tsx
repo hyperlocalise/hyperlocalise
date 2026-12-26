@@ -245,6 +245,7 @@ export function ScreenshotEditor({
                   pendingLabel={<FormattedMessage {...messages.matching} />}
                   onClick={onMatchAgain}
                 >
+                  {/* oxlint-disable-next-line hyperlocalise/ai-button-cost -- Matching uses no AI credit. */}
                   <UnicornIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.matchAgain} />
                 </Button>

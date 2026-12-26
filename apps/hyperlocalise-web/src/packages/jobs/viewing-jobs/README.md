@@ -10,6 +10,7 @@ The page of one job: its title and buttons, the work itself, and its details bes
 - `job-folded-files.tsx`: `JobFoldedFiles`, the files of a job from a TMS, which load when someone asks
 - `job-tms-actions.tsx`: `JobTmsActions`, the buttons at the top of the page of a job in a connected TMS
 - `job-tms-comments.tsx`: `JobTmsComments`, the comments on a job in a connected TMS
+- `job-ai-credit.tsx`: `JobAiCredit`, what a job used of the AI credit, beside its estimate
 - `job-detail-shared.tsx`: how the page shows an error and its link back
 
 ```tsx

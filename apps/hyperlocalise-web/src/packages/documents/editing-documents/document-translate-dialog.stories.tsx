@@ -14,7 +14,10 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
+import { sampleAiCost } from "@/components/ui/ai-cost.fixture";
 import { Button } from "@/components/ui/button";
+
+import { SmallAiCostsContext } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 
 import { DocumentTranslateDialog } from "./document-translate-dialog";
 
@@ -73,5 +76,21 @@ export const EverythingTranslated: Story = {
     await waitFor(() => expect(dialog).toBeVisible());
     await userEvent.click(screen.getByRole("combobox"));
     await expect(await screen.findAllByRole("option")).toHaveLength(1);
+  },
+};
+
+/** Each block is a request of its own, so the cost follows what people choose. */
+export const WithCost: Story = {
+  args: { counts: { untranslated: 40, all: 120 } },
+  decorators: [
+    (Story) => (
+      <SmallAiCostsContext value={{ passage: sampleAiCost(0.005) }}>
+        <Story />
+      </SmallAiCostsContext>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Translate document" }));
+    await waitFor(() => expect(screen.getByRole("img", { name: "about $0.20" })).toBeVisible());
   },
 };

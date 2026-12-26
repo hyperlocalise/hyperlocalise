@@ -951,9 +951,18 @@ describe("project job create", () => {
         { headers },
       );
 
-    const translation = await create({ kind: "translation", assignToAgent: true });
+    const translation = await create({
+      kind: "translation",
+      assignToAgent: true,
+      estimatedAiCostUsd: 1.86,
+    });
     expect(translation.status).toBe(201);
     const translationJob = ((await translation.json()) as { job: { id: string } }).job;
+    const [estimated] = await db
+      .select({ usd: schema.jobs.estimatedAiCostUsd })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, translationJob.id));
+    expect(Number(estimated?.usd)).toBe(1.86);
 
     const review = await create({ kind: "proofread", afterJobId: translationJob.id });
     expect(review.status).toBe(201);

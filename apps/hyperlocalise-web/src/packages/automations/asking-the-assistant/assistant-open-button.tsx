@@ -42,6 +42,7 @@ export function AssistantOpenButton({
         data-active=""
         onClick={() => onOpenChange(!open)}
       >
+        {/* oxlint-disable-next-line hyperlocalise/ai-button-cost -- It opens the assistant. */}
         <UnicornIcon />
         <FormattedMessage {...messages.openButton} />
       </Button>

@@ -131,6 +131,9 @@ import type { ContentEditorDensity } from "@/packages/content-editor/browsing-st
 
 import { ContentEditorSideBySideTmSuggestion } from "@/packages/content-editor/suggesting-translations/row-memory-suggestion";
 import { glossarySourceTermsToHighlight } from "@/packages/content-editor/using-glossaries/glossary-checks";
+import { SmallAiActionLabel } from "@/packages/ai/pricing-small-actions/small-ai-action-label";
+import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
+import { isOutOfCredit } from "@/components/ui/ai-cost";
 import { MatchScore } from "@/components/ui/match-score";
 import { bestInlineTmMatch } from "@/packages/content-editor/reusing-translations/tm-match-quality";
 import {
@@ -816,6 +819,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // Compact edits in the cell: Approve and a menu sit at the end of the row, and the rest of
   // the string's edits move into that menu, so the row you are on keeps its height.
   // Compact rows offer the AI suggestion from the ⋯ menu: generate it, then use it.
+  const aiCost = useSmallAiCost("suggestion");
   const aiSuggestionText = intelligence?.aiSuggestion?.trim() ?? "";
   const compactAiItem =
     isCompact && showAiSuggestion && onUseAiSuggestion && !upgradeButton ? (
@@ -830,9 +834,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           <FormattedMessage {...translationActionsMessages.useAiSuggestion} />
         </DropdownMenuItem>
       ) : onGenerateAiRecommendation ? (
-        <DropdownMenuItem onClick={onGenerateAiRecommendation}>
+        <DropdownMenuItem
+          align="start"
+          disabled={isOutOfCredit(aiCost)}
+          onClick={onGenerateAiRecommendation}
+        >
           <UnicornIcon className="size-4 text-success" aria-hidden />
-          <FormattedMessage {...suggestionsMessages.generateAiSuggestion} />
+          <SmallAiActionLabel cost={aiCost}>
+            <FormattedMessage {...suggestionsMessages.generateAiSuggestion} />
+          </SmallAiActionLabel>
         </DropdownMenuItem>
       ) : null
     ) : null;

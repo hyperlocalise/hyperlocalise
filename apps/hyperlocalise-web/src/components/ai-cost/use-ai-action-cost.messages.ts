@@ -30,6 +30,22 @@ export const aiActionCostMessages = defineMessages({
     id: "t5bC0+gARp",
     description: "Where the estimated cost of generating one translated file with AI comes from",
   },
+  suggestion: {
+    defaultMessage: "Estimated from what your workspace’s last AI suggestions cost",
+    id: "urHlM5A+5k",
+    description: "Where the estimated cost of one AI translation suggestion comes from",
+  },
+  passage: {
+    defaultMessage: "Estimated from what your workspace’s last AI suggestions cost",
+    id: "urHlM5A+5k",
+    description: "Where the estimated cost of one AI translation suggestion comes from",
+  },
+  context: {
+    defaultMessage: "Estimated from what your workspace’s last lookups in code cost",
+    id: "RhsYhxPMVf",
+    description:
+      "Where the estimated cost of looking up with AI where a string appears in the code comes from",
+  },
   noPrice: {
     defaultMessage:
       "Your workspace hasn’t made one of these lately, so there is nothing to estimate from yet.",
