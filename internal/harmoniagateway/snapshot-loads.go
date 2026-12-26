@@ -3,6 +3,7 @@ package harmoniagateway
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
@@ -259,15 +260,14 @@ func (s *sharedSnapshot) marshal(format harmonia.Format) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	size := len(rest) + len(s.page.encoded)
-	data := make([]byte, 0, size+32)
+	var data []byte
 	if s.requestID != 0 {
 		data = protowire.AppendTag(data, requestIDField, protowire.VarintType)
 		data = protowire.AppendVarint(data, s.requestID)
 	}
 	data = protowire.AppendTag(data, snapshotField, protowire.BytesType)
-	data = protowire.AppendVarint(data, uint64(size))
-	return append(append(data, rest...), s.page.encoded...), nil
+	data = protowire.AppendVarint(data, uint64(len(rest))+uint64(len(s.page.encoded)))
+	return slices.Concat(data, rest, s.page.encoded), nil
 }
 
 var (
