@@ -221,6 +221,7 @@ export default defineConfig({
       "hyperlocalise/no-hand-made-selection-bar": "error",
       "hyperlocalise/no-hand-typed-dash": "error",
       "hyperlocalise/one-changed-text": "error",
+      "hyperlocalise/ai-button-cost": "error",
       "hyperlocalise/one-chart-look": "error",
       "hyperlocalise/status-badge": "error",
       "hyperlocalise/motion-tokens": "error",

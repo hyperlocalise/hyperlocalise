@@ -161,6 +161,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
             hasImage ? (
               <ArrowClockwiseIcon data-icon="inline-start" aria-hidden />
             ) : (
+              // oxlint-disable-next-line hyperlocalise/ai-button-cost -- The workspace and the gallery show the cost above these buttons.
               <UnicornIcon data-icon="inline-start" aria-hidden />
             )
           }

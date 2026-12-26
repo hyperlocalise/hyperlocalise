@@ -24,6 +24,7 @@ import noHandMadeScrollList from "./rules/no-hand-made-scroll-list.ts";
 import noHandMadeSelectionBar from "./rules/no-hand-made-selection-bar.ts";
 import noHardCodedText from "./rules/no-hard-coded-text.ts";
 import noEmDashCopy from "./rules/no-em-dash-copy.ts";
+import aiButtonCost from "./rules/ai-button-cost.ts";
 import oneChartLook from "./rules/one-chart-look.ts";
 import noHandTypedDash from "./rules/no-hand-typed-dash.ts";
 import noNameWithoutRole from "./rules/no-name-without-role.ts";
@@ -59,6 +60,7 @@ export default definePlugin({
     "group-spacing": groupSpacing,
     "no-hand-made-scroll-list": noHandMadeScrollList,
     "no-hand-made-selection-bar": noHandMadeSelectionBar,
+    "ai-button-cost": aiButtonCost,
     "one-chart-look": oneChartLook,
     "no-hand-typed-dash": noHandTypedDash,
     "no-hard-coded-text": noHardCodedText,
