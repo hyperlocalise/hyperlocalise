@@ -58,6 +58,19 @@ export const ChangedMeanwhile: Story = {
   render: withNotice({ ...cell, kind: "changed", theirs: "Schön, dass du wieder da bist" }),
 };
 
+/** A save to several identical strings was refused, because of one of them. */
+export const IdenticalStrings: Story = {
+  render: withNotice({
+    ...cell,
+    kind: "conflict",
+    theirs: "Schön, dass du wieder da bist",
+    isApproved: true,
+    changedBy: "Grace Hopper",
+    approve: false,
+    copies: { changed: 2, total: 3 },
+  }),
+};
+
 /** The string is gone, and with it the text the person typed, unless they copy it. */
 export const StringDeleted: Story = { render: withNotice({ ...cell, kind: "deleted" }) };
 

@@ -53,8 +53,9 @@ import { ProjectFilesBranchFilter, useIsProjectBranchMissing } from "./project-f
 import { AddFilesButton } from "@/packages/files/uploading-files/add-files-button";
 import { FilesToUpload } from "@/packages/files/uploading-files/files-to-upload";
 import { BranchNotFound } from "@/packages/projects/managing-branches/branch-not-found";
+import { ALL_LANGUAGES } from "@/lib/projects/project-file-progress";
 import { useProjectFileUploads } from "./use-project-file-uploads";
-import { ALL_LANGUAGES, ProjectFilesTreePanel, sortFilesByPath } from "./project-files-tree-panel";
+import { ProjectFilesTreePanel, sortFilesByPath } from "./project-files-tree-panel";
 import { projectFilesPageContentMessages as messages } from "./project-files-page-content.messages";
 import {
   buildProjectFileActionCapabilities,

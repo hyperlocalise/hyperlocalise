@@ -66,20 +66,25 @@ describe("content editor layout model", () => {
     expect(contentEditorLayoutStorageKey("strings")).toBe("content-editor-layout:v1:strings");
   });
 
-  it("puts every tool in the sidebar, TM first and glossary, Unicode and activity last", () => {
+  it("puts every tool in the sidebar, TM first and glossary, guidelines, Unicode and activity last", () => {
     expect([...CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS].sort()).toEqual(
       [
         ...CONTENT_EDITOR_DETAILS_VIEW_IDS,
         "qa",
         "comments",
+        "queries",
         "glossary",
+        "guideline",
+        "style-guide",
         "unicode",
         "activity",
       ].sort(),
     );
     expect(CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS[0]).toBe("tm");
-    expect(CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS.slice(-3)).toEqual([
+    expect(CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS.slice(-5)).toEqual([
       "glossary",
+      "guideline",
+      "style-guide",
       "unicode",
       "activity",
     ]);

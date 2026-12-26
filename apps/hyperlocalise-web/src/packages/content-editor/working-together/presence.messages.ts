@@ -33,8 +33,8 @@ export const contentEditorPresenceMessages = defineMessages({
   },
   alsoEditing: {
     defaultMessage:
-      "{names} {count, plural, one {is} other {are}} also editing this string. If you both save, you may have to choose which text to keep.",
-    id: "Eu0ILhZEuX",
+      "{names} {count, plural, one {is} other {are}} writing here too. If you both save, you choose which text stays.",
+    id: "Ms77sdflh5",
     description:
       "Warning under a translation field when someone else has typed in the same string. {names} is a list of people",
   },

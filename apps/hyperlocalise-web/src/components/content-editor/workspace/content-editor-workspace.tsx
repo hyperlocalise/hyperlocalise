@@ -30,8 +30,11 @@ import type { ContentEditorWorkspaceViewProps } from "@/components/content-edito
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
 
+import {
+  ContentEditorCompactToolSheet,
+  ContentEditorCompactTools,
+} from "./content-editor-compact-tools";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
-import { ContentEditorWorkspaceGlossaryGuidance } from "./content-editor-workspace-glossary-guidance";
 import { ContentEditorWorkspaceTmMatchShortcuts } from "./content-editor-workspace-tm-match-shortcuts";
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
@@ -194,7 +197,21 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
       {isDocked ? (
         <ContentEditorWorkspaceHost />
       ) : showsFilePane ? (
-        filePane
+        <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
+          <Box
+            display="flex"
+            flexSize="fixed"
+            alignX="end"
+            border="bottom"
+            paddingX="1u"
+            paddingY="0.5u"
+          >
+            <ContentEditorCompactTools />
+          </Box>
+          <Box flexSize="grow" minHeight="0">
+            {filePane}
+          </Box>
+        </Box>
       ) : (
         <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
           <ContentEditorCompactSegmentHeader segment={selectedSegment} />
@@ -230,6 +247,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
           </Tabs>
         </Box>
       )}
+      {isCompact ? <ContentEditorCompactToolSheet /> : null}
       <ContentEditorWorkspaceSegmentExtras />
     </div>
   );
@@ -245,7 +263,15 @@ const ContentEditorCompactSegmentHeader = observer(function ContentEditorCompact
   const { segmentPosition, totalSegments } = selectEditorNavigation(store);
 
   return (
-    <Box flexSize="fixed" border="bottom" paddingX="2u" paddingY="1.5u">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      alignX="spaceBetween"
+      spacing="1u"
+      border="bottom"
+      paddingX="2u"
+      paddingY="1.5u"
+    >
       <Rows spacing="0.5u" minWidth="0">
         <Text font="mono" size="xsmall" tone="subtle" numeric="tabular">
           {totalSegments != null ? (
@@ -271,11 +297,14 @@ const ContentEditorCompactSegmentHeader = observer(function ContentEditorCompact
           keyClassName="text-sm font-medium text-foreground"
         />
       </Rows>
+      <Box flexSize="fixed">
+        <ContentEditorCompactTools />
+      </Box>
     </Box>
   );
 });
 
-/** Glossary guidance and native issues for the string the Details tools follow. */
+/** What has no panel of its own, for the string the Details tools follow. */
 const ContentEditorWorkspaceSegmentExtras = observer(
   function ContentEditorWorkspaceSegmentExtras() {
     const store = useContentEditorWorkspace();
@@ -291,7 +320,6 @@ const ContentEditorWorkspaceSegmentExtras = observer(
 
     return (
       <>
-        <ContentEditorWorkspaceGlossaryGuidance segment={segment} variant="floating" />
         <ContentEditorWorkspaceTmMatchShortcuts segment={segment} />
         {issue.showNativeIssues && organizationSlug && projectId ? (
           <ContentEditorEditorIssuesSection
@@ -301,8 +329,6 @@ const ContentEditorWorkspaceSegmentExtras = observer(
             targetLocale={shell.fileContext.targetLocale}
             stringLink={issue.stringLink}
             canCreate={canAddComment}
-            open={store.viewInputs.isIssuePanelOpen}
-            onOpenChange={(open) => store.viewInputs.setIssuePanelOpen(open)}
             createOpen={store.viewInputs.isNewIssueOpen}
             onCreateOpenChange={(open) => store.viewInputs.setNewIssueOpen(open)}
             onQueryCreated={() => store.firstStrings.complete("query")}

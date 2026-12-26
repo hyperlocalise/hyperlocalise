@@ -20,20 +20,10 @@ export const glossaryGuidanceMessages = defineMessages({
     id: "ee60kiAN7Z",
     description: "Section heading for glossary term guidance in the intelligence panel",
   },
-  glossaryGuidanceDescription: {
-    defaultMessage: "Matched concepts from the project glossary.",
-    id: "h6wm+58u19",
-    description: "Description for the glossary guidance dialog",
-  },
   glossaryGuidanceLoading: {
     defaultMessage: "Checking the glossary for matches",
     id: "5E00egt9p4",
     description: "Accessible label for the loading state of the glossary guidance panel",
-  },
-  glossaryGuidanceClose: {
-    defaultMessage: "Close glossary guidance",
-    id: "pQttDyq4Mr",
-    description: "Accessible label for closing the glossary guidance panel",
   },
   glossaryGuidanceEmptyTitle: {
     defaultMessage: 'No glossary matches for "{source}"',

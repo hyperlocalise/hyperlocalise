@@ -37,9 +37,10 @@ const account = {
 
 const projectPath = `/org/${APP_SHELL_STORY_ORGANIZATION_SLUG}/projects/${APP_SHELL_STORY_PROJECT_ID}`;
 
-/** Opens What's new in the bottom bar. The dots depend on today's date, so no story checks them. */
+/** Opens What's new from Help in the bottom bar. The dots depend on today's date, so no story checks them. */
 async function openWhatsNew(canvas: ReturnType<typeof within>) {
-  await userEvent.click(await canvas.findByRole("button", { name: /What's new/ }));
+  await userEvent.click(await canvas.findByRole("button", { name: /^Help/ }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: /^What's new/ }));
   return within(await screen.findByRole("dialog", { name: "What's new" }));
 }
 

@@ -10,9 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 
 import {
   issueSheetEmptyMswHandlers,
@@ -24,11 +23,11 @@ import {
   contentEditorLinkedIssuesTranslationKeyId,
 } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.fixture";
 
-import { ContentEditorEditorIssuesSection } from "./content-editor-editor-issues-section";
+import { ContentEditorStringQueriesPanel } from "./content-editor-string-queries-panel";
 
 const meta = {
   title: "CAT/Queries Panel",
-  component: ContentEditorEditorIssuesSection,
+  component: ContentEditorStringQueriesPanel,
   parameters: {
     layout: "fullscreen",
     nextjs: {
@@ -42,31 +41,21 @@ const meta = {
     },
   },
   args: {
-    open: true,
     organizationSlug: contentEditorLinkedIssuesOrganizationSlug,
     projectId: contentEditorLinkedIssuesProjectId,
     translationKeyId: contentEditorLinkedIssuesTranslationKeyId,
     targetLocale: "ja-JP",
-    canCreate: true,
-    stringLink: {
-      segmentId: contentEditorLinkedIssuesTranslationKeyId,
-      sourcePath: "lang/en-US.json",
-      targetLocale: "ja-JP",
-      translationKeyId: contentEditorLinkedIssuesTranslationKeyId,
-      defaultTitle: "Social:",
-    },
+    sourceText: "Social:",
+    onCreate: fn(),
   },
   decorators: [
     (Story) => (
-      <div
-        className="min-h-screen bg-muted/20 text-foreground"
-        style={{ "--app-shell-plan-footer-height": "3rem" } as CSSProperties}
-      >
+      <div className="h-[40rem] w-[22rem] border border-border bg-background text-foreground">
         <Story />
       </div>
     ),
   ],
-} satisfies Meta<typeof ContentEditorEditorIssuesSection>;
+} satisfies Meta<typeof ContentEditorStringQueriesPanel>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -74,7 +63,7 @@ type Story = StoryObj<typeof meta>;
 export const WithLinkedIssues: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Queries")).toBeInTheDocument();
+    await expect(canvas.getByRole("region", { name: "Queries" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /New query/i })).toBeInTheDocument();
   },
 };
@@ -96,9 +85,8 @@ export const Empty: Story = {
 
 export const UnavailableWithoutKey: Story = {
   args: {
-    open: true,
     translationKeyId: null,
-    stringLink: null,
+    onCreate: undefined,
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

@@ -145,6 +145,11 @@ import {
   sideBySideGridClassName,
   sideBySideMatchAreaClassName,
 } from "@/packages/content-editor/editing-side-by-side/columns";
+import {
+  ContentEditorChangedSource,
+  ContentEditorConflictMark,
+  ContentEditorRowNotes,
+} from "@/packages/content-editor/working-together/conflict-notice";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
 import {
@@ -432,6 +437,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         locale: segment.targetLocale,
       }
     : undefined;
+  const savedSegmentIds = pluralForms?.map((form) => form.id) ?? [segment.id];
   const pluralSourceForms = pluralForms ? (
     <ContentEditorKeyPluralSourceForms forms={pluralForms} />
   ) : showPluralForms ? (
@@ -1232,17 +1238,23 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     wrapStyle="pretty"
                     data-slot={SEGMENT_TEXT_SLOT}
                   >
-                    {pluralSourceForms ?? (
-                      <ContentEditorMessagePreview
-                        message={segment.sourceText}
-                        placeholderPatterns={segment.placeholderPatterns}
-                        companionMessage={segment.targetText}
-                        translations={translationsToCompare}
-                        highlightTokens={glossarySourceTerms}
-                        highlightStatus="glossary"
-                        highlightWholeTerm
-                      />
-                    )}
+                    <ContentEditorChangedSource
+                      segmentId={segment.id}
+                      sourceLocale={segment.sourceLocale}
+                      targetLocale={segment.targetLocale}
+                    >
+                      {pluralSourceForms ?? (
+                        <ContentEditorMessagePreview
+                          message={segment.sourceText}
+                          placeholderPatterns={segment.placeholderPatterns}
+                          companionMessage={segment.targetText}
+                          translations={translationsToCompare}
+                          highlightTokens={glossarySourceTerms}
+                          highlightStatus="glossary"
+                          highlightWholeTerm
+                        />
+                      )}
+                    </ContentEditorChangedSource>
                   </Text>
                   {occurrenceBadge}
                 </TooltipTrigger>
@@ -1268,17 +1280,23 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   wrapStyle="pretty"
                   data-slot={SEGMENT_TEXT_SLOT}
                 >
-                  {pluralSourceForms ?? (
-                    <ContentEditorMessagePreview
-                      message={segment.sourceText}
-                      placeholderPatterns={segment.placeholderPatterns}
-                      companionMessage={segment.targetText}
-                      translations={translationsToCompare}
-                      highlightTokens={glossarySourceTerms}
-                      highlightStatus="glossary"
-                      highlightWholeTerm
-                    />
-                  )}
+                  <ContentEditorChangedSource
+                    segmentId={segment.id}
+                    sourceLocale={segment.sourceLocale}
+                    targetLocale={segment.targetLocale}
+                  >
+                    {pluralSourceForms ?? (
+                      <ContentEditorMessagePreview
+                        message={segment.sourceText}
+                        placeholderPatterns={segment.placeholderPatterns}
+                        companionMessage={segment.targetText}
+                        translations={translationsToCompare}
+                        highlightTokens={glossarySourceTerms}
+                        highlightStatus="glossary"
+                        highlightWholeTerm
+                      />
+                    )}
+                  </ContentEditorChangedSource>
                 </Text>
               </Box>
               <div className={cn(CELL_FOOTER_CLASS_NAME, "@container/source-footer relative")}>
@@ -1321,7 +1339,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       >
         {isFocused && canEdit && (!isAssetSegment || isImageSegment || isVideoSegment) ? null : (
           <ContentEditorPresenceMarker
-            segmentIds={pluralForms?.map((form) => form.id) ?? [segment.id]}
+            segmentIds={savedSegmentIds}
             targetLocale={segment.targetLocale}
           />
         )}
@@ -1339,6 +1357,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               isFocused && canEdit ? (
                 <Rows spacing="1u">
                   <ContentEditorKeyPluralTargetForms
+                    notes="none"
                     forms={pluralForms}
                     locale={segment.targetLocale}
                     focusedFormId={segment.id}
@@ -1399,6 +1418,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   {...ROW_PREVIEW_PROPS}
                 >
                   <ContentEditorKeyPluralTargetForms
+                    notes="none"
                     forms={pluralForms}
                     locale={segment.targetLocale}
                     focusedFormId={segment.id}
@@ -1414,6 +1434,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   <ContentEditorPresenceField
                     segmentIds={[segment.id]}
                     targetLocale={segment.targetLocale}
+                    notes="none"
                     isOpen
                   >
                     <ContentEditorEditorVideoTargetSection
@@ -1432,6 +1453,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   <ContentEditorPresenceField
                     segmentIds={[segment.id]}
                     targetLocale={segment.targetLocale}
+                    notes="none"
                     isOpen
                   >
                     <ContentEditorEditorImageTargetSection
@@ -1474,6 +1496,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     <ContentEditorPresenceField
                       segmentIds={[segment.id]}
                       targetLocale={segment.targetLocale}
+                      notes="none"
                     >
                       <ContentEditorPluralFormsGate
                         key={`${segment.id}:${segment.targetLocale}`}
@@ -1510,6 +1533,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         <ContentEditorPresenceField
                           segmentIds={[segment.id]}
                           targetLocale={segment.targetLocale}
+                          notes="none"
                         >
                           <ContentEditorPluralFormsGate
                             key={`${segment.id}:${segment.targetLocale}`}
@@ -1707,6 +1731,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             )}
             {isCompact ? null : stringFailure}
           </Column>
+          {isFocused ? null : (
+            <ContentEditorConflictMark
+              segmentIds={savedSegmentIds}
+              targetLocale={segment.targetLocale}
+            />
+          )}
           {isCompact && !showCompactEditActions ? compactLock : null}
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
           {showCollapsedQaStatus && !pluralFooterActions && !showQaBelow ? collapsedQaStatus : null}
@@ -1722,6 +1752,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           />
         ) : null}
       </div>
+      {isFocused ? (
+        <ContentEditorRowNotes segmentIds={savedSegmentIds} targetLocale={segment.targetLocale} />
+      ) : null}
     </div>
   );
 });

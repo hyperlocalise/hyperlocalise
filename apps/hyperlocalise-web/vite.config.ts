@@ -235,6 +235,9 @@ export default defineConfig({
       "hyperlocalise/no-faded-content": "error",
       "hyperlocalise/semantic-colors": "error",
       "hyperlocalise/small-text": "error",
+      // Two people on one string: nobody's work is replaced without them knowing.
+      "hyperlocalise/save-states-its-base": "error",
+      "hyperlocalise/translation-field-presence": "error",
     },
     overrides: [
       {
@@ -309,7 +312,11 @@ export default defineConfig({
       },
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],
-        rules: formatjsRulesOff,
+        rules: {
+          ...formatjsRulesOff,
+          "hyperlocalise/save-states-its-base": "off",
+          "hyperlocalise/translation-field-presence": "off",
+        },
       },
       {
         files: [

@@ -20,6 +20,7 @@ import type {
   ContentEditorConflictsStore,
 } from "./conflicts-store";
 import type { ContentEditorPresenceStore } from "./presence-store";
+import type { ContentEditorSourceChange } from "./typed-over";
 
 /** The editor's unsaved text. A row that has some keeps the translation it was typed over. */
 export type ContentEditorLiveDrafts = {
@@ -40,6 +41,10 @@ export type ContentEditorLiveDrafts = {
   }) => boolean;
   /** The unsaved text of a string, or undefined when it has none. */
   unsavedText?: (cell: ContentEditorCell) => string | undefined;
+  /** The saved text that a string's unsaved text was typed over. */
+  typedOverText?: (cell: ContentEditorCell) => string | undefined;
+  /** The source text the list shows for a string now. */
+  sourceText?: (segmentId: string) => string | undefined;
   /** The checks the editor shows for a string, for a save that has to pass them. */
   reportedChecks?: (cell: ContentEditorCell) => readonly ContentEditorFormatCheck[] | undefined;
   /** Drops unsaved text, so that the row shows `savedText`, the translation in the cache. */
@@ -65,6 +70,11 @@ export interface ContentEditorLiveEditing {
   keepMine(notice: ContentEditorCellNotice): Promise<boolean>;
   /** Drops the person's text for the one someone else saved. */
   takeTheirs(notice: ContentEditorCellNotice): void;
+  /**
+   * The person's text fits the changed source. Saves it again when a save was refused for that
+   * change, and returns whether it was kept.
+   */
+  keepOverSource(change: ContentEditorSourceChange): Promise<boolean>;
   /** Follows other languages live too, while they are on screen. */
   showLocales(targetLocales: readonly string[]): void;
 }

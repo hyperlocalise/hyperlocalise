@@ -136,6 +136,7 @@ function IssueListRow({
   selectionDisabled = false,
   disableInlineEdits = false,
   isNew = false,
+  isStacked = false,
   onSelectionChange,
 }: IssueRowRenderers & {
   issue: IssueGroupedListItem;
@@ -146,6 +147,7 @@ function IssueListRow({
   disableInlineEdits?: boolean;
   /** Just created: it flashes once. */
   isNew?: boolean;
+  isStacked?: boolean;
   onSelectionChange?: (issue: IssueGroupedListItem, checked: boolean, shiftKey: boolean) => void;
 }) {
   const intl = useIntl();
@@ -154,74 +156,108 @@ function IssueListRow({
     event.stopPropagation();
   };
 
+  const assignee = (
+    <Box onClick={stopPropagation} onKeyDown={stopPropagation}>
+      {renderAssignee({ issue, disabled: disableInlineEdits, failure })}
+    </Box>
+  );
+  // A bigger target for the pointer. The keyboard opens the issue with the link inside.
+  const openOnPress = { role: "presentation", onClick: () => onActivate(issue) };
+
   return (
     <>
       <div
         data-selected={selected || undefined}
         className={cn(
-          "flex h-9 items-center gap-2.5 border-t border-border-faint px-3 text-sm first:border-t-0",
+          "flex border-t border-border-faint px-3 text-sm first:border-t-0",
+          isStacked ? "cursor-pointer flex-col gap-1 py-2" : "h-9 items-center gap-2.5",
           selected ? "bg-primary-muted/40" : "hover:bg-accent-muted",
           isNew && "animate-suggestion-flash motion-reduce:animate-none",
         )}
+        {...(isStacked ? openOnPress : {})}
       >
-        {selectionEnabled ? (
-          <Checkbox
-            checked={selected}
-            disabled={selectionDisabled}
-            aria-label={intl.formatMessage(messages.rowSelectAria, { title: issue.title })}
-            onCheckedChange={(checked, { shiftKey }) =>
-              onSelectionChange?.(issue, checked === true, shiftKey)
-            }
-            onClick={stopPropagation}
-          />
-        ) : null}
-        <div
-          // A bigger target for the pointer. The keyboard opens the issue with the link inside.
-          role="presentation"
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch"
-          onClick={() => onActivate(issue)}
-        >
-          <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
-          <Box minWidth="0" flexSize="grow" overflow="hidden">
+        {isStacked ? (
+          <>
             {renderIssueLink({
               issue,
-              className: "block truncate text-foreground hover:underline",
+              className: "line-clamp-3 text-foreground hover:underline",
               onClick: stopPropagation,
               onKeyDown: stopPropagation,
-              children: (
-                <>
-                  <Box tagName="span" paddingEnd="1u">
-                    <Text tagName="span" font="mono" size="xsmall" numeric="tabular" tone="subtle">
-                      {issue.identifier}
-                    </Text>
-                  </Box>
-                  {issue.title}
-                </>
-              ),
+              children: issue.title,
             })}
-          </Box>
-          <Box display="flex" flexSize="fixed" alignY="center" spacing="1.5u">
-            {issue.projectName
-              ? renderProjectLink?.({
+            <Box display="flex" alignY="center" spacing="1u" textSize="xsmall" textTone="subtle">
+              <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
+              <Text tagName="span" font="mono" size="inherit" numeric="tabular">
+                {issue.identifier}
+              </Text>
+              <RelativeTime value={issue.updatedAt} format="compact" />
+              <Box pushToEnd>{assignee}</Box>
+            </Box>
+          </>
+        ) : (
+          <>
+            {selectionEnabled ? (
+              <Checkbox
+                checked={selected}
+                disabled={selectionDisabled}
+                aria-label={intl.formatMessage(messages.rowSelectAria, { title: issue.title })}
+                onCheckedChange={(checked, { shiftKey }) =>
+                  onSelectionChange?.(issue, checked === true, shiftKey)
+                }
+                onClick={stopPropagation}
+              />
+            ) : null}
+            <div
+              {...openOnPress}
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch"
+            >
+              <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
+              <Box minWidth="0" flexSize="grow" overflow="hidden">
+                {renderIssueLink({
                   issue,
-                  className:
-                    "hidden max-w-[7rem] min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline md:inline",
+                  className: "block truncate text-foreground hover:underline",
                   onClick: stopPropagation,
                   onKeyDown: stopPropagation,
-                  children: issue.projectName,
-                })
-              : null}
-            <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
-              {issue.targetLocale ?? <NoValue />}
-            </span>
-            <Box onClick={stopPropagation} onKeyDown={stopPropagation}>
-              {renderAssignee({ issue, disabled: disableInlineEdits, failure })}
-            </Box>
-            <span className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums">
-              <RelativeTime value={issue.updatedAt} format="compact" />
-            </span>
-          </Box>
-        </div>
+                  children: (
+                    <>
+                      <Box tagName="span" paddingEnd="1u">
+                        <Text
+                          tagName="span"
+                          font="mono"
+                          size="xsmall"
+                          numeric="tabular"
+                          tone="subtle"
+                        >
+                          {issue.identifier}
+                        </Text>
+                      </Box>
+                      {issue.title}
+                    </>
+                  ),
+                })}
+              </Box>
+              <Box display="flex" flexSize="fixed" alignY="center" spacing="1.5u">
+                {issue.projectName
+                  ? renderProjectLink?.({
+                      issue,
+                      className:
+                        "hidden max-w-[7rem] min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline md:inline",
+                      onClick: stopPropagation,
+                      onKeyDown: stopPropagation,
+                      children: issue.projectName,
+                    })
+                  : null}
+                <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
+                  {issue.targetLocale ?? <NoValue />}
+                </span>
+                {assignee}
+                <span className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums">
+                  <RelativeTime value={issue.updatedAt} format="compact" />
+                </span>
+              </Box>
+            </div>
+          </>
+        )}
       </div>
       {failure.notice ? (
         <Box paddingX="1.5u" paddingBottom="1u">
@@ -251,6 +287,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   onLoadMore,
   onIssueActivate,
   className,
+  layout = "row",
   selectionEnabled = false,
   isIssueSelected,
   selectionDisabled = false,
@@ -272,6 +309,8 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   onLoadMore?: () => void;
   onIssueActivate: (issue: T) => void;
   className?: string;
+  /** `stacked` gives the whole title its own lines, for a narrow panel. It has no checkboxes. */
+  layout?: "row" | "stacked";
   selectionEnabled?: boolean;
   isIssueSelected?: (issue: T) => boolean;
   selectionDisabled?: boolean;
@@ -389,6 +428,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                       selectionDisabled={selectionDisabled}
                       disableInlineEdits={disableInlineEdits}
                       isNew={issue.id === newIssueId}
+                      isStacked={layout === "stacked"}
                       onSelectionChange={(item, checked, shiftKey) =>
                         select(issueRowKey(item), checked, shiftKey)
                       }
