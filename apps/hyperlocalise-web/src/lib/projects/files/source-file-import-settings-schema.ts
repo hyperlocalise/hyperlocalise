@@ -69,6 +69,8 @@ export const excelColumnSchemeSchema = z.object({
 export const excelImportSettingsSchema = z.object({
   firstLineContainsHeader: z.boolean().nullable().optional(),
   columns: excelColumnSchemeSchema.default({}),
+  /** Also translate the text printed at the top and bottom of each page. */
+  headersFooters: z.boolean().optional(),
 });
 
 export const repositorySourceFileImportSettingsSchema = z.object({
@@ -135,8 +137,21 @@ export function excelImportSettingsAreActive(settings: ExcelImportSettings): boo
     columns.source != null ||
     columns.context != null ||
     columns.maxLength != null ||
-    Object.keys(columns.targets ?? {}).length > 0
+    Object.keys(columns.targets ?? {}).length > 0 ||
+    settings.headersFooters === true
   );
+}
+
+/**
+ * Whether a file's page headers and footers are translated. go-svc then reads the workbook, not
+ * the sandbox: the released CLI does not know the setting and would leave them out. A legacy
+ * `.xls` loses its headers when it is converted, so the setting does nothing there.
+ */
+export function readsExcelHeadersFooters(
+  sourcePath: string,
+  settings: RepositorySourceFileImportSettings | null | undefined,
+): boolean {
+  return settings?.excel.headersFooters === true && /\.xlsx$/i.test(sourcePath.trim());
 }
 
 function excelLocaleSlug(locale: string): string {

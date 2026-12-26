@@ -50,14 +50,14 @@ func TestProjectFileSettings(t *testing.T) {
 		status, saved := save("import", map[string]any{
 			"html":  map[string]any{"excludedElements": []string{" footer "}},
 			"json":  map[string]any{"keyPaths": []string{"*.content"}, "contextFields": []string{"note"}},
-			"excel": map[string]any{"firstLineContainsHeader": false, "columns": map[string]any{"source": 0, "targets": map[string]int{"fr": 3}}},
+			"excel": map[string]any{"firstLineContainsHeader": false, "columns": map[string]any{"source": 0, "targets": map[string]int{"fr": 3}}, "headersFooters": true},
 		})
 		require.Equal(t, http.StatusOK, status, saved)
 		stored := get("import")
 		require.Equal(t, saved["settings"], stored)
 		require.Equal(t, []any{"footer"}, stored["html"].(map[string]any)["excludedElements"])
 		require.Equal(t, []any{"*.content"}, stored["json"].(map[string]any)["keyPaths"])
-		require.Equal(t, map[string]any{"firstLineContainsHeader": false, "columns": map[string]any{"source": 0.0, "targets": map[string]any{"fr": 3.0}}}, stored["excel"])
+		require.Equal(t, map[string]any{"firstLineContainsHeader": false, "columns": map[string]any{"source": 0.0, "targets": map[string]any{"fr": 3.0}}, "headersFooters": true}, stored["excel"])
 
 		var state string
 		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select ingest_state::text from repository_source_file_versions where id = $1`, f.versions[f.storedFileID]).Scan(&state))

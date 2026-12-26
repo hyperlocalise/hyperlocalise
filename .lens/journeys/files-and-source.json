@@ -136,6 +136,11 @@
               "who": "Manager"
             },
             {
+              "id": "files.format.excel.headers",
+              "title": "Translate the page headers and footers of an Excel file",
+              "who": "Manager"
+            },
+            {
               "id": "files.format.word",
               "title": "Word keeps lists, styles and pictures",
               "who": "Manager"
