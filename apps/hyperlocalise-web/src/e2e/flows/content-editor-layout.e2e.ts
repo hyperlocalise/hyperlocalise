@@ -52,6 +52,7 @@ import {
   SAVED,
   saveDraft,
   seedSourceFile,
+  seedTranslations,
   type SeededString,
 } from "../helpers/content-editor-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -588,6 +589,18 @@ function textSizeStepper(page: Page) {
 /** Height of this text's letters on screen, in CSS pixels. */
 async function fontSizeOf(text: Locator) {
   return text.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+}
+
+/** How an element's text is set: sizes in pixels, and the way it runs. */
+function textStyleOf(text: Locator) {
+  return text.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      fontSize: Number.parseFloat(style.fontSize),
+      lineHeight: Number.parseFloat(style.lineHeight),
+      direction: style.direction,
+    };
+  });
 }
 
 function escapeRegExp(text: string) {
@@ -1138,6 +1151,69 @@ describe("content editor layout", () => {
         await reloadEditor(page);
         await translationBox(page).waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
         expect(await prompt.count()).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+  });
+
+  describe("scripts", () => {
+    // @journey home.language.scripts
+    it(
+      "gives Thai, Arabic and Japanese larger letters and taller lines than French",
+      async () => {
+        const page = getE2ePage();
+        await page.setViewportSize(DEFAULT_VIEWPORT);
+        await page.context().clearCookies();
+        const identity = await loginWithRole(page, "admin");
+        const translations = {
+          "th-TH": "บันทึกการเปลี่ยนแปลงของคุณ",
+          ar: "احفظ تغييراتك",
+          "ja-JP": "変更を保存してください",
+        };
+        // The editor opens the first row by itself, and the other one keeps its plain text.
+        const { project, file } = await provisionEditorFixture(
+          identity,
+          [
+            { key: "first", sourceText: "Open the settings", text: "Ouvrez les réglages" },
+            {
+              key: "second",
+              sourceText: "Save your changes",
+              text: "Enregistrez vos modifications",
+            },
+          ],
+          { targetLocales: ["fr-FR", ...Object.keys(translations)] },
+        );
+        for (const [locale, text] of Object.entries(translations)) {
+          await seedTranslations(project, locale, { second: { text, status: "needs_review" } });
+        }
+        /** The source and the translation of the closed row, in one language. */
+        const readRow = async (locale: string, translation: string) => {
+          await openContentEditor(page, project, file.sourcePath, undefined, locale);
+          const row = editorRow(page, "Save your changes");
+          const texts = row.locator('[data-slot="segment-text"]');
+          const target = texts.filter({ hasText: translation });
+          await target.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+          return {
+            source: await textStyleOf(texts.filter({ hasText: "Save your changes" })),
+            translation: await textStyleOf(target),
+          };
+        };
+
+        const french = await readRow("fr-FR", "Enregistrez vos modifications");
+        expect(french.translation).toEqual(french.source);
+        for (const [locale, text] of Object.entries(translations)) {
+          const row = await readRow(locale, text);
+          expect(row.translation, locale).toEqual({
+            fontSize: french.translation.fontSize + 1,
+            lineHeight: french.translation.lineHeight + 2,
+            direction: locale === "ar" ? "rtl" : "ltr",
+          });
+          // The English beside it keeps its size, and the lines of both stay side by side.
+          expect(row.source, locale).toEqual({
+            ...french.source,
+            lineHeight: row.translation.lineHeight,
+          });
+        }
       },
       TEST_TIMEOUT_MS,
     );

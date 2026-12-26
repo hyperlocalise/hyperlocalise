@@ -360,6 +360,62 @@ describe("QA checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // Not in a scan: the pinned release is older than the checks of game text.
+  // French, because languages with more forms get a wrong spelling warning (HL-2521).
+  // @journey files.format.games
+  it(
+    "find the plural forms that a translation of Unity or Unreal text leaves out",
+    async () => {
+      const unity = "{0:plural:{} gem|{} gems} in your bag";
+      const unreal = "{Count} {Count}|plural(one=arrow,other=arrows)";
+      const { page, project, file } = await provisionProject([
+        {
+          key: "unity.wrong",
+          sourceText: `First bag: ${unity}`,
+          text: "Premier sac : {0:plural:{} gemme} dans votre sac",
+        },
+        {
+          key: "unity.correct",
+          sourceText: `Second bag: ${unity}`,
+          text: "Deuxième sac : {0:plural:{} gemme|{} gemmes} dans votre sac",
+        },
+        {
+          key: "unreal.wrong",
+          sourceText: `First quiver: ${unreal}`,
+          text: "Premier carquois : {Count} {Count}|plural(other=flèches)",
+        },
+        {
+          key: "unreal.correct",
+          sourceText: `Second quiver: ${unreal}`,
+          text: "Deuxième carquois : {Count} {Count}|plural(one=flèche,other=flèches)",
+        },
+      ]);
+      const missingForms = (message: string): ExpectedCheck => ({
+        checkType: "format",
+        severity: "error",
+        message,
+      });
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(
+        page,
+        "First bag",
+        missingForms(
+          "Unity needs 2 plural forms for {0} in locale fr-FR, separated by |. The translation has 1.",
+        ),
+      );
+      await expectEditorProblem(page, "Second bag", null);
+      await expectEditorProblem(
+        page,
+        "First quiver",
+        missingForms('Locale fr-FR needs plural case "one".'),
+      );
+      await expectEditorProblem(page, "Second quiver", null);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey qa.check.same
   it(
     "warn about a brand name and a placeholder that equal their source",

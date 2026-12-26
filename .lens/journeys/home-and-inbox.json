@@ -287,8 +287,7 @@
             {
               "id": "home.language.scripts",
               "title": "Text gets the room each script needs, such as Thai, Arabic or Japanese",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             }
           ]
         },
