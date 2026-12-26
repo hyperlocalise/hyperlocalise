@@ -202,9 +202,6 @@
     "Drafts Never Suggested": ["smallTouch"],
     "Unfinished Rule": ["smallTouch"]
   },
-  "CAT/Glossary Guidance": {
-    "Concept Added": ["smallTouch"]
-  },
   "CAT/Queries Panel": {
     "With Linked Issues": ["smallTouch"]
   },
