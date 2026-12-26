@@ -42,6 +42,8 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
       onOneLineChange={setOneLine}
       showSpaces={store.ui.showSpaces}
       onShowSpacesChange={(shown) => store.ui.setShowSpaces(shown)}
+      showContextNotes={store.ui.showContextNotes}
+      onShowContextNotesChange={(shown) => store.ui.setShowContextNotes(shown)}
       matchColumn={
         isNativeProject
           ? {
