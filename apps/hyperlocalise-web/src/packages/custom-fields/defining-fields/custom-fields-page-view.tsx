@@ -92,7 +92,11 @@ export function CustomFieldsPageView({
   const reorder = useAction({
     onStart: listFailure.clear,
     run: actions.reorder,
-    onFail: (_input, error) => listFailure.show(intl.formatMessage(messages.orderFailed), error),
+    onFail: (_input, error) => {
+      // The app puts the old order back, so the rows go back the way they came.
+      movedRows.beforeMove();
+      listFailure.show(intl.formatMessage(messages.orderFailed), error);
+    },
   });
   const ids = (fields ?? NO_FIELDS).map(fieldKey);
   const move = (field: CustomField, by: -1 | 1, event: MouseEvent) => {
