@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"strings"
 )
 
@@ -107,9 +108,7 @@ func (s *SERP) RankCheck(
 	} else {
 		payload["location_code"] = input.Market.LocationCode
 	}
-	for key, value := range stopCrawlOnTarget(targetDomain) {
-		payload[key] = value
-	}
+	maps.Copy(payload, stopCrawlOnTarget(targetDomain))
 
 	task, err := s.client.post(ctx, pathOrganicLiveAdvanced, []map[string]any{payload}, postOptions{
 		treatNoResultsAsEmpty: true,
@@ -175,9 +174,7 @@ func (s *SERP) PostRankCheckTasks(
 		} else {
 			row["location_code"] = input.Market.LocationCode
 		}
-		for key, value := range stopCrawlOnTarget(targetDomain) {
-			row[key] = value
-		}
+		maps.Copy(row, stopCrawlOnTarget(targetDomain))
 		payload = append(payload, row)
 	}
 

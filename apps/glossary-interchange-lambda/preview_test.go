@@ -45,8 +45,6 @@ func (f glossaryFixture) completeImport(t *testing.T, format, mode, body, option
 	return runID
 }
 
-func text(value string) *string { return &value }
-
 func TestDecodeWide(t *testing.T) {
 	mapping := map[string]glossaryimport.Target{
 		"ID": {Kind: "field", Value: "conceptId"}, "en": {Kind: "locale", Value: "en-US"}, "de_DE": {Kind: "locale", Value: "de-DE"},
@@ -116,12 +114,12 @@ func TestPreviewCountsChangesAndWritesNothing(t *testing.T) {
 	require.Len(t, preview.Rows, 2)
 	checkout := f.terms(t)[1]
 	require.Equal(t, previewRow{ConceptID: &checkout.ConceptID, PrimaryTerm: "Checkout", Kind: conceptUpdated, Changes: []previewChange{
-		{Locale: text("en-US"), Field: "term", Before: text("Checkout"), After: text("checkout")},
+		{Locale: new("en-US"), Field: "term", Before: new("Checkout"), After: new("checkout")},
 	}}, preview.Rows[0])
 	require.Equal(t, previewRow{PrimaryTerm: "Wishlist", Kind: conceptNew, Changes: []previewChange{
-		{Field: "note", After: text("Saved items")},
-		{Locale: text("en-US"), Field: "term", After: text("Wishlist")},
-		{Locale: text("fr-FR"), Field: "term", After: text("Envies")},
+		{Field: "note", After: new("Saved items")},
+		{Locale: new("en-US"), Field: "term", After: new("Wishlist")},
+		{Locale: new("fr-FR"), Field: "term", After: new("Envies")},
 	}}, preview.Rows[1])
 	require.Len(t, preview.Skipped, 2)
 	require.Equal(t, "row_has_no_terms", preview.Skipped[0].Code)

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -548,12 +549,7 @@ func NormalizeEventTypes(values []string) ([]string, bool) {
 }
 
 func isEventType(value string) bool {
-	for _, known := range EventTypes {
-		if value == known {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(EventTypes, value)
 }
 
 // TrimmedOrNil trims the text, and returns nil for nil or blank text.

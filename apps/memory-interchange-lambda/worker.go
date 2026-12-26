@@ -450,8 +450,7 @@ func runMemoryExport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		format = "tmx"
 	}
 	file, err := memoryinterchange.SerializeExport(format, entries, metadata)
-	var exportErr *memoryinterchange.ExportError
-	if errors.As(err, &exportErr) {
+	if exportErr, ok := errors.AsType[*memoryinterchange.ExportError](err); ok {
 		return permanentMemoryInterchangeFailure(exportErr.Code, exportErr)
 	}
 	if err != nil {

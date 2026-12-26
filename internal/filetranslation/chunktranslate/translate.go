@@ -218,7 +218,7 @@ func translateString(ctx context.Context, translate Func, request translator.Req
 	baseRuntime := strings.TrimSpace(request.RuntimeContext)
 	var lastErr error
 	var lastOut string
-	for attempt := 0; attempt < MaxValidationAttempts; attempt++ {
+	for attempt := range MaxValidationAttempts {
 		req := request
 		if attempt > 0 {
 			req.RuntimeContext = validationFixContext(baseRuntime, lastErr, lastOut)
@@ -251,7 +251,7 @@ func validationFixContext(baseRuntime string, validationErr error, previous stri
 
 func translateWithAPIRetries(ctx context.Context, translate Func, request translator.Request) (string, error) {
 	var lastErr error
-	for attempt := 0; attempt < translationAPIMaxAttempts; attempt++ {
+	for attempt := range translationAPIMaxAttempts {
 		translated, err := translate(ctx, request)
 		if err == nil {
 			return translated, nil
@@ -260,10 +260,7 @@ func translateWithAPIRetries(ctx context.Context, translate Func, request transl
 		if !translator.ClassifyFailure(err).Transient() || attempt+1 >= translationAPIMaxAttempts {
 			break
 		}
-		delay := translationRetryBaseDelay << attempt
-		if delay > translationRetryMaxDelay {
-			delay = translationRetryMaxDelay
-		}
+		delay := min(translationRetryBaseDelay<<attempt, translationRetryMaxDelay)
 		if Sleep(ctx, delay) != nil {
 			// Out of time while waiting: the model's last error says why, not the deadline.
 			break

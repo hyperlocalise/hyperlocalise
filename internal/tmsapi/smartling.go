@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -49,11 +50,12 @@ func (api SmartlingAPI) Account(accountUID string, segments ...string) string {
 }
 
 func (api SmartlingAPI) path(scope, id string, segments []string) string {
-	path := string(api) + "/" + scope + "/" + url.PathEscape(strings.TrimSpace(id))
+	var path strings.Builder
+	path.WriteString(string(api) + "/" + scope + "/" + url.PathEscape(strings.TrimSpace(id)))
 	for _, segment := range segments {
-		path += "/" + url.PathEscape(strings.TrimSpace(segment))
+		path.WriteString("/" + url.PathEscape(strings.TrimSpace(segment)))
 	}
-	return path
+	return path.String()
 }
 
 // Smartling calls Smartling's REST APIs.
@@ -154,9 +156,7 @@ func SmartlingList[T any](ctx context.Context, s *Smartling, path string, list L
 func SmartlingIssueList[T any](ctx context.Context, s *Smartling, projectID string, filter map[string]any, list List) ([]T, error) {
 	return smartlingList[T](ctx, list, smartlingPageLimit, func(offset, limit int, _ url.Values) Request {
 		body := map[string]any{"limit": limit, "offset": offset}
-		for name, value := range filter {
-			body[name] = value
-		}
+		maps.Copy(body, filter)
 		return Request{Method: http.MethodPost, Path: SmartlingIssues.Project(projectID, "issues", "list"), JSON: body}
 	}, s)
 }

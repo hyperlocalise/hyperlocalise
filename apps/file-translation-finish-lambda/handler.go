@@ -217,8 +217,7 @@ func inPhase(phase string, err error) error {
 }
 
 func phaseOf(err error) string {
-	var phased *phaseError
-	if errors.As(err, &phased) {
+	if phased, ok := errors.AsType[*phaseError](err); ok {
 		return phased.phase
 	}
 	return "unknown"

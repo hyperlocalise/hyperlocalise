@@ -156,7 +156,7 @@ func (q *reportingQuery) idList(key string) []string {
 		return nil
 	}
 	ids := []string{}
-	for _, id := range strings.Split(value, ",") {
+	for id := range strings.SplitSeq(value, ",") {
 		if id == "" || slices.Contains(ids, id) {
 			continue
 		}
