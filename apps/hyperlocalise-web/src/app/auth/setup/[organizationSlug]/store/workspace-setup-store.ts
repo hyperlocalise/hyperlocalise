@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { FileProgress } from "@/components/ui/file-progress";
 import { makeAutoObservable } from "mobx";
 import { MEMORY_IMPORT_EXTENSIONS } from "@/lib/memory/interchange-formats";
 import { isDifferentLanguage } from "@/lib/projects/files/bilingual-file-inspection";
@@ -57,6 +58,8 @@ export type SourceFileUpload = {
   key: string;
   file: File;
   status: SourceFileStatus;
+  /** How far its upload is, from when it starts. */
+  progress?: FileProgress;
   /** The language the file is in, when that isn't the project's source language. */
   wrongLocale: string | null;
   hasTranslations: boolean;
@@ -86,6 +89,8 @@ export type KnowledgeFileError = "unsupported_format" | "file_too_large";
 export type KnowledgeImport = {
   file: File | null;
   status: KnowledgeImportStatus;
+  /** How far its upload is, from when it starts. */
+  progress?: FileProgress;
   /** Why the last import failed, as the person should read it. */
   error: string | null;
 };
@@ -389,15 +394,24 @@ export class WorkspaceSetupStore {
     const batch = this.filesToUpload;
     for (const entry of batch) {
       entry.status = "uploading";
+      entry.progress = { state: "waiting" };
       entry.error = null;
     }
     return batch.map(({ key, file }) => ({ key, file }));
+  }
+
+  showSourceFileSent(key: string, progress: FileProgress) {
+    const entry = this.sourceFile(key);
+    if (entry?.status === "uploading") {
+      entry.progress = progress;
+    }
   }
 
   completeSourceFileUpload(key: string) {
     const entry = this.sourceFile(key);
     if (entry) {
       entry.status = "uploaded";
+      entry.progress = { state: "done" };
     }
   }
 
@@ -405,6 +419,7 @@ export class WorkspaceSetupStore {
     const entry = this.sourceFile(key);
     if (entry) {
       entry.status = "failed";
+      entry.progress = { state: "failed" };
       entry.error = message;
     }
   }
@@ -461,17 +476,39 @@ export class WorkspaceSetupStore {
       return entry.file && (entry.status === "idle" || entry.status === "failed");
     });
     for (const kind of kinds) {
-      this.replaceImport(kind, { ...this.knowledgeImport(kind), status: "importing", error: null });
+      this.replaceImport(kind, {
+        ...this.knowledgeImport(kind),
+        status: "importing",
+        progress: { state: "sending", sent: 0 },
+        error: null,
+      });
     }
     return kinds;
   }
 
+  showKnowledgeSent(kind: KnowledgeKind, progress: FileProgress) {
+    const entry = this.knowledgeImport(kind);
+    if (entry.status === "importing") {
+      entry.progress = progress;
+    }
+  }
+
   completeKnowledgeImport(kind: KnowledgeKind) {
-    this.replaceImport(kind, { ...this.knowledgeImport(kind), status: "imported", error: null });
+    this.replaceImport(kind, {
+      ...this.knowledgeImport(kind),
+      status: "imported",
+      progress: { state: "done" },
+      error: null,
+    });
   }
 
   failKnowledgeImport(kind: KnowledgeKind, message: string) {
-    this.replaceImport(kind, { ...this.knowledgeImport(kind), status: "failed", error: message });
+    this.replaceImport(kind, {
+      ...this.knowledgeImport(kind),
+      status: "failed",
+      progress: { state: "failed" },
+      error: message,
+    });
   }
 
   /** Moves on once nothing is importing and nothing failed. */

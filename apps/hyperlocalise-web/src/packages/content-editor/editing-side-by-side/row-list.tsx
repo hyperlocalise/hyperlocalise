@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { UploadMediaFile } from "@/packages/content-editor/translating-media/upload-media-file";
 import {
   EDITOR_LIST_PREFETCH_ROWS,
   useNearEndPagination,
@@ -111,7 +112,10 @@ type SideBySideRowActionProps = {
   onTreatAsImage?: (segmentId: string, treatAsImage: boolean) => void;
   onTreatAsVideo?: (segmentId: string, treatAsVideo: boolean) => void;
   onRegenerateImage?: (segmentId: string) => void;
-  onUploadImage?: (segmentId: string, file: File) => void;
+  onUploadImage?: (
+    segmentId: string,
+    ...upload: Parameters<UploadMediaFile>
+  ) => ReturnType<UploadMediaFile>;
   onToggleLocked?: (segmentId: string) => void | Promise<void>;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
 };
@@ -139,7 +143,8 @@ function createSideBySideRowActions(latest: { readonly current: SideBySideRowAct
     treatAsVideo: (segmentId: string, treatAsVideo: boolean) =>
       latest.current.onTreatAsVideo?.(segmentId, treatAsVideo),
     regenerateImage: (segmentId: string) => latest.current.onRegenerateImage?.(segmentId),
-    uploadImage: (segmentId: string, file: File) => latest.current.onUploadImage?.(segmentId, file),
+    uploadImage: (segmentId: string, ...upload: Parameters<UploadMediaFile>) =>
+      latest.current.onUploadImage?.(segmentId, ...upload),
     toggleLocked: (segmentId: string) => latest.current.onToggleLocked?.(segmentId),
     toggleChecked: (segmentId: string, checked: boolean, extendRange: boolean) =>
       latest.current.onToggleSegmentChecked?.(segmentId, checked, extendRange),
@@ -299,7 +304,9 @@ const SideBySideVirtualRow = observer(function SideBySideVirtualRow({
       ? (treatAsVideo) => actions.treatAsVideo(id, treatAsVideo)
       : undefined,
     onRegenerateImage: available.regenerateImage ? () => actions.regenerateImage(id) : undefined,
-    onUploadImage: available.uploadImage ? (file) => actions.uploadImage(id, file) : undefined,
+    onUploadImage: available.uploadImage
+      ? (...upload) => actions.uploadImage(id, ...upload)
+      : undefined,
     onToggleLocked: available.toggleLocked ? () => actions.toggleLocked(id) : undefined,
     onCheckedChange: selectable
       ? (checked, extendRange) => actions.toggleChecked(id, checked, extendRange)
@@ -411,7 +418,10 @@ export const ContentEditorSideBySideVirtualList = observer(
     onTreatAsImage?: (segmentId: string, treatAsImage: boolean) => void;
     onTreatAsVideo?: (segmentId: string, treatAsVideo: boolean) => void;
     onRegenerateImage?: (segmentId: string) => void;
-    onUploadImage?: (segmentId: string, file: File) => void;
+    onUploadImage?: (
+      segmentId: string,
+      ...upload: Parameters<UploadMediaFile>
+    ) => ReturnType<UploadMediaFile>;
     onToggleLocked?: (segmentId: string) => void | Promise<void>;
     checkedSegmentIds?: ReadonlySet<string>;
     showSelection?: boolean;

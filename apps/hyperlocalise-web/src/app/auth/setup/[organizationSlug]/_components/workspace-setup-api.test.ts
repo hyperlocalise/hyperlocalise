@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { stubUploadRequests } from "@/test/mocks/stub-upload-requests";
 import { createIntl } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -18,6 +19,7 @@ import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { createWorkspaceSetupApi } from "./workspace-setup-api";
 
 const PROJECT = { id: "p1", name: "Web app", sourceLocale: "en-US", targetLocales: ["fr-FR"] };
+const onSent = vi.fn();
 const SIGNED_UPLOAD = { url: "https://uploads.test/put", method: "PUT", headers: {} };
 
 function mockClient() {
@@ -48,16 +50,6 @@ function setup() {
   return { api, ...mocks };
 }
 
-/** The first signed PUT fails, later ones succeed. */
-function stubFlakyUpload() {
-  const fetchMock = vi
-    .fn<typeof fetch>()
-    .mockResolvedValueOnce(new Response(null, { status: 503 }))
-    .mockResolvedValue(new Response(null, { status: 200 }));
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
-}
-
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -65,13 +57,14 @@ afterEach(() => {
 describe("createWorkspaceSetupApi knowledge imports", () => {
   it("reuses the glossary it created when a failed import is retried", async () => {
     const { api, glossary } = setup();
-    stubFlakyUpload();
+    stubUploadRequests({ status: 503 });
     const file = new File(["source,target\nhi,salut"], "terms.csv", { type: "text/csv" });
 
     await expect(
-      api.importKnowledge({ kind: "glossary", file, project: PROJECT }),
+      api.importKnowledge({ kind: "glossary", file, project: PROJECT, onSent }),
     ).rejects.toThrow();
-    await api.importKnowledge({ kind: "glossary", file, project: PROJECT });
+    stubUploadRequests();
+    await api.importKnowledge({ kind: "glossary", file, project: PROJECT, onSent });
 
     expect(glossary.create).toHaveBeenCalledOnce();
     expect(glossary.importUpload).toHaveBeenCalledTimes(2);
@@ -81,11 +74,14 @@ describe("createWorkspaceSetupApi knowledge imports", () => {
 
   it("reuses the memory it created and attached when a failed import is retried", async () => {
     const { api, memory } = setup();
-    stubFlakyUpload();
+    stubUploadRequests({ status: 503 });
     const file = new File(["source,target\nhi,salut"], "memory.csv", { type: "text/csv" });
 
-    await expect(api.importKnowledge({ kind: "memory", file, project: PROJECT })).rejects.toThrow();
-    await api.importKnowledge({ kind: "memory", file, project: PROJECT });
+    await expect(
+      api.importKnowledge({ kind: "memory", file, project: PROJECT, onSent }),
+    ).rejects.toThrow();
+    stubUploadRequests();
+    await api.importKnowledge({ kind: "memory", file, project: PROJECT, onSent });
 
     expect(memory.create).toHaveBeenCalledOnce();
     expect(memory.projects.attach).toHaveBeenCalledOnce();
@@ -95,15 +91,14 @@ describe("createWorkspaceSetupApi knowledge imports", () => {
 
   it("attaches a reused memory when attaching failed the first time", async () => {
     const { api, memory } = setup();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(null, { status: 200 })),
-    );
+    stubUploadRequests();
     memory.projects.attach.mockRejectedValueOnce(new Error("503"));
     const file = new File(["source,target\nhi,salut"], "memory.csv", { type: "text/csv" });
 
-    await expect(api.importKnowledge({ kind: "memory", file, project: PROJECT })).rejects.toThrow();
-    await api.importKnowledge({ kind: "memory", file, project: PROJECT });
+    await expect(
+      api.importKnowledge({ kind: "memory", file, project: PROJECT, onSent }),
+    ).rejects.toThrow();
+    await api.importKnowledge({ kind: "memory", file, project: PROJECT, onSent });
 
     expect(memory.create).toHaveBeenCalledOnce();
     expect(memory.projects.attach).toHaveBeenCalledTimes(2);
@@ -122,16 +117,15 @@ describe("createWorkspaceSetupApi source files", () => {
       intl: createIntl({ locale: "en", messages: {} }),
       organizationSlug: "acme",
     });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(null, { status: 200 })),
-    );
+    stubUploadRequests();
 
     await api.uploadSourceFile({
       file: new File(["{}"], "app.json"),
       project: PROJECT,
       batchId: null,
+      onSent,
     });
+    expect(onSent).toHaveBeenLastCalledWith(2, 2);
 
     expect(storedFile.startUpload).toHaveBeenCalledWith(
       "acme",

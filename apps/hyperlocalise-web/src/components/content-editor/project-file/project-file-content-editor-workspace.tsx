@@ -1663,6 +1663,7 @@ export function ProjectFileContentEditorWorkspace({
         externalStringId: segmentId,
         file,
         baseFileId: storedFileIdFromAssetSrc(options.shownSrc),
+        onSent: options.onSent,
       });
       return { targetAssetUrl: saved.imageVariant?.targetAssetUrl };
     }
@@ -1674,6 +1675,7 @@ export function ProjectFileContentEditorWorkspace({
       uploadImage({
         externalStringId: segmentId,
         file: new File([copy], file.name, { type: file.type }),
+        onSent: options.onSent,
       });
     const compare = (keepMine?: boolean) =>
       goSvcClient.cat.parseBackDocument(

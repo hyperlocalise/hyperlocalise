@@ -11,8 +11,10 @@
  * Version 2.0 or later.
  */
 import type { OrganizationMembershipRole } from "@/lib/database/types";
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
+import { progressOfBytes } from "@/components/ui/file-progress";
 import { fileKey } from "@/packages/files/uploading-files/picked-files";
 import type { SyncDraft } from "@/packages/projects/syncing-content/content-sync";
 
@@ -40,6 +42,7 @@ export interface WorkspaceSetupApi {
     project: CreatedSetupProject;
     /** Shared by files that go in together. Null for a file on its own. */
     batchId: string | null;
+    onSent: SentBytes;
   }): Promise<void>;
   createSync(input: { draft: SyncDraft; project: CreatedSetupProject }): Promise<{ id: string }>;
   startSync(input: { syncId: string; project: CreatedSetupProject }): Promise<void>;
@@ -47,6 +50,7 @@ export interface WorkspaceSetupApi {
     kind: KnowledgeKind;
     file: File;
     project: CreatedSetupProject;
+    onSent: SentBytes;
   }): Promise<void>;
   invite(input: { email: string; role: OrganizationMembershipRole }): Promise<void>;
 }
@@ -69,6 +73,7 @@ export type WorkspaceSetupControllerStore = Pick<
   | "addSourceFiles"
   | "completeSourceFileCheck"
   | "beginSourceFileUploads"
+  | "showSourceFileSent"
   | "completeSourceFileUpload"
   | "failSourceFileUpload"
   | "addSync"
@@ -76,6 +81,7 @@ export type WorkspaceSetupControllerStore = Pick<
   | "finishContentStep"
   | "knowledgeImport"
   | "beginKnowledgeImports"
+  | "showKnowledgeSent"
   | "completeKnowledgeImport"
   | "failKnowledgeImport"
   | "finishKnowledgeStep"
@@ -154,8 +160,11 @@ export class WorkspaceSetupController {
     const batch = this.store.beginSourceFileUploads();
     const batchId = batch.length > 1 ? `workspace-setup-${crypto.randomUUID()}` : null;
     await mapWithConcurrency(batch, UPLOAD_CONCURRENCY, async ({ key, file }) => {
+      const onSent: SentBytes = (sent, total) =>
+        this.store.showSourceFileSent(key, progressOfBytes(sent, total));
+      onSent(0, 1);
       try {
-        await ports.api.uploadSourceFile({ file, project, batchId });
+        await ports.api.uploadSourceFile({ file, project, batchId, onSent });
         if (this.disposed) return;
         this.store.completeSourceFileUpload(key);
       } catch (error) {
@@ -211,7 +220,13 @@ export class WorkspaceSetupController {
         const file = this.store.knowledgeImport(kind).file;
         if (!file) return;
         try {
-          await ports.api.importKnowledge({ kind, file, project });
+          await ports.api.importKnowledge({
+            kind,
+            file,
+            project,
+            onSent: (sent, total) =>
+              this.store.showKnowledgeSent(kind, progressOfBytes(sent, total)),
+          });
           if (this.disposed) return;
           this.store.completeKnowledgeImport(kind);
         } catch (error) {

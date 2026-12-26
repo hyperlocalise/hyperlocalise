@@ -12,6 +12,7 @@
  */
 import JSZip from "jszip";
 
+import { fetchReportingSent, type SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
@@ -145,7 +146,7 @@ export async function sha256Hex(file: Blob) {
 export async function putSignedUpload(
   upload: { url: string; method: string; headers: Record<string, string[]> },
   file: Blob,
-  signal?: AbortSignal,
+  { signal, onSent }: { signal?: AbortSignal; onSent?: SentBytes } = {},
 ) {
   const headers = new Headers();
   for (const [name, values] of Object.entries(upload.headers)) {
@@ -153,7 +154,8 @@ export async function putSignedUpload(
       headers.set(name, values.join(","));
     }
   }
-  const uploaded = await fetch(upload.url, { method: upload.method, headers, body: file, signal });
+  const send = onSent ? fetchReportingSent(onSent) : fetch;
+  const uploaded = await send(upload.url, { method: upload.method, headers, body: file, signal });
   if (!uploaded.ok) throw new Error("Failed to upload the capture");
 }
 
@@ -192,6 +194,8 @@ export async function uploadPreviewBundle(input: {
   /** Version branch. Omitted is main. */
   branch?: string;
   signal?: AbortSignal;
+  /** Called as the bytes leave the browser. */
+  onSent?: SentBytes;
 }): Promise<Result<PreviewBundleUploadResult, PreviewBundleUploadError>> {
   const read = await readPreviewBundleManifest(input.file);
   if (isErr(read)) return read;
@@ -239,7 +243,7 @@ export async function uploadPreviewBundle(input: {
   };
   // The same bytes were uploaded before and are already live.
   if (registered.revision.status === "ready") return ok({ ...base, warnings: [] });
-  if (registered.upload) await putSignedUpload(registered.upload, input.file, input.signal);
+  if (registered.upload) await putSignedUpload(registered.upload, input.file, input);
   try {
     const finalized = await input.client.cat.finalizeVisualContextRevision(
       input.organizationSlug,

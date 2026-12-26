@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { UploadMediaFile } from "@/packages/content-editor/translating-media/upload-media-file";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
@@ -80,7 +81,7 @@ export type ContentEditorEditorPanelProps = {
   onTreatAsImage?: (treatAsImage: boolean) => void;
   onTreatAsVideo?: (treatAsVideo: boolean) => void;
   onRegenerateImage?: () => void;
-  onUploadImage?: (file: File) => void;
+  onUploadImage?: UploadMediaFile;
   onToggleLocked?: () => void | Promise<void>;
   /**
    * Marks an MQM error on the translation in the latest scored QA scan. Offered to reviewers

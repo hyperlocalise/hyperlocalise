@@ -172,7 +172,8 @@ async function expectCaptureUpload(page: Page, name: string, message: MessageDes
   await captures(page)
     .getByRole("listitem")
     .filter({ hasText: name })
-    .getByText(uiText(message), { exact: true })
+    // The size stands before the outcome.
+    .getByText(uiText(message))
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 

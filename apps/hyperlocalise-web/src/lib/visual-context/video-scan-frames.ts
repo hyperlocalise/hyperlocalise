@@ -220,7 +220,7 @@ export async function startVideoScan(input: {
     { signal },
   );
   // One object holds every frame, in the order and with the sizes sent above.
-  await putSignedUpload(upload, new Blob(frames.value.map(({ image }) => image)), signal);
+  await putSignedUpload(upload, new Blob(frames.value.map(({ image }) => image)), { signal });
   const started = await cat.startVisualContextVideoScan(
     organizationSlug,
     projectId,

@@ -29,6 +29,8 @@ import {
   uploadPreviewBundle,
   type PreviewBundleUploadError,
 } from "@/lib/visual-context/preview-bundle-upload";
+import { progressOfBytes } from "@/components/ui/file-progress";
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type {
   ProjectCaptureListResponse,
   ProjectCaptureUnresolvedKey,
@@ -222,7 +224,12 @@ export function ProjectCapturesSection({
   const onUploadFiles = (files: File[], replace?: ProjectCapture) => {
     const rows = files.map<ProjectCaptureUploadRow>((file) => {
       nextUploadId += 1;
-      return { id: `preview-upload-${nextUploadId}`, name: file.name, status: "queued" };
+      return {
+        id: `preview-upload-${nextUploadId}`,
+        name: file.name,
+        size: file.size,
+        progress: { state: "waiting" },
+      };
     });
     setUploads((current) => [...current, ...rows]);
     // Ask for the branch's captures of each screen: the list on the page can be filtered
@@ -241,11 +248,20 @@ export function ProjectCapturesSection({
       rows.map((row, index) => ({ row, file: files[index]! })),
       UPLOAD_CONCURRENCY,
       async ({ row, file }) => {
-        updateRow({ ...row, status: "uploading" });
+        const onSent: SentBytes = (sent, total) =>
+          updateRow({ ...row, progress: progressOfBytes(sent, total) });
+        onSent(0, 1);
         try {
-          const target = { client, organizationSlug, projectId, file, ...uploadBranchQuery };
+          const target = {
+            client,
+            organizationSlug,
+            projectId,
+            file,
+            onSent,
+            ...uploadBranchQuery,
+          };
           if (isVideoCaptureFile(file) && !sourceLocale) {
-            updateRow({ ...row, status: "failed", error: "errorNoSourceLocale" });
+            updateRow({ ...row, progress: { state: "failed" }, error: "errorNoSourceLocale" });
             return;
           }
           const result: Result<
@@ -257,7 +273,7 @@ export function ProjectCapturesSection({
           if (isErr(result)) {
             updateRow({
               ...row,
-              status: "failed",
+              progress: { state: "failed" },
               error: UPLOAD_ERRORS[result.error.code],
               ...("problems" in result.error ? { problems: result.error.problems } : {}),
             });
@@ -265,13 +281,13 @@ export function ProjectCapturesSection({
           }
           updateRow({
             ...row,
-            status: "done",
+            progress: { state: "done" },
             unresolvedCount: result.value.unresolved?.length ?? 0,
           });
         } catch (error) {
           updateRow({
             ...row,
-            status: "failed",
+            progress: { state: "failed" },
             error: "errorGeneric",
             message: goSvcErrorMessage(error, intl.formatMessage(messages.errorGeneric)),
           });
@@ -427,7 +443,9 @@ export function ProjectCapturesSection({
         onUploadFiles={onUploadFiles}
         onClearUploads={() =>
           setUploads((current) =>
-            current.filter((row) => row.status === "queued" || row.status === "uploading"),
+            current.filter(
+              ({ progress }) => progress.state !== "done" && progress.state !== "failed",
+            ),
           )
         }
         onOpenBindings={(capture) => {

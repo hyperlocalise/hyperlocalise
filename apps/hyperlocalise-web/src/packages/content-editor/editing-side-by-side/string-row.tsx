@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { UploadMediaFile } from "@/packages/content-editor/translating-media/upload-media-file";
 import { contentLang, needsLargerText } from "@/lib/i18n/content-language";
 import { formatLockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
 import { LockedIcon, LockedMark, LockedNote } from "@/components/ui/locked";
@@ -379,7 +380,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   onTreatAsImage?: (treatAsImage: boolean) => void;
   onTreatAsVideo?: (treatAsVideo: boolean) => void;
   onRegenerateImage?: () => void;
-  onUploadImage?: (file: File) => void;
+  onUploadImage?: UploadMediaFile;
   onToggleLocked?: () => void | Promise<void>;
   checkedSegmentIds?: ReadonlySet<string>;
   /** Shows the bulk-selection tick box when set (Select mode). */

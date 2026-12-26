@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, within } from "storybook/test";
+import { expect, waitFor, fn, within, userEvent } from "storybook/test";
 
 import { Rows } from "@/components/ui/layout/rows";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
@@ -20,6 +20,7 @@ import {
   ContentEditorEditorImageSourceSection,
   ContentEditorEditorImageTargetSection,
 } from "./image-sections";
+import { UploadMediaButton } from "./upload-media-file";
 import {
   ContentEditorEditorVideoSourceSection,
   ContentEditorEditorVideoTargetSection,
@@ -82,6 +83,9 @@ const meta = {
   parameters: { controls: { exclude: ["segment"] } },
 } satisfies Meta<typeof ImageSections>;
 
+// The file input itself is hidden, so it takes no pointer.
+const uploader = userEvent.setup({ pointerEventsCheck: 0 });
+
 export default meta;
 type Story = StoryObj<typeof meta>;
 
@@ -97,6 +101,44 @@ export const ImageWithoutTranslation: Story = {
 
 export const ImageBeingMade: Story = {
   args: { segment: { ...image, targetAssetUrl: null }, isGenerating: true },
+};
+
+/** How far the new image is, below the buttons. */
+export const ImageUploading: Story = {
+  render: () => (
+    <ContentEditorEditorImageTargetSection
+      segment={image}
+      canEdit
+      onUpload={(_, onSent) => {
+        onSent?.(68, 100);
+        return new Promise(() => {});
+      }}
+    />
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const input = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await uploader.upload(
+      input,
+      new File(["x".repeat(900_000)], "hero-de.png", { type: "image/png" }),
+    );
+    await expect(await canvas.findByText(/68%/)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Upload image" })).toBeDisabled();
+  },
+};
+
+/** The button on its own. It stays quiet about a failure, because the string says why. */
+export const UploadButton: Story = {
+  render: () => (
+    <UploadMediaButton accept="image/png" onUpload={() => Promise.reject(new Error("Offline"))}>
+      Upload image
+    </UploadMediaButton>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const input = canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await uploader.upload(input, new File(["x"], "hero-de.png", { type: "image/png" }));
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Upload image" })).toBeEnabled());
+    await expect(canvas.queryByText("hero-de.png")).toBeNull();
+  },
 };
 
 export const VideoWithoutTranslation: Story = {
