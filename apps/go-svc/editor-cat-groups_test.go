@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/require"
 )
 
@@ -875,4 +876,22 @@ func TestEditorCatGroupedSaveSkipsApprovedOccurrencesForTranslators(t *testing.T
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text, status::text from project_translations where translation_key_id=$1 and target_locale='fr'`, approved).Scan(&text, &status))
 	require.Equal(t, "Adhérent", text)
 	require.Equal(t, "approved", status)
+}
+
+// Another expression in the index, or here, would make every page of the editor read the whole
+// project again, and no other test would fail.
+func TestEditorCatGroupIdentityIsIndexed(t *testing.T) {
+	_, scope := editorCatTestAPI(t, "admin")
+	tx, err := scope.Pool.Begin(t.Context())
+	require.NoError(t, err)
+	defer func() { _ = tx.Rollback(t.Context()) }()
+	_, err = tx.Exec(t.Context(), `select set_config('enable_seqscan', 'off', true)`)
+	require.NoError(t, err)
+	rows, err := tx.Query(t.Context(), `
+		explain select k.id from project_translation_keys k
+		where k.project_id = $1 and md5(`+editorCatGroupIdentitySQL("k")+`) = any(array['a', 'b'])`, scope.ProjectID)
+	require.NoError(t, err)
+	plan, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	require.NoError(t, err)
+	require.Regexp(t, `idx_project_translation_keys_identity[\s\S]*Index Cond: .*md5\(`, strings.Join(plan, "\n"))
 }

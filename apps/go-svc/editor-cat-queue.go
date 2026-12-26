@@ -1500,7 +1500,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	// status of its rows from their copies, and reads the rest after them.
 	copies := map[string][]editorCatCopy{}
 	pageReads := &pgx.Batch{}
-	queueEditorCatCopies(pageReads, segments, join, copiesWhere, copiesArgs, copies)
+	queueEditorCatCopies(pageReads, segments, sourceFileID == nil, join, copiesWhere, copiesArgs, copies)
 	if !query.grouped {
 		queueTargetStatuses(pageReads, segments, actor.OrganizationID, project.ID, query.targetLocale)
 		queueOtherLocalePluralForms(pageReads, segments, actor.OrganizationID, project.ID, query.targetLocale)
@@ -1586,13 +1586,16 @@ type editorCatCopy struct {
 	maxLength int
 }
 
-// queueEditorCatCopies reads into copies, by row ID, every string in the queue's file scope that a grouped
-// queue would put in the row's group, the row's own string included.
+// queueEditorCatCopies reads into copies, by row ID, every string in the queue's file scope that a
+// grouped queue would put in the row's group, the row's own string included.
 //
-// The scope is read once and compared with the page's sources as an array. A join of the two could
-// be planned to go through the scope once for every row while the table's statistics are out of
-// date, as they are right after a large import.
-func queueEditorCatCopies(batch *pgx.Batch, segments []editorCatSegment, join, scopeWhere string, scopeArgs []any, copies map[string][]editorCatCopy) {
+// In all files, the hash finds the strings through idx_project_translation_keys_identity, whose
+// expression is this one, and the text itself decides. One file is read through its own index: the
+// hash would first find the copies in every other file.
+//
+// The page's sources are passed as arrays. A join could be planned to go through the scope once for
+// every row while the table's statistics are out of date, as they are right after a large import.
+func queueEditorCatCopies(batch *pgx.Batch, segments []editorCatSegment, allFiles bool, join, scopeWhere string, scopeArgs []any, copies map[string][]editorCatCopy) {
 	if len(segments) == 0 {
 		return
 	}
@@ -1602,14 +1605,21 @@ func queueEditorCatCopies(batch *pgx.Batch, segments []editorCatSegment, join, s
 	}
 	args := append(append([]any(nil), scopeArgs...), ids)
 	identity := editorCatGroupIdentitySQL("k")
+	pageIdentities := func(column string) string {
+		return `
+            select ` + column + `
+            from project_translation_keys k
+            where k.organization_id=$1 and k.project_id=$2 and k.id = any($` + strconv.Itoa(len(args)) + `::text[]::uuid[])
+        `
+	}
+	byHash := ""
+	if allFiles {
+		byHash = ` and md5(` + identity + `) = any(array(` + pageIdentities("md5("+identity+")") + `))`
+	}
 	batch.Queue(`
         select k.id::text, coalesce(k.max_length, 0), `+identity+`
         from project_translation_keys k`+join+`
-        where `+scopeWhere+` and `+identity+` = any(array(
-            select `+identity+`
-            from project_translation_keys k
-            where k.organization_id=$1 and k.project_id=$2 and k.id = any($`+strconv.Itoa(len(args))+`::text[]::uuid[])
-        ))`, args...).Query(func(rows pgx.Rows) error {
+        where `+scopeWhere+byHash+` and `+identity+` = any(array(`+pageIdentities(identity)+`))`, args...).Query(func(rows pgx.Rows) error {
 		groups := map[string][]editorCatCopy{}
 		identities := map[string]string{}
 		for rows.Next() {
