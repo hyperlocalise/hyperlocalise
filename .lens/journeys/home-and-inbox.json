@@ -77,6 +77,11 @@
               "who": "Anyone"
             },
             {
+              "id": "home.jobs.filter",
+              "title": "Filter by language, person or due date, several at once",
+              "who": "Manager"
+            },
+            {
               "id": "home.jobs.save",
               "title": "Save the filters as a view, and open it in a project",
               "who": "Anyone"

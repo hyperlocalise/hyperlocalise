@@ -6,6 +6,18 @@ description: "Understand job status and decide when to retry, cancel, or request
 
 Open a project’s jobs and select a job to inspect its status, progress, target locales, and source file. Use **My Jobs** to follow your own work across requests.
 
+## Filter the jobs list
+
+Above the jobs of the workspace or of one project, select **Filter** and choose a field:
+
+- **Language**: jobs that translate into any of the languages you tick.
+- **Assigned to**: jobs of the people you tick. **Me** is whoever reads the list, **No one** finds jobs that nobody has yet, and **AI agent** finds the ones that AI does by itself.
+- **Due date**: **Overdue**, **Today**, **Next 7 days** and **No due date**, or the days you pick. **Overdue** leaves out jobs that are done or cancelled. **Next 7 days** starts today. Days follow the time zone in your **Preferences**.
+
+You can tick several values of a field: the list shows jobs with any of them. A job has to match every field you filter by. The filters are in the page's address, so you can share a link, and **Save view** keeps them for later. A view with **Me** or **Today** stays current.
+
+**My Jobs** has **Language** and **Due date**. So do jobs from an external TMS, because the people there are not members of your workspace.
+
 ## Due dates and ordering
 
 Native jobs can carry a **due date** set in the workspace, through visual workflow steps (**Assign task**, **Update job**), or with the MCP `update_job` tool (`dueAt` as ISO 8601, or `null` to clear). Jobs mirrored from an external TMS show the provider due date when one exists; change those in the TMS, not in Hyperlocalise.

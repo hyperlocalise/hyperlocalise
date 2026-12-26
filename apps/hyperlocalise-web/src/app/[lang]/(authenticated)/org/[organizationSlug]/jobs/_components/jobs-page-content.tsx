@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
+import { useNow } from "@/hooks/use-now";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import Link from "next/link";
@@ -39,8 +40,14 @@ import { contentEditorNewTaskParam } from "@/lib/projects/content-editor/content
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
 import { loadingError } from "@/lib/loading-error";
+import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
+import {
+  hasJobPlanFilter,
+  jobMatchesPlan,
+  type JobPlanFilter,
+} from "@/packages/jobs/tracking-jobs/job-plan-filter";
 import type { JobLinkRenderer } from "@/packages/jobs/tracking-jobs/tracked-job";
 
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
@@ -53,11 +60,14 @@ import {
   type JobsErrorRenderer,
   type JobsScope,
   type JobsStatusFilter,
+  getJobTargetLocaleIds,
 } from "./job-row";
 import { JobsLoadError } from "@/packages/jobs/tracking-jobs/jobs-section";
 import { JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
 import { jobsListViewFormat, jobsSavedViewList } from "./jobs-list-url-state";
+import { jobDueDate } from "./jobs-view-helpers";
+import { useJobPlanFilters } from "./use-job-plan-filters";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
 import {
   fetchMyNativeJobs,
@@ -68,7 +78,9 @@ import {
   toJobRows,
   toNativeJobRows,
   fieldQueryParams,
+  planQueryParams,
   type JobFieldQuery,
+  type JobPlanQuery,
   type JobListResponse,
 } from "./workspace-jobs-query";
 import { WorkspaceMyAvailability } from "./workspace-my-availability";
@@ -174,6 +186,19 @@ function filterJobsByStatus(jobs: JobRow[], statusFilter: JobsStatusFilter): Job
   return jobs.filter((job) => job.status === statusFilter);
 }
 
+/** The service filters our own jobs. A TMS lists its jobs without a filter. */
+function filterTmsJobsByPlan(jobs: JobRow[], plan: JobPlanFilter, now: number, timeZone: string) {
+  if (!hasJobPlanFilter(plan)) return jobs;
+  return jobs.filter((job) =>
+    jobMatchesPlan(
+      { locales: getJobTargetLocaleIds(job), dueDate: jobDueDate(job), status: job.status },
+      plan,
+      now,
+      timeZone,
+    ),
+  );
+}
+
 async function fetchNativeProjectJobs(
   jobApi: GoSvcJobApi,
   organizationSlug: string,
@@ -181,8 +206,10 @@ async function fetchNativeProjectJobs(
   statusFilter: JobsStatusFilter,
   relationship?: "available",
   fields?: JobFieldQuery,
+  plan?: JobPlanQuery,
 ) {
   const body = await jobApi.listProject<JobListResponse>(organizationSlug, projectId, {
+    ...plan,
     limit: 100,
     ...fieldQueryParams(fields),
     ...(relationship ? { relationship } : {}),
@@ -261,12 +288,18 @@ export const JobsPageContent = observer(function JobsPageContent({
   const waitsForFields =
     fieldTable.customFields.query.isLoading &&
     (pageStore.fieldFilters.length > 0 || (pageStore.viewMode === "table" && sort !== null));
+  const now = useNow();
+  const timeZone = displayTimeZone(intl);
+  // My jobs has the reader's own work, so it takes no filter by person.
+  const plan = scope === "personal" ? { ...pageStore.plan, assignees: [] } : pageStore.plan;
+  const planQuery = planQueryParams(plan, now, timeZone);
   const nativeJobsQueryKey = buildNativeJobsQueryKey(organizationSlug, {
     scope,
     statusFilter,
     projectId,
     availableOnly,
     fields: jobFields,
+    plan: planQuery,
   });
   const tmsJobsQueryKey = buildTmsJobsQueryKey(organizationSlug, { scope, projectId });
 
@@ -286,6 +319,7 @@ export const JobsPageContent = observer(function JobsPageContent({
           statusFilter,
           availableOnly ? "available" : undefined,
           jobFields,
+          planQuery,
         );
       }
 
@@ -295,6 +329,7 @@ export const JobsPageContent = observer(function JobsPageContent({
         statusFilter,
         availableOnly ? "available" : undefined,
         jobFields,
+        planQuery,
       );
     },
   });
@@ -302,20 +337,27 @@ export const JobsPageContent = observer(function JobsPageContent({
     queryKey: [...nativeJobsQueryKey, "assigned"],
     enabled: scope === "personal" && !projectId,
     queryFn: async () =>
-      fetchMyNativeJobs(goSvcClient.job, organizationSlug, statusFilter, "assigned"),
+      fetchMyNativeJobs(goSvcClient.job, organizationSlug, statusFilter, "assigned", planQuery),
   });
   // Unclaimed tasks the person may claim (`task-audience.ts`), a vendor included.
   const availableNativeJobsQuery = useQuery({
     queryKey: [...nativeJobsQueryKey, "available"],
     enabled: scope === "personal" && !projectId,
     queryFn: async () =>
-      fetchNativeWorkspaceJobs(goSvcClient.job, organizationSlug, "all", "available"),
+      fetchNativeWorkspaceJobs(
+        goSvcClient.job,
+        organizationSlug,
+        "all",
+        "available",
+        undefined,
+        planQuery,
+      ),
   });
   const createdNativeJobsQuery = useQuery({
     queryKey: [...nativeJobsQueryKey, "created"],
     enabled: !isVendor && scope === "personal" && !projectId,
     queryFn: async () =>
-      fetchMyNativeJobs(goSvcClient.job, organizationSlug, statusFilter, "created"),
+      fetchMyNativeJobs(goSvcClient.job, organizationSlug, statusFilter, "created", planQuery),
   });
   const tmsJobsQuery = useQuery({
     queryKey: tmsJobsQueryKey,
@@ -344,7 +386,13 @@ export const JobsPageContent = observer(function JobsPageContent({
   const assignedNativeJobs = toNativeJobRows(toJobRows(assignedNativeJobsQuery.data ?? []));
   const createdNativeJobs = toNativeJobRows(toJobRows(createdNativeJobsQuery.data ?? []));
   const availableNativeJobs = toNativeJobRows(toJobRows(availableNativeJobsQuery.data ?? []));
-  const tmsJobs = filterJobsByStatus(toJobRows(tmsJobsQuery.data ?? []), statusFilter);
+  const allTmsJobs = toJobRows(tmsJobsQuery.data ?? []);
+  const tmsJobs = filterTmsJobsByPlan(
+    filterJobsByStatus(allTmsJobs, statusFilter),
+    plan,
+    now,
+    timeZone,
+  );
 
   const nativeError =
     loadingError(nativeJobsQuery) ??
@@ -362,6 +410,20 @@ export const JobsPageContent = observer(function JobsPageContent({
   const router = useRouter();
   const sourceLocale = projectQuery.data?.sourceLocale?.trim() || "en";
   const targetLocales = projectQuery.data?.targetLocales ?? [];
+  const planFilters = useJobPlanFilters({
+    organizationSlug,
+    value: pageStore.plan,
+    onChange: (next) => pageStore.setPlan(next),
+    project: projectId ? { targetLocales, isLoading: projectQuery.isLoading } : undefined,
+    jobs: [
+      ...allTmsJobs,
+      ...nativeJobs,
+      ...assignedNativeJobs,
+      ...createdNativeJobs,
+      ...availableNativeJobs,
+    ],
+    offersPeople: scope !== "personal" && !isVendor && !isProviderProjectScope,
+  });
 
   return (
     <>
@@ -430,6 +492,7 @@ export const JobsPageContent = observer(function JobsPageContent({
         nativeError={nativeError}
         nativeJobs={nativeJobs}
         pageStore={pageStore}
+        planFilters={planFilters}
         organizationSlug={organizationSlug}
         projectId={projectId}
         renderError={renderProductionJobsError}
