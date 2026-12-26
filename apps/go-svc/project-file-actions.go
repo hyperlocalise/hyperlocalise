@@ -91,6 +91,7 @@ func (api *projectAPI) translateFileHandler(r *http.Request, actor projectActor)
 		Locales    []string `json:"locales"`
 		Branch     string   `json:"branch"`
 		ForceEmpty bool     `json:"forceEmpty"`
+		jobModelBody
 	}
 	if err := decodeProjectBody(r, &body); err != nil {
 		return nil, 0, err
@@ -121,10 +122,14 @@ func (api *projectAPI) translateFileHandler(r *http.Request, actor projectActor)
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, projectID, "", body.Locales); err != nil {
+	model, err := api.pinJobModel(ctx, actor, projectID, body.jobModelBody, body.Locales)
+	if err != nil {
 		return nil, 0, err
 	}
-	request := jobCreateRequest{metadata: map[string]string{}, locales: body.Locales, branch: branch}
+	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, projectID, model.modelSource, body.Locales); err != nil {
+		return nil, 0, err
+	}
+	request := jobCreateRequest{metadata: map[string]string{}, locales: body.Locales, branch: branch, jobModel: model}
 	if body.ForceEmpty {
 		request.metadata["forceEmpty"] = "true"
 	}
