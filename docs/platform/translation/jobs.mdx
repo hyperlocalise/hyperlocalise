@@ -133,6 +133,23 @@ Mark done checks that every string of the task has a translation in each of its 
 
 Whoever made the task (or the author of the automation that made it) gets a **Task done** notice, unless they marked it done themselves. When a task is cancelled, its maker and its owner get a **Task cancelled** notice. When a task has no maker, the workspace's localization managers are told instead.
 
+## Check a random sample
+
+Before you deliver a finished task, have a second person check some of its strings. Open the task, and under **Quality check** select **Check a sample**. Choose how much to check (5, 10 or 20% of the strings, picked at random) and who checks it. The person who did the task isn't in the list, and neither are vendors.
+
+The reviewer gets a task of their own, in **My jobs** and in their Inbox. They go through the strings one at a time: **Enter** when there are no errors, **E** to mark one, **B** to go back. An error has a type and a severity, as in [MQM reviews](/platform/help/quality#quality-score), and is about some words or the whole string. They can close the page and go on later.
+
+- **The score** is 100 × (1 − points ÷ words). The points and the pass threshold come from the **Quality score** tab of the project's check settings, as they were when the check started. A critical error fails the sample whatever the score is. Below about 1,000 words, one error moves the score a lot, and the page says so. When a sample can't pass any more, the reviewer can stop early.
+- **Risky strings** are extra: up to 20 strings with the lowest AI quality estimates, if a QA scan has made any. Their errors are listed apart and never change the score, because strings picked for being weak say nothing about the rest.
+
+When the reviewer finishes, whoever started the check gets a notice. If the sample failed, choose one:
+
+- **Send back** opens the task again for the person who did it, who sees the errors on it. AI translations can't be sent back.
+- **Review the rest** gives the reviewer a proofread task on every string nobody has checked.
+- **Check more** adds more random strings, and the score then covers all of them. You can also do this after a pass.
+
+Admins, localization managers and the person who created the task can start a check and decide about it. Everyone who can open the task reads the result, including a vendor who did it. A check approves nothing, so it doesn't count as a review where a project [delivers only after reviews](/platform/projects/settings#choose-when-translations-are-delivered). Each language of a task has a check of its own. Jobs from an external TMS have none.
+
 ## One person per string, step and language
 
 A string can be in only one unfinished task per step and language in a project. Making a translate, post-edit or proofread task, or adding strings to one, is refused when another queued, open or waiting task of the same step and target language already holds any of its strings. A task on a file holds every string of that file. The error names the tasks in the way: finish or cancel them first. A task in another language, or for another step, is fine. Applying a job template makes none of its tasks when one of them is refused.

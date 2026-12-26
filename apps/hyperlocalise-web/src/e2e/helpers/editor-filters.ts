@@ -51,6 +51,14 @@ const ONE_VALUE_FIELDS = {
       asset: filterMessages.typeAsset,
     },
   },
+  repetitions: {
+    field: fieldMessages.repetitions,
+    options: { repeated: fieldMessages.repeated, not_repeated: fieldMessages.notRepeated },
+  },
+  numbers: {
+    field: fieldMessages.numbers,
+    options: { only: fieldMessages.onlyNumbers, not_only: fieldMessages.notOnlyNumbers },
+  },
   translationStatus: {
     field: filterMessages.translationStatus,
     options: {

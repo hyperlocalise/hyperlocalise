@@ -147,6 +147,7 @@ describe("find and replace in the editor", () => {
   );
 
   // @journey editor.replace
+  // @journey editor.replace.preview
   it(
     "replaces regular expression groups, one revision per string",
     async () => {

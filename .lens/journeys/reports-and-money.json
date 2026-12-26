@@ -29,6 +29,12 @@
               "id": "report.words.own",
               "title": "A translator sees their own numbers",
               "who": "Translator"
+            },
+            {
+              "id": "report.words.estimated",
+              "title": "See which numbers are estimates, and where they come from",
+              "who": "Manager",
+              "missing": "No test yet."
             }
           ]
         },

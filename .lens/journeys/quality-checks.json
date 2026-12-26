@@ -75,7 +75,23 @@
       "id": "decide",
       "title": "Decide about a finding",
       "steps": [
-        { "id": "qa.fix", "title": "Fix it in the editor", "who": "Translator" },
+        {
+          "id": "qa.fix",
+          "title": "Fix it in the editor",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "qa.fix.one-click",
+              "title": "Fix a flagged word or term with one click",
+              "who": "Translator"
+            },
+            {
+              "id": "qa.fix.next",
+              "title": "Go from finding to finding with the keyboard",
+              "who": "Translator"
+            }
+          ]
+        },
         {
           "id": "qa.ignore",
           "title": "Ignore it with a reason",
@@ -188,6 +204,28 @@
             },
             { "id": "qa.score.export", "title": "Export to Excel or CSV", "who": "Manager" }
           ]
+        },
+        {
+          "id": "qa.sample",
+          "title": "Have a random sample of a finished task checked",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "qa.sample.back",
+              "title": "It fails, and the task goes back to its translator",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.sample.rest",
+              "title": "It fails, and the reviewer proofreads the rest",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.sample.refused",
+              "title": "Translators can't check their own work, and reviewers don't decide",
+              "who": "Reviewer"
+            }
+          ]
         }
       ]
     },
@@ -258,6 +296,11 @@
             {
               "id": "qa.dictionary.roles",
               "title": "A translator can't change it",
+              "who": "Translator"
+            },
+            {
+              "id": "qa.dictionary.names",
+              "title": "Product names and words from the source are not flagged as misspelt",
               "who": "Translator"
             }
           ]

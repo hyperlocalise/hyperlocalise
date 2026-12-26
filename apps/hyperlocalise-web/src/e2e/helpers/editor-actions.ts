@@ -511,8 +511,15 @@ export async function replyAndResolve(page: Page, question: string, answer: stri
   await button(thread, threadMessages.reopen).waitFor({ timeout: UI_TIMEOUT_MS });
 }
 
-/** Edits the open string's source text from its Source panel. */
-export async function editSourceText(page: Page, sourceText: string) {
+/**
+ * Edits the open string's source text from its Source panel. `keepApproved` ticks "Keep translations
+ * approved", which covers this edit only.
+ */
+export async function editSourceText(
+  page: Page,
+  sourceText: string,
+  { keepApproved = false }: { keepApproved?: boolean } = {},
+) {
   await openPanel(page, "source");
   await button(page, contentEditorSourceTextEditorMessages.edit).click({ timeout: UI_TIMEOUT_MS });
   const source = page.getByRole("textbox", {
@@ -520,6 +527,14 @@ export async function editSourceText(page: Page, sourceText: string) {
     exact: true,
   });
   await source.fill(sourceText);
+  if (keepApproved) {
+    await page
+      .getByRole("checkbox", {
+        name: uiText(contentEditorSourceTextEditorMessages.smallFix),
+        exact: true,
+      })
+      .check();
+  }
   await button(page, contentEditorSourceTextEditorMessages.save).click();
 }
 

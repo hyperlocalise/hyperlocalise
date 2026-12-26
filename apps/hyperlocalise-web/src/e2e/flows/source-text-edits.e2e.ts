@@ -308,6 +308,47 @@ describe("source text edited in the app and the next upload", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.edit.typo
+  it(
+    "keeps the approval when a typo is fixed as a small fix, for that edit only",
+    async () => {
+      const page = getE2ePage();
+      const { projectId } = project;
+      await openContentEditor(page, project, CART);
+      await openRow(editorRow(page, ORIGINAL.open));
+      await editSourceText(page, FIXED, { keepApproved: true });
+      // Same French text, still approved, and not marked as out of date.
+      const fixed = withString(original, "open", { sourceText: FIXED });
+      await vi.waitFor(async () => expect(await readStrings(projectId)).toEqual(fixed), SAVED);
+
+      await openFilesPage(page, project, CART);
+      const { content } = await downloadApprovedTranslations(page, CART, TARGET_LOCALE);
+      expect(JSON.parse(content.toString("utf8"))).toEqual(FRENCH);
+
+      // The file still has the typo. Uploading it again changes nothing.
+      await uploadAndImport(page, project, ORIGINAL);
+      expect(await readStrings(projectId)).toEqual(fixed);
+
+      // The next edit starts without the small fix, so its translation goes to review.
+      await openContentEditor(page, project, CART);
+      await openRow(editorRow(page, FIXED));
+      const reworded = "Show what is in the cart";
+      await editSourceText(page, reworded);
+      await vi.waitFor(
+        async () =>
+          expect(await readStrings(projectId)).toEqual(
+            withString(original, "open", {
+              sourceText: reworded,
+              status: "needs_review",
+              sourceOutdated: true,
+            }),
+          ),
+        SAVED,
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey files.edit.same
   it(
     "takes the same change in the app and in the file as one, with no clash",

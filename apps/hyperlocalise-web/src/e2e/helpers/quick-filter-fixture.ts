@@ -256,11 +256,34 @@ export type QuickSort =
   | "key_desc"
   | "source_length_asc"
   | "source_length_desc"
+  | "source_text_asc"
+  | "source_text_desc"
+  | "target_text_asc"
+  | "target_text_desc"
+  | "target_length_asc"
+  | "target_length_desc"
   | "qa_issues_desc";
 
 /** Characters as Postgres counts them: code points, not UTF-16 units. */
 function length(text: string) {
   return [...text].length;
+}
+
+/** The translation of a string, or undefined where it has none. */
+function translationOf(string: QuickSeedString, locale: QuickLocale) {
+  if (locale === FRENCH) return string.frenchText;
+  return string.states[locale] === "none" ? undefined : `DE ${string.key}`;
+}
+
+/** Compares translations, with the strings that have none last whichever way the rest is sorted. */
+function byTranslation(locale: QuickLocale, compareTexts: (a: string, b: string) => number) {
+  return (a: QuickSeedString, b: QuickSeedString) => {
+    const [first, second] = [translationOf(a, locale), translationOf(b, locale)];
+    if (first === undefined || second === undefined) {
+      return Number(first === undefined) - Number(second === undefined);
+    }
+    return compareTexts(first, second);
+  };
 }
 
 /** The keys in the order a sort puts them, as go-svc orders them. */
@@ -274,6 +297,8 @@ export function sortedQuickKeys(
     return { none: 0, draft: 1, approved: 2 }[string.states[locale]];
   };
   const qaCount = (string: QuickSeedString) => (locale === FRENCH && string.qaIssue ? 1 : 0);
+  const sourceAlphabet = new Intl.Collator("en");
+  const targetAlphabet = new Intl.Collator(locale);
   const compare: Record<QuickSort, (a: QuickSeedString, b: QuickSeedString) => number> = {
     file_order: () => 0,
     file_order_desc: (a, b) => b.position - a.position,
@@ -282,6 +307,12 @@ export function sortedQuickKeys(
     key_desc: (a, b) => (a.key > b.key ? -1 : a.key < b.key ? 1 : 0),
     source_length_asc: (a, b) => length(a.sourceText) - length(b.sourceText),
     source_length_desc: (a, b) => length(b.sourceText) - length(a.sourceText),
+    source_text_asc: (a, b) => sourceAlphabet.compare(a.sourceText, b.sourceText),
+    source_text_desc: (a, b) => sourceAlphabet.compare(b.sourceText, a.sourceText),
+    target_text_asc: byTranslation(locale, (a, b) => targetAlphabet.compare(a, b)),
+    target_text_desc: byTranslation(locale, (a, b) => targetAlphabet.compare(b, a)),
+    target_length_asc: byTranslation(locale, (a, b) => length(a) - length(b)),
+    target_length_desc: byTranslation(locale, (a, b) => length(b) - length(a)),
     qa_issues_desc: (a, b) => qaCount(b) - qaCount(a),
   };
   return [...seed]
