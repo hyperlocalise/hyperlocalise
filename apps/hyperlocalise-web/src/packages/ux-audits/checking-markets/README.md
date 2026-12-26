@@ -1,21 +1,29 @@
 # Checking markets
 
-The first UX audit of a website: choose the markets, watch them being checked, and see what gets in
-a visitor's way in each one.
+A UX audit of a website: choose the markets, watch them being checked, and read what gets in a
+visitor's way in each one.
 
 - `ux-audit-view.tsx`: `UxAuditView`, which shows the screen that fits the audit: the website and its
-  markets, each market while it is checked, or what was found
-- `ux-audit.ts`: the types, and how markets are ordered and labelled
+  markets, each market while it is checked, the report, or one problem
+- `ux-audit.ts`: the types, the score of a market, and the priority and order of problems
 - `site-url.ts`: `parseSiteUrl`, which reads the website people type
 
-The app starts and cancels audits, and passes the latest one:
+The app starts and stops audits, and passes the latest one:
 
 ```tsx
-<UxAuditView audit={audit} markets={markets} onStart={start} onCancel={cancel} />
+<UxAuditView
+  audit={audit}
+  markets={markets}
+  maxMarkets={16}
+  maxPages={100}
+  onStart={start}
+  onCancel={cancel}
+/>
 ```
 
-Two scores decide what shows, and neither is shown on the first results:
+A button shows only when its callback is passed, so a part of the app that isn't built has no button.
 
-- ICE (impact × confidence × ease) picks the one problem to fix first.
-- Friction (impact and confidence only) orders the markets and says which of them work well. Ease is
+- Friction, from impact and confidence, gives a problem its priority and a market its score. Ease is
   left out, so a problem that is hard to fix never makes a market look healthy.
+- ICE (impact × confidence × ease) orders problems of the same priority.
+- A market that wasn't checked completely has no score.

@@ -12,18 +12,20 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn, screen, waitFor } from "storybook/test";
+import { expect, fn, screen } from "storybook/test";
 
 import type { UxAudit } from "./ux-audit";
 import {
+  storyBlockedAudit,
   storyFinishedAudit,
   storyLargeAudit,
   storyMarkets,
+  storyPartlyFinishedAudit,
   storyRunningAudit,
+  storySuggestedIds,
 } from "./ux-audit.fixture";
 import { UxAuditView } from "./ux-audit-view";
 
-const SUGGESTED = ["japan-ja", "germany-de", "france-fr", "brazil-pt"];
 const STEP_MS = 2500;
 
 const meta = {
@@ -34,11 +36,26 @@ const meta = {
   args: {
     audit: null,
     markets: storyMarkets,
-    maxMarkets: 12,
-    onSuggestMarkets: fn(async () => SUGGESTED),
+    maxMarkets: 16,
+    maxPages: 100,
+    offersCheckout: true,
+    offersSchedule: true,
+    onSuggestMarkets: fn(async () => storySuggestedIds),
     onStart: fn(async () => {}),
     onCancel: fn(async () => {}),
-    onVerifySite: fn(),
+    onRetryMarket: fn(async () => {}),
+    onShowHowToAllow: fn(),
+    onCreateIssue: fn(),
+    onDismiss: fn(async () => {}),
+    onCheckAgain: fn(async () => {}),
+    onAddNumbers: fn(),
+    onAddCheckout: fn(),
+    technicalChecks: {
+      passed: 4,
+      toFix: 5,
+      biggest: "changing language sends people to the home page.",
+      onOpen: fn(),
+    },
   },
 } satisfies Meta<typeof UxAuditView>;
 
@@ -48,26 +65,41 @@ type Story = StoryObj<typeof meta>;
 /** Nobody has audited anything yet. The markets fill in once the website is typed. */
 export const Default: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.type(canvas.getByRole("textbox", { name: "Website" }), "acme.example");
+    await userEvent.type(canvas.getByRole("textbox", { name: "Website" }), "tandemnotes.example");
     await userEvent.tab();
     await expect(await canvas.findByRole("button", { name: "Remove Japan" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Check my site" }));
+    await userEvent.click(canvas.getByRole("switch", { name: "Check checkout, as a guest" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Run audit" }));
     await expect(args.onStart).toHaveBeenCalledWith({
-      siteUrl: "https://acme.example/",
-      marketIds: SUGGESTED,
+      siteUrl: "https://tandemnotes.example/",
+      marketIds: storySuggestedIds,
+      includesCheckout: true,
+      repeatsWeekly: true,
     });
   },
 };
 
 /** A workspace that has linked a site doesn't type anything. */
 export const LinkedSite: Story = {
-  args: { initialSite: "acme.example", initialMarketIds: SUGGESTED },
+  args: { initialSite: "tandemnotes.example", initialMarketIds: storySuggestedIds },
+};
+
+/** The markets that fit the website come first, and the list stays open to tick several. */
+export const ChoosingMarkets: Story = {
+  tags: ["!autodocs"],
+  args: LinkedSite.args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Add a market" }));
+    await expect(await screen.findByRole("option", { name: /Japan/ })).toBeChecked();
+    await userEvent.click(screen.getByRole("option", { name: /Canada/ }));
+    await expect(screen.getByRole("option", { name: /Canada/ })).toBeChecked();
+  },
 };
 
 /** What is missing shows under its field. */
 export const NothingEntered: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Check my site" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Run audit" }));
     await expect(canvas.getByText("Enter a website, such as example.com.")).toBeVisible();
     await expect(canvas.getByText("Choose at least one market.")).toBeVisible();
     await expect(args.onStart).not.toHaveBeenCalled();
@@ -76,82 +108,97 @@ export const NothingEntered: Story = {
 
 export const StartFailed: Story = {
   args: {
-    initialSite: "acme.example",
-    initialMarketIds: SUGGESTED,
-    onStart: fn(() => Promise.reject(new Error("A check of this website is running already."))),
+    ...LinkedSite.args,
+    onStart: fn(() => Promise.reject(new Error("An audit of this website is running already."))),
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Check my site" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Run audit" }));
     await expect(
-      await canvas.findByText("A check of this website is running already."),
+      await canvas.findByText("An audit of this website is running already."),
     ).toBeVisible();
   },
 };
 
-/** The markets are checked beside each other, and each shows the last page it opened. */
-export const Checking: Story = {
+/** Each market on one line, with the page and the device that is checked now. */
+export const Running: Story = {
   args: { audit: storyRunningAudit },
 };
 
-/** The first results name one problem to start with. */
-export const FirstResults: Story = {
+/** What needs a person comes first. The report opens from here. */
+export const PartlyFinished: Story = {
+  args: { audit: storyPartlyFinishedAudit },
+};
+
+/** Nothing was checked, so there is no report. */
+export const Blocked: Story = {
+  args: { audit: storyBlockedAudit },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button", { name: "See report" })).not.toBeInTheDocument();
+  },
+};
+
+/** The score of each market, the biggest problem, and the ones to fix after it. */
+export const FirstReport: Story = {
   args: { audit: storyFinishedAudit },
 };
 
-/** Opens the problem to fix first. */
+/** Markets that could not be checked get no score, and the report says so. */
+export const ReportWithoutSomeScores: Story = {
+  tags: ["!autodocs"],
+  args: { audit: storyPartlyFinishedAudit },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "See report" }));
+    await expect(canvas.getByText("2 markets without a score")).toBeVisible();
+  },
+};
+
+export const Problems: Story = {
+  tags: ["!autodocs"],
+  args: { audit: storyFinishedAudit },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("tab", { name: "Problems" }));
+    await expect(await canvas.findByRole("table", { name: "Problems" })).toBeVisible();
+  },
+};
+
+/** A problem beside the same page in a market where it works. */
 export const OneProblem: Story = {
   tags: ["!autodocs"],
   args: { audit: storyFinishedAudit },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "See the problem" }));
-    await waitFor(() =>
-      expect(screen.getByRole("dialog", { name: "Prices show in US dollars" })).toBeVisible(),
+    await userEvent.click(
+      canvas.getByRole("button", { name: "See fix: Prices show in US dollars" }),
     );
+    await expect(
+      await canvas.findByRole("heading", { name: "Prices show in US dollars" }),
+    ).toBeVisible();
   },
 };
 
-export const AllProblems: Story = {
-  tags: ["!autodocs"],
-  args: { audit: storyFinishedAudit },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "See all 5 problems" }));
-    await expect(canvas.getByRole("heading", { name: "All problems" })).toBeVisible();
-  },
-};
-
-export const TwelveMarkets: Story = {
+/** The most markets that one audit can have. */
+export const SixteenMarkets: Story = {
   args: { audit: storyLargeAudit },
 };
 
-/** Nothing was checked, so nothing says that a market works well. */
-export const Blocked: Story = {
-  args: {
-    audit: {
-      ...storyFinishedAudit,
-      status: "failed",
-      markets: storyFinishedAudit.markets.map((run) => ({
-        ...run,
-        status: { code: "not_finished", reason: "blocked" },
-        latestCapture: null,
-        findings: [],
-        pageUrls: [],
-      })),
-    },
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.queryByText("Works well")).not.toBeInTheDocument();
-  },
-};
-
-/** For people who may not run a check. */
+/** For people who may only read, and before the app can do more with a problem. */
 export const ReadOnly: Story = {
-  args: { audit: storyFinishedAudit, onStart: undefined, onCancel: undefined },
+  args: {
+    audit: storyFinishedAudit,
+    onStart: undefined,
+    onCancel: undefined,
+    onCreateIssue: undefined,
+    onDismiss: undefined,
+    onCheckAgain: undefined,
+    onAddNumbers: undefined,
+    onAddCheckout: undefined,
+    technicalChecks: undefined,
+  },
 };
 
-/** All three screens, one after the other, with sample data. Press the button to go on. */
+/** From the start to the report, with sample data. Press the button to go on. */
 export const WholeWay: Story = {
   tags: ["!autodocs"],
-  args: { initialSite: "acme.example", initialMarketIds: SUGGESTED },
+  args: LinkedSite.args,
   render: function WholeWayStory(args) {
     const [audit, setAudit] = useState<UxAudit | null>(null);
     return (
@@ -161,7 +208,10 @@ export const WholeWay: Story = {
         onStart={async () => {
           setAudit(storyRunningAudit);
           setTimeout(
-            () => setAudit((now) => (now?.status === "running" ? storyFinishedAudit : now)),
+            () =>
+              setAudit((now) =>
+                now?.status === "running" ? { ...storyFinishedAudit, id: "audit-done" } : now,
+              ),
             STEP_MS,
           );
         }}

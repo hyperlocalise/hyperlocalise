@@ -27,14 +27,3 @@ export function parseSiteUrl(text: string): string | null {
   if (!url.hostname.includes(".") || !/^[a-z]/i.test(lastPart)) return null;
   return url.href;
 }
-
-/** The path of a page, which is enough where the site is named already. */
-export function pagePath(url: string) {
-  if (!URL.canParse(url)) return url;
-  const { pathname, search } = new URL(url);
-  try {
-    return decodeURI(pathname) + search;
-  } catch {
-    return pathname + search;
-  }
-}

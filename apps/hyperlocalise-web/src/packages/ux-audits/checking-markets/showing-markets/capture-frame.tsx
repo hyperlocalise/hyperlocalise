@@ -15,18 +15,28 @@ import { ImageBrokenIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import { Box } from "@/components/ui/layout/box";
+import { cn } from "@/lib/primitives/cn";
 
 import type { UxAuditCapture, UxAuditRegion } from "../ux-audit";
 
-/** The frame is 4 wide and 5 high, which shows about one phone screen. */
-const FRAME_HEIGHT_PER_WIDTH = 5 / 4;
+/** A frame shows about one screen of the device. */
+const SHAPES = {
+  phone: { heightPerWidth: 19.5 / 9, className: "aspect-[9/19.5]" },
+  desktop: { heightPerWidth: 10 / 16, className: "aspect-[16/10]" },
+} as const;
+/** No phone is wider than this, in CSS pixels. */
+const WIDEST_PHONE = 600;
 /** How much of the frame stays above the marked part. */
 const SPACE_ABOVE_REGION = 0.25;
+
+function shapeOf(capture: UxAuditCapture | null) {
+  return capture && capture.width > WIDEST_PHONE ? SHAPES.desktop : SHAPES.phone;
+}
 
 /** How far down a capture the frame starts, as a share of the capture's height. */
 export function captureOffset(capture: UxAuditCapture, region: UxAuditRegion | null) {
   if (!region) return 0;
-  const visible = (capture.width * FRAME_HEIGHT_PER_WIDTH) / capture.height;
+  const visible = (capture.width * shapeOf(capture).heightPerWidth) / capture.height;
   if (visible >= 1) return 0;
   return Math.min(Math.max(0, region.y - visible * SPACE_ABOVE_REGION), 1 - visible);
 }
@@ -50,7 +60,11 @@ export function CaptureFrame({
     <figure
       role="img"
       aria-label={label}
-      className="relative aspect-[4/5] w-full overflow-hidden rounded-lg border border-border-faint bg-muted"
+      className={cn(
+        "relative mx-auto w-full overflow-hidden rounded-xl border border-gray-alpha-500 bg-muted",
+        shapeOf(capture) === SHAPES.phone && "max-w-60",
+        shapeOf(capture).className,
+      )}
     >
       {shows ? (
         <div
@@ -70,7 +84,7 @@ export function CaptureFrame({
           />
           {region ? (
             <div
-              className="absolute rounded-md ring-3 ring-destructive"
+              className="absolute rounded-md ring-2 ring-destructive"
               style={{
                 left: percent(region.x),
                 top: percent(region.y),

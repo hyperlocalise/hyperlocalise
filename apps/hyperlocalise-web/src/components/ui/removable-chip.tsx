@@ -19,9 +19,15 @@ import { cn } from "@/lib/primitives/cn";
 const toneClassNames = {
   primary: "border-transparent bg-primary-muted text-primary",
   neutral: "border-border bg-muted-faint text-foreground",
+  secondary: "border-transparent bg-secondary text-secondary-foreground",
 } as const;
 
 export type RemovableChipTone = keyof typeof toneClassNames;
+
+const sizeClassNames = {
+  default: { chip: "h-6 rounded-full border ps-2.5 text-xs", remove: "size-6" },
+  large: { chip: "h-7 rounded-lg border ps-2.5 text-sm", remove: "size-7" },
+} as const;
 
 export type RemovableChipProps = {
   /** What was chosen, such as `German`. A long value is cut off and shown in full in a tooltip. */
@@ -35,8 +41,13 @@ export type RemovableChipProps = {
   /** Leave it out for people who can't change the choice, and the chip has no button. */
   onRemove?: () => void;
   disabled?: boolean;
-  /** `primary` for a filter that is on, `neutral` for a value in a form or a setting. */
+  /**
+   * `primary` for a filter that is on, `neutral` for a value in a setting, `secondary` for a value
+   * inside a field that has a border of its own.
+   */
   tone?: RemovableChipTone;
+  /** `large` has the text size of a form, for chips inside a field. */
+  size?: keyof typeof sizeClassNames;
 };
 
 /**
@@ -52,6 +63,7 @@ export function RemovableChip({
   onRemove,
   disabled,
   tone = "primary",
+  size = "default",
 }: RemovableChipProps) {
   return (
     <Tooltip whenTruncated>
@@ -60,7 +72,8 @@ export function RemovableChip({
           <span
             data-slot="removable-chip"
             className={cn(
-              "inline-flex h-6 max-w-72 min-w-0 items-center gap-1 rounded-full border ps-2.5 text-xs",
+              "inline-flex max-w-72 min-w-0 items-center gap-1",
+              sizeClassNames[size].chip,
               onRemove ? "pe-0" : "pe-2.5",
               toneClassNames[tone],
             )}
@@ -77,7 +90,10 @@ export function RemovableChip({
             aria-label={removeLabel}
             disabled={disabled}
             onClick={onRemove}
-            className="relative -my-px -me-px inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background"
+            className={cn(
+              "relative -my-px -me-px inline-flex shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background",
+              sizeClassNames[size].remove,
+            )}
           >
             <XIcon className="size-3" aria-hidden />
           </button>
