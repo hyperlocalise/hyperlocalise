@@ -731,6 +731,7 @@ func (h *handler) gitlabArchive(w http.ResponseWriter, r *http.Request) {
 		writeGitLabEgressError(w, http.StatusServiceUnavailable, "gitlab_archive_unavailable", "GitLab repository archiving is unavailable")
 		return
 	}
+	extendWriteDeadline(w, gitlabArchiveTimeout)
 	ctx, cancel := context.WithTimeout(r.Context(), gitlabArchiveTimeout)
 	defer cancel()
 	archive, fileCount, usedDepth, err := archiveGitLabRepository(ctx, base, req, depth)

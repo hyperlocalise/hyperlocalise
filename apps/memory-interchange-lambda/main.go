@@ -52,6 +52,11 @@ const (
 	databaseConnectionTimeout     = 5 * time.Second
 	databaseInitializationTimeout = 10 * time.Second
 	interchangeTimeout            = 14 * time.Minute
+	// saveFailureTime is what a run leaves of the function's time, so that a run that took too long
+	// can still be marked as failed.
+	saveFailureTime = 15 * time.Second
+	// maxReceives matches the queue's max_receive_count: nothing delivers the message after that.
+	maxReceives = 5
 )
 
 func (h *memoryInterchangeHandler) Handle(ctx context.Context, event events.SQSEvent) (batchResponse, error) {
@@ -85,8 +90,15 @@ func (h *memoryInterchangeHandler) interchangeRecord(ctx context.Context, pool *
 
 	runCtx, cancel := context.WithTimeout(ctx, interchangeTimeout)
 	defer cancel()
+	if deadline, ok := ctx.Deadline(); ok {
+		runCtx, cancel = context.WithDeadline(runCtx, deadline.Add(-saveFailureTime))
+		defer cancel()
+	}
 	outcome, err := processMemoryInterchangeRun(runCtx, pool, h.objects, message)
 	if err != nil {
+		if lambdalog.ReceiveCount(record) >= maxReceives && !isPermanentMemoryInterchangeFailure(err) {
+			giveUpMemoryInterchangeRun(ctx, pool, message.AttemptID, err)
+		}
 		return runFailure(err)
 	}
 	switch outcome {

@@ -334,6 +334,7 @@ func (api *projectAPI) handleWith(
 		if liveTMSRequest(r) {
 			timeout = tmsLiveRequestTimeout
 		}
+		extendWriteDeadline(w, timeout)
 		ctx, cancel := context.WithTimeout(r.Context(), timeout)
 		defer cancel()
 		r = r.WithContext(ctx)

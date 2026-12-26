@@ -418,6 +418,7 @@ go_library(
         "workspace-settings.go",
         "workspace-settings-validation.go",
         "workspace_access.go",
+        "write-deadline.go",
     ],
     embedsrcs = ["workspace-identity-profanity-en.txt"],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/go-svc",
@@ -1018,6 +1019,7 @@ go_integration_test(
         "workspace-settings_test.go",
         "workspace_access_test.go",
         "workspace_product_test.go",
+        "write-deadline_test.go",
     ],
     data = glob(["testdata/**"]) + [
         "//internal/contenteditor:sources",  # keep

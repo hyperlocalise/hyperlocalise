@@ -1,9 +1,12 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
@@ -28,9 +31,15 @@ func (f glossaryFixture) manyConcepts(t *testing.T, mode, prefix string) string 
 // deliver hands the run's message to the worker, and reports whether SQS has to deliver it again.
 func (f glossaryFixture) deliver(t *testing.T, runID string) (again bool) {
 	t.Helper()
+	return f.deliverNth(t.Context(), t, runID, 1)
+}
+
+// deliverNth is deliver for the message's nth delivery.
+func (f glossaryFixture) deliverNth(ctx context.Context, t *testing.T, runID string, nth int) (again bool) {
+	t.Helper()
 	handler := &glossaryInterchangeHandler{logger: discardLogger(), database: &databaseConnection{pool: f.pool}, objects: f.objects}
-	response, err := handler.Handle(t.Context(), events.SQSEvent{Records: []events.SQSMessage{
-		{MessageId: "import", Body: `{"schemaVersion":1,"runId":"` + runID + `","operation":"import"}`},
+	response, err := handler.Handle(ctx, events.SQSEvent{Records: []events.SQSMessage{
+		{MessageId: "import", Attributes: map[string]string{"ApproximateReceiveCount": strconv.Itoa(nth)}, Body: `{"schemaVersion":1,"runId":"` + runID + `","operation":"import"}`},
 	}})
 	require.NoError(t, err)
 	return len(response.BatchItemFailures) > 0
@@ -141,4 +150,46 @@ func TestGlossaryImportLeftRunningIsPickedUpAgain(t *testing.T) {
 	require.False(t, f.deliver(t, runID))
 	require.Equal(t, "completed", f.state(t, runID).Status)
 	require.Equal(t, lostConnectionConcepts, f.conceptCount(t))
+}
+
+// Nothing delivers the message again after the last time, so the run has to end there.
+func TestGlossaryImportFailsOnItsLastDelivery(t *testing.T) {
+	f := newGlossaryFixture(t)
+	runID := f.queueRun(t, "import", "csv", "create", "glossary-interchange/missing.csv", `{}`)
+
+	require.True(t, f.deliverNth(t.Context(), t, runID, maxReceives-1))
+	require.Equal(t, "queued", f.state(t, runID).Status)
+
+	require.True(t, f.deliverNth(t.Context(), t, runID, maxReceives), "the message goes to the dead-letter queue")
+	state := f.state(t, runID)
+	require.Equal(t, "failed", state.Status)
+	require.Equal(t, "glossary_interchange_failed", *state.ErrorCode)
+	var ended bool
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select completed_at is not null and processing_started_at is null from glossary_import_runs where id=$1`, runID).Scan(&ended))
+	require.True(t, ended)
+}
+
+// The function's own time runs out during the last delivery.
+func TestGlossaryImportOutOfTimeOnItsLastDelivery(t *testing.T) {
+	f := newGlossaryFixture(t)
+	runID := f.manyConcepts(t, "create", "Term")
+	ctx, cancel := context.WithTimeout(t.Context(), saveFailureTime+20*time.Millisecond)
+	defer cancel()
+
+	require.True(t, f.deliverNth(ctx, t, runID, maxReceives))
+	require.Equal(t, "failed", f.state(t, runID).Status)
+	var message string
+	require.NoError(t, f.pool.QueryRow(t.Context(), `select error_message from glossary_import_runs where id=$1`, runID).Scan(&message))
+	require.Equal(t, interruptedMessage, message)
+}
+
+// The import was saved on the last delivery, and only the answer to the commit was lost.
+func TestGlossaryImportSavedOnItsLastDelivery(t *testing.T) {
+	f := newGlossaryFixture(t)
+	runID := f.manyConcepts(t, "create", "Term")
+	broken := f
+	broken.pool = testenv.PoolWithHook(t, "commit", 1, testenv.LoseCommitReply)
+
+	require.True(t, broken.deliverNth(t.Context(), t, runID, maxReceives))
+	require.Equal(t, "completed", f.state(t, runID).Status)
 }
