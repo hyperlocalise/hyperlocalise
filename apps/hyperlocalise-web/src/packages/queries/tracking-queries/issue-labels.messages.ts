@@ -95,4 +95,9 @@ export const issueLabelMessages = defineMessages({
     id: "WUFTI428rT",
     description: "Issue Sheet link kind for a manually created issue",
   },
+  allLanguages: {
+    defaultMessage: "All languages",
+    id: "KLcmuUqhSs",
+    description: "The language of a query that is about a string in every language",
+  },
 });

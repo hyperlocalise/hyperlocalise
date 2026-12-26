@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { queriesInLanguages } from "@/lib/projects/issue-sheet/query-languages";
 import { awaitsSourceReviewSql } from "@/lib/projects/source-review/source-review";
 import { and, or, sql, type SQL } from "drizzle-orm";
 
@@ -239,7 +240,7 @@ function nativeHasIssuesSql(
       where ${schema.issueSheetIssues.translationKeyId} = ${schema.projectTranslationKeys.id}
         and ${schema.issueSheetIssues.organizationId} = ${input.organizationId}
         and ${schema.issueSheetIssues.projectId} = ${input.projectId}
-        and ${schema.issueSheetIssues.targetLocale} = ${input.targetLocale}
+        and ${queriesInLanguages([input.targetLocale])}
         and ${schema.issueSheetIssues.status} in ('open', 'in_progress')
         ${issueTypeSql}
     )

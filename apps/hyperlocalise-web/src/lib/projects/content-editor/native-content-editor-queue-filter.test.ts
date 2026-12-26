@@ -226,6 +226,13 @@ describe("nativeQueueFilterCondition", () => {
     }
   });
 
+  it("finds the queries of the language and those for all languages of the string", () => {
+    const condition = nativeQueueFilterCondition({ ...scope, queueFilter: "has_issues" })!;
+    expect(new PgDialect().sqlToQuery(condition).sql.replaceAll('"', "")).toMatch(
+      /\(issue_sheet_issues\.target_locale in \(\$\d+\) or \(issue_sheet_issues\.target_locale is null and issue_sheet_issues\.translation_key_id is not null\)\)/,
+    );
+  });
+
   it("builds comment presence SQL for the preset and advanced without invert", () => {
     const withComments = filterSql({ ...scope, queueFilter: "with_comments" });
     expect(withComments).toContain("exists (");

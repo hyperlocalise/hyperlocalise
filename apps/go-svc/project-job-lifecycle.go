@@ -15,6 +15,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -421,14 +422,14 @@ func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scop
 				map[string]any{"count": findings})
 		}
 		if !options.acknowledgeOpenQueries {
-			queries, err := countOpenQueries(ctx, tx, actor.organizationID, job)
+			open, err := countOpenQueries(ctx, tx, actor.organizationID, job)
 			if err != nil {
 				return err
 			}
-			if queries > 0 {
+			if open > 0 {
 				return projectFailureDetails(http.StatusConflict, "open_queries",
-					fmt.Sprintf("%d open queries remain on this task's languages. Answer them first, or mark it done again with acknowledgeOpenQueries set to true", queries),
-					map[string]any{"count": queries})
+					fmt.Sprintf("%d open queries remain on this task's languages. Answer them first, or mark it done again with acknowledgeOpenQueries set to true", open),
+					map[string]any{"count": open})
 			}
 		}
 	}
@@ -684,15 +685,16 @@ func countOpenMustFixFindings(ctx context.Context, tx pgx.Tx, organizationID str
 	return count, nil
 }
 
-// countOpenQueries counts the project's open queries on the task's languages.
+// countOpenQueries counts the project's open queries on the task's languages, with the ones about a
+// string in every language.
 func countOpenQueries(ctx context.Context, tx pgx.Tx, organizationID string, job actionJob) (int, error) {
 	if len(job.TargetLocales) == 0 {
 		return 0, nil
 	}
 	var count int
-	if err := tx.QueryRow(ctx, `select count(*) from issue_sheet_issues
+	if err := tx.QueryRow(ctx, `select count(*) from issue_sheet_issues i
         where organization_id = $1 and project_id = $2 and status in ('open', 'in_progress')
-            and target_locale = any($3::text[])`,
+            and `+queries.InLanguageSQL("any($3::text[])"),
 		organizationID, job.projectID(), job.TargetLocales).Scan(&count); err != nil {
 		return 0, fmt.Errorf("count open queries: %w", err)
 	}

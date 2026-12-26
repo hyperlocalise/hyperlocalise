@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
@@ -524,7 +525,7 @@ func editorCatHasIssuesSQL(orgN, projectN, localeN, issueTypeN int) string {
             exists (
                 select 1 from issue_sheet_issues i
                 where i.translation_key_id = k.id and i.organization_id=$` + strconv.Itoa(orgN) + `
-                  and i.project_id=$` + strconv.Itoa(projectN) + ` and i.target_locale=$` + strconv.Itoa(localeN) + `
+                  and i.project_id=$` + strconv.Itoa(projectN) + ` and ` + queries.InLanguageSQL("$"+strconv.Itoa(localeN)) + `
                   and i.status in ('open', 'in_progress')` + issueTypeSQL + `
             )
             or exists (

@@ -71,3 +71,14 @@ export const AgentWorking: Story = {
     },
   },
 };
+
+/** A query about a string that names no language is about the string in every language. */
+export const AllLanguages: Story = {
+  args: { issue: { ...answeredIssueFixture, targetLocale: null } },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /All languages/ }));
+    await expect(await screen.findByRole("option", { name: /All languages/ })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("option", { name: /French/ }));
+    await expect(args.onChange).toHaveBeenCalledWith({ targetLocale: "fr-FR" });
+  },
+};

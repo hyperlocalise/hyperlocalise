@@ -794,6 +794,9 @@ paths:
           schema: { type: string, enum: [P0, P1, P2] }
         - name: locale
           in: query
+          description: >-
+            A target language. Queries about a string that name no language are about the string in
+            every language, so they are returned too.
           schema: { type: string, maxLength: 32 }
         - name: assignee
           in: query
