@@ -18,11 +18,8 @@ import {
   BinocularsIcon,
   BrainIcon,
   CaretDownIcon,
-  ChatTextIcon,
-  CheckSquareIcon,
   EnvelopeIcon,
   FoldersIcon,
-  GitBranchIcon,
   GlobeIcon,
   type Icon,
   ListMagnifyingGlassIcon,
@@ -31,7 +28,6 @@ import {
   PlusIcon,
   TranslateIcon,
   TrashIcon,
-  UploadSimpleIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
@@ -45,6 +41,7 @@ import {
   siGoogleanalytics,
   siLinear,
   siMeta,
+  siModelcontextprotocol,
   siSemrush,
   siCrowdin,
   siContentful,
@@ -59,7 +56,7 @@ import {
 
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
-import { IntegrationsIcon } from "@/components/ui/app-icons";
+import { GuidelineIcon, JobsIcon, QueriesIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -333,6 +330,10 @@ function AutomationToolMenuIcon({
   }
 
   return <MagnifyingGlassIcon className="size-4" />;
+}
+
+function AhrefsToolIcon() {
+  return <IntegrationLogo src="/images/ahrefs-logo.svg" className={BRAND_ICON_CLASS} />;
 }
 
 function defaultCrowdinProjectId(
@@ -1188,7 +1189,7 @@ function AddToolMenu({
               disabled={form.knowledgeEnabled || !knowledgeAvailable}
               onClick={() => onChange({ ...form, knowledgeEnabled: true })}
             >
-              <BrainIcon className={BUILT_IN_MENU_ICON_CLASS} />
+              <GuidelineIcon className={BUILT_IN_MENU_ICON_CLASS} />
               <FormattedMessage {...automationEditorMessages.memories} />
               {form.knowledgeEnabled ? (
                 <DropdownMenuHint>
@@ -1253,7 +1254,7 @@ function AddToolMenu({
                     });
                   }}
                 >
-                  <GitBranchIcon className="size-4" />
+                  <AutomationToolMenuIcon icon={siGithub} />
                   <FormattedMessage {...automationEditorMessages.useGithubRepo} />
                   {form.githubEnabled && form.githubMode === "agent" ? (
                     <DropdownMenuHint>
@@ -1293,7 +1294,7 @@ function AddToolMenu({
                     });
                   }}
                 >
-                  <GitBranchIcon className="size-4" />
+                  <AutomationToolMenuIcon icon={siGithub} />
                   <FormattedMessage {...automationEditorMessages.githubSyncWorkflows} />
                   {form.githubEnabled && form.githubMode === "sync" ? (
                     <DropdownMenuHint>
@@ -1328,7 +1329,7 @@ function AddToolMenu({
                     });
                   }}
                 >
-                  <ChatTextIcon className="size-4" />
+                  <AutomationToolMenuIcon icon={siGithub} />
                   <FormattedMessage {...automationEditorMessages.commentOnPullRequest} />
                   {form.githubCommentEnabled ? (
                     <DropdownMenuHint>
@@ -1861,7 +1862,7 @@ function AddToolMenu({
             </DropdownMenuItem>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <UploadSimpleIcon className={BUILT_IN_MENU_ICON_CLASS} />
+                <JobsIcon className={BUILT_IN_MENU_ICON_CLASS} />
                 <Box tagName="span" minWidth="0" flexSize="grow">
                   <FormattedMessage {...automationEditorMessages.jobsToolsMenu} />
                 </Box>
@@ -1879,7 +1880,7 @@ function AddToolMenu({
                     })
                   }
                 >
-                  <UploadSimpleIcon className={BUILT_IN_MENU_ICON_CLASS} />
+                  <JobsIcon className={BUILT_IN_MENU_ICON_CLASS} />
                   <FormattedMessage {...automationEditorMessages.createJob} />
                   {form.createNativeTmsJobEnabled ? (
                     <DropdownMenuHint>
@@ -1915,7 +1916,7 @@ function AddToolMenu({
             </DropdownMenuSub>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <CheckSquareIcon className={BUILT_IN_MENU_ICON_CLASS} />
+                <QueriesIcon className={BUILT_IN_MENU_ICON_CLASS} />
                 <Box tagName="span" minWidth="0" flexSize="grow">
                   <FormattedMessage {...automationEditorMessages.issuesToolsMenu} />
                 </Box>
@@ -1925,7 +1926,7 @@ function AddToolMenu({
                   disabled={form.listIssuesEnabled}
                   onClick={() => onChange({ ...form, listIssuesEnabled: true })}
                 >
-                  <CheckSquareIcon className={BUILT_IN_MENU_ICON_CLASS} />
+                  <QueriesIcon className={BUILT_IN_MENU_ICON_CLASS} />
                   <FormattedMessage {...automationEditorMessages.listIssues} />
                   {form.listIssuesEnabled ? (
                     <DropdownMenuHint>
@@ -1937,7 +1938,7 @@ function AddToolMenu({
                   disabled={form.createIssueEnabled}
                   onClick={() => onChange({ ...form, createIssueEnabled: true })}
                 >
-                  <CheckSquareIcon className={BUILT_IN_MENU_ICON_CLASS} />
+                  <QueriesIcon className={BUILT_IN_MENU_ICON_CLASS} />
                   <FormattedMessage {...automationEditorMessages.createIssue} />
                   {form.createIssueEnabled ? (
                     <DropdownMenuHint>
@@ -1951,7 +1952,7 @@ function AddToolMenu({
               disabled={form.mcpEnabled || !mcpConnected}
               onClick={() => onChange({ ...form, mcpEnabled: true })}
             >
-              <IntegrationsIcon className="size-4" />
+              <AutomationToolMenuIcon icon={siModelcontextprotocol} />
               <FormattedMessage {...automationEditorMessages.mcpServer} />
               {form.mcpEnabled ? (
                 <DropdownMenuHint>
@@ -1999,7 +2000,7 @@ function AddToolMenu({
               disabled={form.ahrefsEnabled || !ahrefsConnected}
               onClick={() => onChange({ ...form, ahrefsEnabled: true })}
             >
-              <AutomationToolMenuIcon />
+              <AhrefsToolIcon />
               <FormattedMessage {...automationEditorMessages.ahrefs} />
               {form.ahrefsEnabled ? (
                 <DropdownMenuHint>
@@ -2190,8 +2191,8 @@ const SKILL_BRAND_ICONS: Partial<Record<WorkspaceAutomationSkillTool, SimpleIcon
 
 const SKILL_TOOL_ICONS: Partial<Record<WorkspaceAutomationSkillTool, Icon>> = {
   use_web_search: GlobeIcon,
-  create_native_tms_job: UploadSimpleIcon,
-  list_issues: CheckSquareIcon,
+  create_native_tms_job: JobsIcon,
+  list_issues: QueriesIcon,
   notify_email: EnvelopeIcon,
 };
 
@@ -2615,7 +2616,7 @@ function ToolsSettings({
       <EditorPanel>
         {form.knowledgeEnabled ? (
           <EditorRow
-            icon={<BrainIcon className="size-4" />}
+            icon={<GuidelineIcon className="size-4" />}
             tone="builtIn"
             title={<FormattedMessage {...automationEditorMessages.memories} />}
             description={
@@ -2667,7 +2668,7 @@ function ToolsSettings({
 
         {form.githubEnabled && form.githubMode === "agent" ? (
           <EditorRow
-            icon={<GitBranchIcon className="size-4" />}
+            icon={<AutomationToolMenuIcon icon={siGithub} />}
             tone="external"
             title={<FormattedMessage {...automationEditorMessages.useGithubRepo} />}
             description={
@@ -2773,7 +2774,7 @@ function ToolsSettings({
 
         {form.githubEnabled && form.githubMode === "sync" ? (
           <EditorRow
-            icon={<GitBranchIcon className="size-4" />}
+            icon={<AutomationToolMenuIcon icon={siGithub} />}
             tone="external"
             title={<FormattedMessage {...automationEditorMessages.githubSyncWorkflows} />}
             description={
@@ -2853,7 +2854,7 @@ function ToolsSettings({
 
         {form.githubCommentEnabled ? (
           <EditorRow
-            icon={<ChatTextIcon className="size-4" />}
+            icon={<AutomationToolMenuIcon icon={siGithub} />}
             tone="external"
             title={
               <>
@@ -3731,7 +3732,7 @@ function ToolsSettings({
 
         {form.createNativeTmsJobEnabled ? (
           <EditorRow
-            icon={<UploadSimpleIcon className="size-4" />}
+            icon={<JobsIcon className="size-4" />}
             tone="builtIn"
             title={<FormattedMessage {...automationEditorMessages.createJob} />}
             description={<FormattedMessage {...automationEditorMessages.createJobDescription} />}
@@ -3825,7 +3826,7 @@ function ToolsSettings({
 
         {form.listIssuesEnabled ? (
           <EditorRow
-            icon={<CheckSquareIcon className="size-4" />}
+            icon={<QueriesIcon className="size-4" />}
             tone="builtIn"
             title={<FormattedMessage {...automationEditorMessages.listIssues} />}
             description={<FormattedMessage {...automationEditorMessages.listIssuesDescription} />}
@@ -3842,7 +3843,7 @@ function ToolsSettings({
 
         {form.createIssueEnabled ? (
           <EditorRow
-            icon={<CheckSquareIcon className="size-4" />}
+            icon={<QueriesIcon className="size-4" />}
             tone="builtIn"
             title={<FormattedMessage {...automationEditorMessages.createIssue} />}
             description={<FormattedMessage {...automationEditorMessages.createIssueDescription} />}
@@ -3859,7 +3860,7 @@ function ToolsSettings({
 
         {form.mcpEnabled ? (
           <EditorRow
-            icon={<IntegrationsIcon className="size-4" />}
+            icon={<AutomationToolMenuIcon icon={siModelcontextprotocol} />}
             tone="external"
             title={<FormattedMessage {...automationEditorMessages.mcpServer} />}
             description={
@@ -4064,7 +4065,7 @@ function ToolsSettings({
 
         {form.ahrefsEnabled ? (
           <EditorRow
-            icon={<AutomationToolMenuIcon />}
+            icon={<AhrefsToolIcon />}
             tone="external"
             title={<FormattedMessage {...automationEditorMessages.ahrefs} />}
             description={
