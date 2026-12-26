@@ -1265,11 +1265,9 @@ describe("ContentEditorSideBySideRow", () => {
     renderRow({ segment, isDirty: false, onToggleLocked: vi.fn() });
 
     expect(
-      screen.getByText(
-        "This string isn't in your task for this language, so you can only read it.",
-      ),
+      screen.getByText("This string isn't in your job for this language, so you can only read it."),
     ).toBeInTheDocument();
-    expect(screen.getByText("Not in your task")).toBeInTheDocument();
+    expect(screen.getByText("Not in your job")).toBeInTheDocument();
     expect(screen.queryByText("Locked")).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Approve/i })).not.toBeInTheDocument();
@@ -1410,7 +1408,7 @@ describe("ContentEditorSideBySideRow in Compact density", () => {
 
     expect(
       screen.getByRole("img", {
-        name: "This string isn't in your task for this language, so you can only read it.",
+        name: "This string isn't in your job for this language, so you can only read it.",
       }),
     ).toBeInTheDocument();
     expect(

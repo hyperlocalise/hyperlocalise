@@ -323,7 +323,7 @@ describe("describeWorkWhatRows", () => {
     expect(describeWorkWhatRows(intl, config, lookups)).toEqual([
       { label: "Files", value: "From this run", needsChoice: false },
       { label: "Languages", value: "All languages", needsChoice: false },
-      { label: "One task for", value: "Each language" },
+      { label: "One job for", value: "Each language" },
     ]);
   });
 
