@@ -18,6 +18,8 @@ import { Box } from "@/components/ui/layout/box";
 
 import { analyzeCatMessageFormat } from "@/packages/strings/showing-messages/message-format";
 
+import { ShowSpacesProvider } from "@/packages/strings/showing-messages/hidden-character-marks";
+
 import { ContentEditorIcuStructureSummary } from "./icu-structure";
 import { ContentEditorTargetEditor } from "./translation-field";
 
@@ -73,6 +75,35 @@ export const RightToLeft: Story = {
 
 export const Disabled: Story = {
   args: { sourceText: "Save changes", value: "Änderungen speichern", disabled: true },
+};
+
+/** Characters that look like a space, or like nothing, are always marked. Point at one for its name. */
+export const HiddenCharacters: Story = {
+  args: {
+    sourceText: "100\u00a0km, 20\u202f%",
+    value:
+      "100\u00a0km und 20\u202f% von Zero\u200bWidth,\tDonau\u00addampf\u00adschiff\u200e und Ende",
+    locale: "de-DE",
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByRole("textbox");
+    await expect(canvasElement.querySelectorAll("[data-hidden-character]")).toHaveLength(7);
+  },
+};
+
+/** With "Spaces and line breaks" on in the View menu. */
+export const SpacesAndLineBreaks: Story = {
+  args: {
+    sourceText: "Two  lines",
+    value: "Zwei  Leerzeichen, 100\u00a0km \n\nund eine\u3000Zeile",
+  },
+  decorators: [
+    (Story) => (
+      <ShowSpacesProvider value>
+        <Story />
+      </ShowSpacesProvider>
+    ),
+  ],
 };
 
 export const PluralStructure: Story = {
