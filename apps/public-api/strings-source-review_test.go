@@ -52,9 +52,9 @@ func TestSourceChangeKeepsApprovedTranslationsWhenTheProjectSaysSo(t *testing.T)
 
 	title := f.createString(t, "", "home.title", "Home", nil)
 	f.insertTranslation(t, title.ID, "fr", "Accueil", "approved")
-	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: ptr("Home page")})
+	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: new("Home page")})
 	require.NoError(t, err)
-	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "home.title", SourceText: ptr("Start page")}})
+	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "home.title", SourceText: new("Start page")}})
 	require.NoError(t, err)
 	status, _, reviewed := f.translationState(t, title.ID, "fr")
 	require.Equal(t, "approved", status)
@@ -73,7 +73,7 @@ func TestSourceChangeSendsApprovedTranslationsToReviewByDefault(t *testing.T) {
 
 	title := f.createString(t, "", "home.title", "Home", nil)
 	f.insertTranslation(t, title.ID, "fr", "Accueil", "approved")
-	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: ptr("Home page")})
+	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: new("Home page")})
 	require.NoError(t, err)
 	status, _, _ := f.translationState(t, title.ID, "fr")
 	require.Equal(t, "needs_review", status)
@@ -89,14 +89,14 @@ func TestSourceChangeSendsApprovedTranslationsToReview(t *testing.T) {
 	f.insertTranslation(t, title.ID, "de", "Startseite", "draft")
 
 	// The same source text, or other fields alone, leave the review state alone.
-	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: ptr("Home"), Context: optionalString{Set: true, Value: ptr("Header")}})
+	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: new("Home"), Context: optionalString{Set: true, Value: new("Header")}})
 	require.NoError(t, err)
 	status, _, reviewed := f.translationState(t, title.ID, "fr")
 	require.Equal(t, "approved", status)
 	require.True(t, reviewed)
 	require.Empty(t, f.revisionStatuses(t, title.ID, "fr"))
 
-	_, err = f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: ptr("Home page")})
+	_, err = f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: new("Home page")})
 	require.NoError(t, err)
 	status, text, reviewed := f.translationState(t, title.ID, "fr")
 	require.Equal(t, "needs_review", status)
@@ -112,8 +112,8 @@ func TestSourceChangeSendsApprovedTranslationsToReview(t *testing.T) {
 	footer := f.createString(t, "", "home.footer", "Footer", nil)
 	f.insertTranslation(t, footer.ID, "fr", "Pied de page", "approved")
 	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{
-		{Key: "home.cta", SourceText: ptr("Get started")},
-		{Key: "home.footer", SourceText: ptr("Footer"), MaxLength: optionalInt{Set: true, Value: ptr(20)}},
+		{Key: "home.cta", SourceText: new("Get started")},
+		{Key: "home.footer", SourceText: new("Footer"), MaxLength: optionalInt{Set: true, Value: new(20)}},
 	})
 	require.NoError(t, err)
 	status, _, _ = f.translationState(t, cta.ID, "fr")
@@ -130,9 +130,9 @@ func TestSourceChangeKeepApprovedSkipsTheReset(t *testing.T) {
 
 	title := f.createString(t, "", "home.title", "Hom", nil)
 	f.insertTranslation(t, title.ID, "fr", "Accueil", "approved")
-	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: ptr("Home"), KeepApproved: true})
+	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: new("Home"), KeepApproved: true})
 	require.NoError(t, err)
-	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "home.title", SourceText: ptr("Home!"), KeepApproved: true}})
+	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "home.title", SourceText: new("Home!"), KeepApproved: true}})
 	require.NoError(t, err)
 	status, _, reviewed := f.translationState(t, title.ID, "fr")
 	require.Equal(t, "approved", status)
@@ -148,7 +148,7 @@ func TestSourceChangeLeavesOtherStatusesAndWhitespaceAlone(t *testing.T) {
 	title := f.createString(t, "", "home.title", "Home", nil)
 	f.insertTranslation(t, title.ID, "fr", "Accueil", "needs_review")
 	f.insertTranslation(t, title.ID, "de", "Startseite", "rejected")
-	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: ptr("Home page")})
+	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: new("Home page")})
 	require.NoError(t, err)
 	status, _, _ := f.translationState(t, title.ID, "fr")
 	require.Equal(t, "needs_review", status)
@@ -167,10 +167,10 @@ func TestSourceChangeLeavesOtherStatusesAndWhitespaceAlone(t *testing.T) {
 		require.NoError(t, f.pool.QueryRow(ctx, `SELECT source_text FROM project_translation_keys WHERE id = $1`, total.ID).Scan(&stored))
 		return stored
 	}
-	_, err = f.store.updateString(ctx, f.actor, f.project, total.ID, stringPatch{SourceText: ptr("Total:")})
+	_, err = f.store.updateString(ctx, f.actor, f.project, total.ID, stringPatch{SourceText: new("Total:")})
 	require.NoError(t, err)
 	require.Equal(t, "Total: ", storedText())
-	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "cart.total", SourceText: ptr("Total:")}})
+	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "cart.total", SourceText: new("Total:")}})
 	require.NoError(t, err)
 	require.Equal(t, "Total: ", storedText())
 	status, _, _ = f.translationState(t, total.ID, "fr")
@@ -207,26 +207,26 @@ func TestSourceTextOfFileStringsIsEditableOnlyWithTheSetting(t *testing.T) {
 
 	// Off: a file's next import would replace the edit, so it is refused; the same text, or the
 	// same text with other spaces around it (the API trims), is not an edit.
-	_, err := f.store.updateString(ctx, f.actor, f.project, inFile.ID, stringPatch{SourceText: ptr("Home page")})
+	_, err := f.store.updateString(ctx, f.actor, f.project, inFile.ID, stringPatch{SourceText: new("Home page")})
 	require.ErrorIs(t, err, errSourceTextNotEditable)
-	_, err = f.store.updateString(ctx, f.actor, f.project, inFile.ID, stringPatch{SourceText: ptr("Home"), Context: optionalString{Set: true, Value: ptr("Header")}})
+	_, err = f.store.updateString(ctx, f.actor, f.project, inFile.ID, stringPatch{SourceText: new("Home"), Context: optionalString{Set: true, Value: new("Header")}})
 	require.NoError(t, err)
 	filePath := "locales/en.json"
-	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "home.title", FilePath: &filePath, SourceText: ptr("Start")}})
+	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "home.title", FilePath: &filePath, SourceText: new("Start")}})
 	require.ErrorIs(t, err, errSourceTextNotEditable)
 	// A string in no file has no import to lose it to.
-	_, err = f.store.updateString(ctx, f.actor, f.project, apiOnly.ID, stringPatch{SourceText: ptr("Big sale")})
+	_, err = f.store.updateString(ctx, f.actor, f.project, apiOnly.ID, stringPatch{SourceText: new("Big sale")})
 	require.NoError(t, err)
-	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "promo.banner", SourceText: ptr("Bigger sale")}})
+	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "promo.banner", SourceText: new("Bigger sale")}})
 	require.NoError(t, err)
 
 	// On: the first edit records the text before it as the base the next import compares with.
 	f.setSourceTextEditable(t, true)
 	f.exec(t, `UPDATE project_translation_keys SET imported_source_text = NULL WHERE id = $1`, inFile.ID)
-	updated, err := f.store.updateString(ctx, f.actor, f.project, inFile.ID, stringPatch{SourceText: ptr("Home page")})
+	updated, err := f.store.updateString(ctx, f.actor, f.project, inFile.ID, stringPatch{SourceText: new("Home page")})
 	require.NoError(t, err)
 	require.Equal(t, "Home page", updated.SourceText)
-	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "home.title", FilePath: &filePath, SourceText: ptr("Start")}})
+	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "home.title", FilePath: &filePath, SourceText: new("Start")}})
 	require.NoError(t, err)
 	var imported *string
 	require.NoError(t, f.pool.QueryRow(ctx, `SELECT imported_source_text FROM project_translation_keys WHERE id = $1`, inFile.ID).Scan(&imported))
@@ -244,11 +244,11 @@ func TestSourceTextEditsFollowTheFileAndTheRole(t *testing.T) {
 	json := f.createString(t, "locales/app.json", "home.title", "Home", nil)
 
 	// No writer for YAML yet, so its file stays the source of truth.
-	_, err := f.store.updateString(ctx, f.actor, f.project, yaml.ID, stringPatch{SourceText: ptr("Start")})
+	_, err := f.store.updateString(ctx, f.actor, f.project, yaml.ID, stringPatch{SourceText: new("Start")})
 	require.ErrorIs(t, err, errSourceTextNotEditable)
 
 	// An integration's file belongs to its service.
-	_, err = f.store.updateString(ctx, f.actor, f.project, json.ID, stringPatch{SourceText: ptr("Start")})
+	_, err = f.store.updateString(ctx, f.actor, f.project, json.ID, stringPatch{SourceText: new("Start")})
 	require.ErrorIs(t, err, errSourceTextNotEditable)
 	f.exec(t, `UPDATE repository_source_file_versions SET upload_surface = 'gitlab_content_sync' WHERE repository_source_file_id = $1`, jsonFile)
 
@@ -256,9 +256,9 @@ func TestSourceTextEditsFollowTheFileAndTheRole(t *testing.T) {
 	f.joinDefaultTeam(t, f.actor.UserID)
 	translator := f.actor
 	translator.Role = "translator"
-	_, err = f.store.updateString(ctx, translator, f.project, json.ID, stringPatch{SourceText: ptr("Start")})
+	_, err = f.store.updateString(ctx, translator, f.project, json.ID, stringPatch{SourceText: new("Start")})
 	require.ErrorIs(t, err, errSourceTextForbidden)
-	_, err = f.store.updateString(ctx, f.actor, f.project, json.ID, stringPatch{SourceText: ptr("Start")})
+	_, err = f.store.updateString(ctx, f.actor, f.project, json.ID, stringPatch{SourceText: new("Start")})
 	require.NoError(t, err)
 }
 
@@ -268,9 +268,9 @@ func TestResendingTheSourceTextOfALockedStringIsAccepted(t *testing.T) {
 	title := f.createString(t, "", "home.title", "Home", nil)
 	f.exec(t, `INSERT INTO project_cat_segment_locks (organization_id, project_id, target_locale, external_string_id)
 		VALUES ($1, $2, 'fr', $3)`, f.actor.OrganizationID, f.project, title.ID)
-	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: ptr("Home"), Context: optionalString{Set: true, Value: ptr("Header")}})
+	_, err := f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: new("Home"), Context: optionalString{Set: true, Value: new("Header")}})
 	require.NoError(t, err)
-	_, err = f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: ptr("Start")})
+	_, err = f.store.updateString(ctx, f.actor, f.project, title.ID, stringPatch{SourceText: new("Start")})
 	require.ErrorIs(t, err, errSegmentLocked)
 }
 
@@ -280,10 +280,10 @@ func TestSourceTextWithInternalMarkersIsRefusedOnlyAsAChange(t *testing.T) {
 	page := f.createString(t, "", "html.p", "Hi there", nil)
 	f.exec(t, `UPDATE project_translation_keys SET source_text = $2 WHERE id = $1`, page.ID, "Hi \x1eHLHTPH_AB_0\x1f there")
 	// Sent back as read, it is not a change.
-	_, err := f.store.updateString(ctx, f.actor, f.project, page.ID, stringPatch{SourceText: ptr("Hi \x1eHLHTPH_AB_0\x1f there"), Context: optionalString{Set: true, Value: ptr("Hero")}})
+	_, err := f.store.updateString(ctx, f.actor, f.project, page.ID, stringPatch{SourceText: new("Hi \x1eHLHTPH_AB_0\x1f there"), Context: optionalString{Set: true, Value: new("Hero")}})
 	require.NoError(t, err)
-	_, err = f.store.updateString(ctx, f.actor, f.project, page.ID, stringPatch{SourceText: ptr("Hello \x1eHLHTPH_AB_0\x1f there")})
+	_, err = f.store.updateString(ctx, f.actor, f.project, page.ID, stringPatch{SourceText: new("Hello \x1eHLHTPH_AB_0\x1f there")})
 	require.ErrorIs(t, err, errSourceTextInvalid)
-	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "new.one", SourceText: ptr("Bad \x00")}})
+	_, err = f.store.upsertStrings(ctx, f.actor, f.project, []stringUpsert{{Key: "new.one", SourceText: new("Bad \x00")}})
 	require.ErrorIs(t, err, errSourceTextInvalid)
 }

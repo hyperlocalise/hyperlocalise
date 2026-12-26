@@ -97,7 +97,7 @@ func TestMemoryImportRoute(t *testing.T) {
 		w := sendResource(t, resourcePrincipal(memoryWriteScopes...), store, http.MethodPost, "/v1/translation-memories/mem-1/import", `{"format":"TMX","content":"<tmx/>","sourceFilename":"a.tmx"}`)
 		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
 		require.Equal(t, memoryImportInput{
-			Format: "tmx", Content: "<tmx/>", SourceFilename: ptr("a.tmx"),
+			Format: "tmx", Content: "<tmx/>", SourceFilename: new("a.tmx"),
 			Options: memoryinterchange.ImportOptions{ReviewStatus: "pending", ConflictMode: "add"},
 		}, store.memoryImport)
 	})

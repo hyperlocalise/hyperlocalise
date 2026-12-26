@@ -149,8 +149,7 @@ func readMemoryImport(w http.ResponseWriter, r *http.Request) (memoryImportInput
 				break
 			}
 			if err != nil {
-				var tooLarge *http.MaxBytesError
-				if errors.As(err, &tooLarge) {
+				if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 					writeError(w, http.StatusRequestEntityTooLarge, "body_too_large", "Imports are limited to 25 MiB")
 					return memoryImportInput{}, false
 				}

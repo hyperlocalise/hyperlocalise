@@ -169,8 +169,7 @@ func parseWebhookRotateBody(w http.ResponseWriter, r *http.Request) (time.Durati
 	// empty chunked body, still rotate.
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRequestBodyBytes))
 	if err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writeError(w, http.StatusRequestEntityTooLarge, "body_too_large", "Request body is too large")
 			return 0, false
 		}

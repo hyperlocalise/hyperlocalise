@@ -59,8 +59,7 @@ func (s apiServer) jobLifecycle(w http.ResponseWriter, r *http.Request, operatio
 		return
 	}
 	item, err := action(s.store, r.Context(), p, jobID)
-	var findings mustFixFindingsError
-	if errors.As(err, &findings) {
+	if findings, ok := errors.AsType[mustFixFindingsError](err); ok {
 		servicelog.NoteCode(w, "qa_must_fix_findings")
 		writeJSON(w, http.StatusConflict, struct {
 			Error   string         `json:"error"`
