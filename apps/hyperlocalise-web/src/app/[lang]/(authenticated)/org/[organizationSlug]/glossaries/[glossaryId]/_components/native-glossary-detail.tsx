@@ -20,7 +20,7 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { LoadError } from "@/components/ui/load-error";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -325,8 +325,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     await queryClient.invalidateQueries({ queryKey: ["glossary", organizationSlug, glossaryId] });
   };
 
+  const iconSavesInFlight = useRef(0);
   const saveGlossaryIcon = async (icon: ProjectIcon | null) => {
     const queryKey = ["glossary", organizationSlug, glossaryId];
+    iconSavesInFlight.current += 1;
     // Shows right away; a failed save puts the previous one back.
     await queryClient.cancelQueries({ queryKey });
     const previous = queryClient.getQueryData<GlossaryResponse>(queryKey);
@@ -342,12 +344,16 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         { cause: error },
       );
     } finally {
-      // The projects dialog, the history and the library show the icon too.
-      void Promise.all([
-        invalidateConcepts(),
-        queryClient.invalidateQueries({ queryKey: ["glossaries", organizationSlug] }),
-        queryClient.invalidateQueries({ queryKey: ["native-glossaries", organizationSlug] }),
-      ]);
+      iconSavesInFlight.current -= 1;
+      // The projects dialog, the history and the library show the icon too. While a newer pick is
+      // still saving, reading back would show the older one: that pick reads back when it is done.
+      if (iconSavesInFlight.current === 0) {
+        void Promise.all([
+          invalidateConcepts(),
+          queryClient.invalidateQueries({ queryKey: ["glossaries", organizationSlug] }),
+          queryClient.invalidateQueries({ queryKey: ["native-glossaries", organizationSlug] }),
+        ]);
+      }
     }
   };
 
