@@ -1043,6 +1043,7 @@ func TestEditorCatConcordance(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	glossaryID := scope.MustGlossary(t, "", "Product terms", "en")
 	mustAttachGlossary(t, scope, scope.ProjectID, glossaryID)
+	mustSetGlossaryIcon(t, scope, glossaryID, `{"type":"icon","name":"rocket","color":"sky"}`)
 	conceptID := mustGlossaryConcept(t, scope, glossaryID, "Save", "", "")
 	mustGlossaryTerm(t, scope, glossaryID, conceptID, "en", "Save")
 	mustGlossaryTerm(t, scope, glossaryID, conceptID, "fr", "Enregistrer")
@@ -1072,6 +1073,9 @@ func TestEditorCatConcordance(t *testing.T) {
 	require.Equal(t, "Only on buttons", body.Concordance.GlossaryTerms[0].Note)
 	require.Equal(t, `Never "keep"`, body.Concordance.GlossaryTerms[0].SourceNote)
 	require.Equal(t, `Not "sauvegarder"`, body.Concordance.GlossaryTerms[0].TargetNote)
+	require.Equal(t, glossaryID, body.Concordance.GlossaryTerms[0].GlossaryID)
+	require.Equal(t, "Product terms", body.Concordance.GlossaryTerms[0].GlossaryName)
+	require.Equal(t, &projectIcon{Type: "icon", Name: "rocket", Color: "sky"}, body.Concordance.GlossaryTerms[0].GlossaryIcon)
 	// The score is computed from the sources, not the stored quality hint.
 	require.Equal(t, 100, body.Concordance.TranslationMemoryMatches[0].MatchPercent)
 	require.False(t, body.Concordance.TranslationMemoryMatches[0].CanEdit, "editing a shared memory is for managers")

@@ -27,6 +27,11 @@
               ]
             },
             {
+              "id": "query.comment.follow",
+              "title": "Follow a comment thread without writing in it, or leave one",
+              "who": "Anyone"
+            },
+            {
               "id": "query.comment.failed",
               "title": "It is blank, or posting fails",
               "who": "Translator"
@@ -235,7 +240,12 @@
           "who": "Manager",
           "steps": [
             { "id": "query.note.ai", "title": "AI reads it when it translates", "who": "System" },
-            { "id": "query.note.upload", "title": "A new source file keeps it", "who": "System" }
+            { "id": "query.note.upload", "title": "A new source file keeps it", "who": "System" },
+            {
+              "id": "query.note.list",
+              "title": "Read the notes on every row of the list",
+              "who": "Translator"
+            }
           ]
         },
         {

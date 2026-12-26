@@ -2252,8 +2252,9 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
 /*
  * Sources and translations outside the grid's rows, such as memory matches, use the app's text
  * sizes. The line heights are a share of the size, so they follow. `lang` is what marks them.
+ * A context note in a row grows too, but its language is not known.
  */
-[data-density] [lang]:not([lang=""]) {
+[data-density] :is([lang]:not([lang=""]), [data-slot="context-note"]) {
   --text-2xs: calc(0.6875rem * var(--editor-text-scale, 1));
   --text-xs: calc(0.75rem * var(--editor-text-scale, 1));
   --text-sm: calc(0.875rem * var(--editor-text-scale, 1));
@@ -2267,11 +2268,13 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
 }
 
 /*
- * One line per segment. The workspace root sets `data-one-line`; source and target
- * text in every grid row but the focused one is clipped to one line with an
+ * One line per segment. The workspace root sets `data-one-line`; the source, target and
+ * context note in every grid row but the focused one is clipped to one line with an
  * ellipsis. The clipped text stays in the DOM, so screen readers read all of it.
  */
-[data-one-line="true"] [data-segment-row]:not([data-focused="true"]) [data-slot="segment-text"] {
+[data-one-line="true"]
+  [data-segment-row]:not([data-focused="true"])
+  :is([data-slot="segment-text"], [data-slot="context-note"]) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;

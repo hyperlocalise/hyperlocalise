@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { contentLang } from "@/lib/i18n/content-language";
 import { List } from "@/components/ui/list";
 import { ContentEditorTmNeedsReviewBadge } from "./tm-needs-review-badge";
@@ -331,9 +333,17 @@ function SearchResults({
               ) : null
             }
             meta={
-              <Text lineClamp={1} size="inherit">
-                {term.glossaryName}
-              </Text>
+              <Row spacing="0.5u" alignY="center" width="auto" minWidth="0">
+                {term.glossaryId ? (
+                  <ProjectIconTile
+                    icon={resolveProjectIcon(term.glossaryIcon, term.glossaryId)}
+                    size="2xs"
+                  />
+                ) : null}
+                <Text lineClamp={1} size="inherit">
+                  {term.glossaryName}
+                </Text>
+              </Row>
             }
           />
         ))}

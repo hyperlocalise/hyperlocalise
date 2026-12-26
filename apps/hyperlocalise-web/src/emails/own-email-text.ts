@@ -98,6 +98,7 @@ export function sampleNotifications(
   const dueIn = (hours: number) => new Date((hour + hours) * HOUR_MS).toISOString();
   const hasExcerpt = [
     "comment",
+    "comment_resolved",
     "mentioned",
     "sent_back",
     "query_answered",

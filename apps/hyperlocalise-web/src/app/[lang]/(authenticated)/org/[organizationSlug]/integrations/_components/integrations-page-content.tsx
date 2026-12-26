@@ -53,12 +53,13 @@ import { WorkspaceZernioConnectionPanel } from "./workspace-zernio-connection-pa
 export function IntegrationsPageContent({
   organizationSlug,
   membershipRole,
-  canManageProviderIntegrations,
+  canSeeConnections,
   errorCode,
 }: {
   organizationSlug: string;
   membershipRole: OrganizationMembershipRole;
-  canManageProviderIntegrations: boolean;
+  /** Without it, the services of the workspace stay out: their status is refused. */
+  canSeeConnections: boolean;
   errorCode?: string | null;
 }) {
   const intl = useIntl();
@@ -78,12 +79,15 @@ export function IntegrationsPageContent({
     },
     {
       id: "collaboration",
+      // Reviewers connect their own Linear and Jira accounts here.
+      shownWithoutConnections: true,
       name: intl.formatMessage(agentIntegrationsSectionMessages.collaborationCategory),
       rows: (
         <CollaborationIntegrationsSection
           organizationSlug={organizationSlug}
           userCanManage={userCanManageAgents}
           userIsAdmin={userIsAdmin}
+          userCanSeeConnections={canSeeConnections}
           userCanConnectIssueTrackers={hasCapability(membershipRole, "reviews:approve")}
         />
       ),
@@ -91,7 +95,6 @@ export function IntegrationsPageContent({
     {
       id: "tms",
       name: intl.formatMessage(integrationsPageContentMessages.tmsCategory),
-      forProviders: true,
       rows: (
         <WorkspaceTranslationSystemsList
           organizationSlug={organizationSlug}
@@ -102,7 +105,6 @@ export function IntegrationsPageContent({
     {
       id: "cms",
       name: intl.formatMessage(integrationsPageContentMessages.cmsCategory),
-      forProviders: true,
       rows: (
         <>
           <IntegrationRow
@@ -167,16 +169,13 @@ export function IntegrationsPageContent({
       name: intl.formatMessage(agentIntegrationsSectionMessages.customerEngagementCategory),
       rows: (
         <>
-          {canManageProviderIntegrations ? (
-            <WorkspaceZernioConnectionPanel
-              organizationSlug={organizationSlug}
-              disabled={!userIsAdmin}
-            />
-          ) : null}
+          <WorkspaceZernioConnectionPanel
+            organizationSlug={organizationSlug}
+            disabled={!userIsAdmin}
+          />
           <CustomerEngagementIntegrationsSection
             organizationSlug={organizationSlug}
             userIsAdmin={userIsAdmin}
-            showPipes={canManageProviderIntegrations}
           />
         </>
       ),
@@ -184,13 +183,11 @@ export function IntegrationsPageContent({
     {
       id: "experimentation",
       name: intl.formatMessage(integrationsPageContentMessages.experimentationCategory),
-      forProviders: true,
       rows: <ExperimentationIntegrationsSection organizationSlug={organizationSlug} />,
     },
     {
       id: "seo-tools",
       name: intl.formatMessage(integrationsPageContentMessages.seoToolsCategory),
-      forProviders: true,
       rows: (
         <>
           <IntegrationRow
@@ -218,7 +215,6 @@ export function IntegrationsPageContent({
     {
       id: "mcp-servers",
       name: intl.formatMessage(integrationsPageContentMessages.mcpServersCategory),
-      forProviders: true,
       rows: (
         <WorkspaceMcpServerConnectionPanel
           organizationSlug={organizationSlug}
@@ -228,6 +224,7 @@ export function IntegrationsPageContent({
     },
     {
       id: "storage",
+      shownWithoutConnections: true,
       name: intl.formatMessage(cdnDestinationsPageContentMessages.sectionTitle),
       rows: (
         <StorageIntegrationsSection
@@ -241,10 +238,11 @@ export function IntegrationsPageContent({
   return (
     <IntegrationsOverview
       categories={
-        canManageProviderIntegrations
+        canSeeConnections
           ? categories
-          : categories.filter((category) => !category.forProviders)
+          : categories.filter((category) => category.shownWithoutConnections)
       }
+      hidesConnections={!canSeeConnections}
       failure={getTmsUserOAuthErrorCopy(errorCode ?? null)}
     />
   );

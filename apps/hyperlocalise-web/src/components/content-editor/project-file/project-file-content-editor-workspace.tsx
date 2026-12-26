@@ -14,7 +14,10 @@
  */
 import { useRecountContentEditorFile } from "@/components/content-editor/file-progress/content-editor-file-counts";
 import { ContentEditorFileProgressBar } from "@/components/content-editor/file-progress/content-editor-file-progress-bar";
-import { ContentEditorCommentThreadsProvider } from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
+import {
+  ContentEditorCommentThreadsProvider,
+  type ContentEditorThreadFollowing,
+} from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
 import { useStringCommentMentions } from "./use-string-comment-mentions";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
 import { invalidateContentEditorGoogleDrivePushQueries } from "@/components/content-editor/page/content-editor-google-drive-push-queries";
@@ -50,6 +53,7 @@ import { DictationProvider } from "@/components/content-editor/dictation/dictati
 import { SmallAiCostsProvider } from "@/components/ai-cost/small-ai-costs-provider";
 import { ContentEditorRepositoryMissingContext } from "@/packages/content-editor/describing-keys/find-context-button";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { WarningCircleIcon } from "@phosphor-icons/react";
@@ -146,6 +150,7 @@ import {
   besideChosenQuickFilter,
   withIncludedTag,
   type ContentEditorAdvancedQueueFilter,
+  serializeAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
   buildContentEditorReplaceBody,
@@ -249,6 +254,7 @@ import {
 import { useContentEditorLinkedSegmentSeek } from "./use-content-editor-linked-segment-seek";
 import { useContentEditorSegmentQuery } from "./use-content-editor-segment-query";
 import { useContentEditorWorkspaceQuerySync } from "./use-content-editor-workspace-query-sync";
+import { contentEditorLastStringStorageKey } from "../workspace/last-string-storage";
 import { ContentEditorTaskScopeProvider } from "../shared/content-editor-task-scope-context";
 import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
 import { downloadProjectFileContentEditorExport } from "./project-file-content-editor-export";
@@ -661,17 +667,18 @@ export function ProjectFileContentEditorWorkspace({
     failures.showOnPage(keptRowsFailure.current);
   }, [failures, intl, keptRowsError, keptRowsRead]);
 
+  const isListReady =
+    contentEditorQuery.isSuccess &&
+    !contentEditorQuery.isPlaceholderData &&
+    !isFetchingPage &&
+    !isSearchPending;
   // A link to a string opens it wherever it is in the file, even when its filter hides it.
   const linkSeek = useContentEditorLinkedSegmentSeek({
     failures,
     linkKey: openedSegmentKey ? null : initialSegmentKey,
     scopeIdentity: `${projectId}\0${sourcePath}\0${targetLocale ?? ""}`,
     segments: contentEditorFile?.segments,
-    ready:
-      contentEditorQuery.isSuccess &&
-      !contentEditorQuery.isPlaceholderData &&
-      !isFetchingPage &&
-      !isSearchPending,
+    ready: isListReady,
     hasMore: Boolean(pagination?.hasMore),
     loadNextPage: loadNextSeekPage,
     queueFilter,
@@ -697,6 +704,36 @@ export function ProjectFileContentEditorWorkspace({
       : initialSegmentKey);
   const linkedSearchActive = Boolean(linkedSearchKey) && search.trim() === linkedSearchKey?.trim();
   const linkedOnlySegment = linkedSearchActive ? linkedSearchKey : null;
+  // Without a link, the file opens on the string that was open last in it, in this language.
+  const { user } = useAuth();
+  const lastString = {
+    storageKey: contentEditorLastStringStorageKey(user?.id ?? "anonymous"),
+    place: JSON.stringify([
+      organizationSlug,
+      projectId,
+      resolvedProjectBranchName(branch),
+      sourcePath,
+      externalResourceId,
+      sourcePathsFilter,
+      // Taking the job out of the filter later does not make it another place.
+      jobId ?? initialQueueAdvanced?.jobId ?? null,
+      targetLocale,
+    ]),
+    list: JSON.stringify([
+      queueFilter,
+      queueSort,
+      search.trim(),
+      queueFilterQualifier ?? null,
+      serializeAdvancedQueueFilter(queueAdvanced) ?? null,
+      isGrouped,
+    ]),
+    opensLink: linkedSearchActive,
+    isOpeningLink: !linkSeek.settled,
+    // A page read now would cancel the read that replaces this browser's copy of the list.
+    isListReady: isListReady && !contentEditorQuery.isFetching,
+    hasMoreRows: Boolean(pagination?.hasMore),
+    loadMoreRows: loadNextSeekPage,
+  };
   // Once the person leaves the link's string, the link is no longer in the address, so a reload
   // keeps their own search instead of opening the string again.
   const leftSegmentLink =
@@ -903,6 +940,8 @@ export function ProjectFileContentEditorWorkspace({
     postComment,
     resolveComment,
     uploadCommentImage,
+    listFollowedThreads,
+    setThreadFollowed,
     regenerateImage,
     editImage,
     uploadImage,
@@ -1798,6 +1837,22 @@ export function ProjectFileContentEditorWorkspace({
   const commentMentions = useStringCommentMentions(organizationSlug, projectId);
   const uploadCommentImageRef = useRef(uploadCommentImage);
   uploadCommentImageRef.current = uploadCommentImage;
+  const followThreadsRef = useRef({ listFollowedThreads, setThreadFollowed });
+  followThreadsRef.current = { listFollowedThreads, setThreadFollowed };
+  const threadFollowing = useMemo<ContentEditorThreadFollowing>(
+    () => ({
+      list: (segmentId, options) =>
+        followThreadsRef.current.listFollowedThreads(segmentId, options?.targetLocale),
+      set: (segmentId, commentId, following, options) =>
+        followThreadsRef.current.setThreadFollowed({
+          externalStringId: segmentId,
+          externalCommentId: commentId,
+          following,
+          ...options,
+        }),
+    }),
+    [],
+  );
   const commentThreads = useMemo(
     () =>
       isNativeProject
@@ -1808,12 +1863,20 @@ export function ProjectFileContentEditorWorkspace({
                 uploadCommentImageRef.current(image, { externalStringId: segmentId, ...options }),
             }),
             onReopenComment: handleReopenComment,
+            following: threadFollowing,
             // A go-svc that does not send the flag yet still refuses what it must.
             canResolve: (comment: { canResolve?: boolean }) =>
               !taskScoped && (comment.canResolve ?? canEditFile),
           }
         : null,
-    [canEditFile, commentMentions, handleReopenComment, isNativeProject, taskScoped],
+    [
+      canEditFile,
+      commentMentions,
+      handleReopenComment,
+      isNativeProject,
+      taskScoped,
+      threadFollowing,
+    ],
   );
 
   const handleSetStringsHidden = useCallback(
@@ -3050,6 +3113,7 @@ export function ProjectFileContentEditorWorkspace({
                                             initialState={workspaceForRender}
                                             queueSnapshot={workspaceState}
                                             fileScopeKey={`${sourcePath}:${externalResourceId ?? "source-path"}:${targetLocale}`}
+                                            lastString={lastString}
                                             pageNavigationGuardRef={resolvedPageNavigationGuardRef}
                                             lazySegment={{
                                               organizationSlug,

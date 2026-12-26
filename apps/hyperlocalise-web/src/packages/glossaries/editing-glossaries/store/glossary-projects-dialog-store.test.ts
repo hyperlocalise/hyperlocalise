@@ -29,7 +29,11 @@ function createStore() {
       targetLocales: ["fr-FR"],
       externalUrl: null,
       glossaries: [
-        { glossaryId: "brand", name: "Brand" },
+        {
+          glossaryId: "brand",
+          name: "Brand",
+          icon: { type: "emoji", emoji: "🎨", color: "blush" },
+        },
         { glossaryId: "legal", name: "Legal" },
       ],
     },
@@ -40,6 +44,7 @@ describe("GlossaryProjectsDialogStore", () => {
   it("collects adds, removes and new orders for one save", () => {
     const store = createStore();
     expect(store.isDirty).toBe(false);
+    expect(store.projects[0]!.order.map(({ icon }) => icon?.color)).toEqual(["blush", undefined]);
 
     store.add({ id: "web", name: "Web" });
     store.move("mobile", "legal", -1);

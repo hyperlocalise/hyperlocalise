@@ -1,11 +1,11 @@
 # Choosing project icons
 
-Give a project an icon or an emoji on a pastel color, and show it. Saved views use the same icons.
+Give a project an icon or an emoji on a pastel color, and show it. Glossaries and saved views use the same icons.
 
 - `project-icon.ts`: `ProjectIcon`, the value that is saved, with the icons, emojis and colors to pick from. `defaultProjectIcon` picks one from an id, for a project without its own
 - `project-icon-picker.tsx`: `ProjectIconPicker`, the button that opens the choice
 - `project-icon-tile.tsx`: `ProjectIconTile`, the icon on its color, and `ProjectIconGlyph`, the icon alone, in its own color with `colored`
-- `resource-identity.tsx`: `ResourceIdentity`, a glossary, memory, guideline or dictionary in a list, with a color from the same set
+- `resource-identity.tsx`: `ResourceIdentity`, a glossary, memory, guideline or dictionary in a list, with a color from the same set. A glossary passes its own `icon`
 
 ```tsx
 <ProjectIconPicker

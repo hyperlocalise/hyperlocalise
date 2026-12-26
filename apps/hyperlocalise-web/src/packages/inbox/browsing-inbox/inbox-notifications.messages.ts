@@ -314,6 +314,12 @@ export const inboxNotificationsMessages = defineMessages({
     id: "xz22Pvfb9j",
     description: "Short label for comment notification type icon in the inbox list",
   },
+  commentResolvedType: {
+    defaultMessage: "Comments resolved",
+    id: "hnY87V5WP6",
+    description:
+      "Short label for notifications that a comment thread was resolved, in the inbox list",
+  },
   statusChangedType: {
     defaultMessage: "Status change",
     id: "/xLTphGoSI",
@@ -497,6 +503,12 @@ export const inboxNotificationsMessages = defineMessages({
     id: "grVkhGorqO",
     description:
       "Inbox notification preview for a comment on a string the reader translated or has a task on, or a reply in a thread they are in",
+  },
+  stringCommentsResolved: {
+    defaultMessage: "{actor} resolved the comments on string {key}",
+    id: "ITgIiWIg7q",
+    description:
+      "Inbox notification preview when someone resolves a comment thread on a string that the reader follows. {key} is the string key",
   },
   jobPanelLabel: {
     defaultMessage: "Task notification",

@@ -578,13 +578,7 @@
             {
               "id": "connect.figma.check",
               "title": "In Figma, see where each language stands and test the layout with longer text",
-              "who": "Designer",
-              "bugs": [
-                {
-                  "ticket": "HL-2522",
-                  "title": "The plugin calls unreviewed AI text ready and approved text not reviewed"
-                }
-              ]
+              "who": "Designer"
             }
           ]
         },

@@ -224,17 +224,7 @@
             {
               "id": "people.role.why",
               "title": "See that something is locked, and who can change it",
-              "who": "Translator",
-              "bugs": [
-                {
-                  "ticket": "HL-2523",
-                  "title": "Reviewers see load errors and connected services as not connected on Integrations"
-                },
-                {
-                  "ticket": "HL-2524",
-                  "title": "A locked string tells translators to unlock it, which they can't"
-                }
-              ]
+              "who": "Translator"
             }
           ]
         },

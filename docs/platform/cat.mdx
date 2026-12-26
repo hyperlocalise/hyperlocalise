@@ -16,6 +16,8 @@ Native projects: upload with **Add files**, then **Upload**, if the list is empt
 
 If the project supports it, **Content Editor** in the project sidebar opens an all-files queue instead of one file at a time.
 
+A file opens on the string you had open last in it, in that language, so a reload or a new day starts where you stopped. Your filter, search and order don't change: when they hide the string, or it was deleted, the file opens at the top. Your browser remembers the place, so another computer starts at the top, and so does a string more than 1,000 rows down the list. A link to a string always opens that string.
+
 ### Hide files from the files panel
 
 On a native project, administrators and localization managers can hide a file nobody works on. In the editor's files panel, point at the file, select **⋯**, then **Hide file**. The file is hidden for everyone on the project; its strings stay as they are, so it still counts in progress and can still be downloaded from **Files**. Its strings are left out of the all-files queue, and of merged rows and **Find and replace** there. A task on those strings still shows them. A file whose strings are all hidden counts as hidden too, and so does a file a connected TMS hides.
@@ -92,6 +94,12 @@ In Khmer, Lao, Thai, Burmese, Tibetan and Dzongkha, zero-width spaces are normal
 On a native project, open **View options** above the strings and turn on **Screenshot column**. Each string that has a screenshot then shows a small one before its source text, moved in on the place where the string appears. Hover over it to see the whole screenshot, or select it to open it full size. The pictures don't make rows taller, and your browser remembers the choice.
 
 Strings without a screenshot stay blank. To add one, open the string and use **Add screenshot** in the side panel. A string with several screenshots shows the first; the rest are in the side panel. The column isn't in the **All languages** view.
+
+### Read context notes in the list
+
+To read each string's context note without opening the string, open **View options** above the strings and turn on **Context notes**. The note shows under the source text. It's on one line in Compact rows and up to two in Comfortable, where the open string shows up to six. Hover over a shortened note to read all of it, or open the string: its side panel always has the whole note.
+
+This works for native projects and connected TMSs. Strings without a note look the same as before, and your browser remembers the choice. Notes aren't shown in the **All languages** view.
 
 ### See what changed in a translation
 
@@ -260,6 +268,8 @@ For complete target files, use the project’s **Download translations** action.
 Open the **Comments** panel to ask about a string. Type `@` to mention someone on the project: they get an Inbox notification that links to the string. You can also mention a team or **Everyone**: each person in it who can open the project is told, and the list shows how many that is. Reply to keep the answer in the same thread.
 
 On a native project, add a picture to a comment or a reply with the image button in its box, or paste or drop the picture there. It can be a PNG, JPEG or WebP of up to 10 MB. Click a picture in a comment to see it at full size. Everyone who can read the comment sees its pictures, vendors with an open task on the file included. Nobody else can open them, even with the address.
+
+On a native project, select **Follow** under a comment to hear about its thread without writing in it. New replies then reach your Inbox, and so does the news that someone resolved it. You follow a thread by itself once you write in it or someone mentions you there. Select **Unfollow** to stop. A comment that mentions you by name still reaches you, and writing in the thread again follows it again. Following is only for you: nobody else sees it, and everyone who can read the comments can do it.
 
 On a native project, select **Resolve** when a thread is answered, and **Reopen** to continue it. You can do this on threads you started. People who can approve translations in that language can do it on any thread.
 

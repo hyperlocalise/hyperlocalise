@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, waitFor } from "storybook/test";
+import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/ui/page-shell";
@@ -34,6 +34,8 @@ const meta = {
   args: {
     glossary: {
       name: "Product terminology",
+      icon: { type: "icon", name: "book-open", color: "sky" },
+      hasCustomIcon: false,
       description: "Shared terminology for product and support content.",
       sourceLocale: "en-US",
       targetLanguageCount: 3,
@@ -72,6 +74,7 @@ const meta = {
       <a href={`/org/acme/projects/${project.projectId}`} {...content} />
     ),
     onRename: fn(async () => {}),
+    onIconChange: fn(async () => {}),
     onManageProjects: fn(),
   },
 } satisfies Meta<typeof GlossaryHeader>;
@@ -93,11 +96,54 @@ export const Default: Story = {
   },
 };
 
+/** Each pick saves at once, and a picked icon can go back to the automatic one. */
+export const PickIcon: Story = {
+  args: {
+    glossary: {
+      name: "Legal terms",
+      icon: { type: "icon", name: "briefcase", color: "lavender" },
+      hasCustomIcon: true,
+      description: "Terms checked by the legal team.",
+      sourceLocale: "en-US",
+      targetLanguageCount: 3,
+      team: null,
+    },
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Change glossary icon" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Peach" }));
+    await expect(args.onIconChange).toHaveBeenLastCalledWith({
+      type: "icon",
+      name: "briefcase",
+      color: "peach",
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Reset to default" }));
+    await expect(args.onIconChange).toHaveBeenLastCalledWith(null);
+  },
+};
+
+/** The reason stands under the name when the icon can't be saved. */
+export const IconNotSaved: Story = {
+  args: {
+    onIconChange: fn(async () => {
+      throw new Error("The glossary service is not responding");
+    }),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Change glossary icon" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Peach" }));
+    await userEvent.keyboard("{Escape}");
+    await expect(await canvas.findByText("Couldn't save the glossary icon")).toBeVisible();
+  },
+};
+
 /** For a translator on the team that owns the glossary, who can propose terms. */
 export const Team: Story = {
   args: {
     glossary: {
       name: "Product team terms",
+      icon: { type: "emoji", emoji: "🚀", color: "mint" },
+      hasCustomIcon: true,
       description: "",
       sourceLocale: "en-US",
       targetLanguageCount: 1,

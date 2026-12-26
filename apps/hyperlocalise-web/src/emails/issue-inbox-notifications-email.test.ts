@@ -96,7 +96,7 @@ describe("issue inbox notifications email strings sent back", () => {
     },
   );
 
-  it.each(["comment", "mentioned"] as const)(
+  it.each(["comment", "comment_resolved", "mentioned"] as const)(
     "names the string of a %s that is about its reader's task",
     async (type) => {
       const item = qaItem({ type, subjectKind: "job", issueTitle: "checkout.cta" });

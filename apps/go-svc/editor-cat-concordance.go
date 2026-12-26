@@ -27,6 +27,11 @@ type editorCatGlossaryTerm struct {
 	Note       string `json:"note,omitempty"`
 	SourceNote string `json:"sourceNote,omitempty"`
 	TargetNote string `json:"targetNote,omitempty"`
+	// The glossary the term comes from. GlossaryIcon is left out when the glossary keeps its
+	// automatic icon, which apps pick from GlossaryID.
+	GlossaryID   string       `json:"glossaryId"`
+	GlossaryName string       `json:"glossaryName"`
+	GlossaryIcon *projectIcon `json:"glossaryIcon,omitempty"`
 }
 
 type editorCatTmSegmentRef struct {
@@ -131,7 +136,8 @@ const (
 func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText string) ([]editorCatGlossaryTerm, error) {
 	rows, err := api.Pool.Query(r.Context(), `
         select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive, not st.include_word_forms, pg.priority,
-               coalesce(c.definition, ''), coalesce(c.note, ''), st.note, coalesce(tt.note, '')
+               coalesce(c.definition, ''), coalesce(c.note, ''), st.note, coalesce(tt.note, ''),
+               g.id::text, g.name, g.icon
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
@@ -155,8 +161,10 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 		var term editorCatGlossaryTerm
 		var caseSensitive, exactFormOnly bool
 		var priority int
+		var icon []byte
 		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden, &caseSensitive, &exactFormOnly, &priority,
-			&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote); err != nil {
+			&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote,
+			&term.GlossaryID, &term.GlossaryName, &icon); err != nil {
 			return nil, err
 		}
 		if len(terms) >= editorCatConcordanceGlossaryLimit || !glossarymatch.ContainsSourceTerm(sourceText, term.Source, caseSensitive, exactFormOnly) {
@@ -175,6 +183,7 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 		for _, text := range []*string{&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote} {
 			*text = strings.TrimSpace(*text)
 		}
+		term.GlossaryIcon = storedProjectIcon(icon)
 		term.Approved = !term.Forbidden && term.Target != ""
 		terms = append(terms, term)
 	}

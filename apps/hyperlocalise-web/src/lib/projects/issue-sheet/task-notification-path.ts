@@ -20,6 +20,7 @@ const STRING_TYPES: ReadonlySet<string> = new Set([
   "query_answered",
   "sent_back",
   "comment",
+  "comment_resolved",
   "mentioned",
 ]);
 

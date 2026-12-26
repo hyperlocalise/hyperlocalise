@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PROJECT_ICON_COLORS } from "@/packages/projects/choosing-project-icons/project-icon";
 import { z } from "zod";
 
 import { projectIdSchema } from "@/lib/projects/identity/project-id";
@@ -261,6 +262,11 @@ export const attachGlossaryProjectBodySchema = z.object({
   priority: z.number().int().min(0).max(10_000).optional().default(0),
 });
 
+const projectIconSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("icon"), name: z.string(), color: z.enum(PROJECT_ICON_COLORS) }),
+  z.object({ type: z.literal("emoji"), emoji: z.string(), color: z.enum(PROJECT_ICON_COLORS) }),
+]);
+
 export const glossaryRecordSchema = z.object({
   id: z.string(),
   organizationId: z.string(),
@@ -292,6 +298,7 @@ export const glossaryRecordSchema = z.object({
   defaultCaseSensitive: z.boolean().optional(),
   requiredLocales: z.array(z.string()).optional(),
   allowProposals: z.boolean().optional(),
+  icon: projectIconSchema.nullable().optional(),
   updatedByUserId: z.string().nullable().optional(),
   updatedByName: z.string().nullable().optional(),
   syncState: z.string().nullable(),
@@ -379,6 +386,7 @@ export const glossaryProjectRecordSchema = z.object({
         name: z.string(),
         priority: z.number().int(),
         localeCoverage: z.array(z.string()),
+        icon: projectIconSchema.nullable().optional(),
       }),
     )
     .optional(),
