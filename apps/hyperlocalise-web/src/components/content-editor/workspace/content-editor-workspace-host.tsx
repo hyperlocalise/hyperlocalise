@@ -769,13 +769,13 @@ function LoadingWorkspace({ model }: { model: ContentEditorLayoutModel }) {
 /** Tells the layout which panels don't apply to the open file, so it tucks their areas. */
 function useTuckUnavailableAreas() {
   const layout = useContentEditorWorkspace().layout;
-  const { fileFamily, canEditSourceText } = useViewAvailabilityContext();
+  const { fileFamily, canEditSourceText, hasReferenceFiles } = useViewAvailabilityContext();
   useEffect(() => {
-    const context = { fileFamily, canEditSourceText };
+    const context = { fileFamily, canEditSourceText, hasReferenceFiles };
     layout.setUnavailableViews(
       CONTENT_EDITOR_VIEWS.filter((view) => !view.availableFor(context)).map((view) => view.id),
     );
-  }, [layout, fileFamily, canEditSourceText]);
+  }, [layout, fileFamily, canEditSourceText, hasReferenceFiles]);
 }
 
 function useMountedWorkspace() {

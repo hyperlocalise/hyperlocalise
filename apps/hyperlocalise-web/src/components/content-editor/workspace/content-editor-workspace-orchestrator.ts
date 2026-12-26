@@ -48,6 +48,7 @@ import type {
   ContentEditorWorkspaceState,
 } from "@/packages/strings/describing-strings/string-types";
 import { mapSegmentComments } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
+import { OpenReferenceFileStore } from "@/components/content-editor/reference-files/open-reference-file-store";
 import { ContentEditorPageStore } from "@/components/content-editor/page/content-editor-page-store";
 
 import { resolveCatFileViewCapabilities } from "./content-editor-file-view-capabilities";
@@ -180,6 +181,8 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly viewInputs = new ContentEditorWorkspaceViewInputsStore();
   /** The dockable workspace's layout; see {@link ContentEditorLayoutStore}. */
   readonly layout: ContentEditorLayoutStore;
+  /** The job's reference file people have open; see {@link OpenReferenceFileStore}. */
+  readonly referenceFile = new OpenReferenceFileStore();
   /** Tips seen, the layout tour and nudges; see {@link ContentEditorGuidanceStore}. */
   readonly guidance: ContentEditorGuidanceStore = createContentEditorGuidanceStore();
   /** A new translator's first steps; the workspace reports each one as it happens. */
@@ -332,6 +335,7 @@ export class ContentEditorWorkspaceOrchestrator {
       controller.dispose();
     }
     this.segmentQueries.dispose();
+    this.referenceFile.close();
     this.imageGenerationController.dispose();
   }
 

@@ -170,6 +170,7 @@
       "title": "A person translates or edits",
       "steps": [
         { "id": "edit.reference", "title": "Download the job's reference files", "who": "Translator" },
+        { "id": "edit.reference.editor", "title": "Read the job's reference files beside the strings", "who": "Translator" },
         {
           "id": "edit.work",
           "title": "Work through the task's strings",
