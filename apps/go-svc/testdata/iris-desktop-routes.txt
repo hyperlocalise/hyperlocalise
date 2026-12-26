@@ -55,7 +55,10 @@ GET /v1/orgs/{}/braze/campaigns
 GET /v1/orgs/{}/braze/library
 GET /v1/orgs/{}/cdn-destinations
 POST /v1/orgs/{}/cdn-destinations
+PATCH /v1/orgs/{}/cdn-destinations/{}
 DELETE /v1/orgs/{}/cdn-destinations/{}
+POST /v1/orgs/{}/cdn-destinations/{}/test
+GET /v1/orgs/{}/cdn-destinations/{}/usage
 GET /v1/orgs/{}/customer-io/actions
 GET /v1/orgs/{}/customer-io/broadcasts
 GET /v1/orgs/{}/customer-io/campaigns
