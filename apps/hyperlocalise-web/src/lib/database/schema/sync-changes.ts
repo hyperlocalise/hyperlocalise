@@ -83,6 +83,12 @@ export const syncChanges = pgTable(
      * marker covers everything.
      */
     resetFamily: text("reset_family").notNull().default("editor"),
+    /**
+     * The files a reset marker of the editor's rows covers, and the languages. Null means any. The
+     * triggers fill them in, so that a bulk write leaves the editors of other files alone.
+     */
+    resetFileIds: uuid("reset_file_ids").array(),
+    resetLocales: text("reset_locales").array(),
     /** Null only on a reset marker. */
     entityId: uuid("entity_id"),
     /** The key a translation, comment or key change belongs to, so clients route tombstones. */

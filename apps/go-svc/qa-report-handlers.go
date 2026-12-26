@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -544,13 +545,7 @@ func parseFindingIDs(raw []string) ([]uuid.UUID, error) {
 		if err != nil {
 			return nil, qaReportFailure(400, "invalid_qa_findings_promote", "Invalid QA findings promote payload")
 		}
-		duplicate := false
-		for _, existing := range ids {
-			if existing == id {
-				duplicate = true
-				break
-			}
-		}
+		duplicate := slices.Contains(ids, id)
 		if !duplicate {
 			ids = append(ids, id)
 		}

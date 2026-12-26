@@ -229,13 +229,11 @@ func TestGlossaryRequestLogPath(t *testing.T) {
 }
 
 func TestGlossaryValidateCreateNormalizes(t *testing.T) {
-	payload := glossaryPayload{Name: strPtr("  Brand  "), SourceLocale: strPtr("en_US")}
+	payload := glossaryPayload{Name: new("  Brand  "), SourceLocale: new("en_US")}
 	require.NoError(t, payload.validateCreate())
 	require.Equal(t, "Brand", *payload.Name)
 	require.Equal(t, "en-US", *payload.SourceLocale)
 }
-
-func strPtr(v string) *string { return &v }
 
 func TestGlossaryActorCanContribute(t *testing.T) {
 	teamID := "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"

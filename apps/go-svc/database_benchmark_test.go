@@ -54,12 +54,12 @@ func BenchmarkDatabaseEditorOpenAtOnce(b *testing.B) {
 	for _, people := range []int{4, 16, 32} {
 		for _, connections := range []int32{4, 8, goSvcMaxDBConns, 2 * goSvcMaxDBConns} {
 			b.Run(fmt.Sprintf("people=%d/connections=%d", people, connections), func(b *testing.B) {
-				task := *api
-				task.Pool, _ = testenv.PoolWithConnections(b, connections)
+				pool, _ := testenv.PoolWithConnections(b, connections)
+				task := &editorCatAPI{Pool: pool, membership: api.membership}
 				for b.Loop() {
 					answers := make([]*httptest.ResponseRecorder, people)
 					testenv.AtOnce(people, func(person int) {
-						answers[person] = editorCatRequestScope(&task, scope, http.MethodGet,
+						answers[person] = editorCatRequestScope(task, scope, http.MethodGet,
 							editorListPath(scope, "sourcePath=files/0.json", 10_000), "")
 					})
 					for _, rec := range answers {

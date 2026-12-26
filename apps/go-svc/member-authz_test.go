@@ -12,13 +12,13 @@ func TestMemberAuthz(t *testing.T) {
 
 	require.Contains(t, assignableRolesForActor("admin"), "admin")
 	require.True(t, canActorAssignRole("admin", "translator"))
-	require.True(t, canActorManageTarget("admin", "localization_manager", ptr("reviewer")))
+	require.True(t, canActorManageTarget("admin", "localization_manager", new("reviewer")))
 
 	require.NotContains(t, assignableRolesForActor("localization_manager"), "admin")
 	require.True(t, canActorAssignRole("localization_manager", "reviewer"))
 	require.False(t, canActorAssignRole("localization_manager", "admin"))
 	require.False(t, canActorManageTarget("localization_manager", "admin", nil))
-	require.True(t, canActorManageTarget("localization_manager", "reviewer", ptr("translator")))
+	require.True(t, canActorManageTarget("localization_manager", "reviewer", new("translator")))
 
 	require.Empty(t, assignableRolesForActor("member"))
 	canUpdate, canRemove := memberRowCapabilities("member", "translator", false)
@@ -42,8 +42,4 @@ func TestMemberAuthz(t *testing.T) {
 	require.True(t, isWorkosNotFoundError(&workosHTTPError{status: 404}))
 	require.False(t, isWorkosNotFoundError(&workosHTTPError{status: 500}))
 	require.False(t, isWorkosNotFoundError(errors.New("workos: HTTP 404")))
-}
-
-func ptr(value string) *string {
-	return &value
 }

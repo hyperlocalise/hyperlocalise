@@ -78,7 +78,7 @@ func TestDictionaryWordListAndExport(t *testing.T) {
 	t.Run("filtered words", func(t *testing.T) {
 		api, scope := dictionaryTestAPI(t, "member")
 		id := scope.MustDictionary(t, "", "Brand names")
-		for i := 0; i < 21; i++ {
+		for range 21 {
 			scope.MustDictionaryWord(t, id, "en-US", "Word"+uuid.NewString()[:8])
 		}
 		rec := dictionaryRequest(api, scope, "GET", scope.OrgPath("/dictionaries/"+id+"/words?locale=en_us&limit=10&offset=20"), "")

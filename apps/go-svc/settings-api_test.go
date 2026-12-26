@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -151,9 +152,7 @@ func TestSettingsJobTemplateValidation(t *testing.T) {
 	path := scope.OrgPath("/job-templates")
 	step := func(overrides map[string]any) map[string]any {
 		out := map[string]any{"id": "pe", "step": "post_edit", "assignment": map[string]any{"mode": "unassigned"}}
-		for key, value := range overrides {
-			out[key] = value
-		}
+		maps.Copy(out, overrides)
 		return out
 	}
 	cases := []struct {

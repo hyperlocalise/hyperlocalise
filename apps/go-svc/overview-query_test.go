@@ -26,7 +26,7 @@ func TestResolveOverviewJobTitle(t *testing.T) {
 	}{
 		{
 			name: "external title",
-			job:  overviewJobTitleInput{ID: "job_1", Kind: "translation", ExternalTitle: strPtr(" Crowdin job ")},
+			job:  overviewJobTitleInput{ID: "job_1", Kind: "translation", ExternalTitle: new(" Crowdin job ")},
 			want: overviewResolvedTitle{Kind: "text", Text: "Crowdin job"},
 		},
 		{
@@ -43,7 +43,7 @@ func TestResolveOverviewJobTitle(t *testing.T) {
 			job: overviewJobTitleInput{
 				ID:             "job_1",
 				Kind:           "review",
-				ReviewCriteria: strPtr("terminology"),
+				ReviewCriteria: new("terminology"),
 			},
 			want: overviewResolvedTitle{Kind: "review", Criteria: "terminology"},
 		},
@@ -52,10 +52,10 @@ func TestResolveOverviewJobTitle(t *testing.T) {
 			job: overviewJobTitleInput{
 				ID:                "job_1",
 				Kind:              "sync",
-				SyncConnectorKind: strPtr("github"),
-				SyncDirection:     strPtr("push"),
+				SyncConnectorKind: new("github"),
+				SyncDirection:     new("push"),
 			},
-			want: overviewResolvedTitle{Kind: "sync", Direction: strPtr("push"), ConnectorKind: "github"},
+			want: overviewResolvedTitle{Kind: "sync", Direction: new("push"), ConnectorKind: "github"},
 		},
 		{
 			name: "source text",
@@ -81,7 +81,7 @@ func TestResolveOverviewJobTitle(t *testing.T) {
 				ID:             "job_1",
 				Kind:           "translation",
 				InputPayload:   []byte(`{"sourceFileId":"file_3b017712-ec57-448f-8015-ca282a5a103a"}`),
-				SourceFilename: strPtr("brief.docx"),
+				SourceFilename: new("brief.docx"),
 			},
 			want: overviewResolvedTitle{Kind: "text", Text: "brief.docx"},
 		},
@@ -120,7 +120,7 @@ func TestRankOverviewActivityPrefersFailedThenRecent(t *testing.T) {
 }
 
 func TestFormatOverviewLocaleRoute(t *testing.T) {
-	require.Equal(t, "en → fr-FR, de-DE +1", formatOverviewLocaleRoute(strPtr("en"), []string{"fr-FR", "de-DE", "ja-JP"}))
+	require.Equal(t, "en → fr-FR, de-DE +1", formatOverviewLocaleRoute(new("en"), []string{"fr-FR", "de-DE", "ja-JP"}))
 	require.Equal(t, "—", formatOverviewLocaleRoute(nil, nil))
 }
 

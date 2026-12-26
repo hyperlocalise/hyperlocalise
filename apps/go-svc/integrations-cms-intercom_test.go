@@ -2,6 +2,7 @@ package main
 
 import (
 	"io"
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -24,9 +25,7 @@ func intercomTestAPI(answers map[string][]cmsAnswer) (*pipesAPI, *cmsProvider) {
 		"api.intercom.io/me":     cmsStatus(http.StatusUnauthorized, `{}`),
 		intercomTestHost + "/me": cmsOK(`{"app":{"name":"Acme"}}`),
 	}}
-	for path, answer := range answers {
-		provider.answers[path] = answer
-	}
+	maps.Copy(provider.answers, answers)
 	return &pipesAPI{accounts: cmsAccountsWith("tok"), providerHTTP: provider}, provider
 }
 

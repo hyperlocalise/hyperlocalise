@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"maps"
 	"net/http"
 	"strings"
 
@@ -389,9 +390,7 @@ func (api *projectAPI) publishBranchActivity(ctx context.Context, actor projectA
 		"branchName": nativeproject.NormalizeBranchName(branchName),
 		"projectId":  projectID,
 	}
-	for key, value := range extra {
-		payload[key] = value
-	}
+	maps.Copy(payload, extra)
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorUserID:    actor.userID,
 		EventType:      eventType,

@@ -41,8 +41,7 @@ func (api *evalAPI) register(mux *http.ServeMux, verifier SessionVerifier, h *ha
 					return nil, 0, err
 				}
 				value, status, err := fn(r, actor)
-				var refusal *evals.Refusal
-				if errors.As(err, &refusal) {
+				if refusal, ok := errors.AsType[*evals.Refusal](err); ok {
 					err = workspaceFailure(refusal.Status, refusal.Code, refusal.Message)
 				}
 				return value, status, err

@@ -236,8 +236,7 @@ func automationIDParam(r *http.Request, name, code string) (string, error) {
 func readJSONObject(r *http.Request) (map[string]json.RawMessage, error) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		var maxBytes *http.MaxBytesError
-		if errors.As(err, &maxBytes) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			return nil, automationFailure(http.StatusRequestEntityTooLarge, "payload_too_large", "Request payload is too large")
 		}
 		return nil, automationFailure(http.StatusBadRequest, "invalid_payload", "Request payload is invalid")
@@ -369,8 +368,7 @@ func parseAutomationRunsQuery(r *http.Request, defaultLimit int) (limit, offset 
 func readAutomationJSONMap(r *http.Request) (map[string]any, error) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
-		var maxBytes *http.MaxBytesError
-		if errors.As(err, &maxBytes) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			return nil, automationFailure(http.StatusRequestEntityTooLarge, "payload_too_large", "Request payload is too large")
 		}
 		return nil, automationFailure(http.StatusBadRequest, "invalid_payload", "Request payload is invalid")

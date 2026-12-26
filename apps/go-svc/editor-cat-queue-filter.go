@@ -449,6 +449,28 @@ func editorCatTranslationMatchSQL(orgN, projectN, localeN int) string {
 		` and t.project_id=$` + strconv.Itoa(projectN) + ` and t.target_locale=$` + strconv.Itoa(localeN)
 }
 
+// editorCatTranslationTest is SQL for whether a string has a translation t in the queue's language
+// that meets a condition.
+type editorCatTranslationTest func(condition string) string
+
+// editorCatTranslationTestSQL looks a string's translation up for each condition, which PostgreSQL
+// turns into one join. It can't when a string has to match any of several filters, and would look up
+// the translation of every string once for each of them. Those conditions read the translation that
+// editorCatMatchAnyJoinSQL adds.
+func editorCatTranslationTestSQL(filter *editorCatAdvancedFilter, orgN, projectN, localeN int) editorCatTranslationTest {
+	if filter.matchesAny() {
+		return func(condition string) string { return `(t.id is not null and ` + condition + `)` }
+	}
+	return func(condition string) string {
+		return `exists (select 1 from project_translations t where ` + editorCatTranslationMatchSQL(orgN, projectN, localeN) + ` and ` + condition + `)`
+	}
+}
+
+// editorCatMatchAnyJoinSQL adds each string's translation t. It never adds or removes a string.
+func editorCatMatchAnyJoinSQL(orgN, projectN, localeN int) string {
+	return ` left join project_translations t on ` + editorCatTranslationMatchSQL(orgN, projectN, localeN)
+}
+
 func editorCatQaIssuesSQL(orgN, projectN, localeN int, checkTypeN int) string {
 	checkTypeSQL := ""
 	if checkTypeN > 0 {
@@ -608,41 +630,39 @@ func editorCatHasIssuesSQL(orgN, projectN, localeN, issueTypeN int) string {
         )`
 }
 
-func editorCatMachineTranslatedSQL(orgN, projectN, localeN, provenanceN int) string {
+func editorCatMachineTranslatedSQL(has editorCatTranslationTest, provenanceN int) string {
 	provenanceSQL := ` and t.provenance in ('translation_job','agent','import')`
 	if provenanceN > 0 {
 		provenanceSQL = ` and t.provenance=$` + strconv.Itoa(provenanceN)
 	}
-	return `exists (select 1 from project_translations t where ` + editorCatTranslationMatchSQL(orgN, projectN, localeN) +
-		` and trim(t.text) != ''` + provenanceSQL + `)`
+	return has(`trim(t.text) != ''` + provenanceSQL)
 }
 
 // editorCatOriginSQL matches strings with a translation in the locale, narrowed to one origin
 // (machine, machine_post_edited, memory, human or unknown) when originN names its argument.
-func editorCatOriginSQL(orgN, projectN, localeN, originN int) string {
+func editorCatOriginSQL(has editorCatTranslationTest, originN int) string {
 	originSQL := ""
 	if originN > 0 {
 		originSQL = ` and t.origin::text=$` + strconv.Itoa(originN)
 	}
-	return `exists (select 1 from project_translations t where ` + editorCatTranslationMatchSQL(orgN, projectN, localeN) +
-		` and trim(t.text) != ''` + originSQL + `)`
+	return has(`trim(t.text) != ''` + originSQL)
 }
 
 func editorCatPresetFilterSQL(query editorCatQueueQuery, orgN, projectN, localeN int, args *[]any) string {
-	translationMatch := editorCatTranslationMatchSQL(orgN, projectN, localeN)
+	has := editorCatTranslationTestSQL(query.advancedFilter, orgN, projectN, localeN)
 	switch query.queueFilter {
 	case "untranslated":
-		sql := ` and not exists (select 1 from project_translations t where ` + translationMatch + ` and ` + editorCatTranslatedSQL + `)`
+		sql := ` and not ` + has(editorCatTranslatedSQL)
 		if !editorCatQueueShowsHidden(query) {
 			sql += ` and k.is_hidden = false`
 		}
 		return sql
 	case "reviewed":
-		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and t.status='approved')`
+		return ` and ` + has(`t.status='approved'`)
 	case "needs_review":
-		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '' and t.status != 'approved')`
+		return ` and ` + has(`trim(t.text) != '' and t.status != 'approved'`)
 	case "source_changed":
-		return ` and exists (select 1 from project_translations t where ` + translationMatch + ` and t.source_outdated)`
+		return ` and ` + has(`t.source_outdated`)
 	case "source_review":
 		return ` and ` + sourcereview.AwaitsSQL("k")
 	case "changed_since_sync":
@@ -677,16 +697,16 @@ func editorCatPresetFilterSQL(query editorCatQueueQuery, orgN, projectN, localeN
 			*args = append(*args, query.queueFilterQualifier)
 			provenanceN = len(*args)
 		}
-		return ` and ` + editorCatMachineTranslatedSQL(orgN, projectN, localeN, provenanceN)
+		return ` and ` + editorCatMachineTranslatedSQL(has, provenanceN)
 	case "origin":
 		originN := 0
 		if translationorigin.Valid(query.queueFilterQualifier) {
 			*args = append(*args, query.queueFilterQualifier)
 			originN = len(*args)
 		}
-		return ` and ` + editorCatOriginSQL(orgN, projectN, localeN, originN)
+		return ` and ` + editorCatOriginSQL(has, originN)
 	case "translated_by":
-		return ` and ` + editorCatTranslatedBySQL(orgN, projectN, localeN, query.queueFilterQualifier, args)
+		return ` and ` + editorCatTranslatedBySQL(has, orgN, projectN, localeN, query.queueFilterQualifier, args)
 	case "with_comments":
 		return ` and ` + editorCatCommentsSQL(orgN, projectN, localeN, false)
 	default:
@@ -774,25 +794,25 @@ func editorCatAdvancedFilterSQL(filter *editorCatAdvancedFilter, orgN, projectN,
 	add(editorCatStringTypeSQL(filter.StringType))
 	add(editorCatNumbersSQL(filter.Numbers))
 
-	translationMatch := editorCatTranslationMatchSQL(orgN, projectN, localeN)
+	has := editorCatTranslationTestSQL(filter, orgN, projectN, localeN)
 	switch filter.TranslationStatus {
 	case "untranslated":
-		untranslated := ` and not exists (select 1 from project_translations t where ` + translationMatch + ` and ` + editorCatTranslatedSQL + `)`
+		untranslated := ` and not ` + has(editorCatTranslatedSQL)
 		// Hidden strings are left out, as progress does, unless they are asked for.
 		if !showsHidden {
 			untranslated += ` and k.is_hidden = false`
 		}
 		add(untranslated)
 	case "translated":
-		add(` and exists (select 1 from project_translations t where ` + translationMatch + ` and ` + editorCatTranslatedSQL + `)`)
+		add(` and ` + has(editorCatTranslatedSQL))
 	case "partially_translated":
 		add(` and ` + editorCatPartialStatusSQL(orgN, projectN, false))
 	}
 	switch filter.ApprovalStatus {
 	case "approved":
-		add(` and exists (select 1 from project_translations t where ` + translationMatch + ` and t.status='approved')`)
+		add(` and ` + has(`t.status='approved'`))
 	case "not_approved":
-		add(` and exists (select 1 from project_translations t where ` + translationMatch + ` and trim(t.text) != '' and t.status != 'approved')`)
+		add(` and ` + has(`trim(t.text) != '' and t.status != 'approved'`))
 	case "partially_approved":
 		add(` and ` + editorCatPartialStatusSQL(orgN, projectN, true))
 	}

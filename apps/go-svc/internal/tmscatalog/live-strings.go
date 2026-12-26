@@ -143,12 +143,7 @@ func providerStatus(err error, statuses ...int) bool {
 	if !errors.As(err, &refused) {
 		return false
 	}
-	for _, status := range statuses {
-		if refused.Status == status {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(statuses, refused.Status)
 }
 
 func notFound(err error) bool { return providerStatus(err, http.StatusNotFound) }

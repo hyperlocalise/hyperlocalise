@@ -80,8 +80,7 @@ func dictionaryJSON(ctx context.Context, w http.ResponseWriter, status int, valu
 
 // recordDictionaryFailure logs the handled outcome, including client errors.
 func recordDictionaryFailure(r *http.Request, phase string, err error) {
-	var failure *dictionaryError
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*dictionaryError](err); ok {
 		logRequestFailure(r, "dictionary_request_failed", phase, err, "status", failure.status, "code", failure.code)
 		return
 	}

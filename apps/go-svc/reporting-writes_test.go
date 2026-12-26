@@ -82,7 +82,7 @@ func TestReportingRateCardSaveKeepsEarlierVersionsAndRetiresRemovedLines(t *test
 	require.Equal(t, [][]any{{"de-DE"}, {"fr-FR"}}, rowValues(lines, "targetLocale"))
 	require.Equal(t, ids["fr-FR"], lines[1].(map[string]any)["id"], "an unchanged line keeps its row")
 	// Work recorded from now on for the retired language has no rate.
-	f.budget(f.scope.ProjectID, "100", some("Standard"))
+	f.budget(f.scope.ProjectID, "100", new("Standard"))
 	var rate *reportingRateRow
 	require.NoError(t, reportingTestAPI(f.scope, "admin").read(t.Context(), func(db reporting.DB) error {
 		var err error
@@ -128,7 +128,7 @@ func TestReportingTaskPricingByACardUntilWorkStartsAndBudgetsNeedAKnownCard(t *t
 	require.Equal(t, http.StatusBadRequest, status)
 	require.Equal(t, "task_rate_locked", body["error"])
 	// Time logged by mistake and deleted, or a voided cost, is not work.
-	f.cost(f.scope.ProjectID, &job, "human", some("10"), "2026-06-01T00:00:00Z", true, "")
+	f.cost(f.scope.ProjectID, &job, "human", new("10"), "2026-06-01T00:00:00Z", true, "")
 	f.exec(`insert into reporting_time_entries (organization_id, project_id, job_id, contributor_id, step, target_locale, work_date, minutes, voided)
         values ($1, $2, $3, $4, 'review', 'fr-FR', '2026-06-01', 15, true)`, f.scope.OrganizationID, f.scope.ProjectID, job, f.scope.UserID)
 	status, body = price(job, "review", `, "overrideUsd": "250"`)
@@ -177,7 +177,7 @@ func TestReportingLoggedTimeIsPricedOnlyByAnHourlyLine(t *testing.T) {
 	f := seedReportingMoney(t)
 	job := f.job("job_time", f.scope.ProjectID, "running", false, "")
 	f.card("Mixed", "2026-03-01T00:00:00Z", line("ja-JP", "0.02", "character"), line("de-DE", "60", "hour"))
-	f.budget(f.scope.ProjectID, "1000", some("Mixed"))
+	f.budget(f.scope.ProjectID, "1000", new("Mixed"))
 	log := func(locale string) int {
 		status, _ := f.send("admin", http.MethodPost, "/reports/time-entries", fmt.Sprintf(`{"jobId": "%s", "step": "translation", "targetLocale": "%s", "workDate": "2026-06-01", "minutes": 30}`, job, locale))
 		return status
@@ -198,7 +198,7 @@ func TestReportingLoggedTimeIsPricedOnlyByAnHourlyLine(t *testing.T) {
 	require.Equal(t, 1, f.count(`select count(*) from reporting_workspaces where organization_id = $1`, f.scope.OrganizationID))
 	// A task with a fixed fee logs time without a cost of its own; an external task cannot log time.
 	fee := f.job("job_fee", f.scope.ProjectID, "running", false, "")
-	f.taskRate(fee, "translation", nil, "", nil, some("100"))
+	f.taskRate(fee, "translation", nil, "", nil, new("100"))
 	status, _ := f.send("admin", http.MethodPost, "/reports/time-entries", fmt.Sprintf(`{"jobId": "%s", "step": "translation", "targetLocale": "de-DE", "workDate": "2026-06-01", "minutes": 30}`, fee))
 	require.Equal(t, http.StatusCreated, status)
 	require.Equal(t, 0, f.count(`select count(*) from reporting_costs where organization_id = $1 and job_id = $2`, f.scope.OrganizationID, fee))
@@ -213,7 +213,7 @@ func TestReportingTimeEntriesAreEditedAndVoidedByTheirContributorOrBillingWrite(
 	f := seedReportingMoney(t)
 	job := f.job("job_entries", f.scope.ProjectID, "running", false, "")
 	f.card("Hourly", "2026-03-01T00:00:00Z", line("fr-FR", "60", "hour"))
-	f.budget(f.scope.ProjectID, "1000", some("Hourly"))
+	f.budget(f.scope.ProjectID, "1000", new("Hourly"))
 	// The seeded user logs as a translator; an admin's entry is someone else's.
 	status, body := f.send("translator", http.MethodPost, "/reports/time-entries", fmt.Sprintf(`{"jobId": "%s", "step": "translation", "targetLocale": "fr-FR", "workDate": "2026-06-01", "minutes": 30}`, job))
 	require.Equal(t, http.StatusCreated, status)
@@ -262,7 +262,7 @@ func TestReportingTimeEntriesAreEditedAndVoidedByTheirContributorOrBillingWrite(
 func TestReportingTaskPricingRacingLoggedTimeNeverPricesStartedWork(t *testing.T) {
 	f := seedReportingMoney(t)
 	f.card("Hourly", "2026-03-01T00:00:00Z", line("fr-FR", "60", "hour"))
-	f.budget(f.scope.ProjectID, "1000", some("Hourly"))
+	f.budget(f.scope.ProjectID, "1000", new("Hourly"))
 	api := reportingTestAPI(f.scope, "admin")
 	// Both hold the task row, so either the pricing lands before the time (and the time keeps
 	// the card's rate), or the time lands first and the pricing is refused as locked.
@@ -297,7 +297,7 @@ func TestReportingAnEditRacingADeleteLeavesTheEntryVoided(t *testing.T) {
 	f := seedReportingMoney(t)
 	job := f.job("job_raced", f.scope.ProjectID, "running", false, "")
 	f.card("Hourly", "2026-03-01T00:00:00Z", line("fr-FR", "60", "hour"))
-	f.budget(f.scope.ProjectID, "1000", some("Hourly"))
+	f.budget(f.scope.ProjectID, "1000", new("Hourly"))
 	for range 5 {
 		status, body := f.send("admin", http.MethodPost, "/reports/time-entries", fmt.Sprintf(`{"jobId": "%s", "step": "translation", "targetLocale": "fr-FR", "workDate": "2026-06-01", "minutes": 30}`, job))
 		require.Equal(t, http.StatusCreated, status)
@@ -326,7 +326,7 @@ func TestReportingAnEditWaitingOnADeleteDoesNotRewriteTheEntry(t *testing.T) {
 	f := seedReportingMoney(t)
 	job := f.job("job_edit_waits", f.scope.ProjectID, "running", false, "")
 	f.card("Hourly", "2026-03-01T00:00:00Z", line("fr-FR", "60", "hour"))
-	f.budget(f.scope.ProjectID, "1000", some("Hourly"))
+	f.budget(f.scope.ProjectID, "1000", new("Hourly"))
 	status, body := f.send("admin", http.MethodPost, "/reports/time-entries", fmt.Sprintf(`{"jobId": "%s", "step": "translation", "targetLocale": "fr-FR", "workDate": "2026-06-01", "minutes": 30}`, job))
 	require.Equal(t, http.StatusCreated, status)
 	entryID := body["timeEntry"].(map[string]any)["id"].(string)

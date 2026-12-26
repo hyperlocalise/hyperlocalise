@@ -88,8 +88,7 @@ func forwardAutomationAssistant(w http.ResponseWriter, r *http.Request, actor au
 	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, err := client.Do(req)
 	if err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			err = automationFailure(http.StatusRequestEntityTooLarge, "request_body_too_large", "The request is too large")
 		} else {
 			slog.WarnContext(r.Context(), "automation_assistant_unreachable", "organization_id", actor.organizationID, "error", err)

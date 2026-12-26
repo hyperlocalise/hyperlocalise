@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"net/http"
 	"net/url"
 	"testing"
 
@@ -83,6 +85,56 @@ func TestEditorCatQueueMatchesAnyFilter(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Filters that read the translation read it in another way when any filter may match. One filter on
+// its own must keep the same strings either way, in every kind of list.
+func TestEditorCatQueueMatchesAnyLikeAllWithOneFilter(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	for _, status := range []string{"draft", "approved", "rejected", ""} {
+		id := mustEditorCatKey(t, scope, fileID, "key "+status, "Text of "+status)
+		if status != "" {
+			mustEditorCatTranslation(t, scope, id, "fr", "Texte", status)
+		}
+		mustEditorCatTranslation(t, scope, id, "de", "Text", "approved")
+	}
+	for _, tc := range []struct {
+		queueFilter string
+		filter      map[string]any
+		want        int
+	}{
+		{"untranslated", nil, 2},
+		{"reviewed", nil, 1},
+		{"needs_review", nil, 2},
+		{"source_changed", nil, 0},
+		{"origin", nil, 3},
+		{"translated_by", nil, 3},
+		{"", map[string]any{"translationStatus": "translated"}, 2},
+		{"", map[string]any{"translationStatus": "untranslated"}, 2},
+		{"", map[string]any{"approvalStatus": "approved"}, 1},
+		{"", map[string]any{"approvalStatus": "not_approved"}, 2},
+	} {
+		for _, sort := range []string{"file_order", "target_text_asc"} {
+			for _, grouped := range []string{"false", "true"} {
+				lists := map[string][]string{}
+				for _, match := range []string{"all", "any"} {
+					filter := map[string]any{"match": match}
+					maps.Copy(filter, tc.filter)
+					query := editorCatFilterQuery("*", tc.queueFilter, filter)
+					query.Set("queueSort", sort)
+					query.Set("grouped", grouped)
+					keys, total := editorCatSearchQueue(t, api, scope, query.Encode())
+					require.Equal(t, tc.want, total, "%v %s", tc, match)
+					lists[match] = keys
+
+					next := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue/next-untranslated?"+query.Encode()), "")
+					require.Equal(t, http.StatusOK, next.Code, next.Body.String())
+				}
+				require.Equal(t, lists["all"], lists["any"], "%v", tc)
+			}
+		}
 	}
 }
 

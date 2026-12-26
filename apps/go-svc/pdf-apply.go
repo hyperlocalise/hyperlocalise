@@ -44,8 +44,7 @@ func (h *handler) applyPdf(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxPdfApplyBodyBytes)
 	req, err := readPdfApplyRequest(r)
 	if err != nil {
-		var maxBytesErr *http.MaxBytesError
-		if errors.As(err, &maxBytesErr) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writePayloadTooLarge(w, r)
 			return
 		}
@@ -176,8 +175,7 @@ func (e pdfApplyClientError) Error() string {
 var errPdfApplyTooLarge = errors.New("pdf apply request too large")
 
 func writePdfApplyError(w http.ResponseWriter, r *http.Request, err error) {
-	var client pdfApplyClientError
-	if errors.As(err, &client) {
+	if client, ok := errors.AsType[pdfApplyClientError](err); ok {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": client.code, "message": client.message})
 		return
 	}

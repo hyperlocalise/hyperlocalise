@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/contenteditor"
@@ -60,16 +61,17 @@ var editorCatNearbyStringsSQL = func() string {
                 order by ` + order + ` limit ` + perSide + `)`
 	}
 	side := func(isAfter, order string, parts ...string) string {
-		sql := `
+		var sql strings.Builder
+		sql.WriteString(`
             select q.id as string_id, ` + isAfter + ` as is_after, n.*,
                 row_number() over (partition by q.id order by ` + order + `) as distance
             from requested q
             cross join lateral (
-                select * from (` + parts[0]
+                select * from (` + parts[0])
 		for _, next := range parts[1:] {
-			sql += ` union all ` + next
+			sql.WriteString(` union all ` + next)
 		}
-		return sql + `) k order by ` + order + ` limit ` + perSide + `
+		return sql.String() + `) k order by ` + order + ` limit ` + perSide + `
             ) k
             cross join lateral (select k.id as neighbour_id, k.key, k.source_text, k.is_hidden, k.position) n`
 	}
