@@ -14,7 +14,10 @@
  */
 import { useRecountContentEditorFile } from "@/components/content-editor/file-progress/content-editor-file-counts";
 import { ContentEditorFileProgressBar } from "@/components/content-editor/file-progress/content-editor-file-progress-bar";
-import { ContentEditorCommentThreadsProvider } from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
+import {
+  ContentEditorCommentThreadsProvider,
+  type ContentEditorThreadFollowing,
+} from "@/packages/content-editor/commenting-on-strings/comment-threads-context";
 import { useStringCommentMentions } from "./use-string-comment-mentions";
 import { invalidateContentEditorBrazePushQueries } from "@/components/content-editor/page/content-editor-braze-push-queries";
 import { invalidateContentEditorGoogleDrivePushQueries } from "@/components/content-editor/page/content-editor-google-drive-push-queries";
@@ -903,6 +906,8 @@ export function ProjectFileContentEditorWorkspace({
     postComment,
     resolveComment,
     uploadCommentImage,
+    listFollowedThreads,
+    setThreadFollowed,
     regenerateImage,
     editImage,
     uploadImage,
@@ -1798,6 +1803,22 @@ export function ProjectFileContentEditorWorkspace({
   const commentMentions = useStringCommentMentions(organizationSlug, projectId);
   const uploadCommentImageRef = useRef(uploadCommentImage);
   uploadCommentImageRef.current = uploadCommentImage;
+  const followThreadsRef = useRef({ listFollowedThreads, setThreadFollowed });
+  followThreadsRef.current = { listFollowedThreads, setThreadFollowed };
+  const threadFollowing = useMemo<ContentEditorThreadFollowing>(
+    () => ({
+      list: (segmentId, options) =>
+        followThreadsRef.current.listFollowedThreads(segmentId, options?.targetLocale),
+      set: (segmentId, commentId, following, options) =>
+        followThreadsRef.current.setThreadFollowed({
+          externalStringId: segmentId,
+          externalCommentId: commentId,
+          following,
+          ...options,
+        }),
+    }),
+    [],
+  );
   const commentThreads = useMemo(
     () =>
       isNativeProject
@@ -1808,12 +1829,20 @@ export function ProjectFileContentEditorWorkspace({
                 uploadCommentImageRef.current(image, { externalStringId: segmentId, ...options }),
             }),
             onReopenComment: handleReopenComment,
+            following: threadFollowing,
             // A go-svc that does not send the flag yet still refuses what it must.
             canResolve: (comment: { canResolve?: boolean }) =>
               !taskScoped && (comment.canResolve ?? canEditFile),
           }
         : null,
-    [canEditFile, commentMentions, handleReopenComment, isNativeProject, taskScoped],
+    [
+      canEditFile,
+      commentMentions,
+      handleReopenComment,
+      isNativeProject,
+      taskScoped,
+      threadFollowing,
+    ],
   );
 
   const handleSetStringsHidden = useCallback(

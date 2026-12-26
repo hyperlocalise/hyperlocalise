@@ -313,6 +313,18 @@ export const inboxBellMessages = defineMessages({
     id: "8GWy2dYciw",
     description: "Inbox update: the named person commented on a query or string the reader follows",
   },
+  commentsResolved: {
+    defaultMessage: "Comments resolved",
+    id: "W1892PCB7X",
+    description:
+      "Inbox update: someone resolved a comment thread the reader follows, whose first comment is shown below",
+  },
+  commentsResolvedBy: {
+    defaultMessage: "{name} resolved the comments",
+    id: "u8JBA+Tobh",
+    description:
+      "Inbox update: the named person resolved a comment thread the reader follows, whose first comment is shown below",
+  },
   queryAssigned: {
     defaultMessage: "Query assigned to you",
     id: "L01V8Rbfo3",

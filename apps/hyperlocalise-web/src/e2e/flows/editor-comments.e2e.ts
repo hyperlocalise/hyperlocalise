@@ -61,6 +61,7 @@ import {
 import { activeFilters, clearFilters } from "../helpers/editor-filters";
 import type { EmulatorIdentity, PersonName } from "../helpers/emulator-identity";
 import { addTeamMembers } from "../helpers/editor-glossary-tm-fixture";
+import { showInboxView } from "../helpers/inbox-fixture";
 import { resolveIdentityOrganizationAndUser } from "../helpers/issue-sheet-fixture";
 import { createTeam } from "../helpers/library-fixture";
 import { uiText } from "../helpers/ui-text";
@@ -424,6 +425,108 @@ describe("comments, mentions and linked issues on a string", () => {
 
       await openWithCommentsFilter(page, fixture, "without");
       await expectRows(page, [CANCEL]);
+    },
+    TIMEOUT,
+  );
+
+  // @journey query.comment.follow
+  it(
+    "tells a follower who wrote nothing about replies and the resolved thread, until they leave",
+    async () => {
+      const fixture = await provision();
+      const { page, project, file, manager, translator, switchTo } = fixture;
+      const keyId = file.keyIds.cart!;
+      const question = "Which cart?";
+      const root = await seedComment(fixture, "cart", {
+        authorUserId: manager.userId,
+        text: question,
+      });
+      const newsFor = async (userId: string) =>
+        (await readNotifications(project.projectId))
+          .filter(({ recipientUserId }) => recipientUserId === userId)
+          .map(({ type }) => type);
+      const openThread = async () => {
+        await openContentEditor(page, project, file.sourcePath);
+        await openComments(page, CART);
+        return thread(page, question);
+      };
+      const reply = async (
+        asking: Locator,
+        text: string,
+        count: number,
+        mentioned?: PersonName,
+      ) => {
+        await button(asking, threadMessages.reply).click({ timeout: UI_TIMEOUT });
+        await asking.getByLabel(uiText(threadMessages.replyPlaceholder), { exact: true }).click();
+        if (mentioned) await mention(page, mentioned);
+        await page.keyboard.type(text);
+        await button(asking, threadMessages.sendReply).click();
+        await waitForComments(keyId, count);
+      };
+
+      // Provisioning signs the translator in last.
+      await button(await openThread(), threadMessages.follow).click({ timeout: UI_TIMEOUT });
+      await button(thread(page, question), threadMessages.unfollow).waitFor({
+        timeout: UI_TIMEOUT,
+      });
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await openComments(page, CART);
+      await button(thread(page, question), threadMessages.unfollow).waitFor({
+        timeout: UI_TIMEOUT,
+      });
+
+      await switchTo(manager);
+      const asking = await openThread();
+      // Who wrote in it follows it already.
+      await button(asking, threadMessages.unfollow).waitFor({ timeout: UI_TIMEOUT });
+      await reply(asking, "The one in the header.", 2);
+      await vi.waitFor(
+        async () => expect(await newsFor(translator.userId)).toEqual(["comment"]),
+        SAVED,
+      );
+      await button(asking, threadMessages.resolve).click({ timeout: UI_TIMEOUT });
+      await vi.waitFor(
+        async () =>
+          expect(await newsFor(translator.userId)).toEqual(["comment", "comment_resolved"]),
+        SAVED,
+      );
+      expect(await isResolved(root)).toBe(true);
+      await button(asking, threadMessages.reopen).click({ timeout: UI_TIMEOUT });
+      await vi.waitFor(async () => expect(await isResolved(root)).toBe(false), SAVED);
+
+      await switchTo(translator);
+      await page.goto(e2eUrl(organizationPath(project.organizationSlug, "/inbox")), {
+        waitUntil: "domcontentloaded",
+        timeout: 60_000,
+      });
+      await showInboxView(page, "other");
+      await page
+        .getByRole("link")
+        .filter({
+          hasText: uiText(inboxNotificationsMessages.stringCommentsResolved, {
+            actor: fullName(MANAGER),
+            key: "cart",
+          }),
+        })
+        .first()
+        .waitFor({ timeout: UI_TIMEOUT });
+      await button(await openThread(), threadMessages.unfollow).click({ timeout: UI_TIMEOUT });
+      await button(thread(page, question), threadMessages.follow).waitFor({ timeout: UI_TIMEOUT });
+
+      await switchTo(manager);
+      const goingOn = await openThread();
+      await reply(goingOn, "And the one in the footer.", 3);
+      // Whoever left hears only when they are mentioned, and nothing of the reply before that.
+      await reply(goingOn, "is that right?", 4, TRANSLATOR);
+      await vi.waitFor(
+        async () =>
+          expect(await newsFor(translator.userId)).toEqual([
+            "comment",
+            "comment_resolved",
+            "mentioned",
+          ]),
+        SAVED,
+      );
     },
     TIMEOUT,
   );

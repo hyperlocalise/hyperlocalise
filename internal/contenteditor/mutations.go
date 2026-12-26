@@ -778,6 +778,14 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 	var created time.Time
 	var locale string
 	err = synctag.InTx(r.Context(), api.Pool, actor.syncTags(), func(tx pgx.Tx) error {
+		if parentID != nil {
+			// Someone who left the thread and writes in it again follows it again.
+			if _, err := tx.Exec(r.Context(), `
+                delete from project_translation_comment_followers
+                where comment_id = $1 and user_id = $2 and not following`, *parentID, actor.UserID); err != nil {
+				return err
+			}
+		}
 		return tx.QueryRow(r.Context(), `
             insert into project_translation_comments (
                 organization_id, project_id, translation_key_id, target_locale, type, status, text, author_user_id,

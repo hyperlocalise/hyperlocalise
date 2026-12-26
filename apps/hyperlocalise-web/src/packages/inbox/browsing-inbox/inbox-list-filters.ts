@@ -68,6 +68,7 @@ export const INBOX_NOTIFICATION_TYPE_FILTERS = [
 const FILTER_BY_NOTIFICATION_TYPE: Record<InboxIssueNotification["type"], InboxTypeFilter> = {
   mentioned: "mentions",
   comment: "mentions",
+  comment_resolved: "mentions",
   job_assigned: "tasks",
   job_ready_for_review: "tasks",
   job_opened: "tasks",

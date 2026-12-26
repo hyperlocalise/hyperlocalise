@@ -27,6 +27,11 @@
               ]
             },
             {
+              "id": "query.comment.follow",
+              "title": "Follow a comment thread without writing in it, or leave one",
+              "who": "Anyone"
+            },
+            {
               "id": "query.comment.failed",
               "title": "It is blank, or posting fails",
               "who": "Translator"
