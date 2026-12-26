@@ -184,6 +184,17 @@ export const importFiltersDialogMessages = defineMessages({
     id: "ecGgMA+Tpc",
     description: "Below the target columns of an Excel file, when its first row is a header",
   },
+  excelHeadersFootersLabel: {
+    defaultMessage: "Page headers and footers",
+    id: "2nxDnQrdTy",
+    description:
+      "Label for the text Excel prints at the top and bottom of each page, not the header row of a sheet",
+  },
+  excelHeadersFootersHint: {
+    defaultMessage: "Translate the text printed at the top and bottom of each page",
+    id: "FTB4Bjndzk",
+    description: "Checkbox: translate the page headers and footers of an Excel file",
+  },
   excelColumnPlaceholder: {
     defaultMessage: "Auto",
     id: "+QwpaztRql",
