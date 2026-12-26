@@ -353,6 +353,7 @@ function translationKeysQueueFilterCondition(input: {
     queueFilterQualifier: input.queueFilterQualifier,
     advancedFilter: input.advancedFilter,
     branch,
+    repositorySourceFileId: input.repositorySourceFileId,
   });
 }
 

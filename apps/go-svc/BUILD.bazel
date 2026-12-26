@@ -607,6 +607,7 @@ go_integration_test(
         "editor-cat-questions_test.go",
         "editor-cat-queue-filter_test.go",
         "editor-cat-recommendation_test.go",
+        "editor-cat-repetitions-and-numbers_test.go",
         "editor-cat-replace_test.go",
         "editor-cat-revisions_test.go",
         "editor-cat-role-guards_test.go",

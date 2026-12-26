@@ -33,6 +33,10 @@ describe("wholeFileMatchesAdvancedQueueFilter", () => {
         { stringType: "asset" },
       ),
     ).toBe(false);
+    expect(wholeFileMatchesAdvancedQueueFilter(image, { repetitions: "repeated" })).toBe(false);
+    expect(wholeFileMatchesAdvancedQueueFilter(image, { repetitions: "not_repeated" })).toBe(true);
+    expect(wholeFileMatchesAdvancedQueueFilter(image, { numbers: "only" })).toBe(false);
+    expect(wholeFileMatchesAdvancedQueueFilter(image, { numbers: "not_only" })).toBe(true);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { visibility: "hidden" })).toBe(false);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { visibility: "visible" })).toBe(true);
     expect(wholeFileMatchesAdvancedQueueFilter(image, { translationStatus: "untranslated" })).toBe(

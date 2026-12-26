@@ -188,6 +188,9 @@ type editorCatQueueQuery struct {
 	// commentMatches are the keys with a comment that contains the filter's CommentText. queueScope
 	// reads them.
 	commentMatches []pgtype.UUID
+	// repetitionMatches are the keys whose source text repeats, when the filter asks about
+	// Repetitions. queueScope reads them.
+	repetitionMatches []pgtype.UUID
 	// wholeWord leaves out a match of search inside a longer word.
 	wholeWord   bool
 	offset      int
@@ -984,12 +987,30 @@ func (api *editorCatAPI) queueScope(ctx context.Context, tx pgx.Tx, actor editor
 			return editorCatQueueScope{}, err
 		}
 	}
+	if filter := query.advancedFilter; filter != nil && filter.Repetitions != "" {
+		files := editorCatQueueFilesSQL(actor, project, query, sourceFileID, includeSourcePath)
+		if query.repetitionMatches, err = searchEditorCatRepetitions(ctx, tx, files, query.targetLocale); err != nil {
+			return editorCatQueueScope{}, err
+		}
+	}
 	return editorCatQueueScopeSQL(actor, project, query, sourceFileID, includeSourcePath, searchMatches), nil
 }
 
-// editorCatQueueScopeSQL builds the queue's SQL. searchMatches are the keys its search found, and
-// are read only when the query has one.
-func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool, searchMatches []pgtype.UUID) editorCatQueueScope {
+// editorCatQueueFiles selects every string in the queue's files, without its search or filters.
+type editorCatQueueFiles struct {
+	join  string
+	where string
+	args  []any
+}
+
+// ownStringsSQL leaves out the plural forms ingest added for other locales, such as few for Polish:
+// they are not targetLocale's strings.
+func (files editorCatQueueFiles) ownStringsSQL(targetLocale string) (string, []any) {
+	args := append(slices.Clone(files.args), targetLocale)
+	return files.where + ` and ` + pluralFormAppliesSQL("k", "$"+strconv.Itoa(len(args))+"::text"), args
+}
+
+func editorCatQueueFilesSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) editorCatQueueFiles {
 	args := []any{actor.OrganizationID, project.ID}
 	where := `k.organization_id=$1 and k.project_id=$2 and ` + editorCatExcludeCalloutFenceSQL("k")
 	if sourceFileID == nil {
@@ -1023,29 +1044,29 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 	} else if showsOtherStrings {
 		where += ` and (k.hidden_by_sync_at is null or k.is_hidden)`
 	}
-	// Occurrences are counted across the whole file scope, independent of search and filter,
-	// because a grouped save writes every occurrence in that scope.
-	scopeWhere := where
-	scopeArgs := append([]any(nil), args...)
-	// A plural form ingest added for other locales, such as few for Polish, is not this
-	// locale's string.
-	args = append(args, query.targetLocale)
-	where += ` and ` + pluralFormAppliesSQL("k", "$"+strconv.Itoa(len(args))+"::text")
-	if query.search != "" {
-		args = append(args, searchMatches)
-		where += ` and k.id = any($` + strconv.Itoa(len(args)) + `::uuid[])`
-	}
-	// pgx rejects unused arguments. Bind targetLocale only in the statements
-	// whose SQL actually references it. The count query has no ORDER BY, so a
-	// sort that needs the locale must not add that argument to the count.
-	countArgs := append([]any(nil), args...)
-	where, countArgs = appendEditorCatQueueFilterSQL(where, countArgs, query, 1, 2)
-
 	join := ""
 	if includeSourcePath {
 		join = ` inner join repository_source_files f on f.id = k.repository_source_file_id`
 	}
-	return editorCatQueueScope{join: join, where: where, args: countArgs, scopeWhere: scopeWhere, scopeArgs: scopeArgs}
+	return editorCatQueueFiles{join: join, where: where, args: args}
+}
+
+// editorCatQueueScopeSQL builds the queue's SQL. searchMatches are the keys its search found, and
+// are read only when the query has one.
+func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool, searchMatches []pgtype.UUID) editorCatQueueScope {
+	// Occurrences are counted across the whole file scope, independent of search and filter,
+	// because a grouped save writes every occurrence in that scope.
+	files := editorCatQueueFilesSQL(actor, project, query, sourceFileID, includeSourcePath)
+	where, args := files.ownStringsSQL(query.targetLocale)
+	if query.search != "" {
+		args = append(args, searchMatches)
+		where += ` and k.id = any($` + strconv.Itoa(len(args)) + `::uuid[])`
+	}
+	// pgx rejects unused arguments. The filters bind targetLocale again only when their SQL
+	// references it. The count query has no ORDER BY, so a sort that needs the locale must not add
+	// that argument to the count.
+	where, args = appendEditorCatQueueFilterSQL(where, args, query, 1, 2)
+	return editorCatQueueScope{join: files.join, where: where, args: args, scopeWhere: files.where, scopeArgs: files.args}
 }
 
 func isValidEditorCatQueueSort(sort string) bool {
@@ -1415,7 +1436,13 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		}
 		size.words = &words
 	}
-	copies, err := readEditorCatCopies(r.Context(), tx, segments, join, scopeWhere, scopeArgs)
+	copiesWhere, copiesArgs := scopeWhere, scopeArgs
+	if !query.grouped {
+		// Counted as the Repetitions filter does. A grouped save also writes the plural forms of
+		// other locales, so a grouped queue reads those too.
+		copiesWhere, copiesArgs = editorCatQueueFiles{where: scopeWhere, args: scopeArgs}.ownStringsSQL(query.targetLocale)
+	}
+	copies, err := readEditorCatCopies(r.Context(), tx, segments, join, copiesWhere, copiesArgs)
 	if err != nil {
 		return nil, editorCatQueueSize{}, err
 	}
