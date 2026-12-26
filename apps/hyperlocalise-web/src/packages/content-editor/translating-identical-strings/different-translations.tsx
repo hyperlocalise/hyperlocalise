@@ -32,6 +32,8 @@ import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } fro
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { aiCostHint, isOutOfCredit } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -60,6 +62,7 @@ import type {
   ContentEditorSegmentIntelligence,
 } from "@/packages/strings/describing-strings/string-types";
 
+import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 import { ContentEditorEditorShortcutKbd } from "@/packages/content-editor/using-shortcuts/shortcut-kbd";
 import { ContentEditorTargetEditor } from "@/packages/content-editor/writing-translations/translation-field";
 import { MultilingualDrafts } from "@/packages/content-editor/keeping-drafts/drafts-store";
@@ -260,6 +263,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
       }),
   );
   const group = controller.store;
+  const firstToApprove = group.variants.find((variant) => variant.canApprove);
 
   useEffect(() => {
     controller.configure(ports);
@@ -321,6 +325,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
               key={variant.id}
               controller={controller}
               variant={variant}
+              isFirst={variant === firstToApprove}
               compact={compact}
               attempt={attempt}
               renderTranslationField={renderTranslationField}
@@ -356,6 +361,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
 }) {
   const group = controller.store;
   const intl = useIntl();
+  const cost = useSmallAiCost("suggestion");
   const suggestion = ai.intelligence.aiSuggestion?.trim() ?? "";
   if (!suggestion && !ai.isLoading && !ai.error) return null;
 
@@ -376,7 +382,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
               <Spinner size="sm" />
             </Box>
           ) : (
-            <UnicornIcon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
+            <UnicornIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           )}
           {ai.error ? (
             <Text size="xsmall" tone="critical" lineClamp={1}>
@@ -460,7 +466,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  disabled={ai.isLoading}
+                  disabled={ai.isLoading || isOutOfCredit(cost)}
                   onClick={onRegenerate}
                   aria-label={regenerateLabel}
                 />
@@ -472,7 +478,12 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
                 <ArrowClockwiseIcon className="size-3.5" aria-hidden />
               )}
             </TooltipTrigger>
-            <TooltipContent>{regenerateLabel}</TooltipContent>
+            <TooltipContent>
+              <Rows spacing="0.25u">
+                {regenerateLabel}
+                {aiCostHint(cost)}
+              </Rows>
+            </TooltipContent>
           </Tooltip>
         ) : null}
       </Box>
@@ -495,12 +506,15 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
 const VariantEditor = observer(function VariantEditor({
   controller,
   variant,
+  isFirst,
   compact,
   attempt,
   renderTranslationField = (props) => <ContentEditorTargetEditor {...props} />,
 }: ContentEditorGroupVariantsNeeds & {
   controller: ContentEditorGroupVariantsController;
   variant: ContentEditorGroupVariant;
+  /** Only the first one that can be approved has a solid button. */
+  isFirst: boolean;
   compact: boolean;
 }) {
   const group = controller.store;
@@ -526,7 +540,7 @@ const VariantEditor = observer(function VariantEditor({
       className={cn(
         "transition-colors",
         compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5",
-        group.focusedVariantId === variant.id && "bg-muted/40",
+        group.focusedVariantId === variant.id && "bg-muted-faint",
       )}
       onFocus={() => controller.focus(variant)}
       onKeyDown={(event) => {
@@ -551,13 +565,13 @@ const VariantEditor = observer(function VariantEditor({
             {occurrencesLabel}
           </Text>
           {!variant.variant.text ? (
-            <Badge variant="outline">
+            <StatusBadge status="queued">
               <FormattedMessage {...differentTranslationsMessages.untranslated} />
-            </Badge>
+            </StatusBadge>
           ) : variant.variant.isApproved ? (
-            <Badge variant="secondary">
+            <StatusBadge status="done">
               <FormattedMessage {...differentTranslationsMessages.approved} />
-            </Badge>
+            </StatusBadge>
           ) : null}
           {unlockedCount === 0 ? <Badge variant="warning">{lockedLabel}</Badge> : null}
         </Box>
@@ -629,6 +643,7 @@ const VariantEditor = observer(function VariantEditor({
       <ContentEditorPresenceField
         segmentIds={occurrences.map((occurrence) => occurrence.id)}
         targetLocale={group.locale}
+        notes="writers"
       >
         {renderTranslationField({
           locale: group.locale,
@@ -668,6 +683,7 @@ const VariantEditor = observer(function VariantEditor({
           {variant.group.canApprove ? (
             <Button
               type="button"
+              variant={isFirst ? "default" : "outline"}
               size={compact ? "xs" : "sm"}
               pending={variant.pendingAction === "approve"}
               disabled={!variant.canApprove}
@@ -675,7 +691,11 @@ const VariantEditor = observer(function VariantEditor({
             >
               <FormattedMessage {...differentTranslationsMessages.approve} />
               {compact ? null : (
-                <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
+                <ContentEditorEditorShortcutKbd
+                  shortcut="approve"
+                  isMac={isMac}
+                  tone={isFirst ? "onPrimary" : undefined}
+                />
               )}
             </Button>
           ) : null}

@@ -21,8 +21,8 @@ export const jobToolbarMessages = defineMessages({
     description: "Accessible label for the jobs list search field",
   },
   searchPlaceholder: {
-    defaultMessage: "Jobs, providers, locales, assignees...",
-    id: "JnBi/qJh07",
+    defaultMessage: "Jobs, providers, languages, assignees...",
+    id: "4sDXxvrDH/",
     description: "Placeholder text in the jobs search field",
   },
   statusLabel: {
@@ -32,13 +32,13 @@ export const jobToolbarMessages = defineMessages({
   },
   availabilityLabel: {
     defaultMessage: "Availability",
-    id: "txqdtPo/UF",
-    description: "Jobs list filter for tasks nobody has yet. Its only value is Available to me",
+    id: "MXgRVvKnB6",
+    description: "Jobs list filter for jobs nobody has yet. Its only value is Available to me",
   },
   availableToMe: {
     defaultMessage: "Available to me",
-    id: "TKj0WsH7B2",
+    id: "jPx954VCgu",
     description:
-      "Value of the Availability filter on the jobs list: only tasks nobody has yet that the reader can claim",
+      "Value of the Availability filter on the jobs list: only jobs nobody has yet that the reader can claim",
   },
 });

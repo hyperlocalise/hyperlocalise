@@ -13,6 +13,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
+import { estimateMessages } from "@/components/ui/estimate.messages";
 import { budgetsTabMessages } from "@/packages/reports/reading-reports/budgets-tab.messages";
 import { contributorsTabMessages } from "@/packages/reports/reading-reports/contributors-tab.messages";
 import { manageRatesSheetMessages } from "@/packages/reports/pricing-work/manage-rates-sheet.messages";
@@ -48,7 +49,7 @@ import {
   downloadPaid,
   downloadPeople,
   downloadPostEdit,
-  expectFigure,
+  expectEstimate,
   moveTodayTo,
   openReport,
   readBudget,
@@ -139,6 +140,32 @@ async function expectBudget(
 ) {
   await openReport(page, project.organizationSlug, "budgets");
   await expect.poll(() => readBudget(page, project.projectName), SHOWN).toMatchObject(expected);
+}
+
+/** The amounts on one line of the open Budgets report, and which of them it marks as estimates. */
+async function readBudgetAmounts(page: Page, projectName: string) {
+  const table = page.getByRole("table", {
+    name: uiText(budgetsTabMessages.tableLabel),
+    exact: true,
+  });
+  await table.waitFor(VISIBLE);
+  const headings = await table.getByRole("columnheader").allInnerTexts();
+  const cells = table.getByRole("row").filter({ hasText: projectName }).getByRole("cell");
+  const read = async (heading: (typeof budgetsTabMessages)["spentColumn"]) => {
+    const cell = cells.nth(headings.findIndex((text) => text.trim() === uiText(heading)));
+    // What a screen reader says in place of the sign, or the plain amount.
+    const estimate = cell.locator('[data-slot="estimate"]');
+    return (await estimate.count()) > 0
+      ? await estimate.getAttribute("aria-label")
+      : (await cell.innerText()).trim();
+  };
+  return {
+    budget: await read(budgetsTabMessages.budgetColumn),
+    spent: await read(budgetsTabMessages.spentColumn),
+    toCome: await read(budgetsTabMessages.toComeColumn),
+    forecast: await read(budgetsTabMessages.forecastColumn),
+    remaining: await read(budgetsTabMessages.remainingColumn),
+  };
 }
 
 describe.skipIf(!REPORTS_ENABLED)("what linguists are paid", () => {
@@ -393,7 +420,7 @@ describe.skipIf(!REPORTS_ENABLED)("what linguists are paid", () => {
       // Before the work is done nobody knows the edit, so the estimate goes by the memory: 26 new
       // words, and four at the 50% of an 85% match.
       await openTaskReport(page, shop, postEdit);
-      await expectFigure(page, uiText(taskReportMessages.estimatedCost), dollars(28));
+      await expectEstimate(page, uiText(taskReportMessages.estimatedCost), dollars(28));
     },
     TIMEOUT,
   );
@@ -453,7 +480,7 @@ describe.skipIf(!REPORTS_ENABLED)("what linguists are paid", () => {
       });
 
       const expectCost = (cost: string) =>
-        expectFigure(page, uiText(taskReportMessages.estimatedCost), cost);
+        expectEstimate(page, uiText(taskReportMessages.estimatedCost), cost);
       await setTaskPricing(page, project, rush, { cardName: RUSH_CARD.name }, step);
       await expectCost(dollars(5));
       await setTaskPricing(page, project, fee, { fee: 40 }, step);
@@ -541,6 +568,73 @@ describe.skipIf(!REPORTS_ENABLED)("what linguists are paid", () => {
     TIMEOUT,
   );
 
+  // @journey report.words > report.words.estimated
+  it(
+    "marks the amounts that are estimates and says where they come from, until the work is done",
+    async () => {
+      const { page, admin, project } = await openWorkspace();
+      const ana = await addTeammate(admin, project.organizationId, "translator", ANA);
+      const file = await seedSourceFile(project, "locales/home.json", [
+        { key: "door", sourceText: "Open the front door" }, // 4 words
+        { key: "window", sourceText: "Close the window" }, // 3 words
+      ]);
+      const task = await createTranslateTask({ identity: admin }, project, {
+        file,
+        owner: ana,
+        title: "Translate the home page",
+      });
+      await waitForTaskAnalysis([task], 2);
+      await captureWork();
+      const card = { name: "Rush", ratePerWord: "0.50", step: "translation" } as const;
+      await addRateCards(page, project.organizationSlug, {
+        cards: [card],
+        languages: { source: ENGLISH, target: FRENCH },
+        paidPercent: {},
+      });
+      await setBudget(page, project, { amount: 100, cardName: card.name });
+
+      const about = (amount: number) => uiText(estimateMessages.about, { number: dollars(amount) });
+      const expectAmounts = async (expected: Awaited<ReturnType<typeof readBudgetAmounts>>) => {
+        await openReport(page, project.organizationSlug, "budgets");
+        await expect
+          .poll(() => readBudgetAmounts(page, project.projectName), SHOWN)
+          .toEqual(expected);
+      };
+      // Seven words at 50 cents are to come. What was set and what was spent are known.
+      await expectAmounts({
+        budget: dollars(100),
+        spent: dollars(0),
+        toCome: about(3.5),
+        forecast: about(3.5),
+        remaining: dollars(100),
+      });
+      // People who see the page get the sign that the screen reader's word stands for.
+      const signs = page.getByRole("table").locator('[data-slot="estimate"]');
+      expect(await signs.allInnerTexts()).toEqual(["~$3.50", "~$3.50"]);
+      await page
+        .locator('[data-slot="number-source"]')
+        .getByText(uiText(budgetsTabMessages.estimateSource), { exact: true })
+        .waitFor(VISIBLE);
+      await page.getByText(uiText(budgetsTabMessages.note), { exact: true }).waitFor(VISIBLE);
+
+      await translate(ana, project, file, ["door", "window"]);
+      const done = await requestAs(ana, "POST", `/jobs/${task}/mark-done`);
+      expect(done.status, JSON.stringify(done.body)).toBe(200);
+      await moveTodayTo(project.organizationId, { daysAgo: 1, approvals: 0 });
+      await readSavesSince(project.organizationId, 2);
+      await captureWork();
+      // Nothing is left to do, so the forecast is what was spent.
+      await expectAmounts({
+        budget: dollars(100),
+        spent: dollars(3.5),
+        toCome: dollars(0),
+        forecast: dollars(3.5),
+        remaining: dollars(96.5),
+      });
+    },
+    TIMEOUT,
+  );
+
   // @journey report.rates.change
   it(
     "keeps what finished work and a priced task cost when a rate goes up, which only an admin can do",
@@ -615,7 +709,7 @@ describe.skipIf(!REPORTS_ENABLED)("what linguists are paid", () => {
         [budgetTask, 2.25],
       ] as const) {
         await openTaskReport(page, project, taskId);
-        await expectFigure(page, uiText(taskReportMessages.estimatedCost), dollars(cost));
+        await expectEstimate(page, uiText(taskReportMessages.estimatedCost), dollars(cost));
       }
       const spent = 2.7;
       await expectBudget(page, project, { budget: 50, spent, toCome: 0, forecast: spent });

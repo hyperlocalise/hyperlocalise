@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { useId, useState } from "react";
 import { CaretDownIcon, CaretUpIcon, DotsSixVerticalIcon, PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
@@ -28,8 +30,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Text, Title } from "@/components/ui/typography";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
+import { LanguageList } from "@/components/ui/language";
 import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { SearchField } from "@/components/ui/search-field";
@@ -193,26 +195,25 @@ export const GlossaryProjectsDialog = observer(function GlossaryProjectsDialog({
 });
 
 /** Which of a project's languages the glossary covers, such as "Spanish missing · French covered". */
-export function projectCoverageLabel(
-  targetLocales: string[],
-  glossaryLocales: string[],
-  intl: IntlShape,
-) {
-  if (targetLocales.length === 0) return intl.formatMessage(messages.noLanguages);
+function ProjectCoverage({
+  targetLocales,
+  glossaryLocales,
+}: {
+  targetLocales: string[];
+  glossaryLocales: string[];
+}) {
+  if (targetLocales.length === 0) return <FormattedMessage {...messages.noLanguages} />;
   const { covered, missing } = projectLanguageCoverage(targetLocales, glossaryLocales);
-  const names = (locales: string[]) =>
-    intl.formatList(
-      locales.map((locale) => formatLocaleDisplayName(intl, locale)),
-      { type: "conjunction" },
-    );
-  if (missing.length === 0) return intl.formatMessage(messages.coverageAll);
-  if (covered.length === 0) {
-    return intl.formatMessage(messages.coverageNone, { missing: names(missing) });
-  }
-  return intl.formatMessage(messages.coverageSome, {
-    missing: names(missing),
-    covered: names(covered),
-  });
+  if (missing.length === 0) return <FormattedMessage {...messages.coverageAll} />;
+  const missingLanguages = <LanguageList locales={missing} />;
+  return covered.length === 0 ? (
+    <FormattedMessage {...messages.coverageNone} values={{ missing: missingLanguages }} />
+  ) : (
+    <FormattedMessage
+      {...messages.coverageSome}
+      values={{ missing: missingLanguages, covered: <LanguageList locales={covered} /> }}
+    />
+  );
 }
 
 /** A glossary's place among a project's glossaries, such as "Priority 2 of 3". */
@@ -253,9 +254,14 @@ const ProjectRow = observer(function ProjectRow({
               {project.projectName}
             </Text>
             <Text size="small" wrapStyle="pretty" tone="subtle">
-              {project.isNew
-                ? intl.formatMessage(messages.newProjectHelp)
-                : projectCoverageLabel(project.targetLocales, glossaryLocales, intl)}
+              {project.isNew ? (
+                <FormattedMessage {...messages.newProjectHelp} />
+              ) : (
+                <ProjectCoverage
+                  targetLocales={project.targetLocales}
+                  glossaryLocales={glossaryLocales}
+                />
+              )}
             </Text>
           </Column>
           {project.isNew ? (
@@ -383,6 +389,7 @@ function GlossaryOrderItem({
       >
         {intl.formatNumber(rank)}
       </Column>
+      <ProjectIconTile icon={resolveProjectIcon(glossary.icon, glossary.glossaryId)} size="xs" />
       <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
         {name}
       </Text>

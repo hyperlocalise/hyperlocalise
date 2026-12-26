@@ -20,6 +20,8 @@ import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
 import { ensureRepositorySourceFile } from "@/lib/file-storage/records";
+import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
 import { getNativeProjectContentEditorFile } from "@/lib/projects/content-editor/native-content-editor-service";
 import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
@@ -100,6 +102,8 @@ describe("native CAT queue search", () => {
     projectId: string;
     sourcePath: string;
     search: string;
+    advancedFilter?: ContentEditorAdvancedQueueFilter;
+    queueFilter?: ProjectFileContentEditorQueueFilter;
   }) {
     return getNativeProjectContentEditorFile({
       organizationId: input.organizationId,
@@ -112,7 +116,8 @@ describe("native CAT queue search", () => {
         offset: 0,
         limit: 50,
         search: input.search,
-        queueFilter: "all",
+        queueFilter: input.queueFilter ?? "all",
+        advancedFilter: input.advancedFilter,
         paginated: true,
       },
     });
@@ -191,5 +196,99 @@ describe("native CAT queue search", () => {
     });
 
     expect(result?.segments.map((segment) => segment.key)).toEqual(["settings.rate_limit"]);
+  });
+
+  it("finds whole words only when asked to", async () => {
+    const { organization, project, sourcePath } = await seedProjectWithSegments();
+    const find = async (text: string, wholeWord: boolean) => {
+      const result = await search({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath,
+        search: text,
+        advancedFilter: wholeWord ? { wholeWord } : undefined,
+      });
+      return result?.segments.map((segment) => segment.key).sort();
+    };
+
+    expect(await find("start", false)).toEqual(["cta.start"]);
+    expect(await find("start", true)).toEqual(["cta.start"]);
+    expect(await find("final", false)).toEqual(["cta.start"]);
+    expect(await find("final", true)).toEqual([]);
+    expect(await find("cùn", false)).toEqual(["nav.last"]);
+    expect(await find("cùn", true)).toEqual([]);
+    expect(await find("CÙNG", true)).toEqual(["nav.last"]);
+    expect(await find("la", true)).toEqual([]);
+    expect(await find("rate_limit", true)).toEqual(["settings.rate_limit"]);
+  });
+
+  it("finds strings that repeat, and strings that are only numbers", async () => {
+    const { organization, project, sourcePath } = await seedProjectWithSegments();
+    const [sourceFile] = await db
+      .select({ id: schema.repositorySourceFiles.id })
+      .from(schema.repositorySourceFiles)
+      .where(eq(schema.repositorySourceFiles.projectId, project.id));
+    await upsertProjectTranslationKeysFromEntries({
+      organizationId: organization.id,
+      projectId: project.id,
+      repositorySourceFileId: sourceFile!.id,
+      entries: [
+        { key: "nav.last", text: "Last", context: null },
+        { key: "list.last", text: "Last", context: null },
+        { key: "hero.title", text: "Welcome home", context: null },
+        { key: "price", text: "$1,200.50", context: null },
+        { key: "price.bold", text: "<b>25%</b>", context: null },
+        { key: "weight", text: "10 kg", context: null },
+        { key: "placeholder", text: "{0}", context: null },
+      ],
+    });
+    const find = async (advancedFilter: ContentEditorAdvancedQueueFilter) => {
+      const result = await search({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath,
+        search: "",
+        advancedFilter,
+      });
+      return result?.segments.map((segment) => segment.key).sort();
+    };
+
+    const repeated = ["list.last", "nav.last"];
+    const others = [
+      "cta.start",
+      "hero.title",
+      "placeholder",
+      "price",
+      "price.bold",
+      "settings.rate_limit",
+      "weight",
+    ];
+    expect(await find({ repetitions: "repeated" })).toEqual(repeated);
+    expect(await find({ repetitions: "not_repeated" })).toEqual(others);
+    expect(await find({ numbers: "only" })).toEqual(["price", "price.bold"]);
+    expect(await find({ numbers: "not_only", repetitions: "not_repeated" })).toEqual(
+      others.filter((key) => !key.startsWith("price")),
+    );
+  });
+
+  it("matches any of the filters, within the search", async () => {
+    const { organization, project, sourcePath } = await seedProjectWithSegments();
+    const find = async (text: string, advancedFilter: ContentEditorAdvancedQueueFilter) => {
+      const result = await search({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath,
+        search: text,
+        queueFilter: "needs_review",
+        advancedFilter,
+      });
+      return result?.segments.map((segment) => segment.key).sort();
+    };
+    const untranslated = { translationStatus: "untranslated" } as const;
+
+    expect(await find("", untranslated)).toEqual([]);
+    expect(await find("", { ...untranslated, match: "any" })).toHaveLength(4);
+    expect(await find("last", { ...untranslated, match: "any" })).toEqual(["nav.last"]);
+    expect(await find("", { statuses: ["untranslated", "needs_review"] })).toEqual(["nav.last"]);
   });
 });

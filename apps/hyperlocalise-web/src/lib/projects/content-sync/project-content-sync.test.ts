@@ -39,6 +39,7 @@ import {
   executeProjectContentSyncRun,
   failProjectContentSyncRun,
   followingScheduledContentSyncRunAt,
+  latestContentSyncRuns,
   listProjectContentSyncRuns,
   listProjectContentSyncs,
   runDueProjectContentSyncs,
@@ -796,6 +797,53 @@ describe("closing runs", () => {
       status: "failed",
       errorCode: "content_sync_failed",
     });
+  });
+
+  it("reads the last run of each sync, and closes the ones that died", async () => {
+    const first = await createSync();
+    const { organization, project } = first;
+    const others = await db
+      .insert(schema.projectContentSyncs)
+      .values(
+        ["b", "c"].map((name) => ({
+          organizationId: organization.id,
+          projectId: project.id,
+          syncConfig: { ...(first.sync.syncConfig as object), projectFolder: name } as never,
+        })),
+      )
+      .returning();
+    const [second, neverRan] = others;
+    const now = new Date();
+    const minutesAgo = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
+    const run = (syncId: string, status: "succeeded" | "failed" | "running", minutes: number) => ({
+      organizationId: organization.id,
+      projectId: project.id,
+      syncId,
+      status,
+      trigger: "manual" as const,
+      startedAt: minutesAgo(minutes),
+      createdAt: minutesAgo(minutes),
+    });
+    await db
+      .insert(schema.projectContentSyncRuns)
+      .values([
+        run(first.sync.id, "succeeded", 120),
+        run(first.sync.id, "running", 60),
+        run(second!.id, "failed", 90),
+        run(second!.id, "running", 1),
+      ]);
+
+    const latest = await latestContentSyncRuns({
+      organizationId: organization.id,
+      syncIds: [first.sync.id, second!.id, neverRan!.id],
+      now,
+    });
+    expect(latest.size).toBe(2);
+    expect(latest.get(first.sync.id)).toMatchObject({
+      status: "failed",
+      errorCode: "content_sync_stale",
+    });
+    expect(latest.get(second!.id)).toMatchObject({ status: "running" });
   });
 
   it("shows a stale run as failed when the runs are listed", async () => {

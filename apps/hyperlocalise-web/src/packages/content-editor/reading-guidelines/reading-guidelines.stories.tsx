@@ -15,8 +15,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
-import { GuidelineSheet, GuidelineText } from "./guideline-sheet";
-import { StyleGuideSheet } from "./style-guide-sheet";
+import { GuidelinePanel, GuidelineText } from "./guideline-panel";
+import { StyleGuidePanel } from "./style-guide-panel";
 
 const ready = { isPending: false, isError: false, refetch: fn() };
 const styleGuide = {
@@ -26,10 +26,16 @@ const styleGuide = {
 
 const meta = {
   title: "CAT/Guidelines beside the editor",
-  component: GuidelineSheet,
+  component: GuidelinePanel,
+  // As wide and high as the panel beside the strings.
+  decorators: [
+    (Story) => (
+      <div className="h-[40rem] w-[22rem] border border-border bg-background text-foreground">
+        <Story />
+      </div>
+    ),
+  ],
   args: {
-    open: true,
-    onOpenChange: fn(),
     isRefreshing: false,
     styleGuide,
     documents: {
@@ -60,7 +66,7 @@ const meta = {
       <GuidelineText state={{ ...ready, content: "Write as if you talk to a colleague." }} />
     ),
   },
-} satisfies Meta<typeof GuidelineSheet>;
+} satisfies Meta<typeof GuidelinePanel>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
@@ -82,10 +88,8 @@ export const Failed: Story = {
 
 /** Plans without guidelines show only the style guide. */
 export const StyleGuideOnly: Story = {
-  render: ({ open, onOpenChange }) => (
-    <StyleGuideSheet
-      open={open}
-      onOpenChange={onOpenChange}
+  render: () => (
+    <StyleGuidePanel
       isRefreshing={false}
       styleGuide={styleGuide}
       settingsLink={<a href="#settings" />}

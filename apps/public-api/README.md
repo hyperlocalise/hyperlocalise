@@ -19,12 +19,12 @@ memory entries, round-trips
 bilingual files, downloads stored source and translated files, downloads a
 source file rendered in a language (through the web app), creates jobs, updates jobs one at a time or in bulk, completes and cancels jobs, exports
 glossaries, imports and exports glossaries and translation memories, registers job-change
-webhook endpoints, and reads the Reports page's reports. It uploads source files to native
+webhook endpoints, reads the Reports page's reports, and starts and reads evals. It uploads source files to native
 projects itself: the bytes go to object storage or Vercel Blob and the stored file, version, and
 activity rows are written here, then the web app is asked, server to server, to queue the import
 workflow that turns the file into strings. Creating an AI translation job (a string job, or a file
 job without a step) is forwarded to the web app's own `POST /api/v1/jobs` with the caller's token,
-which reserves usage for it and starts it. Tasks for people are recorded here.
+which reserves usage for it and starts it. Jobs for people are recorded here.
 
 ## Run locally
 
@@ -140,6 +140,7 @@ filters. Missing and inaccessible records both return `404`.
 | String search | `POST /v1/projects/{projectId}/strings/search` (up to 1,000 keys, reports `missingKeys`) | `strings:read` |
 | Custom fields | `GET, POST /v1/custom-fields`, `GET, PATCH, DELETE /v1/custom-fields/{fieldId}`, `GET .../options` | `custom-fields:read` / `custom-fields:write` (admins and localization managers) |
 | Project custom field values | `GET, PUT /v1/projects/{projectId}/custom-fields`; `customFields` on `POST /v1/projects` | `projects:read` / `projects:write` |
+| Job custom field values | `GET, PUT /v1/jobs/{jobId}/custom-fields`; `customFields` on `POST /v1/jobs` | `jobs:read` / `jobs:write` |
 | Tags and design links | `POST /v1/projects/{projectId}/strings/bulk-update` | `strings:write`, for admins, localization managers and developers |
 | Screenshots | `GET, POST /v1/projects/{projectId}/screenshots`, `GET, DELETE .../screenshots/{screenshotId}`, `POST .../finalize`, `POST .../markers`, `DELETE .../markers/{markerId}` | `strings:read` / `strings:write` |
 | Figma attachments | `GET, POST /v1/projects/{projectId}/figma-attachments`, `GET, DELETE .../figma-attachments/{attachmentId}`, `GET, POST, DELETE .../strings` (views over strings' `designUrl`) | `strings:read` / `strings:write`, for admins, localization managers and developers |
@@ -153,6 +154,7 @@ filters. Missing and inaccessible records both return `404`.
 | Translation memory import | `POST /v1/translation-memories/{memoryId}/import` (TMX, CSV) | `translation-memories:write` |
 | Webhook endpoints | `GET, POST /v1/webhook-endpoints`, `PATCH, DELETE /v1/webhook-endpoints/{endpointId}`, `POST .../rotate-secret`, `GET .../deliveries` | `webhooks:read` / `webhooks:write` |
 | Reports | `GET /v1/reports/{report}` (`activity`, `words`, `word-series`, `time`, `ai-usage`, `costs`, `budgets`, `contributors`), `GET /v1/jobs/{jobId}/report`; JSON or `format=csv` | `reports:read` (admins and localization managers) |
+| Evals | `GET, POST /v1/evals`, `GET /v1/evals/{evalId}`, `GET .../results`, `POST .../cancel` | `evals:read` / `evals:write` (admins and localization managers) |
 
 Reports are read from PostgreSQL through the shared `internal/reporting` package,
 as the token's member, so access, project visibility and billing rules match the
@@ -161,6 +163,10 @@ bursts of 10 (`429 rate_limited` with `Retry-After`). The same statement and
 admission limits as go-svc apply. Without `DATABASE_URL` the service does not
 start; report routes answer `503 reports_unavailable` only when the reader is
 not wired.
+
+Evals use the shared `internal/evals` package, as go-svc does; `apps/eval-lambda` does the work.
+Starting one needs `EVAL_QUEUE_URL` (otherwise `503 evals_unavailable`) and the WorkOS flag
+`workspace-evals` for the workspace or the token's owner (`403 feature_unavailable`).
 
 Project lists and nested string routes treat unassigned projects as belonging to
 the workspace default team, matching go-svc. A project shared with a person, or

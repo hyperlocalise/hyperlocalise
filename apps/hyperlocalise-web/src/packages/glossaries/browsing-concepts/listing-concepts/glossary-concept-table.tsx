@@ -10,8 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Language } from "@/components/ui/language";
-import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Badge } from "@/components/ui/badge";
 import type { MouseEvent, ReactNode } from "react";
 import { DotsThreeIcon } from "@phosphor-icons/react";
@@ -138,22 +138,22 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
   );
 }
 
-const reviewBadge: Record<string, { message: MessageDescriptor; intent: SemanticIntent }> = {
-  approved: { message: messages.reviewApproved, intent: "success" },
-  proposed: { message: messages.reviewDraft, intent: "warning" },
+const reviewBadge: Record<string, { message: MessageDescriptor; status: StatusKind }> = {
+  approved: { message: messages.reviewApproved, status: "done" },
+  proposed: { message: messages.reviewDraft, status: "waiting" },
   rejected: {
     message: messages.reviewRejected,
-    intent: "destructive",
+    status: "failed",
   },
-  superseded: { message: messages.reviewSuperseded, intent: "neutral" },
+  superseded: { message: messages.reviewSuperseded, status: "stopped" },
 };
 
 function ReviewBadge({ status }: { status: string }) {
   const badge = reviewBadge[status] ?? reviewBadge.approved!;
   return (
-    <Badge intent={badge.intent} appearance="muted">
+    <StatusBadge status={badge.status}>
       <FormattedMessage {...badge.message} />
-    </Badge>
+    </StatusBadge>
   );
 }
 

@@ -13,6 +13,7 @@
 import { FailureNotice } from "@/components/ui/failure-notice";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { DoneMark } from "@/components/ui/done-mark";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
@@ -84,9 +85,9 @@ const loadTransition: Story["render"] = (args) => {
   const [isLoaded, setIsLoaded] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setIsLoaded(true)}>
+      <Button variant="outline" onClick={() => setIsLoaded(true)}>
         Finish loading
-      </button>
+      </Button>
       <ScreenshotsPage {...args} {...(isLoaded ? {} : LOADING_ARGS)} />
     </>
   );
@@ -224,6 +225,7 @@ export const Uploading: Story = {
     await expect(canvas.getByText("1 of 4 uploaded")).toBeInTheDocument();
     await expect(canvas.getByText(/1 failed/)).toBeInTheDocument();
     await expect(canvas.getByText("Not a PNG, JPEG or WebP image")).toBeInTheDocument();
+    await expect(canvas.getByText(/· 61%$/)).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Upload screenshots" }));
     const dialog = await within(document.body).findByRole("dialog", { name: "Upload screenshots" });
     await expect(

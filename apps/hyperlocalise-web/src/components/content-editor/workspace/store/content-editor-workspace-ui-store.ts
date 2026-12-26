@@ -27,19 +27,30 @@ import {
   readContentEditorChangesBaseline,
   readContentEditorDensity,
   readContentEditorOneLine,
+  readContentEditorNearbyStrings,
+  readContentEditorContextNotes,
+  readContentEditorScreenshotColumn,
+  readContentEditorShowSpaces,
   readContentEditorSegmentNumbers,
+  readContentEditorTextSize,
   readContentEditorTmMatchColumn,
   readContentEditorTrackChanges,
   showsContentEditorSegmentNumbers,
   writeContentEditorChangesBaseline,
   writeContentEditorDensity,
   writeContentEditorOneLine,
+  writeContentEditorNearbyStrings,
+  writeContentEditorContextNotes,
+  writeContentEditorScreenshotColumn,
+  writeContentEditorShowSpaces,
   writeContentEditorSegmentNumbers,
+  writeContentEditorTextSize,
   writeContentEditorTmMatchColumn,
   writeContentEditorTrackChanges,
 } from "@/components/content-editor/workspace/content-editor-density";
 import { type ContentEditorChangesBaseline } from "@/packages/content-editor/comparing-versions/changes-baseline";
 import { type ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
+import type { ContentEditorTextSize } from "@/packages/content-editor/choosing-row-size/text-size";
 import {
   readCatFilesPanelCollapsed,
   readCatHiddenFilesHidden,
@@ -71,6 +82,8 @@ const DETAILS_TAB_VIEWS: Record<ContentEditorDetailsTab, ContentEditorViewId> = 
 export type ContentEditorWorkspaceUiStoreDeps = {
   /** The dockable layout; while its host is on screen, the panels live in its model. */
   layout?: ContentEditorLayoutStore;
+  /** Brings up the search box in a narrow workspace, which docks no panels. */
+  showCompactSearch?: () => void;
 };
 
 export class ContentEditorWorkspaceUiStore {
@@ -89,6 +102,7 @@ export class ContentEditorWorkspaceUiStore {
   /** Today's left file tree pane is collapsed to zero width. */
   private fixedFilesPanelCollapsed = readCatFilesPanelCollapsed();
   private readonly layout: ContentEditorLayoutStore | null;
+  private readonly showCompactSearch: (() => void) | null;
   /** Tab the Details panel shows when it is open. */
   detailsTab: ContentEditorDetailsTab = "details";
   /** Kinds of entry the Activity tab shows; kept while moving between strings. */
@@ -102,6 +116,8 @@ export class ContentEditorWorkspaceUiStore {
   density: ContentEditorDensity = readContentEditorDensity();
   /** Clip every row but the open one to one line. Follows the account preference. */
   oneLine = readContentEditorOneLine();
+  /** Size of sources and translations, in percent. Follows the account preference. */
+  textSize: ContentEditorTextSize = readContentEditorTextSize();
   /**
    * This browser's choice for the grid's # column, or `null` to follow the density.
    * Local only until the Layout menu (HL-1048) gives it a home.
@@ -109,6 +125,14 @@ export class ContentEditorWorkspaceUiStore {
   segmentNumbersChoice: boolean | null = readContentEditorSegmentNumbers();
   /** Show each string's best translation memory match % in a column after Status. */
   showTmMatchColumn = readContentEditorTmMatchColumn();
+  /** Show a small screenshot of each string in a column before the source. */
+  showScreenshotColumn = readContentEditorScreenshotColumn();
+  /** A filtered list shows the strings before and after each string, for context. */
+  showNearbyStrings = readContentEditorNearbyStrings();
+  /** Show each string's context note under its source text. */
+  showContextNotes = readContentEditorContextNotes();
+  /** Mark ordinary spaces and line breaks in the texts. Other hidden characters always are. */
+  showSpaces = readContentEditorShowSpaces();
   /** Show what changed in the open string's translation, kept while moving between strings. */
   trackChanges = readContentEditorTrackChanges();
   /** Which earlier text the open string's translation is compared with. */
@@ -138,7 +162,12 @@ export class ContentEditorWorkspaceUiStore {
 
   constructor(deps: ContentEditorWorkspaceUiStoreDeps = {}) {
     this.layout = deps.layout ?? null;
-    makeAutoObservable<this, "layout">(this, { layout: false }, { autoBind: true });
+    this.showCompactSearch = deps.showCompactSearch ?? null;
+    makeAutoObservable<this, "layout" | "showCompactSearch">(
+      this,
+      { layout: false, showCompactSearch: false },
+      { autoBind: true },
+    );
   }
 
   /** The docked layout while its host is on screen; the panels are its sidebars then. */
@@ -205,6 +234,15 @@ export class ContentEditorWorkspaceUiStore {
     writeContentEditorOneLine(oneLine);
   }
 
+  setTextSize(textSize: ContentEditorTextSize) {
+    if (this.textSize === textSize) {
+      return;
+    }
+
+    this.textSize = textSize;
+    writeContentEditorTextSize(textSize);
+  }
+
   /** The grid shows the # (segment number) column. */
   get showSegmentNumbers(): boolean {
     return showsContentEditorSegmentNumbers(this.density, this.segmentNumbersChoice);
@@ -219,6 +257,15 @@ export class ContentEditorWorkspaceUiStore {
     writeContentEditorSegmentNumbers(show);
   }
 
+  setShowSpaces(show: boolean) {
+    if (this.showSpaces === show) {
+      return;
+    }
+
+    this.showSpaces = show;
+    writeContentEditorShowSpaces(show);
+  }
+
   setShowTmMatchColumn(show: boolean) {
     if (this.showTmMatchColumn === show) {
       return;
@@ -226,6 +273,33 @@ export class ContentEditorWorkspaceUiStore {
 
     this.showTmMatchColumn = show;
     writeContentEditorTmMatchColumn(show);
+  }
+
+  setShowScreenshotColumn(show: boolean) {
+    if (this.showScreenshotColumn === show) {
+      return;
+    }
+
+    this.showScreenshotColumn = show;
+    writeContentEditorScreenshotColumn(show);
+  }
+
+  setShowNearbyStrings(show: boolean) {
+    if (this.showNearbyStrings === show) {
+      return;
+    }
+
+    this.showNearbyStrings = show;
+    writeContentEditorNearbyStrings(show);
+  }
+
+  setShowContextNotes(show: boolean) {
+    if (this.showContextNotes === show) {
+      return;
+    }
+
+    this.showContextNotes = show;
+    writeContentEditorContextNotes(show);
   }
 
   setTrackChanges(track: boolean) {
@@ -279,6 +353,7 @@ export class ContentEditorWorkspaceUiStore {
   /** Opens the details panel on the translation memory search, prefilled with `query`. */
   requestTmSearch(query: string) {
     this.openDetailsTab("details");
+    this.showCompactSearch?.();
     this.tmSearchRequest = { query, nonce: (this.tmSearchRequest?.nonce ?? 0) + 1 };
   }
 

@@ -18,7 +18,7 @@ The CLI `hyperlocalise.api_base_url` default is `https://hyperlocalise.com/api`.
 
 Read jobs from `https://public-api.hyperlocalise.com/v1`. See [Read jobs](#read-jobs).
 
-The file routes (`POST /v1/files`, `GET /v1/files/{fileId}/download`, `GET /v1/projects/{projectId}/files/download`, `GET /v1/projects/{projectId}/images/download`, `POST /v1/projects/{projectId}/files/translation-source`) and the task routes (`POST /v1/jobs/{jobId}/claim`, `/complete`, `/release`, `/analysis`) are also served at `https://api.hyperlocalise.com/v1`, with the same paths, bodies and errors. That host also accepts an agent's bearer token. `https://hyperlocalise.com/api/v1` keeps working for these routes. For documents, `files/download` differs between the two hosts; see [Download a translated document or image](#download-a-translated-document-or-image).
+The file routes (`POST /v1/files`, `GET /v1/files/{fileId}/download`, `GET /v1/projects/{projectId}/files/download`, `GET /v1/projects/{projectId}/images/download`, `POST /v1/projects/{projectId}/files/translation-source`) and the job routes (`POST /v1/jobs/{jobId}/claim`, `/complete`, `/release`, `/analysis`) are also served at `https://api.hyperlocalise.com/v1`, with the same paths, bodies and errors. That host also accepts an agent's bearer token. `https://hyperlocalise.com/api/v1` keeps working for these routes. For documents, `files/download` differs between the two hosts; see [Download a translated document or image](#download-a-translated-document-or-image).
 
 ## Authentication
 
@@ -36,13 +36,15 @@ Missing, invalid, or revoked keys return `401` with `error: "unauthorized"`. An 
 | --- | --- |
 | `files:write` | Upload a source file, and send a translation as another project's source |
 | `files:read` | Download a stored file, reconstructed translation, or image variant |
-| `jobs:write` | Create a translation job or a key job, complete a task for people, and analyse a task again |
+| `jobs:write` | Create a translation job or a key job, complete a job for people, and analyse a job again |
 | `jobs:read` | Read job status, latest job for a source path, and match-band analysis |
 | `memories:read` | Export translation memory entries as TMX or CSV |
 | `memories:write` | Import translation memory entries from TMX or CSV |
 | `reports:read` | Read the Reports page's reports as JSON or CSV |
+| `evals:read` | Read evals and their results |
+| `evals:write` | Start and cancel evals |
 
-Omitting `permissions` grants every scope the key owner can hold. Admins and localization managers receive all seven. Job contributors receive every scope except `memories:write` and `reports:read`. Members receive `jobs:read`, `files:read`, and `memories:read`.
+Omitting `permissions` grants every scope the key owner can hold. Admins and localization managers receive all of them, except the `evals` permissions where evals are not on for the workspace. Job contributors receive every scope except `memories:write`, `reports:read` and the `evals` permissions. Members receive `jobs:read`, `files:read`, and `memories:read`.
 
 A key only sees projects the key's creator can access.
 
@@ -274,7 +276,7 @@ Add `pretranslation` to `fileInput` to change the project's [pre-translation set
 
 **Key job**
 
-A task for people on a chosen set of strings, picked one way only: `stringIds`, `keys` (key names, in any file), or `tags` (strings carrying every tag when the job is created). Up to 5,000 strings; hidden strings and strings in no file are left out. A key job runs no AI translation and is never queued: it starts as `waiting_for_review` for people to translate and review in the Content Editor.
+A job for people on a chosen set of strings, picked one way only: `stringIds`, `keys` (key names, in any file), or `tags` (strings carrying every tag when the job is created). Up to 5,000 strings; hidden strings and strings in no file are left out. A key job runs no AI translation and is never queued: it starts as `waiting_for_review` for people to translate and review in the Content Editor.
 
 ```json
 {
@@ -291,13 +293,13 @@ A task for people on a chosen set of strings, picked one way only: `stringIds`, 
 
 A key job's `201` response has `"type": "keys"` and `"status": "waiting_for_review"`.
 
-**File task for a person**
+**File job for a person**
 
-Add `step` to a file job's `fileInput` to make a task for a person on that file instead of AI work: `post_edit` or `proofread`. It runs no AI translation and uses no AI credit. Set who does it and by when with `ownerEmail` and `dueAt`. Left without a `title`, the task is named after its step and file, for example "Post-edit: guide.docx".
+Add `step` to a file job's `fileInput` to make a job for a person on that file instead of AI work: `post_edit` or `proofread`. It runs no AI translation and uses no AI credit. Set who does it and by when with `ownerEmail` and `dueAt`. Left without a `title`, the job is named after its step and file, for example "Post-edit: guide.docx".
 
-Add `after` with the ID of an earlier job in the same project to make the task wait for it. A waiting task has status `queued`, can't be completed, and opens (`waiting_for_review`) when the earlier job is marked done, usually within a minute. That sends a `job.status_changed` [webhook](/platform/developers/webhooks) for the task. If the earlier job is already done, the task starts open. If the earlier job is cancelled or fails, the task keeps waiting. What a task comes after is set when it is created and can't be changed.
+Add `after` with the ID of an earlier job in the same project to make the job wait for it. A waiting job has status `queued`, can't be completed, and opens (`waiting_for_review`) when the earlier job is marked done, usually within a minute. That sends a `job.status_changed` [webhook](/platform/developers/webhooks) for the job. If the earlier job is already done, the job starts open. If the earlier job is cancelled or fails, the job keeps waiting. What a job comes after is set when it is created and can't be changed.
 
-To set up a file's steps in one go, create the post-edit task, then the proofread task with `after` set to the first task's ID:
+To set up a file's steps in one go, create the post-edit job, then the proofread job with `after` set to the first job's ID:
 
 ```json
 {
@@ -317,9 +319,9 @@ To set up a file's steps in one go, create the post-edit task, then the proofrea
 }
 ```
 
-With `after`, `differentReviewer` keeps people who worked on earlier steps from owning the task: `previous` rules out whoever owns the job right before it, and `all_earlier` rules out whoever owns any job before it in the chain (up to 10 jobs back), so a proofreader is neither the editor nor the translator. It's checked whenever someone could become the owner: on claim, when the task is given out automatically, and when a vendor team's manager hands it on. A named `ownerEmail` who did a ruled-out step is refused. Leave it out, or send `none`, to rule out nobody.
+With `after`, `differentReviewer` keeps people who worked on earlier steps from owning the job: `previous` rules out whoever owns the job right before it, and `all_earlier` rules out whoever owns any job before it in the chain (up to 10 jobs back), so a proofreader is neither the editor nor the translator. It's checked whenever someone could become the owner: on claim, when the job is given out automatically, and when a vendor team's manager hands it on. A named `ownerEmail` who did a ruled-out step is refused. Leave it out, or send `none`, to rule out nobody.
 
-To give a file task to several people and teams instead of one owner, send `assignees` in place of `ownerEmail`. Each entry is a person by `email` or a team by `teamId`, optionally narrowed to some workspace `roles` (`admin`, `localization_manager`, `developer`, `reviewer`, `translator`). By default the first of them to [claim](/platform/translation/jobs#tasks-anyone-in-a-group-can-claim) it owns it. With `assignment.mode` set to `auto`, Hyperlocalise gives it to one of them when it opens: the least busy (`least_busy`, the default), each in turn (`round_robin`) or the first who can take it (`first`). `assignment.claimWithinHours` tells whoever made the task when nobody has it after that many hours.
+To give a file job to several people and teams instead of one owner, send `assignees` in place of `ownerEmail`. Each entry is a person by `email` or a team by `teamId`, optionally narrowed to some workspace `roles` (`admin`, `localization_manager`, `developer`, `reviewer`, `translator`). By default the first of them to [claim](/platform/translation/jobs#jobs-anyone-in-a-group-can-claim) it owns it. With `assignment.mode` set to `auto`, Hyperlocalise gives it to one of them when it opens: the least busy (`least_busy`, the default), each in turn (`round_robin`) or the first who can take it (`first`). `assignment.claimWithinHours` tells whoever made the job when nobody has it after that many hours.
 
 ```json
 {
@@ -340,7 +342,7 @@ To give a file task to several people and teams instead of one owner, send `assi
 }
 ```
 
-The `201` response has `"status": "waiting_for_review"`, or `"queued"` for a task that waits. Finish each task with [Complete a task for people](#complete-a-task-for-people). Tasks for people, on files or on chosen strings, do not count towards the workspace's limit of 50 open jobs, and that limit never refuses one. The limit of 120 jobs created an hour applies to them (`429 organization_job_budget_exceeded`).
+The `201` response has `"status": "waiting_for_review"`, or `"queued"` for a job that waits. Finish each job with [Complete a job for people](#complete-a-job-for-people). Jobs for people, on files or on chosen strings, do not count towards the workspace's limit of 50 open jobs, and that limit never refuses one. The limit of 120 jobs created an hour applies to them (`429 organization_job_budget_exceeded`).
 
 #### Title, deadline and owner
 
@@ -351,7 +353,7 @@ Every job type takes these optional top-level fields:
 | `title` | string, 1–256 | Shown as the job name in the app |
 | `description` | string, up to 20,000 | Shown on the job, and given to the AI agent as context when it translates a file |
 | `dueAt` | ISO 8601 date-time with offset | For example `2026-11-15T17:00:00Z`. A date without a time zone is rejected |
-| `ownerEmail` | email | Must belong to a member of the workspace. Matched without regard to case. The member becomes the job's owner. A [vendor](/platform/workspace/roles#vendors) can own only a task made with `fileInput.step` |
+| `ownerEmail` | email | Must belong to a member of the workspace. Matched without regard to case. The member becomes the job's owner. A [vendor](/platform/workspace/roles#vendors) can own only a job made with `fileInput.step` |
 
 ```json
 {
@@ -370,9 +372,9 @@ Every job type takes these optional top-level fields:
 }
 ```
 
-[Get a job](#get-a-job) and [latest job](#latest-job-for-a-source-path) return `title`, `description`, `dueAt` and `ownerEmail`, `null` when unset. They also return `assignees` (empty for a task for one person), `assignment` (`null` for a task for one person) and `claimed`, `true` once someone has the task.
+[Get a job](#get-a-job) and [latest job](#latest-job-for-a-source-path) return `title`, `description`, `dueAt` and `ownerEmail`, `null` when unset. They also return `assignees` (empty for a job for one person), `assignment` (`null` for a job for one person) and `claimed`, `true` once someone has the job.
 
-Changing a task's owner with `PATCH /v1/jobs/{jobId}` keeps to its assignees: naming anyone else returns `400 assignee_not_in_task_audience`. A task that asks for a different reviewer can't go to whoever did an earlier step, and an earlier step can't go to whoever already has that task: `400 assignee_same_as_previous_review`. Setting `ownerEmail` to `null` leaves the task for its assignees to claim.
+Changing a job's owner with `PATCH /v1/jobs/{jobId}` keeps to its assignees: naming anyone else returns `400 assignee_not_in_task_audience`. A job that asks for a different reviewer can't go to whoever did an earlier step, and an earlier step can't go to whoever already has that job: `400 assignee_same_as_previous_review`. Setting `ownerEmail` to `null` leaves the job for its assignees to claim.
 
 #### Retries with `Idempotency-Key`
 
@@ -396,8 +398,8 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 |---|---|---|
 | 400 | `invalid_job_payload` | Body does not match the schema, including a `dueAt` without an offset or a field the schema does not define (`details.unknownFields`) |
 | 400 | `owner_not_found` | `ownerEmail` is not a workspace member |
-| 400 | `vendor_owner_not_allowed` | `ownerEmail` is a vendor and the job is not a translate, post-edit or proofread task on a file |
-| 400 | `invalid_job_assignees` | `assignees` with `ownerEmail`, on a job that is not a file task with a step, or `assignment` without `assignees` |
+| 400 | `vendor_owner_not_allowed` | `ownerEmail` is a vendor and the job is not a translate, post-edit or proofread job on a file |
+| 400 | `invalid_job_assignees` | `assignees` with `ownerEmail`, on a job that is not a file job with a step, or `assignment` without `assignees` |
 | 400 | `invalid_task_audience` | A `teamId` is not a team of the workspace |
 | 400 | `invalid_idempotency_key` | Empty, too long, or not printable ASCII |
 | 422 | `idempotency_key_reused` | Key already used with a different body |
@@ -407,18 +409,18 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 | 400 | `too_many_strings` | A key job's selection matches more than 5,000 strings |
 | 409 | `project_not_native` | A key job names an external TMS project |
 | 409 | `project_archived` | The project is archived. Restore it first |
-| 409 | `strings_in_active_task` | A task for people would hold strings that another unfinished task of the same step and target language in the project holds. `details.jobIds` names those tasks. Finish or cancel them first |
+| 409 | `strings_in_active_task` | A job for people would hold strings that another unfinished job of the same step and target language in the project holds. `details.jobIds` names those jobs. Finish or cancel them first |
 | 400 | `after_job_not_found` | `after` names no job in the same project |
 | 400 | `assignee_same_as_previous_review` | `ownerEmail` owns an earlier job that `differentReviewer` rules out |
 | 503 | `job_queue_unavailable` | The job was created but not enqueued. Retry with the same key |
 
-### Complete a task for people
+### Complete a job for people
 
 `POST /v1/jobs/{jobId}/complete`
 
 Permission: `jobs:write`
 
-Finishes an open task for people, such as a key job, a proofread task or a post-edit task, the same way **Mark done** does in the app. Reviewers, localization managers, and admins can complete any such task; anyone else only a task assigned to them. A completed task can't be reopened.
+Finishes an open job for people, such as a key job, a proofread job or a post-edit job, the same way **Mark done** does in the app. Reviewers, localization managers, and admins can complete any such job; anyone else only a job assigned to them. A completed job can't be reopened.
 
 ```json
 { "job": { "id": "job_...", "status": "succeeded" } }
@@ -426,18 +428,18 @@ Finishes an open task for people, such as a key job, a proofread task or a post-
 
 | Status | `error` | When |
 |---|---|---|
-| 403 | `forbidden` | The task is assigned to someone else, or your role can't change jobs |
+| 403 | `forbidden` | The job is assigned to someone else, or your role can't change jobs |
 | 404 | `job_not_found` | No such job in a project you can access |
-| 409 | `job_action_unavailable` | The job is not an open task for people, or it still waits for the task it comes after |
-| 409 | `untranslated_strings` | You are the task's owner and some of its strings have no translation in one of its languages. `details.count` says how many. Reviewers, localization managers, and admins complete it anyway |
+| 409 | `job_action_unavailable` | The job is not open, is not for people, or still waits for the job it comes after |
+| 409 | `untranslated_strings` | You are the job's owner and some of its strings have no translation in one of its languages. `details.count` says how many. Reviewers, localization managers, and admins complete it anyway |
 
-### Claim or give back a task
+### Claim or give back a job
 
 `POST /v1/jobs/{jobId}/claim` and `POST /v1/jobs/{jobId}/release`
 
 Permission: `jobs:write`
 
-Acts as the key's owner, the same way **Claim** and **Give back** do in the app. Claim takes a task given to several people and teams that nobody has yet, when you are one of them; a task that waits for another can be claimed before it opens. Release gives a task you hold back to its assignees. A task assigned automatically then goes to someone else among them, leaving you out.
+Acts as the key's owner, the same way **Claim** and **Give back** do in the app. Claim takes a job given to several people and teams that nobody has yet, when you are one of them; a job that waits for another can be claimed before it opens. Release gives a job you hold back to its assignees. A job assigned automatically then goes to someone else among them, leaving you out.
 
 ```json
 { "job": { "id": "job_...", "claimed": true } }
@@ -445,18 +447,18 @@ Acts as the key's owner, the same way **Claim** and **Give back** do in the app.
 
 | Status | `error` | When |
 |---|---|---|
-| 403 | `not_in_task_audience` | You are not one of the task's assignees |
+| 403 | `not_in_task_audience` | You are not one of the job's assignees |
 | 404 | `job_not_found` | No such job, or, on release, you don't hold it |
-| 409 | `task_already_claimed` | Someone else has the task |
-| 409 | `job_action_unavailable` | The job is not a task given to several people and teams |
+| 409 | `task_already_claimed` | Someone else has the job |
+| 409 | `job_action_unavailable` | The job was not given to several people and teams |
 
-### Analyse a task again
+### Analyse a job again
 
 `POST /v1/jobs/{jobId}/analysis`
 
 Permission: `jobs:write`
 
-Analyses a task for people again, on request. This covers translate, post-edit and proofread tasks on a file, and key jobs. The task's strings in each language are scored against the project's translation memory, the same way as when the task was created. Use this before you bill a vendor, for example after you added strings to a key job or after its source text changed.
+Analyses a job for people again, on request. This covers translate, post-edit and proofread jobs on a file, and key jobs. The job's strings in each language are scored against the project's translation memory, the same way as when the job was created. Use this before you bill a vendor, for example after you added strings to a key job or after its source text changed.
 
 ```json
 { "analysis": { "jobId": "job_...", "step": "review", "status": "pending" } }
@@ -470,8 +472,8 @@ AI translation jobs record their analysis while they run, so they can't be analy
 |---|---|---|
 | 403 | `forbidden` | Your role can't change jobs |
 | 404 | `job_not_found` | No such job in a project you can access |
-| 409 | `job_action_unavailable` | The job is not a task for people on a file or on chosen strings |
-| 409 | `analysis_in_progress` | An earlier analysis of the task is still running |
+| 409 | `job_action_unavailable` | The job is not for people, or is not on a file or on chosen strings |
+| 409 | `analysis_in_progress` | An earlier analysis of the job is still running |
 
 The CLI does not call these endpoints during `sync push`. Platform automations and the UI create jobs after upload.
 
@@ -533,13 +535,13 @@ Permission: `jobs:read`
 
 `failedLocales` lists the languages the job did not translate in full. A job can be `succeeded` and still list some: the other languages are ready, so check it before you use the result. `followUpJobId` is the job Hyperlocalise started to try those languages again, or `null` if there is none. Read that job for their outcome. `failedLocales` is empty while a job is unfinished. A `failed` job can also stop before any language, and then only `lastError` says why.
 
-`delivery` says how the job did against `dueAt`: `on_time` (finished by it), `late` (finished after it), `overdue` (still open past it) or `pending` (still open before it). It is `null` when the job has no due date, or failed or was cancelled. The [`delivery` report](#raw-data-for-your-own-calculations) counts it across tasks.
+`delivery` says how the job did against `dueAt`: `on_time` (finished by it), `late` (finished after it), `overdue` (still open past it) or `pending` (still open before it). It is `null` when the job has no due date, or failed or was cancelled. The [`delivery` report](#raw-data-for-your-own-calculations) counts it across jobs.
 
-`step` is the job's step as a task for people: `translate`, `post_edit` or `proofread`, and `null` for AI jobs and jobs synced from another TMS. A post-edit task and a proofread task both have kind `proofread`, so read `step` to tell them apart. `after` is the ID of the job a task comes after, or `null`; while that job is unfinished the task's `status` is `queued`.
+`step` is the step people do in the job: `translate`, `post_edit` or `proofread`, and `null` for AI jobs and jobs synced from another TMS. A post-edit job and a proofread job both have kind `proofread`, so read `step` to tell them apart. `after` is the ID of the earlier job this one comes after, or `null`; while that job is unfinished the job's `status` is `queued`.
 
 `sourceFile` is the stored file the job translates or reviews: `fileId` is its id for [Download a stored file](#download-a-stored-file), `path` is its path in the project, and `branch` is the project version branch it is on (both `null` if it has no path). It is `null` for jobs not made from a stored file, such as key jobs. `sourceLocale` and `targetLocales` are the languages the job was created with; they are `null` for jobs synced from another TMS.
 
-To act when a review task finishes, listen for the job-change [webhook](/platform/developers/webhooks), then read the job here to find its file and languages.
+To act when a review job finishes, listen for the job-change [webhook](/platform/developers/webhooks), then read the job here to find its file and languages.
 
 ### Job status
 
@@ -601,7 +603,7 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/jobs/$JOB_ID/anal
 
 ## Job templates
 
-A [job template](/platform/translation/job-templates) is a saved chain of translate, post-edit and proofread steps. Applying one makes a chain of tasks for each file and language, all in one call.
+A [job template](/platform/translation/job-templates) is a saved chain of translate, post-edit and proofread steps. Applying one makes a chain of jobs for each file and language, all in one call.
 
 ### List and read templates
 
@@ -649,9 +651,9 @@ Permission: `jobs:write`
 |---|---|
 | `sourceLocale` | Defaults to the project's source language |
 | `targetLocales` | Defaults to every target language of the project |
-| `after` | A job every chain's first task comes after. Not with a template that starts with AI translation. |
+| `after` | A job every chain's first job comes after. Not with a template that starts with AI translation. |
 | `dueAt` | Due date of each chain's last step. Earlier steps use their `dueInHours`. |
-| `branch` | The branch the tasks work on |
+| `branch` | The branch the jobs work on |
 | `steps` | Who does a step this time, by step id. Required for a step whose assignment is `at_apply`. |
 | `revision` | Apply only if the template is still at this revision |
 
@@ -768,7 +770,7 @@ Permission: `reports:read`. Only keys created by admins and localization manager
 | `report` | What it returns |
 | --- | --- |
 | `activity` | Words that arrived and finished, by where the text came from, with the previous period |
-| `words` | Word counts by match band, grouped by project, task, week, language or task step, with a series over time |
+| `words` | Word counts by match band, grouped by project, job, week, language or job step, with a series over time |
 | `word-series` | The word count series alone |
 | `time` | Time people logged and automated run time |
 | `ai-usage` | AI calls, tokens, source characters translated by Lara, images and videos, with billing's charge |
@@ -776,7 +778,7 @@ Permission: `reports:read`. Only keys created by admins and localization manager
 | `budgets` | Each project's budget, spend, what is still to come and forecast |
 | `contributors` | Each person's finished work by match band and post-edit band, time logged and pay |
 | `volume` | Raw rows: words, characters, strings and weighted words, finished or arrived, by any breakdowns |
-| `delivery` | Raw rows: tasks with a due date, each on time, late, overdue or pending, with counts and the on-time rate |
+| `delivery` | Raw rows: jobs with a due date, each on time, late, overdue or pending, with counts and the on-time rate |
 | `mt-usage` | Raw rows: machine-translated characters and words, and finished words by machine and human, by MT engine |
 
 Query: the same as the page's tab. Every report takes `from` and `to` (`YYYY-MM-DD`, UTC, inclusive; the last 28 days by default), `projectId`, `jobId` and `targetLocale`; most take `step` (`translation` or `review`) and `unit` (`words`, `strings`, `characters` or `characters_with_spaces`). Give each parameter once.
@@ -822,7 +824,7 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/reports/contribut
 
 ### Raw data for your own calculations
 
-`volume`, `delivery` and `mt-usage` answer rows rather than the page's views, so you can calculate weekly volume, weighted words, on-time rates and MT share yourself. Each row is a bar (`start`: its first day) and one value for each breakdown you ask for, with its measures summed. Rows with a project, task, person, vendor or project owner also carry its name (`projectName`, `taskName`, `personName`, `vendorName`, `projectOwnerName`). `totals` sums every row.
+`volume`, `delivery` and `mt-usage` answer rows rather than the page's views, so you can calculate weekly volume, weighted words, on-time rates and MT share yourself. Each row is a bar (`start`: its first day) and one value for each breakdown you ask for, with its measures summed. Rows with a project, job, person, vendor or project owner also carry its name (`projectName`, `taskName`, `personName`, `vendorName`, `projectOwnerName`). `totals` sums every row.
 
 | Parameter | Meaning |
 | --- | --- |
@@ -840,15 +842,15 @@ Breakdowns:
 | `delivery` | `project`, `client`, `projectOwner`, `taskStep`, `sourceLocale`, `targetLocale`, `person`, `vendor` | `targetLocale` |
 | `mt-usage` | `project`, `client`, `task`, `taskStep`, `sourceLocale`, `targetLocale`, `engine`, `profile` | `project`, `sourceLocale`, `targetLocale`, `engine`, `profile` |
 
-- `taskStep` is what the task is for: `translate`, `post_edit` (machine translation post-editing), `proofread`, `other`, or `no_task` for work saved outside a task.
-- `person` is who finished the work; `vendor` is the vendor team the task was given to; `projectOwner` is the member who created the project. `source` is where the finished text came from: `memory`, `ai`, `person`, `import` or `unknown`.
-- A string in two tasks counts in each, as Word counts grouped by task counts it.
+- `taskStep` is what the job is for: `translate`, `post_edit` (machine translation post-editing), `proofread`, `other`, or `no_task` for work saved outside a job.
+- `person` is who finished the work; `vendor` is the vendor team the job was given to; `projectOwner` is the member who created the project. `source` is where the finished text came from: `memory`, `ai`, `person`, `import` or `unknown`.
+- A string in two jobs counts in each, as Word counts grouped by job counts it.
 
-**`volume`** measures `words`, `characters`, `charactersWithSpaces`, `strings` and `weightedWords`. It counts finished work by default; `mode=arrived` counts work as it arrived, with no person. `step` (`translation` or `review`) narrows it. `stepWeights` weighs each task step's words for `weightedWords`, for example `stepWeights=post_edit:1,translate:0.5`; a step you leave out weighs 1.
+**`volume`** measures `words`, `characters`, `charactersWithSpaces`, `strings` and `weightedWords`. It counts finished work by default; `mode=arrived` counts work as it arrived, with no person. `step` (`translation` or `review`) narrows it. `stepWeights` weighs each job step's words for `weightedWords`, for example `stepWeights=post_edit:1,translate:0.5`; a step you leave out weighs 1.
 
-**`mt-usage`** measures `mtCharacters` and `mtCharactersWithSpaces` (finished text that came from AI), `translatedCharacters` and `translatedCharactersWithSpaces` (all finished text), `mtWords`, `machineWords` (finished with no person), `humanWords` and `finishedWords`. `engine` is the AI model a task used most and `profile` is whose key it ran on: `our_ai`, `own_key` or `not_recorded`. Work outside a task has no engine. `step` defaults to `translation`.
+**`mt-usage`** measures `mtCharacters` and `mtCharactersWithSpaces` (finished text that came from AI), `translatedCharacters` and `translatedCharactersWithSpaces` (all finished text), `mtWords`, `machineWords` (finished with no person), `humanWords` and `finishedWords`. `engine` is the AI model a job used most and `profile` is whose key it ran on: `our_ai`, `own_key` or `not_recorded`. Work outside a job has no engine. `step` defaults to `translation`.
 
-**`delivery`** lists every task for people with a due date in the period under `jobs` (with `delivery`, `dueAt`, `completedAt` and `hoursLate`), and counts them under `groups`: `onTime`, `late`, `overdue`, `pending` and `onTimeRate` (on time ÷ (on time + late + overdue), `null` when none). Each task counts on its own, so a translate task and the proofread task after it are two deliveries; a task for several languages counts in each language. The period ends today unless `to` names a later day, which adds tasks still to come as `pending`. `dateBy=completed` counts tasks by when they finished instead of when they were due. The CSV is the task list; add `table=groups` for the counts.
+**`delivery`** lists every job for people with a due date in the period under `jobs` (with `delivery`, `dueAt`, `completedAt` and `hoursLate`), and counts them under `groups`: `onTime`, `late`, `overdue`, `pending` and `onTimeRate` (on time ÷ (on time + late + overdue), `null` when none). Each job counts on its own, so a translate job and the proofread job after it are two deliveries; a job for several languages counts in each language. The period ends today unless `to` names a later day, which adds jobs still to come as `pending`. `dateBy=completed` counts jobs by when they finished instead of when they were due. The CSV is the job list; add `table=groups` for the counts.
 
 Raw reports answer at most 50,000 rows. Past that you get `422 report_too_large`: choose fewer days, a longer `interval` or fewer breakdowns.
 
@@ -862,11 +864,64 @@ curl --fail-with-body "https://public-api.hyperlocalise.com/v1/reports/delivery?
   -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
-### A task's report
+### A job's report
 
 `GET https://public-api.hyperlocalise.com/v1/jobs/{jobId}/report`
 
-The task's words and match bands per language and step, its post-edit bands, cost estimate, time logged and pricing, as its **Report** tab shows them. Optional query: `step`, `unit`, `rateCard`, and `format=csv` for the step's words by language.
+The job's words and match bands per language and step, its post-edit bands, cost estimate, time logged and pricing, as its **Report** tab shows them. Optional query: `step`, `unit`, `rateCard`, and `format=csv` for the step's words by language.
+
+## Evals
+
+An eval compares two AI models, or two prompts, on translations that people approved in your project. It translates a sample of them with both versions, checks the answers, and has a model from another provider pick the better one without knowing which version wrote it.
+
+Evals use the same host as reports, `https://public-api.hyperlocalise.com/v1`, and must be on for your workspace. Permissions: `evals:read` and `evals:write`. Only keys created by admins and localization managers hold them.
+
+### Start an eval
+
+`POST https://public-api.hyperlocalise.com/v1/evals`
+
+```bash
+curl --fail-with-body "https://public-api.hyperlocalise.com/v1/evals" \
+  -H "x-api-key: $HYPERLOCALISE_API_KEY" -H "Content-Type: application/json" \
+  -d '{
+    "projectId": "project_123",
+    "targetLocale": "de-DE",
+    "baseline": { "model": "openai/gpt-6-luna" },
+    "candidate": { "model": "google/gemini-3.8-flash" }
+  }'
+```
+
+| Field | Meaning |
+| --- | --- |
+| `projectId`, `targetLocale` | The project and language to take approved translations from. There must be at least 30 different strings |
+| `size` | At most how many strings to compare: 30 to 1,000, by default 300 |
+| `testSetId` | The strings of an earlier eval, instead of `projectId`, `targetLocale` and `size` |
+| `baseline`, `candidate` | The version you have and the version you try. Each has a `model`, and optionally a `prompt`, `instructions`, `exampleCount` (similar approved translations sent with a string, up to 10) and `name` |
+| `judgeModel` | The model that picks the better translation. It must come from another provider than both versions' models. Optional |
+
+Without `prompt`, a version uses the prompt of file translation jobs. Change one thing at a time, the model or the prompt, so that the result says what made the difference.
+
+The answer is `202` with the `eval`. A workspace may have 3 evals at work at once; one more returns `409 too_many_evals`. If a request gets no answer, list your evals before you send it again, because each request starts a new one.
+
+### Read the result
+
+`GET https://public-api.hyperlocalise.com/v1/evals/{evalId}`
+
+Ask again every minute or so until `status` is `done`, `failed` or `cancelled`. Then `result` says how the candidate did:
+
+- `outcome`: `better`, `worse`, `no_clear_difference`, or `too_few` when too few strings had a winner.
+- `winRate`: the candidate's share of the strings with a winner. It must reach `passMark`, so that chance is an unlikely reason.
+- `baseline` and `candidate`: each version's `wins`, `broken` answers (such as a missing placeholder), `similarity` to the approved translations, and `usage` (calls, tokens and time).
+
+`judgeCheck.status` is `not_trusted` when people who compared the same strings in the app often disagreed with the judge. Don't rely on such a result.
+
+### List the strings
+
+`GET https://public-api.hyperlocalise.com/v1/evals/{evalId}/results`
+
+Each string with both translations and its `winner`, those the candidate lost first. Filter with `winner` (`baseline`, `candidate`, `tie`, or `none` for strings that could not be compared), and page with `limit` (up to 100) and `offset`.
+
+`GET /v1/evals` lists your workspace's evals, and `POST /v1/evals/{evalId}/cancel` stops one.
 
 ## Translations and images
 

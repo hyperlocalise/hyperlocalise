@@ -58,6 +58,23 @@ export const projectFilesPageContentMessages = defineMessages({
     description:
       "Above the list of files to upload when some of them did not upload. The next line names the first one and why",
   },
+  uploadLimit: {
+    defaultMessage: "Couldn't add {count, plural, one {# file} other {# files}}",
+    id: "MLyGEQ/ebI",
+    description: "Above the list of files to upload, when more were picked than one upload takes",
+  },
+  uploadLimitHelp: {
+    defaultMessage:
+      "One upload takes up to {max, number} files. Upload these first, then add {names}.",
+    id: "tgjDVxvHWT",
+    description:
+      "Under Couldn't add 3 files. {names} lists the files that were left out, such as home.json, menu.json and 4 more",
+  },
+  uploadLimitMore: {
+    defaultMessage: "{count, plural, one {# more} other {# more}}",
+    id: "UsF6XaiiI7",
+    description: "Ends a list of file names that is too long to show, such as home.json and 4 more",
+  },
   uploadStopped: {
     defaultMessage:
       "Upload stopped. {count, plural, one {# file is still in the list.} other {# files are still in the list.}}",
@@ -75,25 +92,25 @@ export const projectFilesPageContentMessages = defineMessages({
     description: "Toast when a selected file cannot open in the Content Editor",
   },
   noTargetLocale: {
-    defaultMessage: "No target locale is available for this file.",
-    id: "zVQz/HoyEL",
+    defaultMessage: "No target language is available for this file.",
+    id: "Fmbhf392Re",
     description: "Toast or hint when a file has no usable target locale for CAT",
   },
   localeFallbackToast: {
     defaultMessage:
-      "{requestedLocale} is not a target locale for this file. Opening {targetLocale} instead.",
-    id: "G2WzhHiN3d",
+      "{requestedLocale} is not a target language for this file. Opening {targetLocale} instead.",
+    id: "WEK0CieAbS",
     description: "Warning toast when CAT opens a fallback target locale",
   },
   localeFallbackHint: {
     defaultMessage:
-      "{requestedLocale} is not a target locale for this file. Double-click a file or use Open Editor to edit {targetLocale}.",
-    id: "pWLMdEuyPH",
+      "{requestedLocale} is not a target language for this file. Double-click a file or use Open editor to edit {targetLocale}.",
+    id: "bP6qwGNUbT",
     description: "Hint when the requested locale is unavailable and a fallback will be used",
   },
   openContentEditorHint: {
-    defaultMessage: "Double-click a file or use Open Editor to edit {targetLocale}.",
-    id: "Ik3lLiqJti",
+    defaultMessage: "Double-click a file or use Open editor to edit {targetLocale}.",
+    id: "sdIhy219UF",
     description: "Hint explaining how to open the selected file in the Content Editor",
   },
   openFileFailed: {

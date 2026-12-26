@@ -56,8 +56,8 @@ export const releaseHistoryMessages = defineMessages({
     description: "History table column header for how many translations a release changed",
   },
   columnLocales: {
-    defaultMessage: "Locales changed",
-    id: "fiw03ICGkV",
+    defaultMessage: "Languages changed",
+    id: "0/iwtRoIQX",
     description: "History table column header for how many locales a release changed",
   },
   columnActions: {
@@ -203,8 +203,8 @@ export const releaseHistoryMessages = defineMessages({
     description: "How many strings a release changed, next to the number of locales and files",
   },
   localeCount: {
-    defaultMessage: "{count, plural, one {# locale} other {# locales}}",
-    id: "vJbRwNsYbn",
+    defaultMessage: "{count, plural, one {# language} other {# languages}}",
+    id: "8a4tNA9kop",
     description: "How many locales a release changed, next to other counts",
   },
   fileCount: {
@@ -243,8 +243,8 @@ export const releaseHistoryMessages = defineMessages({
     description: "Accessible label for the change type filter on a release comparison",
   },
   localeFilter: {
-    defaultMessage: "Locale",
-    id: "cuPp8JIfsl",
+    defaultMessage: "Language",
+    id: "pyKyE2yWHR",
     description: "Name of the locale filter on a release comparison",
   },
   fileFilter: {
@@ -253,8 +253,8 @@ export const releaseHistoryMessages = defineMessages({
     description: "Name of the file filter on a release comparison",
   },
   columnKey: {
-    defaultMessage: "Key and locale",
-    id: "JRC7Hr6XKm",
+    defaultMessage: "Key and language",
+    id: "rKrFmTDyz0",
     description: "Comparison table column header for the string key and its locale",
   },
   columnBefore: {

@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
+import { Rows } from "@/components/ui/layout/rows";
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 import {
   ArrowCounterClockwiseIcon,
@@ -29,16 +31,16 @@ import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Language } from "@/components/ui/language";
+import { LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
+import { Section } from "@/components/ui/section";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import { useRemovedRow } from "@/hooks/use-removed-row";
-import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 
 import { OwningTeamLanguagesDialog } from "./choosing-access/owning-team-languages-dialog";
 import { ProjectGrantDialog } from "./choosing-access/project-grant-dialog";
@@ -215,18 +217,9 @@ export function ProjectSharingPanel({
   }, [choices.people, data]);
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
-    >
-      <ProjectSettingsSectionHeading
-        icon={UsersThreeIcon}
-        tone="grove"
+    <Rows spacing="4u">
+      <PageHeader
+        titleVisibility="visible"
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
         actions={
@@ -252,10 +245,7 @@ export function ProjectSharingPanel({
       ) : data ? (
         <>
           {data.owningTeam ? (
-            <Box display="grid" spacing="0.5u">
-              <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
-                <FormattedMessage {...messages.owningTeamLabel} />
-              </Text>
+            <Section title={<FormattedMessage {...messages.owningTeamLabel} />}>
               <Row
                 spacing="1.5u"
                 alignY="center"
@@ -267,7 +257,7 @@ export function ProjectSharingPanel({
                   className: "flex w-fit items-center gap-2 text-sm font-medium hover:underline",
                   children: (
                     <>
-                      <UsersThreeIcon className="size-4" />
+                      <UsersThreeIcon className="size-4 shrink-0" />
                       {data.owningTeam.name}
                     </>
                   ),
@@ -283,6 +273,7 @@ export function ProjectSharingPanel({
                   textSize="xsmall"
                   textTone="subtle"
                   width="auto"
+                  minWidth="0"
                 >
                   {done.markAt(OWNING_TEAM)}
                   <GrantLocales locales={data.owningTeamLocales} intl={intl} />
@@ -297,22 +288,16 @@ export function ProjectSharingPanel({
                   </Button>
                 </Row>
               </Row>
-              <Text tagName="span" size="small" tone="subtle">
-                <FormattedMessage {...messages.owningTeamHint} />
-              </Text>
-            </Box>
+            </Section>
           ) : null}
 
-          <Box display="grid" spacing="1u">
-            <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
-              <FormattedMessage {...messages.sharedWithLabel} />
-            </Text>
+          <Section title={<FormattedMessage {...messages.sharedWithLabel} />}>
             {removedGrant.rows.length === 0 ? (
               <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.empty} />
               </Text>
             ) : (
-              <List variant="divided" density="compact" frame="outline">
+              <List variant="divided">
                 {removedGrant.rows.map((grant) => (
                   <ListItem
                     key={grant.id}
@@ -320,7 +305,13 @@ export function ProjectSharingPanel({
                   >
                     {/* On a phone the buttons go under the text instead of over it. */}
                     <Box display="flex" spacing="1.5u" alignY="center" collapseBelow="small">
-                      <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
+                      <Box
+                        display="flex"
+                        flexDirection="column"
+                        minWidth="0"
+                        flexSize="grow"
+                        spacing="0.5u"
+                      >
                         <Row
                           spacing="1u"
                           alignY="center"
@@ -415,7 +406,7 @@ export function ProjectSharingPanel({
               </List>
             )}
             {accessFailure.notice}
-          </Box>
+          </Section>
         </>
       ) : null}
 
@@ -480,7 +471,7 @@ export function ProjectSharingPanel({
           if (removingOwnGrant) removeGrant.start(removingOwnGrant);
         }}
       />
-    </Box>
+    </Rows>
   );
 }
 
@@ -492,13 +483,6 @@ function GrantLocales({ locales, intl }: { locales: string[]; intl: IntlShape })
       </Text>
     );
   }
-  return (
-    <>
-      {locales.map((locale) => (
-        <Badge key={locale} variant="secondary">
-          <Language locale={locale} show="name" />
-        </Badge>
-      ))}
-    </>
-  );
+  // Edit and Change list the rest, also where nothing can be hovered.
+  return <LanguageList locales={locales} limit={3} />;
 }

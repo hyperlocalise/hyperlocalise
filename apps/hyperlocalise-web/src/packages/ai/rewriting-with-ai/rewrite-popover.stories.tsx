@@ -17,7 +17,10 @@ import { Markdown } from "@tiptap/markdown";
 import { useState, type ComponentProps } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 
+import { sampleAiCost } from "@/components/ui/ai-cost.fixture";
 import { Box } from "@/components/ui/layout/box";
+
+import { SmallAiCostsContext } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 
 import { RewritePopover } from "./rewrite-popover";
 import type { MarkdownSelectionAiConfig } from "./rewriting-with-ai.types";
@@ -132,5 +135,20 @@ export const OutOfCredits: Story = {
     await ask("Shorten");
     await expect(await screen.findByText("You have no AI credits left.")).toBeInTheDocument();
     await expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  },
+};
+
+/** The list says what one request costs. */
+export const WithCost: Story = {
+  decorators: [
+    (Story) => (
+      <SmallAiCostsContext value={{ passage: sampleAiCost(0.004) }}>
+        <Story />
+      </SmallAiCostsContext>
+    ),
+  ],
+  play: async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Ask" }));
+    await waitFor(() => expect(screen.getByText("Uses under $0.01 of AI credit")).toBeVisible());
   },
 };

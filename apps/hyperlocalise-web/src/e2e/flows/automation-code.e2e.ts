@@ -21,12 +21,15 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { automationToolsMessages as toolsMessages } from "@/packages/automations/setting-up-automations/automation-tools.messages";
 import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import {
   createAutomation,
+  changeToolSettings,
+  chooseToolValue,
   formButton,
   readAutomation,
   readAutomationRuns,
@@ -104,14 +107,12 @@ async function runDailyTemplate(name: string, skill: string) {
   await pushToGithub(repository, { [TRANSLATION_PATH]: jsonFile(NEW_FRENCH) });
 
   await startFromTemplate(page, project, { card: name, name });
-  await chooseOption(
-    page,
-    page.getByRole("combobox", { name: uiText(choosingTriggersMessages.repositoryLabel) }),
-    repository.fullName,
-  );
-  await page
-    .getByLabel(uiText(slackChannelFieldMessages.channelLabel), { exact: true })
-    .fill(channel.id);
+  await chooseToolValue(page, uiText(toolsMessages.repository), repository.fullName);
+  await changeToolSettings(page, uiText(formMessages.sendToSlack), async () => {
+    await page
+      .getByLabel(uiText(slackChannelFieldMessages.channelLabel), { exact: true })
+      .fill(channel.id);
+  });
   const id = await createAutomation(page);
   expect(await readAutomation(id)).toMatchObject({
     name,

@@ -75,6 +75,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "projectFiles",
   "projectGuideline",
   "projectJobDetail",
+  "projectJobQualityCheck",
   "projectJobStrings",
   "projectJobs",
   "projectOverview",
@@ -88,6 +89,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "projectSync",
   "projects",
   "qa",
+  "uxAudit",
   "reports",
   "selectOrganization",
   "settings",
@@ -100,6 +102,8 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "settingsCdn",
   "settingsProjectTemplates",
   "settingsJobTemplates",
+  "settingsCustomFields",
+  "settingsNotificationEmails",
   "settingsBilling",
   "settingsLinkedDomains",
   "settingsMembers",
@@ -110,6 +114,7 @@ export const AUTHENTICATED_PAGE_KEYS = [
   "translationMemoryImport",
   "translationMemoryAlign",
   "translationMemorySettings",
+  "translationMemoryAnalysis",
   "visualWorkflowDetail",
   "visualWorkflows",
 ] as const;
@@ -879,6 +884,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       description: "Document description for a project job page",
     },
   },
+  projectJobQualityCheck: {
+    title: {
+      defaultMessage: "Quality check",
+      id: "",
+      description: "Document title for the page where a reviewer checks a sample of a job",
+    },
+    description: {
+      defaultMessage: "Check some of a job's strings, or read the result.",
+      id: "",
+      description: "Document description for the page where a reviewer checks a sample of a job",
+    },
+  },
   projectJobStrings: {
     title: {
       defaultMessage: "Job strings",
@@ -1023,6 +1040,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       description: "Document description for the workspace QA page",
     },
   },
+  uxAudit: {
+    title: {
+      defaultMessage: "UX audit",
+      id: "UX4QW9ZN2K",
+      description: "Document title for the page that checks a website as visitors from its markets",
+    },
+    description: {
+      defaultMessage: "See what gets in the way of visitors from each market.",
+      id: "UX5RX8YM3J",
+      description: "Document description for the UX audit page",
+    },
+  },
   reports: {
     title: {
       defaultMessage: "Reports",
@@ -1153,6 +1182,30 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Saved starting points for new projects.",
       id: "nf3vGVeAOD",
       description: "Document description for workspace project template settings",
+    },
+  },
+  settingsNotificationEmails: {
+    title: {
+      defaultMessage: "Notification emails",
+      id: "MPeg9IO8nq",
+      description: "Document title for the settings of a workspace's own notification emails",
+    },
+    description: {
+      defaultMessage: "Your own words for the emails people get about their work.",
+      id: "Znh1jxOGRc",
+      description: "Document description for the settings of a workspace's own notification emails",
+    },
+  },
+  settingsCustomFields: {
+    title: {
+      defaultMessage: "Custom fields",
+      id: "GgYeqUgpa8",
+      description: "Document title for the settings of the workspace's own fields",
+    },
+    description: {
+      defaultMessage: "Your own fields on jobs and projects.",
+      id: "aYg+ZkrtTQ",
+      description: "Document description for the settings of the workspace's own fields",
     },
   },
   settingsJobTemplates: {
@@ -1286,6 +1339,18 @@ const AUTHENTICATED_ROUTE_COPY = {
       defaultMessage: "Set how a translation memory makes suggestions and what projects add to it.",
       id: "TmS41dscR8",
       description: "Document description for the settings page of a translation memory",
+    },
+  },
+  translationMemoryAnalysis: {
+    title: {
+      defaultMessage: "Match analysis",
+      id: "TmA38ttlQ1",
+      description: "Document title for the match analysis page of a translation memory",
+    },
+    description: {
+      defaultMessage: "See how much of a file the translation memory already translates.",
+      id: "TmA38dscR2",
+      description: "Document description for the match analysis page of a translation memory",
     },
   },
   visualWorkflowDetail: {

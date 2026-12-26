@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import {
   ArrowUUpLeftIcon,
   BriefcaseIcon,
@@ -53,7 +54,6 @@ import { Text } from "@/components/ui/typography";
 import { LanguageList } from "@/components/ui/language";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
-import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { isService, serviceName } from "@/packages/projects/tracking-syncs/content-source";
 
 import {
@@ -110,6 +110,7 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   declined: { label: messages.declined, icon: WarningIcon, tone: "warning" },
   mentioned: { label: messages.mentioned, icon: ChatTextIcon, tone: "info" },
   commented: { label: messages.commented, icon: ChatTextIcon, tone: "subtle" },
+  commentsResolved: { label: messages.commentsResolved, icon: DoneIcon, tone: "success" },
   queryAssigned: { label: messages.queryAssigned, icon: UserIcon, tone: "info" },
   statusChanged: { label: messages.statusChanged, icon: FlagIcon, tone: "warning" },
   assigneeChanged: { label: messages.assigneeChanged, icon: UsersIcon, tone: "category-2" },
@@ -149,6 +150,7 @@ const BY_SOMEONE: Partial<
   declined: { label: messages.declinedBy, intent: "warning" },
   mentioned: { label: messages.mentionedBy, intent: "info" },
   commented: { label: messages.commentedBy, intent: "neutral" },
+  commentsResolved: { label: messages.commentsResolvedBy, intent: "success" },
   queryAssigned: { label: messages.queryAssignedBy, intent: "info" },
   statusChanged: { label: messages.statusChangedBy, intent: "warning" },
   assigneeChanged: { label: messages.assigneeChangedBy, intent: "neutral" },
@@ -267,17 +269,30 @@ function UpdateMedia({ update, audience }: { update: InboxUpdate; audience: Inbo
       </IconTile>
     );
   }
-  const isAgent = actor.kind === "agent";
+  const badge = (
+    <AvatarBadge intent={bySomeone.intent}>
+      <KindIcon weight="bold" />
+    </AvatarBadge>
+  );
+  if (actor.kind === "agent") {
+    return (
+      <Avatar aria-hidden>
+        {actor.avatarUrl ? <AvatarImage src={actor.avatarUrl} alt="" /> : null}
+        <AvatarFallback>
+          <UnicornIcon className="size-4" />
+        </AvatarFallback>
+        {badge}
+      </Avatar>
+    );
+  }
   return (
-    <Avatar aria-hidden>
-      {actor.avatarUrl ? <AvatarImage src={actor.avatarUrl} alt="" /> : null}
-      <AvatarFallback identity={isAgent ? undefined : actor.userId}>
-        {isAgent ? <UnicornIcon className="size-4" /> : identityInitials(actor.displayName)}
-      </AvatarFallback>
-      <AvatarBadge intent={bySomeone.intent}>
-        <KindIcon weight="bold" />
-      </AvatarBadge>
-    </Avatar>
+    <PersonAvatar
+      userId={actor.userId}
+      name={actor.displayName}
+      avatarUrl={actor.avatarUrl}
+      size="default"
+      badge={badge}
+    />
   );
 }
 

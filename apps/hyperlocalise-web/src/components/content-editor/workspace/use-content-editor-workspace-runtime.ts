@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { useContentEditorFailures } from "@/packages/content-editor/showing-failures/failures";
 import { mergePluralSuggestion } from "@/packages/strings/showing-messages/plural-forms";
 import { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
@@ -116,6 +117,8 @@ export function useContentEditorWorkspaceRuntime({
   const lookupSegmentConcordance = serviceOverrides?.lookupSegmentConcordance;
   const lookupSyncedGlossaryTerms = serviceOverrides?.lookupSyncedGlossaryTerms;
   const lookupSegmentVisualContext = serviceOverrides?.lookupSegmentVisualContext;
+  const stringScreenshots = serviceOverrides?.stringScreenshots;
+  const nearbyStrings = serviceOverrides?.nearbyStrings;
   const generateAiRecommendation = serviceOverrides?.generateAiRecommendation;
 
   const onSelectSegment = navigationOverrides?.onSelectSegment;
@@ -151,6 +154,8 @@ export function useContentEditorWorkspaceRuntime({
       review: reviewOverrides,
       failures,
       loadConcordance: (segmentId) => intelligenceController.loadConcordance(segmentId),
+      onMemoryLearned: (segmentId, sourceText) =>
+        intelligenceController.forgetMemoryMatches(segmentId, sourceText),
     }),
     [failures, intelligenceController, intl, reviewOverrides, serviceOverrides],
   );
@@ -243,6 +248,7 @@ export function useContentEditorWorkspaceRuntime({
     serviceOverrides?.runGuidelineCheck,
     serviceOverrides?.runGuidelineExplain,
     store,
+    stringScreenshots,
     validateFormat,
   ]);
 
@@ -310,6 +316,7 @@ export function useContentEditorWorkspaceRuntime({
         onUseAiSuggestion?.(segmentId);
       },
       onUseTmMatch: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => {
+        store.firstStrings.complete("memory-match");
         if (sendTextToGroupVariant(segmentId, match.targetText)) return;
         editing.onTargetChange(segmentId, withPluralFormsKept(segmentId, match.targetText));
       },
@@ -326,8 +333,12 @@ export function useContentEditorWorkspaceRuntime({
       ...(editingOverrides?.onUploadImage ? { onUploadImage: editingOverrides.onUploadImage } : {}),
       ...(editingOverrides?.onUploadVisualContext
         ? {
-            onUploadVisualContext: async (segmentId: string, file: File) => {
-              const visualContext = await editingOverrides.onUploadVisualContext?.(segmentId, file);
+            onUploadVisualContext: async (segmentId: string, file: File, onSent?: SentBytes) => {
+              const visualContext = await editingOverrides.onUploadVisualContext?.(
+                segmentId,
+                file,
+                onSent,
+              );
               if (visualContext) {
                 store.mergeSegmentIntelligence(segmentId, { visualContext });
               }
@@ -376,7 +387,12 @@ export function useContentEditorWorkspaceRuntime({
       onExplainGuideline: (segmentId, check) => reviewController.explainGuideline(segmentId, check),
       onSkip: reviewController.skip.bind(reviewController),
       ...(reviewOverrides?.onAddToIssueSheet
-        ? { onAddToIssueSheet: reviewOverrides.onAddToIssueSheet }
+        ? {
+            onAddToIssueSheet: (segmentId: string) =>
+              reviewOverrides.onAddToIssueSheet?.(segmentId, {
+                onQueryCreated: () => store.firstStrings.complete("query"),
+              }),
+          }
         : {}),
       ...(reviewOverrides?.onSetLocked
         ? {
@@ -396,6 +412,8 @@ export function useContentEditorWorkspaceRuntime({
         lookupSyncedGlossaryTerms,
         validateFormat,
         runQaChecks,
+        stringScreenshots,
+        nearbyStrings,
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the overrides it reads are listed
@@ -412,6 +430,7 @@ export function useContentEditorWorkspaceRuntime({
     lookupSegmentConcordance,
     lookupSyncedGlossaryTerms,
     navigationController,
+    nearbyStrings,
     onAskQuestion,
     onReviewInSequence,
     onSaveDraft,
@@ -422,6 +441,7 @@ export function useContentEditorWorkspaceRuntime({
     reviewOverrides?.onAddToIssueSheet,
     reviewOverrides?.onSetLocked,
     store,
+    stringScreenshots,
     validateFormat,
   ]);
 

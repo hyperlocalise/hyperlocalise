@@ -15,6 +15,8 @@ import type { IntlShape } from "@formatjs/intl";
 import { canonicalizeLocale, normalizeProjectLocales } from "@/lib/i18n/locales";
 import { projectIssueIdentifierSchema } from "@/lib/projects/issue-identifier/project-issue-identifier";
 
+import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
+
 import { projectFormMessages } from "./project-form.messages";
 
 /** What the forms need to know about a project that exists. */
@@ -31,6 +33,7 @@ export type EditableProject = {
   sourceLocale: string | null;
   targetLocales: string[];
   dueAt?: string | null;
+  customFieldValues?: CustomFieldValues;
 };
 
 /** A project that lives here, or in a connected TMS. */
@@ -61,6 +64,8 @@ export type ProjectFormValues = {
   copyAccess?: boolean;
   /** When the whole project is due, as ISO; null for no date. The projects page only. */
   dueAt?: string | null;
+  /** Values of the workspace's own fields. Create only. */
+  customFields?: CustomFieldValues;
 };
 
 export type ProjectFormErrors = Partial<Record<keyof ProjectFormValues, string>> & {
@@ -111,6 +116,18 @@ export function createProjectFormFromRow(project: EditableProject): ProjectFormV
   };
 }
 
+/**
+ * The settings of a project as they are saved. The dialog suggests languages to a project without
+ * any, but settings must not show those as if the project had them.
+ */
+export function createProjectSettingsForm(project: EditableProject): ProjectFormValues {
+  return {
+    ...createProjectFormFromRow(project),
+    sourceLocale: project.sourceLocale ?? "",
+    targetLocales: project.targetLocales ?? [],
+  };
+}
+
 /** The form for a copy of a project: its languages and texts, under a name of its own. */
 export function createProjectCopyForm(
   project: EditableProject,
@@ -124,6 +141,7 @@ export function createProjectCopyForm(
     dueAt: null,
     copyFromProjectId: project.id,
     copyAccess: options.copyAccess,
+    ...(project.customFieldValues ? { customFields: project.customFieldValues } : {}),
   };
 }
 
@@ -196,6 +214,7 @@ export type ProjectCreatePayload = ProjectMetadataPayload & {
   copyFromProjectId?: string;
   copyAccess?: boolean;
   dueAt?: string;
+  customFields?: CustomFieldValues;
 };
 
 /**
@@ -303,6 +322,9 @@ export function toProjectPayload(
     ...buildLocalePayload(values),
     ...(values.templateId ? { templateId: values.templateId } : {}),
     ...(values.dueAt ? { dueAt: values.dueAt } : {}),
+    ...(values.customFields && Object.keys(values.customFields).length > 0
+      ? { customFields: values.customFields }
+      : {}),
     ...(values.copyFromProjectId
       ? { copyFromProjectId: values.copyFromProjectId, copyAccess: values.copyAccess ?? false }
       : {}),
@@ -370,10 +392,11 @@ const PROJECT_FORM_FIELDS = [
   "templateId",
   "copyAccess",
   "dueAt",
-] as const satisfies readonly (keyof ProjectFormValues)[];
+] as const satisfies readonly Exclude<keyof ProjectFormValues, "customFields">[];
 
 function projectFormFieldIsDirty(
-  field: keyof ProjectFormValues,
+  // The dialog keeps what people type into the custom fields apart, and asks about it itself.
+  field: Exclude<keyof ProjectFormValues, "customFields">,
   values: ProjectFormValues,
   baseline: ProjectFormValues,
 ) {
@@ -538,7 +561,7 @@ export function reconcileProjectForm(
   baseline: ProjectFormValues,
   project: EditableProject,
 ): { values: ProjectFormValues; baseline: ProjectFormValues } {
-  const nextBaseline = createProjectFormFromRow(project);
+  const nextBaseline = createProjectSettingsForm(project);
 
   return {
     baseline: nextBaseline,

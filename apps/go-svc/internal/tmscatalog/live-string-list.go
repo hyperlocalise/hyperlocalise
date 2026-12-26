@@ -50,7 +50,14 @@ type StringFilter struct {
 	// Quick filters that are on beside the list's own one: "any" or one qualifier.
 	Queries           string `json:"queries"`
 	MachineTranslated string `json:"machineTranslated"`
+	// Match is matchAnyFilter for the strings that match at least one of the filters, the list's
+	// own one included. Otherwise they match all of them.
+	Match string `json:"match"`
+	// Statuses are untranslated, needs_review and reviewed, when more than one is asked for.
+	Statuses []string `json:"statuses"`
 }
+
+const matchAnyFilter = "any"
 
 // anyQualifier asks for any value of a quick filter that a StringFilter field holds.
 const anyQualifier = "any"

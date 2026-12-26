@@ -87,6 +87,7 @@ export function CandidatesTable({
   return (
     <Table
       minWidth="xlarge"
+      stackBelow="small"
       frame="outline"
       busy={busy}
       aria-labelledby="glossary-find-terms-heading"
@@ -120,7 +121,7 @@ export function CandidatesTable({
           const handledMark = handledRow.markAt(term);
           return (
             <TableRow key={term} selected={isSelected(term)} alignY="top">
-              <TableCell>
+              <TableCell stackAtStart>
                 <Checkbox
                   checked={isSelected(term)}
                   disabled={disabled || handledMark !== null}
@@ -135,7 +136,9 @@ export function CandidatesTable({
                   {term}
                 </Text>
               </TableCell>
-              <TableCell numeric>{intl.formatNumber(occurrences)}</TableCell>
+              <TableCell label={<FormattedMessage {...messages.columnUses} />} numeric>
+                {intl.formatNumber(occurrences)}
+              </TableCell>
               <TableCell maxWidth="large">
                 <Rows spacing="1u">
                   <CandidateExamples term={term} examples={examples} />

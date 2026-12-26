@@ -47,6 +47,7 @@ import {
   type UpstreamField,
 } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
 import { Box } from "@/components/ui/layout/box";
+import { useTopLayerContainer } from "@/components/ui/popout-document";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -111,7 +112,7 @@ function FieldReferencePill({ node, selected }: ReactNodeViewProps) {
         {description?.step ? (
           <>
             <span className="max-w-32 truncate font-normal">{description.step}</span>
-            <span aria-hidden className="opacity-50">
+            <span aria-hidden className="font-normal">
               ›
             </span>
           </>
@@ -204,6 +205,7 @@ type FieldMenu = {
 
 type FieldMenuHandlers = {
   items: (query: string) => UpstreamField[];
+  toReference: (field: UpstreamField) => string;
   open: (props: SuggestionProps<UpstreamField, UpstreamField>) => void;
   update: (props: SuggestionProps<UpstreamField, UpstreamField>) => void;
   keyDown: (event: KeyboardEvent) => boolean;
@@ -231,7 +233,7 @@ function fieldMenuExtension(handlers: { current: FieldMenuHandlers }) {
               .focus()
               .insertContentAt(range, {
                 type: FIELD_REFERENCE_NODE,
-                attrs: { raw: fieldReference(props) },
+                attrs: { raw: handlers.current.toReference(props) },
               })
               .run();
           },
@@ -347,6 +349,9 @@ export function WorkflowTemplateEditor({
   onPoint,
   renderField,
   emptyLabel,
+  toReference = fieldReference,
+  describedBy,
+  ownUndo = false,
   className,
 }: {
   ref?: Ref<WorkflowTemplateEditorHandle>;
@@ -366,6 +371,12 @@ export function WorkflowTemplateEditor({
   onPoint?: (nodeId: string | null) => void;
   renderField: (field: UpstreamField) => ReactNode;
   emptyLabel: string;
+  /** How a field is written into the text, for a text that no workflow reads. */
+  toReference?: (field: UpstreamField) => string;
+  /** The id of the help or error under the field. */
+  describedBy?: string;
+  /** Keeps an undo history of its own, on a page without an undo stack. */
+  ownUndo?: boolean;
   className?: string;
 }) {
   const onChangeRef = useRef(onChange);
@@ -375,6 +386,7 @@ export function WorkflowTemplateEditor({
   // Until the text has had focus, a field from the Insert menu goes at its end.
   const focusedRef = useRef(false);
 
+  const topLayer = useTopLayerContainer();
   const [menu, setMenu] = useState<FieldMenu | null>(null);
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -389,10 +401,17 @@ export function WorkflowTemplateEditor({
       fields
         .filter((field) => matchesQuery(field, stepTitle(field.nodeId), query))
         .slice(0, MENU_LIMIT),
+    toReference,
     open: (props) => {
       const element = document.createElement("div");
       element.style.zIndex = "var(--layer-popover)";
-      const unmount = props.mount(element);
+      // In a sheet or dialog, what is outside of it can't be clicked.
+      topLayer?.append(element);
+      const stopPlacing = props.mount(element);
+      const unmount = () => {
+        stopPlacing();
+        element.remove();
+      };
       setActive(0);
       setMenu({ items: props.items, command: props.command, element, unmount });
     },
@@ -461,18 +480,18 @@ export function WorkflowTemplateEditor({
         strike: false,
         trailingNode: false,
         underline: false,
-        undoRedo: false,
+        ...(ownUndo ? {} : { undoRedo: false }),
       }),
       Placeholder.configure({ placeholder: () => placeholderRef.current ?? "" }),
       FieldReference,
       fieldMenuExtension(handlers),
-      PageUndo,
+      ...(ownUndo ? [] : [PageUndo]),
       ...(multiline ? [] : [SingleLine]),
     ],
     coreExtensionOptions: { clipboardTextSerializer: { blockSeparator: "\n" } },
     content: templateToDocument(value, { multiline }),
     editorProps: {
-      attributes: editorAttributes({ id, labelId, invalid, multiline }),
+      attributes: editorAttributes({ id, labelId, describedBy, invalid, multiline }),
       transformPastedText: (text) => (multiline ? text : text.replace(/\r?\n/g, " ")),
       transformPastedHTML: (html) => (multiline ? html : flattenPastedHtml(html)),
     },
@@ -499,17 +518,20 @@ export function WorkflowTemplateEditor({
     editor.setOptions({
       editorProps: {
         ...editor.options.editorProps,
-        attributes: editorAttributes({ id, labelId, invalid, multiline }),
+        attributes: editorAttributes({ id, labelId, describedBy, invalid, multiline }),
       },
     });
-  }, [editor, id, labelId, invalid, multiline]);
+  }, [editor, id, labelId, describedBy, invalid, multiline]);
 
   useImperativeHandle(
     ref,
     () => ({
       insert: (field) => {
         if (!editor) return;
-        const node = { type: FIELD_REFERENCE_NODE, attrs: { raw: fieldReference(field) } };
+        const node = {
+          type: FIELD_REFERENCE_NODE,
+          attrs: { raw: handlers.current.toReference(field) },
+        };
         editor
           .chain()
           .focus(focusedRef.current ? undefined : "end")
@@ -623,11 +645,13 @@ export function WorkflowTemplateEditor({
 function editorAttributes({
   id,
   labelId,
+  describedBy,
   invalid,
   multiline,
 }: {
   id: string;
   labelId: string;
+  describedBy?: string;
   invalid: boolean;
   multiline: boolean;
 }): Record<string, string> {
@@ -636,6 +660,7 @@ function editorAttributes({
     role: "textbox",
     "aria-labelledby": labelId,
     "aria-multiline": String(multiline),
+    ...(describedBy ? { "aria-describedby": describedBy } : {}),
     ...(invalid ? { "aria-invalid": "true" } : {}),
   };
 }

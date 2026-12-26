@@ -63,7 +63,11 @@ type ProjectScope = { sourceLocale: string; targetLocales: string[] };
 
 const MAX_TRANSLATION_JOB_CONTEXT_CHARS = 20_000;
 const MAX_INLINE_QA_FINDINGS = 100;
-const MODEL_ASSISTED_QA_CHECKS = new Set<TranslationQaCheckType>(["guideline", "quality_estimate"]);
+const MODEL_ASSISTED_QA_CHECKS = new Set<TranslationQaCheckType>([
+  "guideline",
+  "quality_estimate",
+  "grammar",
+]);
 
 function redactedQaMessage(checkType: TranslationQaCheckType): string {
   return `The ${checkType.replaceAll("_", " ")} check found an issue.`;
@@ -405,7 +409,7 @@ export async function runCreateTaskAction(
   if (!input.projectId || !input.sourceFileId) {
     return failure(
       "missing_task_config",
-      "Choose a project and a source file before assigning a task.",
+      "Choose a project and a source file before assigning a job.",
     );
   }
   const mode = input.assignmentMode ?? "direct";
@@ -415,7 +419,7 @@ export async function runCreateTaskAction(
     return failure("invalid_task_audience", audience.error);
   }
   if (claim && audience.entries.length === 0) {
-    return failure("missing_task_audience", "Choose the people or teams this task is for.");
+    return failure("missing_task_audience", "Choose the people or teams this job is for.");
   }
   const dueAt = resolveWorkflowDueAt(input);
   if (dueAt === undefined) return invalidDueDate();
@@ -425,17 +429,17 @@ export async function runCreateTaskAction(
   if (!project.sourceLocale || targetLocales.length === 0) {
     return failure(
       "missing_project_locales",
-      "Set the project's source and target locales before assigning a task.",
+      "Set the project's source and target locales before assigning a job.",
     );
   }
 
   const existing = await findJobForStep({ ...input, projectId: input.projectId });
   if (existing) {
     if (existing.status === "failed") {
-      return failure("task_job_failed", "The previous task for this step failed.");
+      return failure("task_job_failed", "The previous job for this step failed.");
     }
     if (existing.status === "cancelled") {
-      return failure("task_job_cancelled", "The previous task for this step was cancelled.");
+      return failure("task_job_cancelled", "The previous job for this step was cancelled.");
     }
     return {
       ok: true,
@@ -924,6 +928,7 @@ export type QaIncompleteCheck =
   | "segments"
   | "guidelines"
   | "quality_estimate"
+  | "grammar"
   | "quality_score"
   | "review_decisions";
 
@@ -935,6 +940,7 @@ export function qaIncompleteChecks(
     | "guidelineCheckHaltCode"
     | "guidelineChecksIncomplete"
     | "estimationIncomplete"
+    | "grammarIncomplete"
     | "scoreUnavailable"
     | "carryIncomplete"
   >,
@@ -945,6 +951,7 @@ export function qaIncompleteChecks(
     incomplete.push("guidelines");
   }
   if (summary.estimationIncomplete) incomplete.push("quality_estimate");
+  if (summary.grammarIncomplete) incomplete.push("grammar");
   if (summary.scoreUnavailable) incomplete.push("quality_score");
   // Errors a reviewer marked by hand are among the decisions that were not carried over.
   if (summary.carryIncomplete) incomplete.push("review_decisions");

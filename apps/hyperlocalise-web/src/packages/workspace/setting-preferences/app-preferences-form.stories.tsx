@@ -23,8 +23,10 @@ const meta = {
       theme: "system",
       timezone: "Asia/Tokyo",
       hourCycle: "h23",
+      weekStart: "auto",
       editorDensity: "compact",
       editorOneLine: true,
+      editorTextSize: 100,
     },
     languageName: "日本語",
     isLoading: false,
@@ -42,6 +44,17 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole("combobox", { name: "Theme" }));
     await userEvent.click(await screen.findByRole("option", { name: "Dark" }));
     await expect(args.onChange).toHaveBeenCalledWith({ theme: "dark" });
+  },
+};
+
+/** Days in the person's language; Automatic names the day that language uses. */
+export const FirstDayOfTheWeek: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    const weekStart = canvas.getByRole("combobox", { name: "First day of the week" });
+    await expect(weekStart).toHaveTextContent("Automatic (Sunday)");
+    await userEvent.click(weekStart);
+    await userEvent.click(await screen.findByRole("option", { name: "Monday" }));
+    await expect(args.onChange).toHaveBeenCalledWith({ weekStart: "monday" });
   },
 };
 

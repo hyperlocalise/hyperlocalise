@@ -130,7 +130,7 @@ func TestAIOffHoldsAtEveryLevel(t *testing.T) {
 
 			var failure *projectError
 			projects := &projectAPI{pool: scope.Pool}
-			require.True(t, errors.As(projects.ensureJobAIAllowed(t.Context(), scope.OrganizationID, scope.ProjectID, ""), &failure))
+			require.True(t, errors.As(projects.ensureJobAIAllowed(t.Context(), scope.OrganizationID, scope.ProjectID, "", nil), &failure))
 			require.Equal(t, http.StatusForbidden, failure.status)
 			require.Equal(t, aipolicy.CodeDisabled, failure.code)
 

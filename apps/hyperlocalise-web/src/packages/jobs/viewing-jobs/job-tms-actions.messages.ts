@@ -30,8 +30,8 @@ export const jobTmsActionsMessages = defineMessages({
   },
   deleting: {
     defaultMessage: "Deleting…",
-    id: "puXgWXUT2y",
-    description: "Button label while deleting a live provider task",
+    id: "8iYpnx47+D",
+    description: "Button label while deleting a live provider job",
   },
   deleteTask: {
     defaultMessage: "Delete task",
@@ -39,8 +39,8 @@ export const jobTmsActionsMessages = defineMessages({
     description: "Button label to delete a live Crowdin task",
   },
   openEditor: {
-    defaultMessage: "Open Editor",
-    id: "UWhFvnWW9k",
+    defaultMessage: "Open editor",
+    id: "3w3TfGHLwE",
     description: "Button label to open the Content Editor for a live provider job",
   },
 });

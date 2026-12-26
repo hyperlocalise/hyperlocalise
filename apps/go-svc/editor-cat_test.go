@@ -1043,13 +1043,20 @@ func TestEditorCatConcordance(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	glossaryID := scope.MustGlossary(t, "", "Product terms", "en")
 	mustAttachGlossary(t, scope, scope.ProjectID, glossaryID)
+	mustSetGlossaryIcon(t, scope, glossaryID, `{"type":"icon","name":"rocket","color":"sky"}`)
 	conceptID := mustGlossaryConcept(t, scope, glossaryID, "Save", "", "")
 	mustGlossaryTerm(t, scope, glossaryID, conceptID, "en", "Save")
 	mustGlossaryTerm(t, scope, glossaryID, conceptID, "fr", "Enregistrer")
+	_, err := scope.Pool.Exec(t.Context(), `update glossary_concepts set definition='Keeps the changes', note=E' Only on buttons\n' where id=$1`, conceptID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update glossary_terms set note='Never "keep"' where concept_id=$1 and locale='en'`, conceptID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `update glossary_terms set note='Not "sauvegarder"' where concept_id=$1 and locale='fr'`, conceptID)
+	require.NoError(t, err)
 	memoryID := scope.MustMemory(t, "", "Product TM")
 	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
 	entryID := mustMemoryEntry(t, scope, memoryID, "en", "fr", "Click Save to continue", "Cliquez sur Enregistrer pour continuer")
-	_, err := scope.Pool.Exec(t.Context(), `update memory_entries set match_score=90 where id=$1`, entryID)
+	_, err = scope.Pool.Exec(t.Context(), `update memory_entries set match_score=90 where id=$1`, entryID)
 	require.NoError(t, err)
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"), `{"sourceLocale":"en","targetLocale":"fr","sourceText":"Click Save to continue"}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
@@ -1062,6 +1069,13 @@ func TestEditorCatConcordance(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 	require.Equal(t, "Enregistrer", body.Concordance.GlossaryTerms[0].Target)
 	require.True(t, body.Concordance.GlossaryTerms[0].Approved)
+	require.Equal(t, "Keeps the changes", body.Concordance.GlossaryTerms[0].Definition)
+	require.Equal(t, "Only on buttons", body.Concordance.GlossaryTerms[0].Note)
+	require.Equal(t, `Never "keep"`, body.Concordance.GlossaryTerms[0].SourceNote)
+	require.Equal(t, `Not "sauvegarder"`, body.Concordance.GlossaryTerms[0].TargetNote)
+	require.Equal(t, glossaryID, body.Concordance.GlossaryTerms[0].GlossaryID)
+	require.Equal(t, "Product terms", body.Concordance.GlossaryTerms[0].GlossaryName)
+	require.Equal(t, &projectIcon{Type: "icon", Name: "rocket", Color: "sky"}, body.Concordance.GlossaryTerms[0].GlossaryIcon)
 	// The score is computed from the sources, not the stored quality hint.
 	require.Equal(t, 100, body.Concordance.TranslationMemoryMatches[0].MatchPercent)
 	require.False(t, body.Concordance.TranslationMemoryMatches[0].CanEdit, "editing a shared memory is for managers")
@@ -1071,6 +1085,60 @@ func TestEditorCatConcordance(t *testing.T) {
 		MemoryID: memoryID,
 		EntryID:  entryID,
 	}, body.Concordance.TranslationMemoryMatches[0].SegmentRef)
+}
+
+// The editor offers to change a term to the people who may change it on the glossary's own page.
+func TestEditorCatConcordanceGlossaryCanEdit(t *testing.T) {
+	for name, test := range map[string]struct {
+		role            string
+		org, own, other bool
+	}{
+		"admin":                {role: "admin", org: true, own: true, other: true},
+		"localization manager": {role: "localization_manager", org: true, own: true, other: true},
+		"translator":           {role: "translator", own: true},
+		"reviewer":             {role: "reviewer"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			api, scope := editorCatTestAPI(t, test.role)
+			ownTeam := scope.MustTeam(t, "own", "Own", "member")
+			otherTeam := scope.MustTeam(t, "other", "Other", "")
+			type seeded struct{ conceptID, sourceID, targetID string }
+			seed := map[string]seeded{}
+			for _, glossaryID := range []string{
+				scope.MustGlossary(t, "", "Org", "en"),
+				scope.MustTeamGlossary(t, "", "Own", "en", ownTeam),
+				scope.MustTeamGlossary(t, "", "Other", "en", otherTeam),
+			} {
+				mustAttachGlossary(t, scope, scope.ProjectID, glossaryID)
+				conceptID := mustGlossaryConcept(t, scope, glossaryID, "Save", "", "")
+				seed[glossaryID] = seeded{
+					conceptID: conceptID,
+					sourceID:  mustGlossaryTerm(t, scope, glossaryID, conceptID, "en", "Save"),
+					targetID:  mustGlossaryTerm(t, scope, glossaryID, conceptID, "fr", "Enregistrer"),
+				}
+			}
+
+			rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"), `{"sourceLocale":"en","targetLocale":"fr","sourceText":"Save now"}`)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var body struct {
+				Concordance struct {
+					GlossaryTerms []editorCatGlossaryTerm `json:"glossaryTerms"`
+				} `json:"concordance"`
+			}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			canEdit := map[string]bool{}
+			for _, term := range body.Concordance.GlossaryTerms {
+				canEdit[term.GlossaryName] = term.CanEdit
+				want := seed[term.GlossaryID]
+				require.Equal(t, want.conceptID, term.ConceptID)
+				require.Equal(t, want.sourceID, term.ID)
+				require.Equal(t, want.targetID, term.TargetTermID)
+			}
+			require.Equal(t, test.org, canEdit["Org"])
+			require.Equal(t, test.own, canEdit["Own"])
+			require.Equal(t, test.other, canEdit["Other"])
+		})
+	}
 }
 
 func TestEditorCatConcordanceCaseAndContext(t *testing.T) {
@@ -1440,7 +1508,7 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 	require.Contains(t, hasIssues, "not exists (select 1 from issue_sheet_issues i where i.linked_comment_id = c.id)")
 	require.Contains(t, hasIssues, "i.organization_id=$1")
 	require.Contains(t, hasIssues, "i.project_id=$2")
-	require.Contains(t, hasIssues, "i.target_locale=$4")
+	require.Contains(t, hasIssues, "(i.target_locale = $4 or (i.target_locale is null and i.translation_key_id is not null))")
 
 	qaIssues := editorCatQueueFilterSQL("qa_issues", orgN, projectN, localeN)
 	require.Contains(t, qaIssues, "from translation_qa_findings q")
@@ -1486,12 +1554,12 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 	)
 	require.NotContains(t, originAny, "t.origin::text=")
 
-	advancedSQL := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
+	advancedSQL := strings.Join(editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
 		AddedFrom:         "2026-01-01",
 		StringType:        "icu",
 		TranslationStatus: "untranslated",
 		Visibility:        "visible",
-	}, orgN, projectN, localeN, &[]any{"org", "project", "de-DE"})
+	}, orgN, projectN, localeN, false, &[]any{"org", "project", "de-DE"}), "")
 	require.Contains(t, advancedSQL, "k.created_at >= $4::timestamptz")
 	require.Contains(t, advancedSQL, "k.type = 'icu'")
 	require.Contains(t, advancedSQL, "k.is_hidden = false")
@@ -1504,10 +1572,10 @@ func TestEditorCatQueueFilterSQL(t *testing.T) {
 	require.Contains(t, plainSQL, "'plain'")
 	require.Contains(t, plainSQL, "'string'")
 
-	withoutSQL := editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
+	withoutSQL := strings.Join(editorCatAdvancedFilterSQL(&editorCatAdvancedFilter{
 		QaIssues: "without",
 		Comments: "without",
-	}, orgN, projectN, localeN, &[]any{"org", "project", "de-DE"})
+	}, orgN, projectN, localeN, false, &[]any{"org", "project", "de-DE"}), "")
 	require.Contains(t, withoutSQL, " and not exists (\n            select 1 from translation_qa_findings q")
 	require.Contains(t, withoutSQL, " and not exists (\n            select 1 from project_translation_comments c")
 	require.NotContains(t, withoutSQL, "q.check_type=")

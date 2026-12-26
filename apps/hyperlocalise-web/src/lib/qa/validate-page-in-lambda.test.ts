@@ -105,6 +105,7 @@ describe("validateQaPageInLambda", () => {
     expect(request!.policy.checks.spelling).toEqual({ enabled: true, severity: "warning" });
     expect(request!.policy.checks).not.toHaveProperty("quality_estimate");
     expect(request!.policy.checks).not.toHaveProperty("custom_check");
+    expect(request!.policy.checks).not.toHaveProperty("grammar");
   });
 
   it("halves a request whose response is too large, and keeps the order", async () => {

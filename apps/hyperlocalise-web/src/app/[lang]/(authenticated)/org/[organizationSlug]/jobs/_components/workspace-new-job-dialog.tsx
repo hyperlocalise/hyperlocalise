@@ -14,7 +14,7 @@
  */
 import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
-import { type MachineTranslationEstimateJob } from "@/components/model-picker/machine-translation-estimate";
+import type { JobCostEstimateJob } from "@/components/model-picker/use-job-cost";
 import { useJobModel } from "@/components/model-picker/use-job-model";
 import { type ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { useEffect, useMemo, useState } from "react";
@@ -23,6 +23,8 @@ import { type IntlShape, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
+import { useCustomFields } from "@/components/custom-fields/use-custom-fields";
+import { useSetCustomFieldValues } from "@/components/custom-fields/use-set-custom-field-values";
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/use-job-template-assignee-options";
 import { organizationImages } from "@/lib/files/organization-images";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -33,6 +35,7 @@ import {
 } from "@/lib/projects/jobs/job-description-limits";
 import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
 import { useBulkRun } from "@/hooks/use-bulk-run";
+import { useFileProgress } from "@/hooks/use-file-progress";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -86,6 +89,19 @@ import {
   scopedStringCount,
   type JobPlanFile,
 } from "@/packages/jobs/creating-jobs/job-plan";
+import {
+  fieldsUsedOn,
+  isEmptyValue,
+  NO_CUSTOM_FIELD_VALUES,
+  type CustomFieldValues,
+} from "@/packages/custom-fields/defining-fields/custom-field";
+import {
+  draftFromValues,
+  draftIsReady,
+  valuesFromDraft,
+  type FieldDraft,
+} from "@/packages/custom-fields/filling-in-fields/field-draft";
+import { FieldRows } from "@/packages/custom-fields/filling-in-fields/field-rows";
 import { AvailabilityBadge } from "@/packages/workspace/sharing-availability/availability-badge";
 
 /** Long enough to read the count and the reason. */
@@ -124,6 +140,8 @@ type WorkspaceNewJobDialogProps = {
   defaultJobTemplateId?: string | null;
   /** When the whole project is due. A new job starts with that date while it is still ahead. */
   projectDueAt?: string | null;
+  /** The project's values of the workspace's own fields. A new job starts with those it shares. */
+  projectFieldValues?: CustomFieldValues;
   /** Runs once there are new jobs. The page says so beside its button and points them out. */
   onCreated?: (jobIds: readonly string[]) => void;
 };
@@ -216,6 +234,7 @@ export function WorkspaceNewJobDialog({
   branch = null,
   defaultJobTemplateId,
   projectDueAt = null,
+  projectFieldValues = NO_CUSTOM_FIELD_VALUES,
   onCreated,
 }: WorkspaceNewJobDialogProps) {
   const intl = useIntl();
@@ -252,6 +271,14 @@ export function WorkspaceNewJobDialog({
     Record<string, "person_required" | "audience_required">
   >({});
   // One key per opening, so a retried submit can't apply the same template twice.
+  const { fields: allFields } = useCustomFields(organizationSlug, {
+    enabled: open && !isProviderProject,
+  });
+  const jobFields = isProviderProject ? [] : fieldsUsedOn(allFields, "job");
+  const [fieldEdits, setFieldEdits] = useState<FieldDraft>({});
+  const [fieldsTried, setFieldsTried] = useState(0);
+  const fieldDraft = { ...draftFromValues(jobFields, projectFieldValues, intl), ...fieldEdits };
+  const setFieldValues = useSetCustomFieldValues(organizationSlug, "job");
   const [submissionKey, setSubmissionKey] = useState(newDraftKey);
 
   useEffect(() => {
@@ -263,6 +290,8 @@ export function WorkspaceNewJobDialog({
     setTemplateChoice(null);
     setAtApplyDrafts({});
     setAtApplyErrors({});
+    setFieldEdits({});
+    setFieldsTried(0);
     setSubmissionKey(newDraftKey());
   }, [open, startDueDate, targetLocales]);
 
@@ -574,10 +603,10 @@ export function WorkspaceNewJobDialog({
     needing,
     ...(kind === "translation" && needing === "approval" ? { overwriteUnapproved: true } : {}),
   });
-  const estimateJobs: MachineTranslationEstimateJob[] =
+  const estimateJobs: JobCostEstimateJob[] =
     selectedLocales.length === 0
       ? []
-      : planGroups.flatMap((group): MachineTranslationEstimateJob[] =>
+      : planGroups.flatMap((group): JobCostEstimateJob[] =>
           scope === "all"
             ? group.files.map((file) => ({ type: "file", fileInput: fileInputOf(file) }))
             : [{ type: "keys", keysInput: agentKeysInputOf(group.files, scopeNeeding[scope]) }],
@@ -597,6 +626,7 @@ export function WorkspaceNewJobDialog({
 
   const failure = useFailureNotice();
   const createRun = useBulkRun<"upload" | "create" | "attach">();
+  const sendingFiles = useFileProgress<File>();
   const addReferenceFiles = useAddReferenceFiles(organizationSlug, projectId);
   /** From a toast, because the dialog is closed by then. */
   const addLeftOutFiles = async (files: File[], jobIds: string[]) => {
@@ -631,6 +661,22 @@ export function WorkspaceNewJobDialog({
       /** Null when the person stopped and nothing failed. */
       errorMessage: string | null;
     };
+  };
+  /** The jobs exist by then, so a failure offers to try again and doesn't stop anything. */
+  const saveFieldValues = async (jobIds: string[], values: CustomFieldValues) => {
+    try {
+      await setFieldValues(jobIds, values);
+    } catch (error) {
+      const title = intl.formatMessage(createJobDialogMessages.fieldsNotSaved);
+      toast.warning(title, {
+        description: error instanceof Error && error.message ? error.message : undefined,
+        duration: PARTIAL_CREATE_TOAST_MS,
+        action: {
+          label: intl.formatMessage(operationProgressMessages.retryFailed),
+          onClick: () => void saveFieldValues(jobIds, values),
+        },
+      });
+    }
   };
   /** Makes the jobs. What the button does around it is in `createJob`. */
   async function createJobs(): Promise<CreateResult> {
@@ -832,7 +878,11 @@ export function WorkspaceNewJobDialog({
         ...sharedFields,
         kind,
         ...(kind === "translation"
-          ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
+          ? {
+              assignToAgent: agentOnJob,
+              ...(agentOnJob && model ? { model } : {}),
+              ...jobModel.estimate,
+            }
           : {}),
         ...owner,
         fileInput,
@@ -871,7 +921,11 @@ export function WorkspaceNewJobDialog({
         ...sharedFields,
         kind,
         ...(kind === "translation"
-          ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
+          ? {
+              assignToAgent: agentOnJob,
+              ...(agentOnJob && model ? { model } : {}),
+              ...jobModel.estimate,
+            }
           : {}),
         ...owner,
         keysInput: agentKeysInputOf(files, needing),
@@ -930,6 +984,7 @@ export function WorkspaceNewJobDialog({
     onMutate: () => {
       failure.clear();
       setStoppedNote(null);
+      sendingFiles.clear();
     },
     mutationFn: async (): Promise<CreateResult & { notAttached: File[] }> => {
       // Sent first, so that a file that can't be uploaded leaves no job without it.
@@ -940,11 +995,14 @@ export function WorkspaceNewJobDialog({
           run: async ([file]) => {
             uploads.set(
               file,
-              await uploadJobReferenceFile(goSvcClient, intl, {
-                organizationSlug,
-                projectId,
-                file,
-              }),
+              await sendingFiles.track(file, (onSent) =>
+                uploadJobReferenceFile(goSvcClient, intl, {
+                  organizationSlug,
+                  projectId,
+                  file,
+                  onSent,
+                }),
+              ),
             );
           },
         });
@@ -953,6 +1011,14 @@ export function WorkspaceNewJobDialog({
       }
       const result = await createJobs();
       const { jobIds } = result;
+      const fieldValues = Object.fromEntries(
+        Object.entries(valuesFromDraft(jobFields, fieldDraft, intl)).filter(
+          ([, value]) => !isEmptyValue(value),
+        ),
+      );
+      if (jobIds.length > 0 && Object.keys(fieldValues).length > 0) {
+        await saveFieldValues(jobIds, fieldValues);
+      }
       if (uploads.size === 0 || jobIds.length === 0) return { ...result, notAttached: [] };
       const attached = await createRun.run("attach", {
         items: [...uploads],
@@ -1133,6 +1199,17 @@ export function WorkspaceNewJobDialog({
       }}
       agentAvailable={agentAvailable}
       canSplitByWords={canSplitByWords}
+      customFields={
+        jobFields.length > 0 ? (
+          <FieldRows
+            fields={jobFields}
+            draft={fieldDraft}
+            tried={fieldsTried}
+            disabled={createJob.isPending}
+            onChange={setFieldEdits}
+          />
+        ) : null
+      }
       templateProperty={
         canUseHumanSteps ? (
           <JobTemplateProperty
@@ -1178,11 +1255,15 @@ export function WorkspaceNewJobDialog({
         nothingToDo,
         reviewerTranslates,
       }}
+      sendingReferenceFiles={sendingFiles.progress}
       pending={createJob.isPending}
       progress={newJobProgress()}
       stoppedNote={stoppedNote}
       failure={failure.notice}
-      onSubmit={() => createJob.mutate()}
+      onSubmit={() => {
+        setFieldsTried((count) => count + 1);
+        if (draftIsReady(jobFields, fieldDraft, intl)) createJob.mutate();
+      }}
     />
   );
 }

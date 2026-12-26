@@ -21,6 +21,22 @@ type editorCatGlossaryTerm struct {
 	Target    string `json:"target"`
 	Approved  bool   `json:"approved"`
 	Forbidden bool   `json:"forbidden"`
+	// What the glossary says about the term: the concept's definition and note, and the notes on
+	// the source and the target term themselves. Each is left out when it is empty.
+	Definition string `json:"definition,omitempty"`
+	Note       string `json:"note,omitempty"`
+	SourceNote string `json:"sourceNote,omitempty"`
+	TargetNote string `json:"targetNote,omitempty"`
+	// The glossary the term comes from. GlossaryIcon is left out when the glossary keeps its
+	// automatic icon, which apps pick from GlossaryID.
+	GlossaryID   string       `json:"glossaryId"`
+	GlossaryName string       `json:"glossaryName"`
+	GlossaryIcon *projectIcon `json:"glossaryIcon,omitempty"`
+	// The term's concept, and its translation when it has one. ID is the source term's.
+	ConceptID    string `json:"conceptId,omitempty"`
+	TargetTermID string `json:"targetTermId,omitempty"`
+	// CanEdit says that the person may change or delete the terms, as on the glossary's own page.
+	CanEdit bool `json:"canEdit,omitempty"`
 }
 
 type editorCatTmSegmentRef struct {
@@ -95,9 +111,20 @@ func (api *editorCatAPI) loadConcordance(r *http.Request, actor editorCatActor, 
 			memoryMatches[i].TargetText, memoryMatches[i].OriginalTargetText = adapted, match.TargetText
 		}
 	}
+	// Parts of the string help only when no match covers all of it.
+	fragments := []editorCatMemoryFragment{}
+	if !slices.ContainsFunc(memoryMatches, func(match editorCatMemoryMatch) bool {
+		return match.MatchPercent >= editorCatExactMatchPercent
+	}) {
+		fragments, err = findEditorCatMemoryFragments(r.Context(), api.Pool, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText)
+		if err != nil {
+			return nil, 0, err
+		}
+	}
 	return map[string]any{"concordance": map[string]any{
-		"glossaryTerms":            glossaryTerms,
-		"translationMemoryMatches": memoryMatches,
+		"glossaryTerms":              glossaryTerms,
+		"translationMemoryMatches":   memoryMatches,
+		"translationMemoryFragments": fragments,
 	}}, 200, nil
 }
 
@@ -113,19 +140,26 @@ const (
 // boundaries ("art" is not in "start"), with the term's case sensitivity.
 func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editorCatActor, project editorCatProject, sourceLocale, targetLocale, sourceText string) ([]editorCatGlossaryTerm, error) {
 	rows, err := api.Pool.Query(r.Context(), `
-        select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive, not st.include_word_forms, pg.priority
+        select st.id::text, st.term, coalesce(tt.term, ''), coalesce(tt.forbidden, false), st.case_sensitive, not st.include_word_forms, pg.priority,
+               coalesce(c.definition, ''), coalesce(c.note, ''), st.note, coalesce(tt.note, ''),
+               g.id::text, g.name, g.icon, coalesce(st.concept_id::text, ''), coalesce(tt.id::text, ''),
+               st.concept_id is not null and ($10::boolean or ($11::boolean and g.control_level='team' and exists (
+                   select 1 from team_memberships m where m.team_id=g.team_id and m.user_id=$8)))
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
             and st.review_status='approved' and ($7::boolean or `+glossaryTermReadPredicate("g", "st", 1, 8, 9)+`)
         left join glossary_terms tt on tt.glossary_id = g.id and tt.concept_id = st.concept_id
             and tt.locale=$4 and tt.archived_at is null and tt.review_status='approved'
+        left join glossary_concepts c on c.id = st.concept_id
         where pg.project_id=$2 and g.organization_id=$1 and g.status='active' and g.source='native'
           and st.term <> ''
           and $5 ilike '%' || replace(replace(replace(st.term, E'\\', E'\\\\'), '%', E'\\%'), '_', E'\\_') || '%' escape '\'
         order by pg.priority, st.term
         limit $6`, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText, editorCatGlossaryCandidateLimit,
-		grantReadsSource(actor, project, sourceLocale), actor.UserID, false)
+		grantReadsSource(actor, project, sourceLocale), actor.UserID, false,
+		// Keep in step with canContributeGlossary.
+		!actor.IsVendor() && actor.CanManageGlossaries(), !actor.IsVendor() && actor.Role == "translator")
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +170,10 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 		var term editorCatGlossaryTerm
 		var caseSensitive, exactFormOnly bool
 		var priority int
-		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden, &caseSensitive, &exactFormOnly, &priority); err != nil {
+		var icon []byte
+		if err := rows.Scan(&term.ID, &term.Source, &term.Target, &term.Forbidden, &caseSensitive, &exactFormOnly, &priority,
+			&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote,
+			&term.GlossaryID, &term.GlossaryName, &icon, &term.ConceptID, &term.TargetTermID, &term.CanEdit); err != nil {
 			return nil, err
 		}
 		if len(terms) >= editorCatConcordanceGlossaryLimit || !glossarymatch.ContainsSourceTerm(sourceText, term.Source, caseSensitive, exactFormOnly) {
@@ -152,6 +189,10 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
 				translatedAt[key] = priority
 			}
 		}
+		for _, text := range []*string{&term.Definition, &term.Note, &term.SourceNote, &term.TargetNote} {
+			*text = strings.TrimSpace(*text)
+		}
+		term.GlossaryIcon = storedProjectIcon(icon)
 		term.Approved = !term.Forbidden && term.Target != ""
 		terms = append(terms, term)
 	}

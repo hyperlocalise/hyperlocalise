@@ -196,13 +196,18 @@ export default defineConfig({
         },
       ],
       "hyperlocalise/failure-message-opening": "error",
+      "hyperlocalise/one-name": "error",
       "hyperlocalise/no-em-dash-copy": "error",
       "hyperlocalise/no-name-without-role": "error",
       "hyperlocalise/no-native-title-tooltip": "error",
       "hyperlocalise/no-outset-state-indicators": "error",
       "hyperlocalise/no-sparkles-icon": "error",
       "hyperlocalise/no-success-toast": "error",
+      "hyperlocalise/dialog-shape": "error",
       "hyperlocalise/file-kind-icon": "error",
+      "hyperlocalise/person-avatar": "error",
+      "hyperlocalise/view-only-fields": "error",
+      "hyperlocalise/one-choice-control": "error",
       "hyperlocalise/one-icon-per-meaning": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-field-name": "error",
@@ -219,11 +224,75 @@ export default defineConfig({
       "hyperlocalise/no-nested-cards": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
       "hyperlocalise/no-hand-made-selection-bar": "error",
+      "hyperlocalise/no-hand-made-side-panel": "error",
+      "hyperlocalise/no-hover-only": "error",
+      "hyperlocalise/no-wide-fixed-width": "error",
+      "hyperlocalise/table-phone-layout": "error",
       "hyperlocalise/no-hand-typed-dash": "error",
       "hyperlocalise/one-changed-text": "error",
+      "hyperlocalise/ai-button-cost": "error",
+      "hyperlocalise/one-chart-look": "error",
+      "hyperlocalise/one-unicorn": "error",
       "hyperlocalise/status-badge": "error",
+      "hyperlocalise/motion-tokens": "error",
+      "hyperlocalise/no-break-all": "error",
+      "hyperlocalise/no-faded-content": "error",
+      "hyperlocalise/semantic-colors": "error",
+      "hyperlocalise/small-text": "error",
+      // Two people on one string: nobody's work is replaced without them knowing.
+      "hyperlocalise/save-states-its-base": "error",
+      "hyperlocalise/translation-field-presence": "error",
     },
     overrides: [
+      {
+        // Sample uploads, and the drawings laid side by side.
+        files: ["**/*.{stories,test,fixture}.{ts,tsx}"],
+        rules: { "hyperlocalise/one-unicorn": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.{ts,tsx}",
+          ".storybook/**",
+          "oxlint-plugin/**",
+          // Pages with their own look.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+          // Emails have a fixed width, because mail apps don't know breakpoints.
+          "src/components/emails/**",
+        ],
+        rules: {
+          "hyperlocalise/no-hand-made-side-panel": "off",
+          "hyperlocalise/no-hover-only": "off",
+          "hyperlocalise/no-wide-fixed-width": "off",
+          "hyperlocalise/table-phone-layout": "off",
+        },
+      },
+      {
+        files: [
+          // These slide over the page by themselves, at a width of their own.
+          "src/packages/automations/asking-the-assistant/assistant-layout.tsx",
+          "src/packages/content-editor/editing-text-files/document-editor-pane.tsx",
+          "src/packages/workflows/editing-workflows/editor-panel.tsx",
+          // It isn't shown on small screens.
+          "src/components/content-editor/visual-editor/content-editor-visual-editor-detail-panel.tsx",
+          // A section of the page, a card in the corner, and pages that are loading.
+          "src/packages/dictionaries/editing-dictionaries/dictionary-projects-panel.tsx",
+          "src/components/app-shell/update-announcer/update-announcer.tsx",
+          "src/packages/queries/answering-queries/issue-detail-skeleton.tsx",
+          "src/app/**/inbox/_components/inbox-page-view.tsx",
+        ],
+        rules: { "hyperlocalise/no-hand-made-side-panel": "off" },
+      },
+      {
+        // The parts that know their own way to fit a phone.
+        files: ["src/components/ui/**", "**/*-story-decorators.tsx"],
+        rules: {
+          "hyperlocalise/no-hand-made-side-panel": "off",
+          "hyperlocalise/no-hover-only": "off",
+          "hyperlocalise/no-wide-fixed-width": "off",
+          "hyperlocalise/table-phone-layout": "off",
+        },
+      },
       {
         files: [
           // Tests and stories raise a toast to look at the toast.
@@ -246,7 +315,11 @@ export default defineConfig({
       },
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],
-        rules: formatjsRulesOff,
+        rules: {
+          ...formatjsRulesOff,
+          "hyperlocalise/save-states-its-base": "off",
+          "hyperlocalise/translation-field-presence": "off",
+        },
       },
       {
         files: [
@@ -264,6 +337,22 @@ export default defineConfig({
           "src/components/marketing/**",
         ],
         rules: { "hyperlocalise/no-hand-typed-dash": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.{ts,tsx}",
+          // The charts themselves.
+          "src/components/ui/**",
+          // A picture's zoom, and a drawing of a customer's own page.
+          "src/packages/content-editor/editing-images/image-canvas.tsx",
+          "src/components/content-editor/visual-editor/content-editor-visual-editor-preview.tsx",
+          // Pages with their own look, and emails and share images, which can't use the components.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+          "src/emails/**",
+          "src/lib/og/**",
+        ],
+        rules: { "hyperlocalise/one-chart-look": "off" },
       },
       {
         // Nobody reads these in the app, and tests need text as people write it.
@@ -291,6 +380,17 @@ export default defineConfig({
           "src/components/marketing/**",
         ],
         rules: { "hyperlocalise/no-outset-state-indicators": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,fixture}.{ts,tsx}",
+          // The shared parts themselves.
+          "src/components/ui/**",
+          // Pages with their own look.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+        ],
+        rules: { "hyperlocalise/dialog-shape": "off", "hyperlocalise/person-avatar": "off" },
       },
       {
         files: [
@@ -337,6 +437,41 @@ export default defineConfig({
           "src/components/marketing/**",
         ],
         rules: { "hyperlocalise/message-text-chips": "off" },
+      },
+      {
+        files: [
+          // Not classes: code that reads a customer's site, and the rules themselves.
+          "src/lib/localisation-audit/**",
+          "oxlint-plugin/**",
+          "**/*.test.ts",
+        ],
+        rules: {
+          "hyperlocalise/motion-tokens": "off",
+          "hyperlocalise/no-break-all": "off",
+          "hyperlocalise/no-faded-content": "off",
+          "hyperlocalise/semantic-colors": "off",
+          "hyperlocalise/small-text": "off",
+        },
+      },
+      {
+        files: [
+          // Small drawings of a layout or a chart, not parts of the page.
+          "src/components/app-shell/update-announcer/**",
+          "src/packages/content-editor/arranging-panels/{docking-compass,layout-thumbnail}.tsx",
+          "src/packages/content-editor/choosing-row-size/compact-rows-prompt.tsx",
+          "src/packages/hyperlab/splitting-traffic/allocation-bar.tsx",
+        ],
+        rules: { "hyperlocalise/semantic-colors": "off" },
+      },
+      {
+        files: [
+          // A made-up customer's page, with colors of its own.
+          "src/components/content-editor/visual-editor/content-editor-visual-editor-preview.tsx",
+        ],
+        rules: {
+          "hyperlocalise/semantic-colors": "off",
+          "hyperlocalise/small-text": "off",
+        },
       },
       {
         // Tables point at each other's columns, inside functions that run later.
@@ -390,6 +525,11 @@ export default defineConfig({
           "hyperlocalise/no-nested-cards": "off",
           "hyperlocalise/no-hand-made-scroll-list": "off",
           "hyperlocalise/one-changed-text": "off",
+          "hyperlocalise/motion-tokens": "off",
+          "hyperlocalise/no-break-all": "off",
+          "hyperlocalise/no-faded-content": "off",
+          "hyperlocalise/semantic-colors": "off",
+          "hyperlocalise/small-text": "off",
           "hyperlocalise/status-badge": "off",
         },
       },

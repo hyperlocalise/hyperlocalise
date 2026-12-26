@@ -335,7 +335,12 @@ const IssueDetailPanelView = observer(
     }
 
     const canEdit = issue.canEdit !== false;
-    const contentEditorHref = buildIssueCatHref(organizationSlug, projectId, issue);
+    const contentEditorHref = buildIssueCatHref(
+      organizationSlug,
+      projectId,
+      issue,
+      projectQuery.data?.targetLocales,
+    );
     const priority = typeof issue.values.priority === "string" ? issue.values.priority : "";
     const confirmDelete = () => {
       cancelPending();
@@ -385,6 +390,7 @@ const IssueDetailPanelView = observer(
             }
           />
         }
+        contentEditorHref={contentEditorHref}
         discussion={
           <>
             <WorkspaceIssueWatchControl

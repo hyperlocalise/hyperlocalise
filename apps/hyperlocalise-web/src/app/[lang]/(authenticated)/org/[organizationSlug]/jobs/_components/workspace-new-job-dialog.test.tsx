@@ -12,6 +12,7 @@
  */
 // @vitest-environment happy-dom
 
+import { jobCostEstimate } from "@/components/model-picker/job-cost.fixture";
 import { initialPreferences } from "@/lib/providers/shared/model-preferences";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -69,7 +70,7 @@ vi.mock("@/lib/api-client-instance", () => ({
           projects: {
             ":projectId": {
               jobs: { $post: apiMocks.nativeJobsPost },
-              "machine-translation-estimates": { $post: apiMocks.estimatePost },
+              "job-cost-estimates": { $post: apiMocks.estimatePost },
             },
           },
         },
@@ -336,15 +337,15 @@ describe("WorkspaceNewJobDialog", () => {
 
     expect(screen.getByRole("dialog", { name: "New job" })).toBeInTheDocument();
     expect(screen.getByLabelText("Title")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Target locales:/ })).toHaveTextContent(
-      "All 2 locales",
+    expect(screen.queryByLabelText("Source language")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Target languages:/ })).toHaveTextContent(
+      "All 2 languages",
     );
     // A translation goes to the agent unless people are picked.
     expect(screen.getByRole("button", { name: /^Assignees:/ })).toHaveTextContent(
       "Hyperlocalise agent",
     );
-    expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Translation");
+    expect(screen.getByRole("button", { name: /^Job type:/ })).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
 
@@ -356,24 +357,26 @@ describe("WorkspaceNewJobDialog", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("estimates a job for Lara before it is created", async () => {
+  it("estimates a job before it is created", async () => {
     const user = userEvent.setup();
     apiMocks.estimatePost.mockImplementation(async () =>
       jsonResponse({
-        estimate: {
-          characters: 5_400,
-          words: 900,
-          costUsd: 1.5,
-          memory: "excluded",
-          uncountedFiles: 0,
-        },
+        estimate: jobCostEstimate({
+          languages: [
+            { locale: "fr-FR", characters: 2_700, words: 450, costUsd: 0.75 },
+            { locale: "de-DE", characters: 2_700, words: 450, costUsd: 0.75 },
+          ],
+          basis: ["engine_price"],
+          amounts: { costUsd: 1.5, leftUsd: 14.3, grantedUsd: 50 },
+        }),
       }),
     );
     renderDialog();
 
     await user.type(screen.getByLabelText("Title"), "Launch");
-    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    // Nothing to estimate until a file is chosen.
     expect(apiMocks.estimatePost).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
     await user.click(await screen.findByRole("combobox", { name: /Model for this job/ }));
     await user.click(await screen.findByRole("option", { name: "Lara" }));
 
@@ -386,16 +389,16 @@ describe("WorkspaceNewJobDialog", () => {
         .queryAllByText(/costs more per character/)
         .filter((note) => note.closest("[hidden]") === null);
     await waitFor(() => expect(shownThinkNotes()).toHaveLength(0));
-    const { json } = apiMocks.estimatePost.mock.calls.at(-1)![0];
-    expect(json.engine).toBe("lara");
-    expect(json.jobs).toHaveLength(1);
+    const partsAsked = () => apiMocks.estimatePost.mock.calls.at(-1)![0].json.parts;
+    await waitFor(() => expect(partsAsked()[0].model.id).toBe("lara"));
+    const [part, ...otherParts] = partsAsked();
+    expect(otherParts).toHaveLength(0);
+    expect(part.jobs).toHaveLength(1);
 
     // Lara Think is priced on its own.
     await user.click(screen.getByRole("combobox", { name: /Model for this job/ }));
     await user.click(await screen.findByRole("option", { name: "Lara Think" }));
-    await waitFor(() =>
-      expect(apiMocks.estimatePost.mock.calls.at(-1)![0].json.engine).toBe("lara-think-low"),
-    );
+    await waitFor(() => expect(partsAsked()[0].model.id).toBe("lara-think-low"));
     await waitFor(() => expect(shownThinkNotes()).toHaveLength(1));
     await user.click(screen.getByRole("combobox", { name: /Model for this job/ }));
     await user.click(await screen.findByRole("option", { name: "Lara" }));
@@ -405,15 +408,15 @@ describe("WorkspaceNewJobDialog", () => {
     const created = apiMocks.nativeJobsPost.mock.calls[0]![0].json;
     expect(created.model).toEqual({ source: "managed", provider: "lara", id: "lara" });
     // The estimate is for exactly the job that gets created.
-    expect(json.jobs[0].fileInput).toEqual(created.fileInput);
+    expect(part.jobs[0].fileInput).toEqual(created.fileInput);
   });
 
   it("exposes locale and file membership to assistive technologies", async () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByRole("button", { name: /^Target locales:/ }));
-    const localeList = await screen.findByRole("listbox", { name: "Target locales" });
+    await user.click(screen.getByRole("button", { name: /^Target languages:/ }));
+    const localeList = await screen.findByRole("listbox", { name: "Target languages" });
     expect(localeList).toHaveAttribute("aria-multiselectable", "true");
     expect(screen.getByRole("option", { name: /French \(France\)/ })).toHaveAttribute(
       "aria-checked",
@@ -435,7 +438,7 @@ describe("WorkspaceNewJobDialog", () => {
     );
     await user.keyboard("{Escape}");
 
-    await user.click(screen.getByRole("button", { name: /^Target locales:/ }));
+    await user.click(screen.getByRole("button", { name: /^Target languages:/ }));
     expect(screen.getByRole("option", { name: /French \(France\)/ })).toHaveAttribute(
       "aria-checked",
       "false",
@@ -601,7 +604,7 @@ describe("WorkspaceNewJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "Release notes");
     await user.type(screen.getByLabelText("Description"), "Ship JP and KO first.");
-    await user.click(screen.getByRole("button", { name: /^Task type:/ }));
+    await user.click(screen.getByRole("button", { name: /^Job type:/ }));
     const taskTypeList = await screen.findByRole("listbox");
     await user.click(within(taskTypeList).getByRole("option", { name: /^Proofread/ }));
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
@@ -691,15 +694,15 @@ describe("WorkspaceNewJobDialog", () => {
       }),
     });
 
-    expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Translation");
+    expect(screen.getByRole("button", { name: /^Job type:/ })).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Assignees:/ })).toHaveTextContent("Assign people");
-    expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Source language")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /^Task type:/ }));
+    await user.click(screen.getByRole("button", { name: /^Job type:/ }));
     const listbox = await screen.findByRole("listbox");
     await user.click(within(listbox).getByRole("option", { name: /^Proofread/ }));
-    expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Proofread");
+    expect(screen.getByRole("button", { name: /^Job type:/ })).toHaveTextContent("Proofread");
   });
 
   it("creates Crowdin jobs with selected files, locales, and description", async () => {
@@ -879,7 +882,7 @@ describe("WorkspaceNewJobDialog", () => {
 
     await waitFor(() =>
       expect(apiMocks.toastInfo).toHaveBeenCalledWith(
-        "2 strings were left out: they are already in open tasks.",
+        "2 strings were left out: they are already in open jobs.",
       ),
     );
   });
@@ -1027,7 +1030,7 @@ describe("WorkspaceNewJobDialog", () => {
         expect(onCreated).toHaveBeenCalledWith(["job_a", "job_a_review", "job_b", "job_b_review"]),
       );
       expect(apiMocks.toastInfo).toHaveBeenCalledWith(
-        "3 strings were left out: they are already in open tasks.",
+        "3 strings were left out: they are already in open jobs.",
       );
       expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
     });
@@ -1049,7 +1052,7 @@ describe("WorkspaceNewJobDialog", () => {
       apiMocks.createSplit.mockRejectedValue(
         new GoSvcClientError({
           code: "strings_in_active_task",
-          message: "Some strings are in an open task",
+          message: "Some strings are in an open job",
           status: 409,
           details: null,
         }),

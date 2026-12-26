@@ -37,6 +37,8 @@ export function ContentEditorStringsToolbar({
   onSearchChange,
   isSearching = false,
   tagSearch,
+  wholeWord,
+  onWholeWordChange,
   filterMenu,
   viewMenu,
   moreMenu,
@@ -76,6 +78,9 @@ export function ContentEditorStringsToolbar({
   isSearching?: boolean;
   /** The parts of `tag:` search, from `useContentEditorTagSearch`. */
   tagSearch?: ReturnType<typeof useContentEditorTagSearch>;
+  /** The search finds whole words only. */
+  wholeWord?: boolean;
+  onWholeWordChange?: (wholeWord: boolean) => void;
   filterMenu?: ReactNode;
   viewMenu?: ReactNode;
   moreMenu?: ReactNode;
@@ -213,6 +218,8 @@ export function ContentEditorStringsToolbar({
               onSearchChange={onSearchChange}
               isSearching={isSearching}
               tagSearch={tagSearch}
+              wholeWord={wholeWord}
+              onWholeWordChange={onWholeWordChange}
             />
           ) : null}
 

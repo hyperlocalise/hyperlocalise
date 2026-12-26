@@ -267,6 +267,79 @@ async function inContextMemoryUnits(input: {
   return found;
 }
 
+/** A string's memory score, 0 to 101; null when it is not known. */
+export type SegmentScorer = (segmentId: string, sourceText: string) => number | null;
+
+/**
+ * Scores strings against the project's memories, as Reports bands them. Throws when the memory
+ * cannot be read or scored.
+ */
+export async function scoreSegments(
+  input: AttachedProjectMemories &
+    Pick<
+      AnalysisInput,
+      | "organizationId"
+      | "projectId"
+      | "jobId"
+      | "sourceLocale"
+      | "targetLocale"
+      | "sourceEntries"
+      | "segmentContexts"
+    >,
+  options: { cache?: MemoryScoreCache; signal?: AbortSignal } = {},
+): Promise<SegmentScorer> {
+  const { memoryIds, penalties, sourceLocale, targetLocale, organizationId, projectId, jobId } =
+    input;
+  const scores = await scoreAgainstMemory(
+    {
+      memoryIds,
+      penalties,
+      sourceLocale,
+      targetLocale,
+      organizationId,
+      projectId,
+      jobId,
+      sourceTexts: [...new Set(Object.values(input.sourceEntries))],
+    },
+    options,
+  );
+  // Exact matches translated in the string's own context are in context (101). A memory with a
+  // match penalty never gives one.
+  const exactMemoryIds = memoryIds.filter((id) => !penalties[id]);
+  const contextKeyOf = new Map<string, string>();
+  if (input.segmentContexts) {
+    for (const [segmentId, sourceText] of Object.entries(input.sourceEntries)) {
+      const contextKey = memoryEntryContextKey(input.segmentContexts[segmentId]);
+      if (contextKey && scores.get(sourceText) === EXACT_MEMORY_MATCH_SCORE) {
+        contextKeyOf.set(segmentId, contextKey);
+      }
+    }
+  }
+  let inContext = new Set<string>();
+  if (contextKeyOf.size > 0) {
+    try {
+      inContext = await inContextMemoryUnits({
+        memoryIds: exactMemoryIds,
+        sourceLocale,
+        targetLocale,
+        candidates: [...contextKeyOf].map(([segmentId, contextKey]) => ({
+          sourceText: input.sourceEntries[segmentId]!,
+          contextKey,
+        })),
+      });
+    } catch (error) {
+      // The strings keep their exact (100) score.
+      console.warn("reporting_in_context_match_unavailable", { jobId, error });
+    }
+  }
+  return (segmentId, sourceText) => {
+    const contextKey = contextKeyOf.get(segmentId);
+    return contextKey && inContext.has(`${sourceText}\0${contextKey}`)
+      ? IN_CONTEXT_MEMORY_MATCH_SCORE
+      : (scores.get(sourceText) ?? null);
+  };
+}
+
 /** Options for a caller that must know when a write fails: `strict` throws instead of logging. */
 type StrictWriteOptions = { strict?: boolean };
 
@@ -334,65 +407,15 @@ async function writeReportingAnalysis(
       console.warn("reporting_match_analysis_unavailable", { jobId: input.jobId });
     }
   }
-  const uniqueTexts = [...new Set(Object.values(input.sourceEntries))];
-  const scores = new Map<string, number | null>();
+  let scoreOf: SegmentScorer = () => null;
   if (memories) {
     try {
-      const memoryScores = await scoreAgainstMemory(
-        {
-          ...memories,
-          sourceLocale: input.sourceLocale,
-          targetLocale: input.targetLocale,
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          jobId: input.jobId,
-          sourceTexts: uniqueTexts,
-        },
-        { cache: options.memoryCache },
-      );
-      for (const [sourceText, score] of memoryScores) scores.set(sourceText, score);
+      scoreOf = await scoreSegments({ ...input, ...memories }, { cache: options.memoryCache });
     } catch (error) {
       if (options.strict) throw memoryUnavailable(error);
       console.warn("reporting_match_analysis_unavailable", { jobId: input.jobId });
     }
   }
-  // Exact matches translated in the string's own context are in context (101). A memory with a
-  // match penalty never gives one.
-  const { memoryIds = [], penalties = {} } = memories ?? {};
-  const exactMemoryIds = memoryIds.filter((id) => !penalties[id]);
-  const contextKeyOf = new Map<string, string>();
-  if (memories && input.segmentContexts) {
-    for (const [segmentId, sourceText] of Object.entries(input.sourceEntries)) {
-      const contextKey = memoryEntryContextKey(input.segmentContexts[segmentId]);
-      if (contextKey && scores.get(sourceText) === EXACT_MEMORY_MATCH_SCORE) {
-        contextKeyOf.set(segmentId, contextKey);
-      }
-    }
-  }
-  let inContext = new Set<string>();
-  if (contextKeyOf.size > 0) {
-    try {
-      inContext = await inContextMemoryUnits({
-        memoryIds: exactMemoryIds,
-        sourceLocale: input.sourceLocale,
-        targetLocale: input.targetLocale,
-        candidates: [...contextKeyOf].map(([segmentId, contextKey]) => ({
-          sourceText: input.sourceEntries[segmentId]!,
-          contextKey,
-        })),
-      });
-    } catch (error) {
-      // The strings keep their exact (100) score.
-      console.warn("reporting_in_context_match_unavailable", { jobId: input.jobId, error });
-    }
-  }
-  const scoreOf = (segmentId: string, sourceText: string) => {
-    const score = scores.get(sourceText) ?? null;
-    const contextKey = contextKeyOf.get(segmentId);
-    return contextKey && inContext.has(`${sourceText}\0${contextKey}`)
-      ? IN_CONTEXT_MEMORY_MATCH_SCORE
-      : score;
-  };
   await db.transaction(async (tx) => {
     await writeAnalysisGroups(tx, input.organizationId, [
       { ...input, step, scoreOf: memories ? scoreOf : null },

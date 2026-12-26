@@ -28,7 +28,7 @@ People check the judge. They see pairs in a hidden, changing order and choose. A
 
 ### The work
 
-go-svc has the API (`/v1/orgs/{organizationSlug}/evals`) and writes runs. `apps/eval-lambda` does the work, fed by one SQS queue:
+go-svc has the web app's API (`/v1/orgs/{organizationSlug}/evals`), the public API has `/v1/evals` for API keys with `evals:read` or `evals:write`, and both write runs through `internal/evals`. `apps/eval-lambda` does the work, fed by one SQS queue:
 
 - A `prepare` message reads the project's part of the prompt and splits the test set into chunks of 20 strings.
 - A `chunk` message translates, checks and judges its strings. What was answered is saved even if something is missing, and the next delivery asks only for the rest. The chunk that settles last writes the result in the same transaction.
@@ -51,4 +51,5 @@ It is one function rather than one per step, as file translation has. The steps 
 - A file's own placeholder patterns and import settings are not used, only the project's.
 - File jobs in the Lambda pipeline send up to three examples when the project's **Show AI your past translations** setting is on (`projecttm.SimilarTranslations`, the same search). It is off by default. An eval of a version with three examples shows whether to turn it on for a project.
 - Only models of the AI Gateway can be compared. Tuned models on Bedrock need the provider added to the worker.
+- An eval compares either two models with the same prompt, or two prompts (with their instructions and examples) on the same model. The dialog never lets both differ, so that a result has one cause. The API takes any two versions.
 - The pages are in `src/packages/ai/comparing-versions` of the web app, at `/org/{slug}/evals`, and people reach them from AI Engine. Blind review has a page of its own that never shows the versions or the result.

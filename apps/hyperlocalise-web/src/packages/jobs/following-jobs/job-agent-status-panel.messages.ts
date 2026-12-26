@@ -35,17 +35,17 @@ export const jobAgentStatusPanelMessages = defineMessages({
   },
   nextStep: {
     defaultMessage: "Next step",
-    id: "gfgSL4R6wN",
-    description: "Job status panel row for the tasks that start after this job",
+    id: "u4OZDzjLHy",
+    description: "Job status panel row for the jobs that start after this job",
   },
   nextStepCount: {
-    defaultMessage: "{count, plural, one {# task} other {# tasks}}",
-    id: "tpVfI/ac7f",
-    description: "Job status panel: how many open tasks come after this job",
+    defaultMessage: "{count, plural, one {# job} other {# jobs}}",
+    id: "g4hfrQcg6P",
+    description: "Job status panel: how many open jobs come after this job",
   },
   locales: {
-    defaultMessage: "Locales",
-    id: "0DrKSDgV5q",
+    defaultMessage: "Languages",
+    id: "GATNXu9KPS",
     description: "Job status panel row for how many target locales are translated",
   },
   localesDone: {
@@ -64,8 +64,8 @@ export const jobAgentStatusPanelMessages = defineMessages({
     description: "Job status panel: how many strings of a failed locale were not translated",
   },
   moreLocales: {
-    defaultMessage: "{count, plural, one {# more locale} other {# more locales}}",
-    id: "LSi8OcxHw7",
+    defaultMessage: "{count, plural, one {# more language} other {# more languages}}",
+    id: "ZIeUtijYqg",
     description: "Job status panel: button that lists the target locales not shown yet",
   },
   glossary: {

@@ -36,14 +36,25 @@ export const glossaryHeaderMessages = defineMessages({
     description: "Glossary detail tab that opens every change made to the glossary",
   },
   subtitleSourceLocale: {
-    defaultMessage: "Source locale: {language}",
-    id: "6BH+w2wUbd",
+    defaultMessage: "Source language: {language}",
+    id: "zRn5vlhzuC",
     description: "Glossary detail subtitle part naming the glossary's source language",
   },
   editName: {
     defaultMessage: "Edit glossary name",
     id: "8Pm5sD+4i4",
     description: "Accessible label for editing the glossary name",
+  },
+  changeIcon: {
+    defaultMessage: "Change glossary icon",
+    id: "W/C8Y4ARjC",
+    description:
+      "Accessible label for the button beside a glossary's name that opens the icon picker",
+  },
+  updateGlossaryIconFailed: {
+    defaultMessage: "Couldn't save the glossary icon",
+    id: "+y3a9FXa9h",
+    description: "Shown under a glossary's name when saving the icon picked for it fails",
   },
   moreActions: {
     defaultMessage: "More actions",

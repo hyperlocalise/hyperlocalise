@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { needsLargerText } from "@/lib/i18n/content-language";
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState, type CSSProperties } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -30,10 +30,14 @@ import type { ContentEditorWorkspaceViewProps } from "@/components/content-edito
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
 
+import {
+  ContentEditorCompactToolSheet,
+  ContentEditorCompactTools,
+} from "./content-editor-compact-tools";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
-import { ContentEditorWorkspaceGlossaryGuidance } from "./content-editor-workspace-glossary-guidance";
 import { ContentEditorWorkspaceTmMatchShortcuts } from "./content-editor-workspace-tm-match-shortcuts";
 import { contentEditorWorkspaceViewMessages } from "./content-editor-workspace.messages";
+import { ShowSpacesProvider } from "@/packages/strings/showing-messages/hidden-character-marks";
 import { ContentEditorWorkspaceHost } from "./content-editor-workspace-host";
 import { ContentEditorCompactWorkspaceSkeleton } from "@/packages/content-editor/arranging-panels/panel-skeletons";
 import type { ContentEditorCompactPanel } from "@/packages/content-editor/arranging-panels/visible-panels";
@@ -75,6 +79,11 @@ function useIsCompactWorkspace() {
     };
   }, [element]);
   return { isCompact, workspaceRef };
+}
+
+/** `globals.css` multiplies the size of sources and translations by this. */
+function contentEditorTextSizeStyle(textSize: number) {
+  return { "--editor-text-scale": textSize / 100 } as CSSProperties;
 }
 
 /** Keep the same panel geometry while the project and then the file load. */
@@ -128,6 +137,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
   const { selectedSegment } = inputs;
   const density = store.ui.density;
   const oneLine = store.ui.oneLine ? "true" : undefined;
+  const textSizeStyle = contentEditorTextSizeStyle(store.ui.textSize);
   const { isCompact, workspaceRef } = useIsCompactWorkspace();
   useLayoutEffect(() => {
     views.setCompact(isCompact);
@@ -156,6 +166,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
       <div
         ref={workspaceRef}
         data-density={density}
+        style={textSizeStyle}
         data-one-line={oneLine}
         className={workspaceClassName}
       >
@@ -182,6 +193,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     <div
       ref={workspaceRef}
       data-density={density}
+      style={textSizeStyle}
       data-larger-text={
         needsLargerText(selectedSegment.sourceLocale) ||
         needsLargerText(selectedSegment.targetLocale)
@@ -191,46 +203,75 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
       data-one-line={oneLine}
       className={workspaceClassName}
     >
-      {isDocked ? (
-        <ContentEditorWorkspaceHost />
-      ) : showsFilePane ? (
-        filePane
-      ) : (
-        <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
-          <ContentEditorCompactSegmentHeader segment={selectedSegment} />
-
-          <Tabs
-            value={activePanel}
-            onValueChange={(value) => views.showCompactPanel(value as ContentEditorCompactPanel)}
-            spacing="1.5u"
-            height="fill"
+      <ShowSpacesProvider value={store.ui.showSpaces}>
+        {isDocked ? (
+          <ContentEditorWorkspaceHost />
+        ) : showsFilePane ? (
+          <Box
+            display="flex"
+            minHeight="0"
+            flexSize="grow"
+            flexDirection="column"
+            overflow="hidden"
           >
-            <Box paddingX="2u" paddingTop="1.5u">
-              <TabsList width="fill">
-                <TabsTrigger value="edit">
-                  <FormattedMessage {...contentEditorWorkspaceMessages.tabEdit} />
-                </TabsTrigger>
-                <TabsTrigger value="queue">
-                  <FormattedMessage {...contentEditorWorkspaceMessages.tabQueue} />
-                </TabsTrigger>
-                <TabsTrigger value="ai">
-                  <FormattedMessage {...contentEditorWorkspaceMessages.tabAi} />
-                </TabsTrigger>
-              </TabsList>
+            <Box
+              display="flex"
+              flexSize="fixed"
+              alignX="end"
+              border="bottom"
+              paddingX="1u"
+              paddingY="0.5u"
+            >
+              <ContentEditorCompactTools />
             </Box>
-            <TabsContent value="edit" overflow="hidden">
-              {editorPane}
-            </TabsContent>
-            <TabsContent value="queue" overflow="hidden">
-              {queuePane}
-            </TabsContent>
-            <TabsContent value="ai" overflow="hidden">
-              {activePanel === "ai" ? detailsPane : null}
-            </TabsContent>
-          </Tabs>
-        </Box>
-      )}
-      <ContentEditorWorkspaceSegmentExtras />
+            <Box flexSize="grow" minHeight="0">
+              {filePane}
+            </Box>
+          </Box>
+        ) : (
+          <Box
+            display="flex"
+            minHeight="0"
+            flexSize="grow"
+            flexDirection="column"
+            overflow="hidden"
+          >
+            <ContentEditorCompactSegmentHeader segment={selectedSegment} />
+
+            <Tabs
+              value={activePanel}
+              onValueChange={(value) => views.showCompactPanel(value as ContentEditorCompactPanel)}
+              spacing="1.5u"
+              height="fill"
+            >
+              <Box paddingX="2u" paddingTop="1.5u">
+                <TabsList width="fill">
+                  <TabsTrigger value="edit">
+                    <FormattedMessage {...contentEditorWorkspaceMessages.tabEdit} />
+                  </TabsTrigger>
+                  <TabsTrigger value="queue">
+                    <FormattedMessage {...contentEditorWorkspaceMessages.tabQueue} />
+                  </TabsTrigger>
+                  <TabsTrigger value="ai">
+                    <FormattedMessage {...contentEditorWorkspaceMessages.tabAi} />
+                  </TabsTrigger>
+                </TabsList>
+              </Box>
+              <TabsContent value="edit" overflow="hidden">
+                {editorPane}
+              </TabsContent>
+              <TabsContent value="queue" overflow="hidden">
+                {queuePane}
+              </TabsContent>
+              <TabsContent value="ai" overflow="hidden">
+                {activePanel === "ai" ? detailsPane : null}
+              </TabsContent>
+            </Tabs>
+          </Box>
+        )}
+        {isCompact ? <ContentEditorCompactToolSheet /> : null}
+        <ContentEditorWorkspaceSegmentExtras />
+      </ShowSpacesProvider>
     </div>
   );
 });
@@ -245,7 +286,15 @@ const ContentEditorCompactSegmentHeader = observer(function ContentEditorCompact
   const { segmentPosition, totalSegments } = selectEditorNavigation(store);
 
   return (
-    <Box flexSize="fixed" border="bottom" paddingX="2u" paddingY="1.5u">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      alignX="spaceBetween"
+      spacing="1u"
+      border="bottom"
+      paddingX="2u"
+      paddingY="1.5u"
+    >
       <Rows spacing="0.5u" minWidth="0">
         <Text font="mono" size="xsmall" tone="subtle" numeric="tabular">
           {totalSegments != null ? (
@@ -271,11 +320,14 @@ const ContentEditorCompactSegmentHeader = observer(function ContentEditorCompact
           keyClassName="text-sm font-medium text-foreground"
         />
       </Rows>
+      <Box flexSize="fixed">
+        <ContentEditorCompactTools />
+      </Box>
     </Box>
   );
 });
 
-/** Glossary guidance and native issues for the string the Details tools follow. */
+/** What has no panel of its own, for the string the Details tools follow. */
 const ContentEditorWorkspaceSegmentExtras = observer(
   function ContentEditorWorkspaceSegmentExtras() {
     const store = useContentEditorWorkspace();
@@ -291,7 +343,6 @@ const ContentEditorWorkspaceSegmentExtras = observer(
 
     return (
       <>
-        <ContentEditorWorkspaceGlossaryGuidance segment={segment} variant="floating" />
         <ContentEditorWorkspaceTmMatchShortcuts segment={segment} />
         {issue.showNativeIssues && organizationSlug && projectId ? (
           <ContentEditorEditorIssuesSection
@@ -301,10 +352,9 @@ const ContentEditorWorkspaceSegmentExtras = observer(
             targetLocale={shell.fileContext.targetLocale}
             stringLink={issue.stringLink}
             canCreate={canAddComment}
-            open={store.viewInputs.isIssuePanelOpen}
-            onOpenChange={(open) => store.viewInputs.setIssuePanelOpen(open)}
             createOpen={store.viewInputs.isNewIssueOpen}
             onCreateOpenChange={(open) => store.viewInputs.setNewIssueOpen(open)}
+            onQueryCreated={() => store.firstStrings.complete("query")}
             onOpenIssueCountChange={(openIssueCount) => {
               store.applySegmentOpenIssueCount(segment.id, openIssueCount);
             }}

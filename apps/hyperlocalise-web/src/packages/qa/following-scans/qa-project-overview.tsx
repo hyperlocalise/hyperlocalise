@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Estimate, NumberSource } from "@/components/ui/estimate";
 import { NoValue } from "@/components/ui/no-value";
 import { Sparkline, type SparklineTone } from "@/components/ui/sparkline";
 import { Stat, StatGroup } from "@/components/ui/stat";
@@ -103,6 +104,7 @@ export function QaProjectOverview({
         size="large"
         tone={tone}
         values={values}
+        ends={[dates[0]!, dates.at(-1)!]}
         label={label}
         pointLabels={values.map((value, index) => `${dates[index]}: ${intl.formatNumber(value)}`)}
       />
@@ -182,13 +184,19 @@ export function QaProjectOverview({
               estimation.averageScore == null ? (
                 <NoValue />
               ) : (
-                intl.formatNumber(estimation.averageScore, { maximumFractionDigits: 1 })
+                <Estimate value={estimation.averageScore} />
               )
             }
-            detail={intl.formatMessage(qaOverviewMessages.estimateDetail, {
-              count: estimation.belowThresholdCount,
-              threshold: intl.formatNumber(estimation.threshold),
-            })}
+            detail={
+              <NumberSource kind="estimated">
+                {intl.formatMessage(qaOverviewMessages.estimateSource, {
+                  detail: intl.formatMessage(qaOverviewMessages.estimateDetail, {
+                    count: estimation.belowThresholdCount,
+                    threshold: intl.formatNumber(estimation.threshold),
+                  }),
+                })}
+              </NumberSource>
+            }
             tone={estimation.belowThresholdCount > 0 ? "warning" : undefined}
           />
         ) : null}

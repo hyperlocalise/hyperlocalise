@@ -122,6 +122,24 @@ describe("FileDropArea", () => {
     Reflect.deleteProperty(HTMLInputElement.prototype, "showPicker");
   });
 
+  it("counts the files held over it, and shakes when it refuses one", () => {
+    renderWithIntl(<FileDropArea accept=".csv" multiple maxFiles={2} onFiles={onFiles} />);
+    const title = screen.getByText("Drop files here");
+    const zone = title.closest(".drop-refused")!;
+    const csv = { kind: "file", type: "text/csv" };
+    const items = [csv, { kind: "string", type: "text/plain" }, csv];
+    fireEvent.dragEnter(zone, { dataTransfer: { types: ["Files"], items } });
+    expect(screen.getByText("Drop 2 files to add")).toBeInTheDocument();
+    fireEvent.dragEnter(zone, { dataTransfer: { types: ["Files"], items: [csv, csv, csv] } });
+    expect(screen.getByText("Add up to 2 files at a time.")).toBeInTheDocument();
+
+    choose(new File(["a"], "photo.png"));
+    expect(zone).toHaveAttribute("data-refused");
+    fireEvent.animationEnd(zone);
+    expect(zone).not.toHaveAttribute("data-refused");
+    expect(screen.getByRole("alert")).toHaveTextContent("photo.png");
+  });
+
   it("takes nothing while busy", () => {
     renderWithIntl(<FileDropArea busy onFiles={onFiles} />);
     choose(new File(["a"], "terms.csv"));

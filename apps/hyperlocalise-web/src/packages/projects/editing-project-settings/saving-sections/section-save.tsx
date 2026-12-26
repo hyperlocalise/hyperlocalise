@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -36,13 +35,11 @@ export function SectionSave({
     <Box display="flex" alignX="end" border="top" paddingTop="2u">
       <Button
         type="submit"
-        size="sm"
         pending={isSaving}
         done={done}
         pendingLabel={<FormattedMessage {...messages.saving} />}
         disabled={disabled}
       >
-        <FloppyDiskIcon className="size-4" data-icon="inline-start" />
         {label}
       </Button>
     </Box>

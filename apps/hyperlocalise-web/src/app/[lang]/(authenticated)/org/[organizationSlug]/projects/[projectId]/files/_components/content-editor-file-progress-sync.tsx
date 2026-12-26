@@ -19,7 +19,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { fetchProjectFileProgress, projectFileProgressQueryKey } from "./project-files-tree-panel";
+import {
+  fetchProjectFileProgress,
+  projectFileProgressQueryKey,
+} from "@/lib/projects/project-file-progress";
 
 const FILE_PROGRESS_STALE_TIME_MS = 30_000;
 const FILE_PROGRESS_REFRESH_MS = 60_000;

@@ -46,20 +46,20 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Connected: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("1 tool allowed")).toBeVisible());
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("1 tool allowed")).toBeVisible());
   },
 };
 
 export const AddFirst: Story = {
   args: { connections: [] },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    const [name, address] = await canvas.findAllByRole("textbox");
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    const [name, address] = await screen.findAllByRole("textbox");
     await userEvent.type(name!, "Term bank");
     await userEvent.type(address!, "https://terms.example.com/mcp");
-    await userEvent.click(canvas.getByRole("button", { name: /^Save/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Save/ }));
     await expect(args.onAdd).toHaveBeenCalledWith(
       expect.objectContaining({
         displayName: "Term bank",
@@ -77,18 +77,18 @@ export const AddFailed: Story = {
       throw new Error("The server did not answer.");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.click(await canvas.findByRole("button", { name: /^Save/ }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent("The server did not answer.");
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Save/ }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent("The server did not answer.");
   },
 };
 
 /** Asks first, because the key must be entered again. */
 export const Disconnect: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect Term bank" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect Term bank" }));
     const question = within(
       await screen.findByRole("alertdialog", { name: "Disconnect Term bank?" }),
     );

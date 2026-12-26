@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import { resolveProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { contentLang } from "@/lib/i18n/content-language";
 import { List } from "@/components/ui/list";
 import { ContentEditorTmNeedsReviewBadge } from "./tm-needs-review-badge";
@@ -32,7 +34,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { SearchField } from "@/components/ui/search-field";
 import { LanguageRoute } from "@/components/ui/language";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -331,9 +333,17 @@ function SearchResults({
               ) : null
             }
             meta={
-              <Text lineClamp={1} size="inherit">
-                {term.glossaryName}
-              </Text>
+              <Row spacing="0.5u" alignY="center" width="auto" minWidth="0">
+                {term.glossaryId ? (
+                  <ProjectIconTile
+                    icon={resolveProjectIcon(term.glossaryIcon, term.glossaryId)}
+                    size="2xs"
+                  />
+                ) : null}
+                <Text lineClamp={1} size="inherit">
+                  {term.glossaryName}
+                </Text>
+              </Row>
             }
           />
         ))}
@@ -523,23 +533,18 @@ function ContentEditorTmSearchForm({
             wrap="wrap"
             constrainChildren={false}
           >
-            <ToggleGroup<ContentEditorDetailsSearchFilter>
+            <SegmentedControl<ContentEditorDetailsSearchFilter>
               size="xs"
-              value={[filter]}
-              onValueChange={(value) => {
-                const next = value[0];
-                if (next) {
-                  setFilter(next);
-                }
-              }}
+              value={filter}
+              onValueChange={setFilter}
               aria-label={intl.formatMessage(messages.scopeLabel)}
             >
               {SEARCH_FILTERS.map((value) => (
-                <ToggleGroupItem key={value} value={value}>
+                <SegmentedControlItem key={value} value={value}>
                   <FormattedMessage {...FILTER_LABELS[value]} />
-                </ToggleGroupItem>
+                </SegmentedControlItem>
               ))}
-            </ToggleGroup>
+            </SegmentedControl>
             {action}
           </Row>
         )}

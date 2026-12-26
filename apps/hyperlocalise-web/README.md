@@ -162,5 +162,5 @@ Commit the new `drizzle/<NNNN>_*.sql` and matching snapshot with the schema chan
 - **`vp dev` vs `vp run dev`** — `vp dev` starts Vite, not Next.js. Use `vp run dev` for the Cloud app.
 - **Placeholder WorkOS keys in `.env`** — emulator credentials are in `e2e/e2e.env` only. Putting `sk_test_default` in `.env` makes unit tests treat the emulator as live WorkOS.
 - **`withWorkflow` dev crashes** — `next.config.ts` may fail `vp run dev` or `vp run build` with a workflow bundler error around `node:crypto`. Tests and `vp check` still run; Vercel builds behave differently.
-- **Fixtures in production bundles** — never import `*.fixture.ts`, `*-msw-handlers.ts`, or `*.stories.*` from route or page code. Vercel type-check excludes them via `tsconfig.build.json`.
+- **Fixtures in production bundles** — never import `*.fixture.ts(x)`, `*-msw-handlers.ts`, or `*.stories.*` from route or page code. Vercel type-check excludes them via `tsconfig.build.json`.
 - **Message modules** — every `*.messages.ts` file needs `"use client"` at the top. Server Components must not import message modules.

@@ -24,23 +24,47 @@ import { useContentEditorWorkspace } from "./content-editor-workspace-context";
  */
 export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMenu() {
   const store = useContentEditorWorkspace();
-  const { setDensity, setOneLine } = useContentEditorRowPreferenceActions();
+  const { setDensity, setOneLine, setTextSize } = useContentEditorRowPreferenceActions();
 
   if (store.layout.hostMounted) {
     return null;
   }
 
+  const isNativeProject = isNativeContentEditorProviderKind(store.fileContext.providerKind);
+
   return (
     <RowSizeMenu
       rowSize={store.ui.density}
       onRowSizeChange={setDensity}
+      textSize={store.ui.textSize}
+      onTextSizeChange={setTextSize}
       oneLine={store.ui.oneLine}
       onOneLineChange={setOneLine}
+      showSpaces={store.ui.showSpaces}
+      onShowSpacesChange={(shown) => store.ui.setShowSpaces(shown)}
+      showContextNotes={store.ui.showContextNotes}
+      onShowContextNotesChange={(shown) => store.ui.setShowContextNotes(shown)}
       matchColumn={
-        isNativeContentEditorProviderKind(store.fileContext.providerKind)
+        isNativeProject
           ? {
               shown: store.ui.showTmMatchColumn,
               onChange: (shown) => store.ui.setShowTmMatchColumn(shown),
+            }
+          : undefined
+      }
+      screenshotColumn={
+        isNativeProject
+          ? {
+              shown: store.ui.showScreenshotColumn,
+              onChange: (shown) => store.ui.setShowScreenshotColumn(shown),
+            }
+          : undefined
+      }
+      nearbyStrings={
+        isNativeProject
+          ? {
+              shown: store.ui.showNearbyStrings,
+              onChange: (shown) => store.ui.setShowNearbyStrings(shown),
             }
           : undefined
       }

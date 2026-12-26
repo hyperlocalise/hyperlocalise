@@ -14,7 +14,7 @@ import type { ReactElement } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import type { IssueTrackerMenuFailure } from "@/components/issue-tracker/use-issue-tracker-menu";
+import type { IssueTrackerFailure } from "@/components/issue-tracker/use-issue-destinations";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
@@ -54,7 +54,7 @@ export function IssueTrackerRow({
     trigger: (state: { sending: boolean }) => ReactElement;
     /** Shows the issue here, and that it is new. */
     onCreated: (created: QueryIssue) => Promise<void>;
-    failure: IssueTrackerMenuFailure;
+    failure: IssueTrackerFailure;
   }) => ReactElement;
 }) {
   const intl = useIntl();

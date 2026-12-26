@@ -15,6 +15,13 @@ import { useState } from "react";
 import { http, HttpResponse } from "msw";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
+import { AppShellSessionProvider } from "@/components/app-shell/store/app-shell-session-context";
+import {
+  customFieldValuesFixture,
+  jobFieldsFixture,
+} from "@/packages/custom-fields/defining-fields/custom-fields.fixture";
+import { useFieldTableFixture } from "@/packages/custom-fields/listing-by-fields/field-table.fixture";
+
 import { type JobRow } from "./job-row";
 import { JobsPageStore } from "./jobs-page-store";
 import { JobsPageView } from "./jobs-page-view";
@@ -276,9 +283,9 @@ export const ProjectJobs: Story = {
     now: fixedNow,
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Row" }));
-    await expect(canvas.getByRole("button", { name: "Board" })).toBeInTheDocument();
-    await expect(canvas.getAllByRole("link", { name: "Open Editor" }).length).toBeGreaterThan(0);
+    await userEvent.click(canvas.getByRole("radio", { name: "Row" }));
+    await expect(canvas.getByRole("radio", { name: "Board" })).toBeInTheDocument();
+    await expect(canvas.getAllByRole("link", { name: "Open editor" }).length).toBeGreaterThan(0);
     await expect(canvas.getAllByRole("link", { name: "Details" }).length).toBeGreaterThan(0);
   },
 };
@@ -367,7 +374,7 @@ export const ProjectJobsKanban: Story = {
     now: fixedNow,
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Board" }));
+    await userEvent.click(canvas.getByRole("radio", { name: "Board" }));
     await expect(canvas.getByRole("region", { name: "Queued, 2 jobs" })).toBeInTheDocument();
     await expect(canvas.getByRole("region", { name: "Failed, 1 job" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /Cancelled$/ })).toBeInTheDocument();
@@ -550,5 +557,58 @@ export const SelectedRowsPartlyUpdated: Story = {
     await waitFor(() => expect(bar.getByText("2 jobs updated")).toBeVisible());
     await expect(bar.getByText(/couldn't take this change and is still selected/)).toBeVisible();
     await expect(bar.getByText("1 selected")).toBeVisible();
+  },
+};
+
+/** The workspace's own fields are columns, which people fill in down the list. */
+export const JobFields: Story = {
+  args: {
+    ...SelectedRows.args,
+    nativeJobs: ["de-DE", "fr-FR", "ja-JP", "vi-VN"].map((locale, index) =>
+      nativeFileJob(`job_selected_${locale}`, locale, {
+        status: index === 0 ? "succeeded" : "running",
+        completedAt: null,
+        customFieldValues: index % 2 === 0 ? customFieldValuesFixture : {},
+      }),
+    ),
+  },
+  render: function JobFieldsPage(args) {
+    const [pageStore] = useState(
+      () => new JobsPageStore(undefined, new URLSearchParams({ view: "table" })),
+    );
+    const table = useFieldTableFixture(
+      args.nativeJobs.map((job) => ({
+        id: job.id,
+        name: job.id,
+        values: job.customFieldValues ?? {},
+        editable: true,
+        job,
+      })),
+      { fields: jobFieldsFixture },
+    );
+    return (
+      <AppShellSessionProvider
+        canDeleteQueries={false}
+        canManageJobs
+        currentUser={{ name: "Mina Tran", email: "mina@example.com", avatarUrl: null }}
+      >
+        <JobsPageView
+          {...args}
+          pageStore={pageStore}
+          nativeJobs={table.rows.map((row) => ({ ...row.job, customFieldValues: row.values }))}
+          fieldTable={{
+            ...table.data,
+            isUseful: true,
+            setMany: async (ids, field, value) => table.setMany(ids, field, value),
+            notice: null,
+            dialogs: null,
+          }}
+        />
+      </AppShellSessionProvider>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("radio", { name: "Table" }));
+    await expect(await canvas.findByRole("columnheader", { name: "PO number" })).toBeVisible();
   },
 };

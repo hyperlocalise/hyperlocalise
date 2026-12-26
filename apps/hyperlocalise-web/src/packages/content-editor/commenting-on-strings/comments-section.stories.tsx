@@ -345,6 +345,11 @@ const mentions = {
   }),
 };
 
+const following = {
+  list: fn(async () => ["tone"]),
+  set: fn(async () => {}),
+};
+
 const reopenComment = fn().mockResolvedValue(undefined);
 
 /** Projects of our own have threads: a comment with replies, and one that is resolved. */
@@ -375,7 +380,7 @@ export const Threads: Story = {
   decorators: [
     (Story) => (
       <ContentEditorCommentThreadsProvider
-        value={{ mentions, onReopenComment: reopenComment, canResolve: () => true }}
+        value={{ mentions, following, onReopenComment: reopenComment, canResolve: () => true }}
       >
         <Story />
       </ContentEditorCommentThreadsProvider>
@@ -389,6 +394,106 @@ export const Threads: Story = {
       "length",
       { targetLocale: "ja-JP" },
     );
+  },
+};
+
+/** Someone who can only read the comments follows a thread, to hear how it goes on. */
+export const Following: Story = {
+  args: {
+    canAddComment: false,
+    supportsIssueComments: false,
+    initialSegment: createCatEditorCommentsSegment({
+      comments: [
+        { ...contentEditorEditorCommentsFixture[0]!, id: "tone" },
+        {
+          ...contentEditorEditorCommentsFixture[0]!,
+          id: "length",
+          text: "This has to fit in 20 characters.",
+        },
+      ],
+    }),
+  },
+  decorators: [
+    (Story) => (
+      <ContentEditorCommentThreadsProvider
+        value={{ mentions, following, onReopenComment: reopenComment, canResolve: () => false }}
+      >
+        <Story />
+      </ContentEditorCommentThreadsProvider>
+    ),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByRole("button", { name: "Unfollow" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Follow" }));
+    await expect(following.set).toHaveBeenLastCalledWith(
+      createCatEditorCommentsSegment().id,
+      "length",
+      true,
+      undefined,
+    );
+    await waitFor(() =>
+      expect(canvas.getAllByRole("button", { name: "Unfollow" })).toHaveLength(2),
+    );
+  },
+};
+
+/** A picture in a comment opens at full size, and the box takes pictures too. */
+export const Pictures: Story = {
+  args: {
+    supportsIssueComments: false,
+    initialSegment: createCatEditorCommentsSegment({
+      comments: [
+        {
+          ...contentEditorEditorCommentsFixture[0]!,
+          id: "cut-off",
+          text: "The label is cut off on small phones.\n\n![Checkout](/images/visual-context.png)",
+          canResolve: true,
+        },
+        {
+          ...contentEditorEditorCommentsFixture[0]!,
+          id: "cut-off-reply",
+          parentId: "cut-off",
+          text: "It fits with a shorter word.\n\n![Fixed](/images/claude.png)",
+          author: "Mina Translator",
+        },
+      ],
+    }),
+  },
+  decorators: [
+    (Story) => (
+      <ContentEditorCommentThreadsProvider
+        value={{
+          mentions,
+          imagesFor: () => ({ upload: async () => ({ url: "/images/claude.png" }) }),
+          onReopenComment: reopenComment,
+          canResolve: () => true,
+        }}
+      >
+        <Story />
+      </ContentEditorCommentThreadsProvider>
+    ),
+  ],
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const picture = await canvas.findByRole("button", { name: "Open image: Checkout" });
+    await waitFor(() => expect((picture as HTMLImageElement).naturalWidth).toBeGreaterThan(0));
+    await expect(picture.getBoundingClientRect().height).toBeLessThanOrEqual(160);
+
+    await userEvent.click(picture);
+    const viewer = await within(document.body).findByRole("dialog", { name: "Checkout" });
+    await waitFor(() => expect(viewer).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(viewer).not.toBeInTheDocument());
+
+    await userEvent.upload(
+      canvasElement.querySelector<HTMLInputElement>("[data-markdown-image-input]")!,
+      new File(["png"], "New.png", { type: "image/png" }),
+    );
+    await canvas.findByRole("img", { name: "New" });
+    // Typing goes on below the picture and does not replace it.
+    await userEvent.keyboard("Like this?");
+    await canvas.findByText("Like this?");
+    await expect(canvas.getByRole("img", { name: "New" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Add comment" })).toBeEnabled();
   },
 };
 

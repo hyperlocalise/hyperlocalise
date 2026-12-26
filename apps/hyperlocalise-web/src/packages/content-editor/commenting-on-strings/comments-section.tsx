@@ -49,6 +49,7 @@ import {
   ContentEditorEditorCommentsList,
 } from "./threading-comments/comments-list";
 import { groupCommentThreads } from "./threading-comments/group-comment-threads";
+import { useFollowedThreads } from "./threading-comments/use-followed-threads";
 
 /** An observer: the segment reads its comments from the store, and they can arrive by themselves. */
 export const ContentEditorEditorCommentsSection = observer(
@@ -64,6 +65,7 @@ export const ContentEditorEditorCommentsSection = observer(
     onAddComment,
     onOpenIssueSheet,
     onResolveComment,
+    targetLocale,
     variant = "default",
   }: {
     segment: ContentEditorSegment;
@@ -77,17 +79,21 @@ export const ContentEditorEditorCommentsSection = observer(
     onAddComment?: (input: ContentEditorSegmentCommentInput) => void | Promise<void>;
     onOpenIssueSheet?: () => void;
     onResolveComment?: (commentId: string) => void | Promise<void>;
+    /** The language of the comments shown, when that is not the file's. */
+    targetLocale?: string;
     variant?: "default" | "inspector";
   }) {
     const intl = useIntl();
     const threads = useContentEditorCommentThreads();
     const segmentComments = segment.comments ?? [];
+    const followed = useFollowedThreads(segment.id, segmentComments, targetLocale);
     // Bumped after posting so the rich-text composer starts empty again.
     const [composerKey, setComposerKey] = useState(0);
     const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
     const [commentInputTypes, setCommentInputTypes] = useState<
       Record<string, ContentEditorSegmentCommentType>
     >({});
+    const [isUploadingImage, setIsUploadingImage] = useState(false);
     const [issueTypes, setIssueTypes] = useState<Record<string, IssueTypeValue>>({});
 
     const commentDraft = commentDrafts[segment.id] ?? "";
@@ -105,7 +111,7 @@ export const ContentEditorEditorCommentsSection = observer(
     }
 
     async function handleAddComment() {
-      if (!trimmedCommentDraft || !onAddComment || isPostingComment) {
+      if (!trimmedCommentDraft || !onAddComment || isPostingComment || isUploadingImage) {
         return;
       }
 
@@ -189,7 +195,9 @@ export const ContentEditorEditorCommentsSection = observer(
                   key={thread.root.id}
                   thread={thread}
                   segmentId={segment.id}
+                  targetLocale={targetLocale}
                   threads={threads}
+                  followed={followed}
                   intl={intl}
                   canAddComment={canAddComment}
                   isBusy={isPostingComment || isResolvingComment}
@@ -217,6 +225,8 @@ export const ContentEditorEditorCommentsSection = observer(
             <ContentEditorCommentMentionComposer
               key={`${segment.id}:${composerKey}`}
               mentions={threads.mentions}
+              images={threads.imagesFor?.(segment.id, { targetLocale })}
+              onUploadingChange={setIsUploadingImage}
               value={commentDraft}
               onChange={handleCommentDraftChange}
               placeholder={intl.formatMessage(threadMessages.commentPlaceholder)}
@@ -289,12 +299,18 @@ export const ContentEditorEditorCommentsSection = observer(
             <Text tagName="span" size="inherit" />
           )}
           <Button
-            variant={trimmedCommentDraft ? "default" : "outline"}
+            variant="outline"
             size="sm"
             onClick={() => void handleAddComment()}
             pending={isPostingComment}
             pendingLabel={<FormattedMessage {...commentsMessages.postingComment} />}
-            disabled={!canAddComment || !trimmedCommentDraft || isResolvingComment || !onAddComment}
+            disabled={
+              !canAddComment ||
+              !trimmedCommentDraft ||
+              isUploadingImage ||
+              isResolvingComment ||
+              !onAddComment
+            }
           >
             {supportsIssueComments && commentInputType === "issue" ? (
               <FormattedMessage {...commentsMessages.addIssue} />

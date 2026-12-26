@@ -42,7 +42,10 @@ import type {
 import { useOptionalUserPreferences } from "@/components/user-preferences/user-preferences-provider";
 import { ContentEditorQueueToolbarConnected } from "@/components/content-editor/queue/content-editor-queue-toolbar-connected";
 import { contentEditorWorkspaceContainerMessages } from "@/components/content-editor/shared/content-editor.messages";
-import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import {
+  advancedQueueFilterSupportsCommentText,
+  type ContentEditorAdvancedQueueFilter,
+} from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type {
   ContentEditorSegment,
   ContentEditorWorkspaceState,
@@ -60,7 +63,15 @@ import {
 } from "./content-editor-workspace-context";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
 import type { ContentEditorPageNavigationGuardRef } from "./content-editor-page-navigation-guard";
-import { ContentEditorRowPreferencesSync } from "./content-editor-row-preferences";
+import {
+  ContentEditorRowPreferencesSync,
+  ContentEditorTextSizeShortcuts,
+} from "./content-editor-row-preferences";
+import {
+  ContentEditorLastStringSync,
+  type ContentEditorLastStringInput,
+} from "./content-editor-last-string-sync";
+import { ContentEditorFirstStrings } from "./content-editor-first-strings";
 import { ContentEditorTipsSync } from "./content-editor-tips-sync";
 import {
   useContentEditorWorkspaceRuntime,
@@ -129,6 +140,8 @@ export interface ContentEditorWorkspaceContainerProps {
   onPageLimitChange?: (pageLimit: number) => void;
   pageNavigationGuardRef?: ContentEditorPageNavigationGuardRef;
   nativeIssuesEnabled?: boolean;
+  referenceFilesJobId?: ContentEditorWorkspaceViewProps["referenceFilesJobId"];
+  referenceFileCount?: number;
   onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
   isDownloadingFilteredView?: boolean;
   onImportBilingualFile?: CatBilingualImportHandler;
@@ -136,6 +149,8 @@ export interface ContentEditorWorkspaceContainerProps {
   findReplace?: ContentEditorFindReplaceHandlers;
   /** Stable identity for the open file/locale. Changing this resets workspace data only. */
   fileScopeKey?: string;
+  /** Opens the file on the string that was open last. Left out where nothing is remembered. */
+  lastString?: ContentEditorLastStringInput;
 }
 
 const ContentEditorWorkspaceContainerObserver = observer(
@@ -182,12 +197,15 @@ const ContentEditorWorkspaceContainerObserver = observer(
     canLookupFreshContext,
     onPageLimitChange,
     nativeIssuesEnabled = false,
+    referenceFilesJobId,
+    referenceFileCount,
     onDownloadFilteredView,
     isDownloadingFilteredView = false,
     onImportBilingualFile,
     isImportingBilingualFile = false,
     findReplace,
     fileScopeKey,
+    lastString,
   }: ContentEditorWorkspaceContainerProps & { store: ContentEditorWorkspaceOrchestrator }) {
     const userPreferences = useOptionalUserPreferences();
     const controller = useContentEditorWorkspaceRuntime({
@@ -333,7 +351,9 @@ const ContentEditorWorkspaceContainerObserver = observer(
       <>
         <ContentEditorChatDockPageContextBridge projectId={lazySegment?.projectId} />
         <ContentEditorRowPreferencesSync />
+        <ContentEditorTextSizeShortcuts />
         <ContentEditorTipsSync />
+        <ContentEditorFirstStrings />
         {onPageLimitChange ? (
           <ContentEditorPageLimitSync store={store} onPageLimitChange={onPageLimitChange} />
         ) : null}
@@ -357,6 +377,9 @@ const ContentEditorWorkspaceContainerObserver = observer(
           snapshot={queueSnapshot ?? null}
           initialSegmentKeyOrId={initialSegmentKeyOrId}
         />
+        {lastString ? (
+          <ContentEditorLastStringSync {...lastString} fileScopeKey={fileScopeKey} />
+        ) : null}
         {lazySegment ? (
           <ContentEditorWorkspaceLazySegmentSync
             {...lazySegment}
@@ -453,10 +476,27 @@ const ContentEditorWorkspaceContainerObserver = observer(
                   store.queue.setSearch("");
                 }
               }}
+              onSearchQueueComments={
+                onQueueSearchChange &&
+                onQueueAdvancedChange &&
+                queueSearch?.trim() &&
+                advancedQueueFilterSupportsCommentText(store.fileContext.providerKind)
+                  ? () => {
+                      onQueueAdvancedChange({
+                        ...queueAdvanced,
+                        comments: undefined,
+                        commentText: queueSearch.trim(),
+                      });
+                      onQueueSearchChange("");
+                    }
+                  : undefined
+              }
               buildSegmentShareUrl={controller.resolvedBuildSegmentShareUrl}
               organizationSlug={lazySegment?.organizationSlug}
               projectId={lazySegment?.projectId}
               nativeIssuesEnabled={nativeIssuesEnabled}
+              referenceFilesJobId={referenceFilesJobId}
+              referenceFileCount={referenceFileCount}
               onReloadConcordance={(segmentId) => {
                 void controller.handleReloadConcordance(segmentId);
               }}

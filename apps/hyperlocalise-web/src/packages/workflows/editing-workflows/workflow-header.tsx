@@ -194,7 +194,7 @@ export function WorkflowHeader({
         </TabsList>
       </Tabs>
 
-      <Box display="flex" flexSize="grow" alignY="center" alignX="end" spacing="1u">
+      <Box display="flex" flexSize="grow" flexWrap="wrap" alignY="center" alignX="end" spacing="1u">
         <AutomationShortcutAffordance />
         {assistantButton}
         {undoRedo}
@@ -206,7 +206,7 @@ export function WorkflowHeader({
             ) : (
               <FormattedMessage {...messages.exportMenu} />
             )}
-            <CaretDownIcon data-icon="inline-end" className="size-3.5 opacity-60" />
+            <CaretDownIcon data-icon="inline-end" className="size-3.5 text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={onCopy}>

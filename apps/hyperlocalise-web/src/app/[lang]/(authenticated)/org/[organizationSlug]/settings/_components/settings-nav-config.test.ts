@@ -35,7 +35,15 @@ describe("settings nav config", () => {
       ["personal", ["account", "preferences"]],
       [
         "workspace",
-        ["general", "members", "project-templates", "job-templates", "billing", "activity-logs"],
+        [
+          "general",
+          "members",
+          "project-templates",
+          "job-templates",
+          "custom-fields",
+          "billing",
+          "activity-logs",
+        ],
       ],
       ["integrations-features", ["integrations", "ai-engine", "domains", "hyperlab"]],
       ["developer", ["api-keys", "webhooks"]],
@@ -87,6 +95,19 @@ describe("settings nav config", () => {
     ]);
   });
 
+  it("shows notification emails to those who may change the workspace", () => {
+    const ids = (capabilities: Parameters<typeof filterVisibleSettingsNavGroups>[1]) =>
+      filterVisibleSettingsNavGroups(settingsNavGroups, capabilities).flatMap((group) =>
+        group.items.map((item) => item.id),
+      );
+
+    expect(ids(["workspace:update"])).toContain("notification-emails");
+    expect(ids(["projects:read"])).not.toContain("notification-emails");
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/notification-emails", "acme")).toBe(
+      "notification-emails",
+    );
+  });
+
   it("shows sign-in and user sync to admins only", () => {
     const ids = (capabilities: Parameters<typeof filterVisibleSettingsNavGroups>[1]) =>
       filterVisibleSettingsNavGroups(settingsNavGroups, capabilities).flatMap((group) =>
@@ -125,6 +146,9 @@ describe("settings nav config", () => {
 
     expect(visible.flatMap((group) => group.items.map((item) => item.id))).toContain(
       "job-templates",
+    );
+    expect(resolveActiveSettingsNavItem("/org/acme/settings/custom-fields", "acme")).toBe(
+      "custom-fields",
     );
     expect(resolveActiveSettingsNavItem("/org/acme/settings/job-templates", "acme")).toBe(
       "job-templates",

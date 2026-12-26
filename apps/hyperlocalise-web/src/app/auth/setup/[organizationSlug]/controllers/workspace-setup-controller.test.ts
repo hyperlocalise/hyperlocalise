@@ -12,6 +12,8 @@
  */
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import type { SyncDraft } from "@/packages/projects/syncing-content/content-sync";
+
 import { WorkspaceSetupStore } from "../store/workspace-setup-store";
 import { WorkspaceSetupController, type WorkspaceSetupApi } from "./workspace-setup-controller";
 
@@ -22,6 +24,11 @@ function setup(api: Partial<WorkspaceSetupApi> = {}) {
   const controller = new WorkspaceSetupController(store);
   const mocks = {
     createProject: api.createProject ?? vi.fn(async () => PROJECT),
+    inspectSourceFile:
+      api.inspectSourceFile ?? vi.fn(async () => ({ sourceLocale: null, hasTranslations: false })),
+    uploadSourceFile: api.uploadSourceFile ?? vi.fn(async () => undefined),
+    createSync: api.createSync ?? vi.fn(async () => ({ id: "s1" })),
+    startSync: api.startSync ?? vi.fn(async () => undefined),
     importKnowledge: api.importKnowledge ?? vi.fn(async () => undefined),
     invite: api.invite ?? vi.fn(async () => undefined),
   };
@@ -42,7 +49,7 @@ describe("WorkspaceSetupController", () => {
       targetLocales: ["fr-FR"],
     });
     expect(store.project).toEqual(PROJECT);
-    expect(store.step).toBe("knowledge");
+    expect(store.step).toBe("content");
   });
 
   it("doesn't call the API for an invalid draft", async () => {
@@ -62,9 +69,61 @@ describe("WorkspaceSetupController", () => {
     expect(store.projectRequestError).toBe("Something went wrong");
   });
 
+  it("uploads the picked files as one batch and keeps the ones that failed", async () => {
+    const uploadSourceFile = vi.fn(async ({ file }: { file: File }) => {
+      if (file.name === "b.json") throw new Error("Not valid JSON");
+    });
+    const { store, controller } = setup({ uploadSourceFile });
+    await controller.createProject();
+    await controller.addSourceFiles([new File(["{}"], "a.json"), new File(["{"], "b.json")]);
+    await controller.uploadSourceFiles();
+    const batches = uploadSourceFile.mock.calls.map(([input]) => input);
+    expect(batches[0]).toMatchObject({ batchId: expect.stringMatching(/^workspace-setup-/) });
+    expect(batches[1]).toMatchObject({ batchId: expect.stringMatching(/^workspace-setup-/) });
+    expect(store.sourceFiles.map(({ status, error }) => [status, error])).toEqual([
+      ["uploaded", null],
+      ["failed", "Not valid JSON"],
+    ]);
+    expect(store.step).toBe("content");
+
+    uploadSourceFile.mockResolvedValue(undefined);
+    await controller.uploadSourceFiles();
+    expect(uploadSourceFile).toHaveBeenCalledTimes(3);
+    expect(uploadSourceFile).toHaveBeenLastCalledWith(expect.objectContaining({ batchId: null }));
+    expect(store.step).toBe("knowledge");
+  });
+
+  it("lists a sync that was saved but didn't start, and starts it again", async () => {
+    const startSync = vi.fn(async () => undefined);
+    startSync.mockRejectedValueOnce(new Error("Couldn't start"));
+    const { store, controller, mocks } = setup({ startSync });
+    await controller.createProject();
+    const draft = { provider: "github", resourceKey: "acme/app" } as SyncDraft;
+    await controller.addSync(draft);
+    expect(mocks.createSync).toHaveBeenCalledWith({ draft, project: PROJECT });
+    expect(store.syncs).toEqual([
+      { id: "s1", provider: "github", name: "acme/app", startError: "Couldn't start" },
+    ]);
+    await controller.startSync("s1");
+    expect(store.syncs[0]!.startError).toBeNull();
+    expect(mocks.createSync).toHaveBeenCalledOnce();
+  });
+
+  it("lets the form say why a sync can't be saved", async () => {
+    const { store, controller } = setup({
+      createSync: vi.fn(async () => {
+        throw new Error("Folder in use");
+      }),
+    });
+    await controller.createProject();
+    await expect(controller.addSync({} as SyncDraft)).rejects.toThrow("Folder in use");
+    expect(store.syncs).toEqual([]);
+  });
+
   it("imports each picked file into the new project", async () => {
     const { store, controller, mocks } = setup();
     await controller.createProject();
+    store.skipContent();
     const glossary = new File(["a"], "terms.csv");
     store.setKnowledgeFile("glossary", glossary);
     await controller.importKnowledge();
@@ -84,6 +143,7 @@ describe("WorkspaceSetupController", () => {
       }),
     });
     await controller.createProject();
+    store.skipContent();
     store.setKnowledgeFile("memory", new File(["a"], "tm.tmx"));
     await controller.importKnowledge();
     expect(store.memory).toMatchObject({ status: "failed", error: "Bad file" });
@@ -96,6 +156,7 @@ describe("WorkspaceSetupController", () => {
     });
     const { store, controller } = setup({ invite });
     await controller.createProject();
+    store.skipContent();
     store.skipKnowledge();
     for (const email of ["a@x.com", "b@x.com"]) {
       store.setInviteEmail(email);

@@ -96,9 +96,7 @@ describe("WorkspaceZendeskConnectionPanel", () => {
     await user.type(screen.getByLabelText("OAuth client secret"), "secret");
     listed(zendeskConnectionFixture);
     await user.click(saveButton());
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Added"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Added")).toBeInTheDocument();
     expect(mocks.create).toHaveBeenCalledWith({
       param: { organizationSlug: "acme" },
       json: {

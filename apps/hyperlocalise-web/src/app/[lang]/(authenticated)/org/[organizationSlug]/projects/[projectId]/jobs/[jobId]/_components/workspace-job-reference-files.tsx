@@ -18,12 +18,12 @@ import { FormattedMessage } from "react-intl";
 import { LoadError } from "@/components/ui/load-error";
 import type { GoSvcJobReferenceFile } from "@/lib/go-svc/go-svc-job-api";
 import { withGoSvcErrorReason } from "@/lib/go-svc/go-svc-error";
+import { fetchJobReferenceFile, jobReferenceFilesQueryKey } from "@/lib/go-svc/job-reference-files";
 import { saveGoSvcDownload } from "@/lib/go-svc/save-go-svc-download";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { JobReferenceFiles } from "@/packages/jobs/attaching-files/job-reference-files";
 import { jobReferenceFilesMessages as messages } from "@/packages/jobs/attaching-files/job-reference-files.messages";
 
-import { jobReferenceFilesQueryKey } from "./job-reference-files-upload";
 import { useAddReferenceFiles } from "./use-add-reference-files";
 
 /**
@@ -50,10 +50,8 @@ export function WorkspaceJobReferenceFiles({
   const addFiles = useAddReferenceFiles(organizationSlug, projectId);
 
   const download = async (file: GoSvcJobReferenceFile) => {
-    const link = await goSvcClient.job.referenceFileDownloadUrl(organizationSlug, jobId, file.id);
-    const response = await fetch(link.url);
-    if (!response.ok) throw new Error(`Download failed with status ${response.status}`);
-    saveGoSvcDownload({ blob: await response.blob(), filename: file.filename }, file.filename);
+    const blob = await fetchJobReferenceFile(goSvcClient, organizationSlug, jobId, file);
+    saveGoSvcDownload({ blob, filename: file.filename }, file.filename);
   };
 
   const remove = async (file: GoSvcJobReferenceFile) => {
@@ -84,8 +82,9 @@ export function WorkspaceJobReferenceFiles({
       files={filesQuery.data}
       canAdd={canAdd}
       adding={
-        addFiles.progress
+        addFiles.files.length > 0
           ? {
+              files: addFiles.files,
               progress: addFiles.progress,
               isStopping: addFiles.isStopping,
               onStop: addFiles.stop,

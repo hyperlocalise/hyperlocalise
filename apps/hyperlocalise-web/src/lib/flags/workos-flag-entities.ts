@@ -62,6 +62,11 @@ export const WORKSPACE_HARMONIA_READS_FLAG = "workspace-harmonia-reads";
  */
 export const WORKSPACE_EVALS_FLAG = "workspace-evals";
 /**
+ * UX audits: a website checked as visitors from several markets. go-svc checks the same flag. Off
+ * until audits of real sites look right.
+ */
+export const WORKSPACE_UX_AUDIT_FLAG = "workspace-ux-audit";
+/**
  * People can mention the Hyperlocalise agent in a query, and it replies with the string's context
  * from the project's repositories. go-svc checks it too (`issue-comment-agent-reply.go`).
  */
@@ -98,6 +103,7 @@ export type WorkspaceFeatureFlagState = {
   visualWorkflows: boolean;
   queriesBoard: boolean;
   glossarySearch: boolean;
+  uxAudit: boolean;
 };
 
 export const DISABLED_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
@@ -110,4 +116,5 @@ export const DISABLED_WORKSPACE_FEATURE_FLAGS: WorkspaceFeatureFlagState = {
   visualWorkflows: false,
   queriesBoard: false,
   glossarySearch: false,
+  uxAudit: false,
 };

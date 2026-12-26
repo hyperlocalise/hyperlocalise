@@ -47,17 +47,13 @@ export function WorkspaceJobOpenQueriesNotice({
     enabled: targetLocales.length > 0,
     retry: false,
     queryFn: async () => {
-      const totals = await Promise.all(
-        targetLocales.map(async (locale) => {
-          const body = await goSvcClient.issueSheet.list(organizationSlug, projectId, {
-            view: "all_open",
-            locale,
-            limit: 1,
-          });
-          return body.total;
-        }),
-      );
-      return totals.reduce((sum, total) => sum + total, 0);
+      // One request, because a query for all languages is in the list of each.
+      const body = await goSvcClient.issueSheet.list(organizationSlug, projectId, {
+        view: "all_open",
+        locale: [...targetLocales],
+        limit: 1,
+      });
+      return body.total;
     },
   });
 

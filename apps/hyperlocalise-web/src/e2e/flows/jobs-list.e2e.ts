@@ -17,6 +17,7 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
+import { jobPlanFilterMessages } from "@/packages/jobs/tracking-jobs/job-plan-filter.messages";
 import { jobToolbarMessages } from "@/packages/jobs/tracking-jobs/job-toolbar.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 import { jobsViewSwitchMessages } from "@/packages/jobs/tracking-jobs/jobs-view-switch.messages";
@@ -140,7 +141,7 @@ async function showProjectAs(page: Page, projectId: string, view: "row" | "board
   await openPage(page, projectJobsPath(projectId), "page-project-jobs");
   const message =
     view === "row" ? jobsViewSwitchMessages.viewModeRow : jobsViewSwitchMessages.viewModeBoard;
-  await page.getByRole("button", { name: uiText(message), exact: true }).click();
+  await page.getByRole("radio", { name: uiText(message), exact: true }).click();
 }
 
 describe("finding jobs on the jobs list", () => {
@@ -208,7 +209,50 @@ describe("finding jobs on the jobs list", () => {
     await waitForListQuery(page, {});
   }, 120_000);
 
+  // @journey home.jobs.filter
+  it("filters by language, person and due date together, and a reload keeps the filters", async () => {
+    const page = getE2ePage();
+    const field = (name: "language" | "assignedTo" | "dueDate") =>
+      uiText(jobPlanFilterMessages[name]);
+    await openWorkspaceJobs(page);
+
+    // The language's name is followed by its code.
+    await toggleFilter(page, field("language"), /German.*de-DE/);
+    await waitForListQuery(page, { language: "de-DE" });
+    const german = jobsWhere((job) => job.language === "de-DE");
+    await expectShownJobs(page, german);
+
+    await toggleFilter(page, field("assignedTo"), uiText(jobPlanFilterMessages.noOne));
+    await waitForListQuery(page, { language: "de-DE", assignee: "none" });
+    await expectShownJobs(
+      page,
+      german.filter((job) => !job.hasOwner),
+    );
+    await toggleFilter(page, field("assignedTo"), uiText(jobPlanFilterMessages.me));
+    await waitForListQuery(page, { language: "de-DE", assignee: "none,me" });
+    await expectShownJobs(page, german);
+    await clearFiltersButton(page).click();
+    await expectShownJobs(page, world.jobs);
+
+    await toggleFilter(page, field("dueDate"), uiText(jobPlanFilterMessages.overdue));
+    await expectShownJobs(
+      page,
+      jobsWhere((job) => job.dueInDays === -1),
+    );
+    await toggleFilter(page, field("dueDate"), uiText(jobPlanFilterMessages.next_7_days));
+    const dated = jobsWhere((job) => job.dueInDays !== undefined);
+    await expectShownJobs(page, dated);
+    await waitForListQuery(page, { due: "overdue,next_7_days" });
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expectShownJobs(page, dated);
+    await removeFilterButton(page, field("dueDate")).click();
+    await expectShownJobs(page, world.jobs);
+    await waitForListQuery(page, {});
+  }, 120_000);
+
   // @journey home.jobs.save
+  // @journey home.jobs.same
   it("saves the filters as a view with an icon, and opens it as a list in a project", async () => {
     const page = getE2ePage();
     const waiting = jobsWhere((job) => job.status === "waiting_for_review");

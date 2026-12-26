@@ -49,9 +49,9 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 
 async function fillIn(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByRole("textbox", { name: /^Name/ }), " Onboarding emails ");
-  await user.click(button(/^Source locale:/));
+  await user.click(button(/^Source language:/));
   await user.click(await screen.findByRole("option", { name: /en-US$/ }));
-  await user.click(button(/^Target locales:/));
+  await user.click(button(/^Target languages:/));
   // The list stays open for more.
   await user.click(await screen.findByRole("option", { name: /fr-FR$/ }));
   await user.click(await screen.findByRole("option", { name: /de-DE$/ }));
@@ -96,8 +96,8 @@ describe("WorkspaceCreateMemoryDialog", () => {
     await user.click(button("Create memory"));
     for (const error of [
       "Enter a name.",
-      "Choose a source locale.",
-      "Choose at least one target locale.",
+      "Choose a source language.",
+      "Choose at least one target language.",
     ]) {
       expect(screen.getByText(error)).toBeInTheDocument();
     }
@@ -117,11 +117,11 @@ describe("WorkspaceCreateMemoryDialog", () => {
   it("doesn't offer the source locale as a target, and takes it out", async () => {
     const { user } = renderDialog();
     await fillIn(user);
-    expect(button(/^Target locales:/)).toHaveAccessibleName(/French.*German/);
-    await user.click(button(/^Source locale:/));
+    expect(button(/^Target languages:/)).toHaveAccessibleName(/French.*German/);
+    await user.click(button(/^Source language:/));
     await user.click(await screen.findByRole("option", { name: /fr-FR$/ }));
-    expect(button(/^Target locales:/)).toHaveAccessibleName("Target locales: German (Germany)");
-    await user.click(button(/^Target locales:/));
+    expect(button(/^Target languages:/)).toHaveAccessibleName("Target languages: German (Germany)");
+    await user.click(button(/^Target languages:/));
     await screen.findByRole("option", { name: /de-DE$/ });
     expect(screen.queryByRole("option", { name: /fr-FR$/ })).not.toBeInTheDocument();
   });

@@ -1173,6 +1173,55 @@ describe("project content sync routes", () => {
       });
     });
 
+    it.each([
+      ["the pages inside", { provider: "notion" }, { includeSubpages: true }],
+      [
+        "drafts",
+        {
+          provider: "sanity",
+          container: { id: "abc123/production", title: "Site" },
+          items: [{ kind: "document_type", id: "page", title: "Page" }],
+        },
+        { includeDrafts: true },
+      ],
+    ])("takes the sync over when a colleague adds %s", async (_added, sync, wider) => {
+      const { admin, colleague, headers, colleagueHeaders, param, bodyOf } = await seedServices();
+      getPipesAccountStatusMock.mockResolvedValue(connected);
+      const saved = await routeFor().$post({ param, json: bodyOf(sync, "daily") }, { headers });
+      expect(await saved.json()).toMatchObject({
+        sync: { syncConfig: { connectionId: admin.user.workosUserId } },
+      });
+
+      const widened = { query: {}, param, json: bodyOf({ ...sync, ...wider }, "daily") };
+      getPipesAccountStatusMock.mockResolvedValue(
+        ok({ connected: false, needsReauthorization: false, apiKeyLast4: null }),
+      );
+      const refused = await routeFor().$put(widened, { headers: colleagueHeaders });
+      expect(refused.status).toBe(400);
+
+      getPipesAccountStatusMock.mockResolvedValue(connected);
+      const changed = await routeFor().$put(widened, { headers: colleagueHeaders });
+      expect(await changed.json()).toMatchObject({
+        sync: { syncConfig: { connectionId: colleague.user.workosUserId, ...wider } },
+      });
+    });
+
+    it("keeps the folder of a Help Center that got another name", async () => {
+      const { headers, param, bodyOf } = await seedServices();
+      getPipesAccountStatusMock.mockResolvedValue(connected);
+      const body = (id: string, title: string) =>
+        bodyOf({ provider: "intercom", container: { id, title }, items: [] }, "daily");
+      await routeFor().$post({ param, json: body("77", "Support") }, { headers });
+      const save = async (id: string, title: string) =>
+        (await routeFor().$put({ query: {}, param, json: body(id, title) }, { headers })).json();
+      expect(await save("77", "Help")).toMatchObject({
+        sync: { syncConfig: { resourceKey: "Help", projectFolder: "intercom/support" } },
+      });
+      expect(await save("78", "Partners")).toMatchObject({
+        sync: { syncConfig: { projectFolder: "intercom/partners" } },
+      });
+    });
+
     it("asks for a Help Center, and lets two syncs share one with other collections", async () => {
       const { headers, param, bodyOf } = await seedServices();
       getPipesAccountStatusMock.mockResolvedValue(connected);

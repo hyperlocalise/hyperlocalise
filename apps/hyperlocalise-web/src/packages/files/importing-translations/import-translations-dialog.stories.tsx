@@ -10,8 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
+
+import type { FileProgress } from "@/components/ui/file-progress";
 
 import { ImportTranslationsDialog, type ReadTranslationFile } from "./import-translations-dialog";
 import type { TranslationImportResult } from "./translation-import-results";
@@ -40,6 +43,7 @@ const READ: Record<string, readonly ReadTranslationFile[]> = {
     },
   ],
   "acme-checkout.pt.xliff": [{ ...NOTHING_FOUND, sourcePath: CHECKOUT, fileLocales: ["pt-BR"] }],
+  "checkout.es.xliff": [{ ...NOTHING_FOUND, sourcePath: CHECKOUT, locale: "es-ES" }],
   "home.json": [{ ...NOTHING_FOUND, sourcePath: "marketing/home.json" }],
   "Localizable.xcstrings": ["de-DE", "fr-FR"].map((locale) => ({
     ...NOTHING_FOUND,
@@ -112,7 +116,7 @@ export const BilingualFiles: Story = {
     ]);
     await expect(await screen.findByText("French (France)")).toBeInTheDocument();
     await expect(screen.getByText("2 of 3 units translated")).toBeInTheDocument();
-    await expect(screen.getByText(/isn't a target locale\. Choose one\./)).toBeInTheDocument();
+    await expect(screen.getByText(/isn't a target language\. Choose one\./)).toBeInTheDocument();
     await expect(screen.getByRole("button", { name: "Import 2 files" })).toBeDisabled();
   },
 };
@@ -138,11 +142,13 @@ export const MissingLocale: Story = {
   play: async ({ args }) => {
     await addFiles([new File(["{}"], "home.json")]);
     await expect(
-      await screen.findByText("The file doesn't say its locale. Choose one."),
+      await screen.findByText("The file doesn't say its language. Choose one."),
     ).toBeInTheDocument();
     const submit = screen.getByRole("button", { name: "Import file" });
     await expect(submit).toBeDisabled();
-    await userEvent.click(screen.getByRole("button", { name: "Target locale: Choose a locale" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Target language: Choose a language" }),
+    );
     await userEvent.click(await screen.findByRole("option", { name: /French/ }));
     await waitFor(() => expect(submit).toBeEnabled());
     await userEvent.click(submit);
@@ -200,12 +206,35 @@ export const CannotApprove: Story = {
 export const NoTargetLocales: Story = {
   args: { targetLocales: [] },
   play: async () => {
-    await expect(await screen.findByText(/^Add target locales/)).toBeInTheDocument();
+    await expect(await screen.findByText(/^Add target languages/)).toBeInTheDocument();
   },
 };
 
+/** Each file shows how far it is, and one that waits for its turn says so. */
 export const Starting: Story = {
-  args: { starting: { completed: 3, total: 12, onStop: fn() } },
+  render: function StartingImports(args) {
+    const [sending, setSending] = useState<ReadonlyMap<string, FileProgress>>();
+    return (
+      <ImportTranslationsDialog
+        {...args}
+        starting={sending ? { completed: 0, total: 2, onStop: fn() } : null}
+        sending={sending}
+        onImport={({ files }) =>
+          setSending(new Map([[files[0]!.key, { state: "sending", sent: 0.5 }]]))
+        }
+      />
+    );
+  },
+  play: async () => {
+    await addFiles([
+      new File(["x".repeat(200 * 1024)], "acme-checkout.fr.xliff"),
+      new File(["x".repeat(20 * 1024)], "checkout.es.xliff"),
+    ]);
+    const submit = await screen.findByRole("button", { name: "Import 2 files" });
+    await userEvent.click(submit);
+    await expect(await screen.findByText("100 KB of 200 KB \u00b7 50%")).toBeInTheDocument();
+    await expect(screen.getByText("20 KB \u00b7 Waiting")).toBeInTheDocument();
+  },
 };
 
 export const Importing: Story = {

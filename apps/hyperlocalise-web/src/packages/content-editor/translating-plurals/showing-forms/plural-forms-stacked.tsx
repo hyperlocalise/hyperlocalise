@@ -27,6 +27,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
+import { PLURAL_FORM_FIELD_ATTRIBUTE } from "@/packages/content-editor/translating-plurals/plural-form-field";
 import { contentEditorPluralFormsMessages as messages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import {
   ContentEditorPluralFormFindings,
@@ -34,6 +35,8 @@ import {
   formatPluralFormExample,
   insertPluralFormToken,
 } from "./plural-forms-parts";
+import { insertTagsOnKey } from "@/packages/content-editor/writing-translations/insert-tags-textarea";
+import { switchLetterCaseOnKey } from "@/packages/content-editor/writing-translations/letter-case-textarea";
 import { PluralFormCard } from "./plural-forms-condensed";
 import type { ContentEditorPluralFormsState } from "./plural-forms-state";
 
@@ -104,6 +107,7 @@ function StackedForm({
       </Text>
       <textarea
         id={fieldId}
+        {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
         ref={fieldRef}
         dir="auto"
         lang={contentLang(state.locale)}
@@ -115,6 +119,10 @@ function StackedForm({
         aria-invalid={status === "error"}
         aria-describedby={findings.length > 0 ? findingsId : undefined}
         onChange={(event) => state.setFormValue(form.key, event.target.value)}
+        onKeyDown={(event) => {
+          if (switchLetterCaseOnKey(event, { locale: state.locale })) return;
+          insertTagsOnKey(event, { sourceText: form.sourceText, isPluralForm: true });
+        }}
         className={cn(
           "block field-sizing-content min-h-10 w-full resize-none rounded-lg bg-muted-faint px-3 py-2 text-base [overflow-wrap:anywhere] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
           status === "error" && value.trim().length === 0 && "bg-destructive-muted/40",

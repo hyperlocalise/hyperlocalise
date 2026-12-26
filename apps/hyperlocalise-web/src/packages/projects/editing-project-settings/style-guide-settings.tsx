@@ -12,15 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PenNibIcon } from "@phosphor-icons/react";
+import { PageHeader } from "@/components/ui/page-header";
+import { Rows } from "@/components/ui/layout/rows";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Field, FieldError } from "@/components/ui/field";
-import { Box } from "@/components/ui/layout/box";
 import { MarkdownEditor } from "@/packages/documents/editing-markdown/markdown-editor";
 
 import { projectSettingsPageContentMessages as messages } from "./project-settings.messages";
-import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 import type { ProjectSettingsSectionProps } from "./project-settings-section";
 import { SectionSave } from "./saving-sections/section-save";
 
@@ -38,22 +37,13 @@ export function StyleGuideSettings({
   const intl = useIntl();
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
-    >
+    <Rows spacing="3u">
+      <PageHeader
+        titleVisibility="visible"
+        title={<FormattedMessage {...messages.styleGuideTitle} />}
+        description={<FormattedMessage {...messages.styleGuideDescription} />}
+      />
       <form onSubmit={onSubmit} className="grid gap-4">
-        <ProjectSettingsSectionHeading
-          icon={PenNibIcon}
-          tone="grove"
-          title={<FormattedMessage {...messages.styleGuideTitle} />}
-          description={<FormattedMessage {...messages.styleGuideDescription} />}
-        />
         <Field density="compact" invalid={Boolean(errors.translationContext)}>
           <MarkdownEditor
             id="translation-context"
@@ -78,6 +68,6 @@ export function StyleGuideSettings({
         />
         {failure}
       </form>
-    </Box>
+    </Rows>
   );
 }

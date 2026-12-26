@@ -22,6 +22,7 @@ import { CheckIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { aiCostHint, isOutOfCredit, NoAiCredit, type AiCost } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
@@ -31,6 +32,8 @@ import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
+
+import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 
 import { suggestionsMessages } from "./suggestions.messages";
 import type { ContentEditorSegmentIntelligence } from "@/packages/strings/describing-strings/string-types";
@@ -44,7 +47,49 @@ export function GenerateAiSuggestionButton({
 }) {
   const intl = useIntl();
   const label = intl.formatMessage(suggestionsMessages.generateAiSuggestion);
+  const cost = useSmallAiCost("suggestion");
 
+  return (
+    <>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={onClick}
+              disabled={!onClick || isLoading || isOutOfCredit(cost)}
+              aria-label={label}
+            />
+          }
+        >
+          {isLoading ? <Spinner /> : <UnicornIcon className="size-4" aria-hidden />}
+        </TooltipTrigger>
+        <TooltipContent>
+          <Rows spacing="0.25u">
+            {label}
+            {aiCostHint(cost)}
+          </Rows>
+        </TooltipContent>
+      </Tooltip>
+      <Text tagName="div" size="xsmall">
+        <NoAiCredit cost={cost} />
+      </Text>
+    </>
+  );
+}
+
+/** Off without a word once the credit is gone: the suggestion that is there can still be used. */
+function RegenerateButton({
+  cost,
+  pending,
+  onClick,
+}: {
+  cost: AiCost | null;
+  pending?: boolean;
+  onClick: () => void;
+}) {
   return (
     <Tooltip>
       <TooltipTrigger
@@ -52,16 +97,16 @@ export function GenerateAiSuggestionButton({
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="xs"
             onClick={onClick}
-            disabled={!onClick || isLoading}
-            aria-label={label}
+            pending={pending}
+            disabled={isOutOfCredit(cost)}
           />
         }
       >
-        {isLoading ? <Spinner /> : <UnicornIcon className="size-4 text-success" aria-hidden />}
+        <FormattedMessage {...suggestionsMessages.regenerate} />
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>{aiCostHint(cost)}</TooltipContent>
     </Tooltip>
   );
 }
@@ -119,6 +164,7 @@ export function ContentEditorSideBySideAiSuggestion({
   onGenerateAiRecommendation?: () => void;
   renderToolbar?: (trigger: ReactNode) => ReactNode;
 }) {
+  const cost = useSmallAiCost("suggestion");
   const [hasRequested, setHasRequested] = useState(false);
   const suggestion = intelligence.aiSuggestion?.trim() ?? "";
   const isOpen = hasRequested || isLoading;
@@ -181,9 +227,7 @@ export function ContentEditorSideBySideAiSuggestion({
           </Column>
           {onGenerateAiRecommendation ? (
             <Column width="content">
-              <Button type="button" variant="ghost" size="xs" onClick={onGenerateAiRecommendation}>
-                <FormattedMessage {...suggestionsMessages.regenerate} />
-              </Button>
+              <RegenerateButton cost={cost} onClick={onGenerateAiRecommendation} />
             </Column>
           ) : null}
         </Columns>
@@ -211,7 +255,7 @@ export function ContentEditorSideBySideAiSuggestion({
     >
       <Columns spacing="0.5u" alignY="start">
         <Column width="content">
-          <UnicornIcon className="mt-0.5 size-3.5 text-success" aria-hidden />
+          <UnicornIcon className="mt-0.5 size-3.5" aria-hidden />
         </Column>
         <Column width="fluid">
           <Text
@@ -242,15 +286,11 @@ export function ContentEditorSideBySideAiSuggestion({
               <FormattedMessage {...suggestionsMessages.use} />
             </Button>
             {onGenerateAiRecommendation ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
+              <RegenerateButton
+                cost={cost}
                 onClick={onGenerateAiRecommendation}
                 pending={isLoading}
-              >
-                <FormattedMessage {...suggestionsMessages.regenerate} />
-              </Button>
+              />
             ) : null}
           </Row>
         </Column>

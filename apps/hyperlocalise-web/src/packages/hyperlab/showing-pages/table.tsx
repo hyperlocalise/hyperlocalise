@@ -27,13 +27,25 @@ import { TypographyP } from "@/components/ui/typography";
 
 export function HyperlabTable({
   headers,
+  rows = "slide",
   children,
 }: {
   headers: ReactNode[];
+  /**
+   * On a phone, `stack` puts the cells of a row one under the other, for a list of things. Give the
+   * cells a `label` then. `slide` keeps every column.
+   */
+  rows?: "slide" | "stack";
   children: ReactNode;
 }) {
   return (
-    <Table density="comfortable" minWidth="large" frame="outline">
+    <Table
+      stickyFirstColumn={rows === "slide"}
+      stackBelow={rows === "stack" ? "small" : undefined}
+      density="comfortable"
+      minWidth="large"
+      frame="outline"
+    >
       <TableHeader background="muted">
         <TableRow>
           {headers.map((header, index) => (
@@ -60,7 +72,9 @@ export function HyperlabTableRow({
 export function HyperlabTableCell({
   children,
   ...props
-}: Pick<TableCellProps, "align" | "width" | "tone" | "overflow"> & { children: ReactNode }) {
+}: Pick<TableCellProps, "align" | "width" | "tone" | "overflow" | "label" | "stackAtEnd"> & {
+  children: ReactNode;
+}) {
   return (
     <TableCell {...props}>
       {typeof children === "string" ? <TypographyP size="small">{children}</TypographyP> : children}

@@ -23,22 +23,17 @@ import {
 } from "@/api/response.schema";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import { isErr } from "@/lib/primitives/result/results";
-import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
-  isTranslationSourceDestination,
   sendTranslationAsSource,
   type TranslationAsSourceError,
 } from "@/lib/projects/files/translation-as-source";
 import {
-  getTranslationAsSourceDestinationFile,
-  translationAsSourceDestinationPath,
-} from "@/lib/projects/files/translation-as-source-destination";
-import {
-  listTranslationAsSourceReceipts,
-  listTranslationAsSourceSends,
-} from "@/lib/projects/files/translation-as-source-sends";
+  translationSourceDestinationFile,
+  translationSourceDestinations,
+  translationSourceReceipts,
+  translationSourceSends,
+} from "@/lib/projects/files/translation-as-source-views";
 import { listOrganizationProjects } from "@/lib/projects/organization/organization-project-service";
-import { getRepositorySourceFileByPath } from "@/lib/projects/translations/project-translation-service";
 
 import { projectIdParamsSchema } from "./project.schema";
 import {
@@ -120,19 +115,11 @@ export function createTranslationAsSourceRoutes(
         return projectNotFoundResponse(c);
       }
 
-      const projects = await listOrganizationProjects(c.var.auth, { source: "native" });
-      const destinations = projects
-        .filter((candidate) => isTranslationSourceDestination(project, candidate))
-        .map((candidate) => ({
-          id: candidate.id,
-          name: candidate.name,
-          icon: candidate.icon,
-          sourceLocale: candidate.sourceLocale as string,
-          keepsApprovedOnSourceChange:
-            candidate.approvedTranslationsOnSourceChange !== "needs_review",
-        }));
-
-      return c.json({ destinations }, 200);
+      const visibleProjects = await listOrganizationProjects(c.var.auth, { source: "native" });
+      return c.json(
+        { destinations: translationSourceDestinations({ project, visibleProjects }) },
+        200,
+      );
     })
     .get("/destination-file", validateParams, validateDestinationFileQuery, async (c) => {
       const query = c.req.valid("query");
@@ -146,69 +133,16 @@ export function createTranslationAsSourceRoutes(
       if (!destinationProject) {
         return notFoundResponse(c, "destination_project_not_found", "Project not found");
       }
-      const organizationId = c.var.auth.organization.localOrganizationId;
-      const sourceFile = await getRepositorySourceFileByPath({
-        organizationId,
-        projectId: sourceProject.id,
+      const destinationFile = await translationSourceDestinationFile({
+        sourceProject,
+        destinationProject,
         sourcePath: query.sourcePath,
-        branchName: DEFAULT_PROJECT_BRANCH_NAME,
+        visibleProjectName: async (projectId) =>
+          (await getOwnedProjectRecord(c.var.auth, projectId))?.name ?? null,
       });
-      if (!sourceFile) {
-        return notFoundResponse(c, "source_file_not_found", "Source file not found");
-      }
-
-      // What a send would replace there, so the person sees it before sending.
-      const path = translationAsSourceDestinationPath(sourceFile.sourcePath, {
-        sourceLocale: sourceProject.sourceLocale,
-        locale: destinationProject.sourceLocale ?? "",
-      });
-      const file = await getTranslationAsSourceDestinationFile({
-        organizationId,
-        destinationProjectId: destinationProject.id,
-        destinationPath: path,
-        repositorySourceFileId: sourceFile.id,
-      });
-      if (file.state === "empty" || file.state === "sent_from_here") {
-        return c.json({ destinationFile: { state: file.state, path, addedAt: null } }, 200);
-      }
-      if (file.state === "from_sync") {
-        return c.json(
-          {
-            destinationFile: {
-              state: file.state,
-              path,
-              addedAt: file.addedAt.toISOString(),
-              versionId: file.versionId,
-            },
-          },
-          200,
-        );
-      }
-      // Another project is named only to someone who can open it.
-      const sentFromProject = file.sentFrom
-        ? file.sentFrom.projectId === sourceProject.id
-          ? sourceProject
-          : await getOwnedProjectRecord(c.var.auth, file.sentFrom.projectId)
-        : null;
-      return c.json(
-        {
-          destinationFile: {
-            state: file.state,
-            path,
-            addedAt: file.addedAt.toISOString(),
-            versionId: file.versionId,
-            addedBy: file.addedBy,
-            sentFrom: file.sentFrom
-              ? {
-                  thisProject: file.sentFrom.projectId === sourceProject.id,
-                  projectName: sentFromProject?.name ?? null,
-                  sourcePath: file.sentFrom.sourcePath,
-                }
-              : null,
-          },
-        },
-        200,
-      );
+      return destinationFile
+        ? c.json({ destinationFile }, 200)
+        : notFoundResponse(c, "source_file_not_found", "Source file not found");
     })
     .get("/sent", validateParams, async (c) => {
       const project = await getOwnedProjectRecord(c.var.auth, c.req.valid("param").projectId);
@@ -216,34 +150,8 @@ export function createTranslationAsSourceRoutes(
         return projectNotFoundResponse(c);
       }
 
-      // Only sends to projects this person can open, so no other project's name is shown, and
-      // that could take a send now, which keeps the search to a few projects.
-      const projects = await listOrganizationProjects(c.var.auth, { source: "native" });
-      const projectNames = new Map(
-        projects
-          .filter((candidate) => isTranslationSourceDestination(project, candidate))
-          .map((candidate) => [candidate.id, candidate.name]),
-      );
-      const sends = await listTranslationAsSourceSends({
-        organizationId: c.var.auth.organization.localOrganizationId,
-        projectId: project.id,
-        destinationProjectIds: [...projectNames.keys()],
-      });
-
-      return c.json(
-        {
-          sends: sends.map((send) => ({
-            sourcePath: send.sourcePath,
-            destinationProjectId: send.destinationProjectId,
-            destinationProjectName: projectNames.get(send.destinationProjectId) ?? "",
-            locale: send.locale,
-            sentAt: send.sentAt.toISOString(),
-            changedSinceSent: send.changedSinceSent,
-            replacedInDestination: send.replacedInDestination,
-          })),
-        },
-        200,
-      );
+      const visibleProjects = await listOrganizationProjects(c.var.auth, { source: "native" });
+      return c.json({ sends: await translationSourceSends({ project, visibleProjects }) }, 200);
     })
     .get("/received", validateParams, async (c) => {
       const project = await getOwnedProjectRecord(c.var.auth, c.req.valid("param").projectId);
@@ -251,32 +159,9 @@ export function createTranslationAsSourceRoutes(
         return projectNotFoundResponse(c);
       }
 
-      const [receipts, projects] = await Promise.all([
-        listTranslationAsSourceReceipts({
-          organizationId: c.var.auth.organization.localOrganizationId,
-          projectId: project.id,
-        }),
-        listOrganizationProjects(c.var.auth, { source: "native" }),
-      ]);
-      // A project this person cannot open is not named.
-      const projectNames = new Map(projects.map((candidate) => [candidate.id, candidate.name]));
-
+      const visibleProjects = await listOrganizationProjects(c.var.auth, { source: "native" });
       return c.json(
-        {
-          received: receipts.map((receipt) => ({
-            sourcePath: receipt.sourcePath,
-            fromProjectName: projectNames.get(receipt.fromProjectId) ?? null,
-            locale: receipt.locale,
-            receivedAt: receipt.receivedAt.toISOString(),
-            replaced: receipt.replaced
-              ? {
-                  addedAt: receipt.replaced.addedAt.toISOString(),
-                  addedBy: receipt.replaced.addedBy,
-                }
-              : null,
-            sentAutomatically: receipt.sentAutomatically,
-          })),
-        },
+        { received: await translationSourceReceipts({ project, visibleProjects }) },
         200,
       );
     })

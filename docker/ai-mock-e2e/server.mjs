@@ -45,6 +45,8 @@
 //   too low to be sent with a translation, and from 0.5 to 1 by how many of the text's words it has
 // - a quality estimate of a translation is "excellent", 97 of 100. MOCK_AI_MQM_minor in it gives 75,
 //   MOCK_AI_MQM_major 55 and MOCK_AI_MQM_critical 25, with one mistranslation on that marker
+// - a grammar check of a QA scan finds nothing, except that the word MOCK_AI_GRAMMAR in a translation
+//   should be "corrected"
 // - the repository agent, which finds where a string is used, searches the clone for the string's text
 //   with its own tool and names every place, such as `src/cart.tsx:3`. With no place it answers "not
 //   found". A question in a query names its string in quotes. MOCK_AI_FAIL and MOCK_AI_BUSY_2 in what
@@ -91,6 +93,8 @@
 // - `hl check --ai` finds a wrong meaning in a translation with one of the MOCK_AI_MQM_ markers above,
 //   and nothing in any other. `hl eval` gives a translation 1, or the marker's score: 0.8 for minor,
 //   0.4 for major and 0.2 for critical, whether it asks a language model or a decision model
+// - a recording of a dictated translation says "[fr] spoken translation.", with the language that the
+//   app listens for, whatever is in it
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 //
 // It answers at two kinds of address and records which one each request used, and with which key:
@@ -144,6 +148,8 @@ const FORBID_MARKER = /MOCK_AI_FORBID_([\p{L}\p{N}]+)/gu;
 const IMAGE_EDIT_PATH = "/v1/images/edits";
 /** Where the gateway makes videos: `generateVideo` in the web app sends the source video along. */
 const VIDEO_PATH = "/v1/video-model";
+/** Where the gateway turns speech into text: `transcriptionModelURL` in go-svc. */
+const TRANSCRIPTION_PATH = "/v4/ai/transcription-model";
 /** Where AWS Textract reads text: `DetectLines` in textract.go of visual-context-match-lambda. */
 const TEXT_DETECTION_PATH = "/service/Textract/operation/DetectDocumentText";
 /** Where a line of an image's text is, in percent: left, top, width and height. */
@@ -166,6 +172,7 @@ const ONE_PIXEL_PNG = Buffer.from(
   "base64",
 );
 const MQM_MARKER = /MOCK_AI_MQM_(minor|major|critical)/;
+const GRAMMAR_MARKER = "MOCK_AI_GRAMMAR";
 /** The quality level of each severity: an index in `QE_QUALITY_LEVELS` in the web app. */
 const QUALITY_LEVELS = { critical: 0, major: 1, minor: 2, none: 4 };
 /** The rating, from 1 to 5, that `hl eval` gets for a translation with this severity. */
@@ -561,6 +568,22 @@ function explainQuality(prompt) {
           : [],
       };
     }),
+  });
+}
+
+/** The mistakes that the grammar check of a QA scan asks for: `buildGrammarPrompt` in the web app. */
+function findGrammarMistakes(prompt) {
+  const languages = JSON.parse(prompt.slice(prompt.lastIndexOf("\n\n") + 2));
+  return json({
+    mistakes: languages
+      .flatMap(({ strings }) => strings)
+      .filter(({ translation }) => translation.includes(GRAMMAR_MARKER))
+      .map(({ id }) => ({
+        id,
+        text: GRAMMAR_MARKER,
+        suggestion: "corrected",
+        explanation: "The AI mock calls this a grammar mistake.",
+      })),
   });
 }
 
@@ -1295,6 +1318,9 @@ function reply(request) {
   if (/^You are a professional \S+ to \S+ translation reviewer\.\n/.test(prompt)) {
     return explainQuality(prompt);
   }
+  if (prompt.startsWith("You proofread the grammar of translations from ")) {
+    return findGrammarMistakes(prompt);
+  }
   // The check of a workspace's own key, before it is saved: `validateProviderCredential`.
   if (prompt === "ping") {
     return { content: "pong" };
@@ -1494,6 +1520,14 @@ async function answer(service, req, res) {
   // aimock does not rank by the words of the request.
   if (service === "gateway" && req.method === "POST" && req.url === RERANK_PATH) {
     sendReply(res, entry, rerank(JSON.parse(entry.body)));
+    return;
+  }
+  if (service === "gateway" && req.method === "POST" && req.url === TRANSCRIPTION_PATH) {
+    entry.model = req.headers["ai-model-id"] ?? null;
+    const { azure, openai } = JSON.parse(entry.body).providerOptions;
+    const language = azure?.locales?.[0] ?? openai?.languages?.[0] ?? "other";
+    entry.status = 200;
+    sendJson(res, 200, { text: `[${language}] spoken translation.`, segments: [], warnings: [] });
     return;
   }
   if (service === "gateway" && req.method === "POST" && req.url === VIDEO_PATH) {

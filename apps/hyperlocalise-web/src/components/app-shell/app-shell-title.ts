@@ -67,6 +67,7 @@ type RouteTitleKey =
   | "ranks"
   | "brand"
   | "qa"
+  | "ux-audit"
   | "reports"
   | "search-console"
   | "audit"
@@ -102,7 +103,9 @@ const HYPERLAB_SECTION_KEYS = {
 
 /** Settings pages that are named as in the settings menu. */
 const SETTINGS_PAGE_TITLES = new Map<string, MessageDescriptor>([
+  ["custom-fields", settingsNavMessages.customFields],
   ["job-templates", settingsNavMessages.jobTemplates],
+  ["notification-emails", settingsNavMessages.notificationEmails],
   ["project-templates", settingsNavMessages.projectTemplates],
   ["sign-in", settingsNavMessages.signIn],
   ["webhooks", settingsNavMessages.webhooks],
@@ -152,6 +155,7 @@ function isRouteTitleKey(value: string): value is RouteTitleKey {
     value === "ranks" ||
     value === "brand" ||
     value === "qa" ||
+    value === "ux-audit" ||
     value === "reports" ||
     value === "search-console" ||
     value === "audit" ||
@@ -417,8 +421,8 @@ function formatRouteTitle(intl: IntlShape, key: RouteTitleKey): string {
       });
     case "locales":
       return intl.formatMessage({
-        defaultMessage: "Locales",
-        id: "s+WyHO3V5f",
+        defaultMessage: "Languages",
+        id: "yfDEElRtGe",
         description: "App shell breadcrumb title for the locales page",
       });
     case "members":
@@ -451,6 +455,12 @@ function formatRouteTitle(intl: IntlShape, key: RouteTitleKey): string {
         defaultMessage: "QA",
         id: "A4tXh3Cw8D",
         description: "App shell breadcrumb title for the QA page",
+      });
+    case "ux-audit":
+      return intl.formatMessage({
+        defaultMessage: "UX audit",
+        id: "UTJT6Q6Xa7",
+        description: "App shell breadcrumb title for the page that checks a website by market",
       });
     case "reports":
       return intl.formatMessage({

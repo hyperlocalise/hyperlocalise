@@ -21,9 +21,8 @@ export const projectRepositoriesPanelMessages = defineMessages({
     description: "Heading of the project settings section that links code repositories",
   },
   description: {
-    defaultMessage:
-      "Repositories where this project's strings are used. String Context and chat search them in this order.",
-    id: "3pLB1R1klv",
+    defaultMessage: "Where String Context and chat look for this project's strings.",
+    id: "rdGwLrYo85",
     description: "Description of the code repositories settings section",
   },
   addRepository: {
@@ -76,11 +75,6 @@ export const projectRepositoriesPanelMessages = defineMessages({
     description:
       "Empty state text when the project links no repositories and the workspace has none enabled",
   },
-  searchedFirst: {
-    defaultMessage: "Searched first",
-    id: "nHrUiStp91",
-    description: "Badge on the repository String Context searches first",
-  },
   moveUp: {
     defaultMessage: "Move {repository} up",
     id: "jPVRXcJx1z",
@@ -117,10 +111,21 @@ export const projectRepositoriesPanelMessages = defineMessages({
     id: "K4uHyf08n7",
     description: "Accessible label of the path pattern field of a linked repository",
   },
+  atLimit: {
+    defaultMessage: "A project can have up to {max} repositories. Remove one to add another.",
+    id: "RnavOK0lWt",
+    description: "Says why no more code repositories can be added to a project",
+  },
+  managerOnly: {
+    defaultMessage: "Ask an admin or localization manager to change these repositories.",
+    id: "733Q0WF2Ex",
+    description:
+      "Follows 'View only.' above a project's code repositories, for people who can't change them",
+  },
   orderHelp: {
     defaultMessage:
-      "Each lookup searches up to three repositories: those whose file patterns match the string's file first, then the rest in this order.",
-    id: "Run0L9Gk24",
+      "Each search covers up to three: matching file patterns first, then this order.",
+    id: "mZ8QdnmF7r",
     description: "Help text under the list of linked repositories explaining search order",
   },
   discard: {

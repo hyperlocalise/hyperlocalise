@@ -48,6 +48,7 @@ function OverflowChips({
   separator?: boolean;
   emptyLabel: string;
 }) {
+  const intl = useIntl();
   if (values.length === 0) {
     return (
       <Text tagName="span" size="small" tone="subtle">
@@ -87,7 +88,7 @@ function OverflowChips({
       {hidden.length > 0 ? (
         <Tooltip>
           <TooltipTrigger render={<Badge appearance="muted" />}>+{hidden.length}</TooltipTrigger>
-          <TooltipContent>{hidden.join(", ")}</TooltipContent>
+          <TooltipContent>{intl.formatList(hidden, { type: "unit" })}</TooltipContent>
         </Tooltip>
       ) : null}
     </Row>

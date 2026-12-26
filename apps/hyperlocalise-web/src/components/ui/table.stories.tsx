@@ -13,7 +13,7 @@
 import { NoValue } from "./no-value";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Badge } from "./badge";
 import { Button } from "./button";
@@ -356,6 +356,87 @@ export const StackedOnPhones: Story = {
       </TableBody>
     </Table>
   ),
+};
+
+/** A table with more columns than fit on any screen keeps the names in view at every width. */
+export const FirstColumnStaysAtEveryWidth: Story = {
+  render: () => (
+    <Table
+      frame="card"
+      layout="fixed"
+      rowHover
+      stickyFirstColumn
+      stickyOn="all"
+      minWidth={{ rem: 110 }}
+      aria-label="Languages"
+    >
+      <LanguageHeader />
+      <TableBody>
+        {LANGUAGES.map((language, index) => (
+          <TableRow key={language.code} selected={index === 1}>
+            <TableRowHeader>{language.name}</TableRowHeader>
+            <TableCell mono tone="subtle">
+              {language.code}
+            </TableCell>
+            <TableCell numeric>{language.strings}</TableCell>
+            <TableCell numeric>{language.reviewed}</TableCell>
+            <TableCell>
+              <Badge variant="outline">{language.status}</Badge>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+  play: async ({ canvas }) => {
+    const container = canvas.getByRole("table", { name: "Languages" }).parentElement!;
+    const [first] = canvas.getAllByRole("rowheader");
+    const start = first!.getBoundingClientRect().left;
+    const end = container.scrollWidth - container.clientWidth;
+    container.scrollLeft = getComputedStyle(container).direction === "rtl" ? -end : end;
+    await expect(end).toBeGreaterThan(0);
+    await expect(Math.abs(first!.getBoundingClientRect().left - start)).toBeLessThanOrEqual(1);
+  },
+};
+
+/** Numbers keep their columns on a phone. The first column stays while the others slide. */
+export const FirstColumnStays: Story = {
+  tags: ["!autodocs"],
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  render: () => (
+    <Table frame="outline" stickyFirstColumn minWidth="large" aria-label="Languages">
+      <LanguageHeader />
+      <TableBody>
+        {LANGUAGES.map((language) => (
+          <TableRow key={language.code}>
+            <TableRowHeader>{language.name}</TableRowHeader>
+            <TableCell mono tone="subtle">
+              {language.code}
+            </TableCell>
+            <TableCell numeric>{language.strings}</TableCell>
+            <TableCell numeric>{language.reviewed}</TableCell>
+            <TableCell>
+              <Badge variant="outline">{language.status}</Badge>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const table = canvas.getByRole("table", { name: "Languages" });
+    const container = table.parentElement;
+    if (!container) throw new Error("The table has no container.");
+    const [first] = canvas.getAllByRole("rowheader");
+    if (!first) throw new Error("The table has no rows.");
+    const start = first.getBoundingClientRect().left;
+    await waitFor(() => expect(container).toHaveAttribute("data-more-end"));
+    const isRtl = getComputedStyle(container).direction === "rtl";
+    container.scrollLeft = container.scrollWidth * (isRtl ? -1 : 1);
+    await waitFor(() => expect(container).not.toHaveAttribute("data-more-end"));
+    await expect(Math.abs(first.getBoundingClientRect().left - start)).toBeLessThan(2);
+  },
 };
 
 /** With `stackAtStart`, a checkbox stays beside the values of its row. */

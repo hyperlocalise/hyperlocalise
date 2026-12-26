@@ -21,6 +21,9 @@ type TargetFromSourceOptions struct {
 	// source text. JSON, JSONC and YAML only; other file types return
 	// ErrSkipUntranslatedUnsupported.
 	SkipUntranslated bool
+	// ApprovedKeys names the approved values, for file types that record a status for each
+	// translation (see MarshalBilingualDocument). Other file types ignore it.
+	ApprovedKeys []string
 }
 
 // MarshalTargetFromSource writes translated values into a copy of the source file and
@@ -45,6 +48,12 @@ func MarshalTargetFromSourceCountingUnmatched(sourcePath string, source []byte, 
 // MarshalTargetFromSourceWithOptions is MarshalTargetFromSourceCountingUnmatched with
 // options. With zero options it writes the same file.
 func MarshalTargetFromSourceWithOptions(sourcePath string, source []byte, values map[string]string, sourceLocale, targetLocale string, options TargetFromSourceOptions) ([]byte, int, error) {
+	if IsBilingualDocumentPath(sourcePath) {
+		if options.SkipUntranslated {
+			return nil, 0, fmt.Errorf("%w: %q", ErrSkipUntranslatedUnsupported, filepath.Ext(sourcePath))
+		}
+		return marshalBilingualTargetFromSource(sourcePath, source, values, options.ApprovedKeys, targetLocale)
+	}
 	if !options.SkipUntranslated {
 		return MarshalTargetFromSourceCountingUnmatched(sourcePath, source, values, sourceLocale, targetLocale)
 	}
@@ -88,6 +97,8 @@ func marshalTargetFromSource(sourcePath string, source []byte, values map[string
 		// Here and for xcstrings and Qt, the file's own source language stays: the project
 		// may spell it differently.
 		return MarshalXLIFF(source, values, "", targetLocale)
+	case ".sdlxliff", ".mqxliff", ".mqxlz":
+		return MarshalBilingualDocument(source, values, nil, targetLocale)
 	case ".po", ".pot":
 		return MarshalPOFileForLocale(source, values, targetLocale)
 	case ".liquid":
@@ -148,6 +159,16 @@ func marshalTargetFromSource(sourcePath string, source []byte, values map[string
 		return MarshalJSTSLocaleModule(source, values)
 	}
 	return nil, fmt.Errorf("%w: %q", ErrTargetFormatUnsupported, ext)
+}
+
+func marshalBilingualTargetFromSource(sourcePath string, source []byte, values map[string]string, approvedKeys []string, targetLocale string) ([]byte, int, error) {
+	values, unmatched := valuesForSourceKeys(sourcePath, source, values, targetLocale)
+	approved := make(map[string]struct{}, len(approvedKeys))
+	for _, key := range approvedKeys {
+		approved[key] = struct{}{}
+	}
+	content, err := MarshalBilingualDocument(source, values, approved, targetLocale)
+	return content, unmatched, err
 }
 
 // valuesForSourceKeys keeps only values for keys the source file has. Writers that

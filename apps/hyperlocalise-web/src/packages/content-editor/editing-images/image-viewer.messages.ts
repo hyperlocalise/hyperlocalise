@@ -100,45 +100,26 @@ export const imageViewerMessages = defineMessages({
     defaultMessage: "Try again",
     description: "Image viewer: retry",
   },
-  sourceText: {
-    id: "olXGYHoMbg",
-    defaultMessage: "Source text",
-    description: "Image viewer: sourceText",
-  },
-  replacement: {
-    id: "+iVUoB8aZ/",
-    defaultMessage: "Exact replacement ({locale})",
-    description: "Image viewer: replacement",
-  },
-  instructions: {
-    id: "h16iXXpfNT",
-    defaultMessage: "Layer instructions ({locale})",
-    description: "Image viewer: instructions",
-  },
   replacementHint: {
     id: "2oKQYYsRpg",
     defaultMessage: "Leave empty to adapt the text automatically",
     description: "Image viewer: replacementHint",
-  },
-  instructionsHint: {
-    id: "sedqGJj8OE",
-    defaultMessage: "For example: keep the brand name in English",
-    description: "Image viewer: instructionsHint",
   },
   select: {
     id: "8o/8VWL1QB",
     defaultMessage: "Select text layer {index}",
     description: "Image viewer: select",
   },
-  region: {
-    id: "no/lSfBlo9",
-    defaultMessage: "Layer {index}",
-    description: "Image viewer: region",
+  selectWithState: {
+    defaultMessage: "{name}: {state}",
+    id: "k3KCO8yHBN",
+    description:
+      "Accessible name of a frame on an image, such as 'Select text layer 2: Needs update'",
   },
-  noSelection: {
-    id: "iDTT0c9xDP",
-    defaultMessage: "Select a text region to review its wording.",
-    description: "Image viewer: noSelection",
+  holdToCompare: {
+    defaultMessage: "Hold to see the original",
+    id: "yd3cK1/Wae",
+    description: "Button that shows the original image for as long as it is held down",
   },
   wipe: {
     id: "cm/W8QZ3Xu",

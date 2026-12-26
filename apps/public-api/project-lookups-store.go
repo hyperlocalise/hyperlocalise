@@ -153,32 +153,60 @@ func (s *postgresStore) listProjectContentSyncs(ctx context.Context, actor princ
 	if err != nil {
 		return nil, err
 	}
+	ids := make([]string, len(syncs))
+	for i, sync := range syncs {
+		ids[i] = sync.Sync.ID
+	}
+	runs, err := s.latestContentSyncRuns(ctx, actor, ids)
+	if err != nil {
+		return nil, err
+	}
 	for i := range syncs {
-		syncs[i].Runs, err = s.listContentSyncRuns(ctx, actor, syncs[i].Sync)
-		if err != nil {
-			return nil, err
+		syncs[i].Runs = []contentSyncRun{}
+		for _, run := range runs[syncs[i].Sync.ID] {
+			// A run records the service it ran with, since the sync can move between services; older
+			// runs follow the sync.
+			if run.Provider == nil {
+				run.Provider = syncs[i].Sync.Provider
+			}
+			syncs[i].Runs = append(syncs[i].Runs, run)
 		}
 	}
 	return syncs, nil
 }
 
-func (s *postgresStore) listContentSyncRuns(ctx context.Context, actor principal, sync *contentSyncSettings) ([]contentSyncRun, error) {
-	// A run records the service it ran with, since the sync can move between services; older runs
-	// follow the sync.
-	rows, err := s.pool.Query(ctx, `SELECT id, coalesce(summary->>'provider', $3), trigger, status,
-			CASE WHEN jsonb_typeof(summary->'pushed') = 'object' THEN summary->'pushed'->>'pullRequestUrl' END,
-			error_code, error_message, started_at, completed_at
-		FROM project_content_sync_runs
-		WHERE organization_id = $1 AND sync_id = $2
-		ORDER BY created_at DESC, id DESC
-		LIMIT $4`, actor.OrganizationID, sync.ID, sync.Provider, contentSyncRunLimit)
+// latestContentSyncRuns returns the latest runs of each sync by its id, newest first.
+func (s *postgresStore) latestContentSyncRuns(ctx context.Context, actor principal, syncIDs []string) (map[string][]contentSyncRun, error) {
+	if len(syncIDs) == 0 {
+		return nil, nil
+	}
+	rows, err := s.pool.Query(ctx, `SELECT sync.id, run.id, run.summary->>'provider', run.trigger, run.status,
+			CASE WHEN jsonb_typeof(run.summary->'pushed') = 'object' THEN run.summary->'pushed'->>'pullRequestUrl' END,
+			run.error_code, run.error_message, run.started_at, run.completed_at
+		FROM unnest($2::uuid[]) AS sync(id)
+		CROSS JOIN LATERAL (
+			SELECT * FROM project_content_sync_runs
+			WHERE organization_id = $1 AND sync_id = sync.id
+			ORDER BY created_at DESC, id DESC
+			LIMIT $3
+		) run
+		ORDER BY run.created_at DESC, run.id DESC`, actor.OrganizationID, syncIDs, contentSyncRunLimit)
 	if err != nil {
 		return nil, fmt.Errorf("list content sync runs: %w", err)
 	}
-	return collectRows(rows, func(row rowScanner) (contentSyncRun, error) {
+	defer rows.Close()
+	runs := make(map[string][]contentSyncRun, len(syncIDs))
+	for rows.Next() {
+		var syncID string
 		var run contentSyncRun
-		err := row.Scan(&run.ID, &run.Provider, &run.Trigger, &run.Status, &run.PullRequestURL,
-			&run.ErrorCode, &run.ErrorMessage, &run.StartedAt, &run.CompletedAt)
-		return run, err
-	})
+		if err := rows.Scan(&syncID, &run.ID, &run.Provider, &run.Trigger, &run.Status, &run.PullRequestURL,
+			&run.ErrorCode, &run.ErrorMessage, &run.StartedAt, &run.CompletedAt); err != nil {
+			return nil, fmt.Errorf("list content sync runs: %w", err)
+		}
+		runs[syncID] = append(runs[syncID], run)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list content sync runs: %w", err)
+	}
+	return runs, nil
 }

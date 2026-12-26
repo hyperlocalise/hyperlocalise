@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { createAiActionCostRoutes } from "@/api/routes/ai-action-cost/ai-action-cost.route";
 import { createAccountSyncsRoutes } from "./routes/account-syncs/account-syncs.route";
 import { createPublicJobTemplateRoutes } from "@/api/routes/job-template/public-job-template.route";
 import { Hono } from "hono";
@@ -40,6 +41,7 @@ import { createEngineSetupRoutes } from "./routes/engine-setup/engine-setup.rout
 import { createGithubInstallationRoutes } from "./routes/github-installation/github-installation.route";
 import { createGitlabRoutes } from "./routes/gitlab/gitlab.route";
 import { createWorkspaceJobRoutes } from "./routes/project/job.route";
+import { createNotificationEmailRoutes } from "./routes/notification-email/notification-email.route";
 import { createProjectRoutes } from "./routes/project/project.route";
 import { createProviderCredentialRoutes } from "./routes/provider-credential/provider-credential.route";
 import { createPublicFileRoutes } from "./routes/public-files/public-files.route";
@@ -136,7 +138,8 @@ export function createOrgProjectsRoutes(options: OrgScopedRouteOptions) {
     .route("/visual-workflow-slack-channels", createVisualWorkflowSlackChannelsRoutes())
     .route("/visual-workflow-batches", createVisualWorkflowBatchRoutes())
     .route("/visual-workflow-scope", createVisualWorkflowScopeRoutes())
-    .route("/language-groups", createLanguageGroupRoutes());
+    .route("/language-groups", createLanguageGroupRoutes())
+    .route("/ai-action-costs", createAiActionCostRoutes());
 }
 
 export function createOrgTmsRoutes() {
@@ -171,6 +174,7 @@ export function createOrgWorkspaceRoutes(
   options: Pick<OrgScopedRouteOptions, "fileStorageAdapter"> = {},
 ) {
   return new Hono()
+    .route("/notification-emails", createNotificationEmailRoutes())
     .route("/webhook-endpoints", createWebhookEndpointRoutes())
     .route(
       "/sample-workspace",

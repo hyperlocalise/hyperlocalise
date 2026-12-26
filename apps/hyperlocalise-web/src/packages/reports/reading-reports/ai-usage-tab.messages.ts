@@ -87,6 +87,26 @@ export const aiUsageTabMessages = defineMessages({
     defaultMessage: "AI usage per week",
     description: "Title of the AI usage chart, week by week",
   },
+  empty_tokens: {
+    defaultMessage: "No tokens used in these dates",
+    id: "1LyIKXxGC1",
+    description: "In place of the AI usage chart when it has nothing to show for this measure",
+  },
+  empty_characters: {
+    defaultMessage: "No characters translated in these dates",
+    id: "C13aXfncWK",
+    description: "In place of the AI usage chart when it has nothing to show for this measure",
+  },
+  empty_calls: {
+    defaultMessage: "No AI calls in these dates",
+    id: "kGJiVUqGSA",
+    description: "In place of the AI usage chart when it has nothing to show for this measure",
+  },
+  empty_charge: {
+    defaultMessage: "No AI credit used in these dates",
+    id: "pUaTr+oTsr",
+    description: "In place of the AI usage chart when it has nothing to show for this measure",
+  },
   chartDetail: {
     id: "S/om+96e8o",
     defaultMessage: "Grouped by {dimension}, largest first, past the fifth as Other. Days are UTC.",
@@ -140,10 +160,10 @@ export const aiUsageTabMessages = defineMessages({
     description: "Column heading: plan AI credit billing recorded",
   },
   calls: {
-    id: "yQ7tyKyCdt",
+    id: "IiuwcmpuA4",
     defaultMessage: "AI runs",
     description:
-      "AI usage card: billed uses of AI, each a task, automation run, chat turn or single request",
+      "AI usage card: billed uses of AI, each a job, automation run, chat turn or single request",
   },
   characters: {
     id: "NoEOvrnlQo",
@@ -223,8 +243,8 @@ export const aiUsageTabMessages = defineMessages({
       "Accessible name of the button that removes an AI usage filter; dimension is the name of a detail, such as Model",
   },
   callsDetail: {
-    id: "yAZ3Vc7BoF",
-    defaultMessage: "Each a task, automation run, chat turn or single request that used AI",
+    id: "rkT2b17Tkq",
+    defaultMessage: "Each a job, automation run, chat turn or single request that used AI",
     description: "Detail under the AI runs card",
   },
   tokens: {

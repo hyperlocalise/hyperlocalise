@@ -29,7 +29,14 @@
             {
               "id": "flow.build.undo",
               "title": "Undo, and leave without saving",
-              "who": "Manager"
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "flow.build.undo.assistant",
+                  "title": "Undo everything the assistant did for one request in one step",
+                  "who": "Manager"
+                }
+              ]
             },
             {
               "id": "flow.build.manage",
@@ -135,13 +142,23 @@
           "who": "System"
         },
         {
+          "id": "flow.issue.linear",
+          "title": "Add the ready-made step, pick a Linear team, and get an issue there",
+          "who": "Manager"
+        },
+        {
+          "id": "flow.issue.jira",
+          "title": "Create a Jira issue, and take the error path when access to Jira has ended",
+          "who": "System"
+        },
+        {
           "id": "flow.decide",
           "title": "Let AI decide which path to take",
           "who": "System"
         },
         {
           "id": "flow.agent",
-          "title": "Let an AI agent do a task",
+          "title": "Let an AI agent do a job",
           "who": "System"
         },
         {

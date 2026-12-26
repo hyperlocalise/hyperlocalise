@@ -14,18 +14,43 @@
  */
 import { observer } from "mobx-react-lite";
 
+import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
+import type { NearbyStrings } from "@/packages/content-editor/browsing-strings/nearby-strings";
 import { isQueueTagSearchEnabled } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { ContentEditorWorkspaceQueuePanel } from "@/components/content-editor/queue/content-editor-workspace-queue-panel";
 
+import { useNearbyStringsOfList } from "../../use-nearby-strings";
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import {
   useContentEditorQueueStore,
   useContentEditorWorkspace,
 } from "../../content-editor-workspace-context";
-import { readViewInputs, selectToggleSegmentChecked } from "../content-editor-workspace-view-model";
+import {
+  readViewInputs,
+  selectFilteredWordCount,
+  selectToggleSegmentChecked,
+} from "../content-editor-workspace-view-model";
 
 /** The list of strings in the open file. */
 const ContentEditorStringsView = observer(function ContentEditorStringsView() {
+  const store = useContentEditorWorkspace();
+  return store.ui.showNearbyStrings &&
+    isNativeContentEditorProviderKind(store.fileContext.providerKind) ? (
+    <ContentEditorStringsWithNearby />
+  ) : (
+    <ContentEditorStrings />
+  );
+});
+
+const ContentEditorStringsWithNearby = observer(function ContentEditorStringsWithNearby() {
+  return <ContentEditorStrings nearbyStrings={useNearbyStringsOfList()} />;
+});
+
+const ContentEditorStrings = observer(function ContentEditorStrings({
+  nearbyStrings,
+}: {
+  nearbyStrings?: NearbyStrings;
+}) {
   const store = useContentEditorWorkspace();
   const queue = useContentEditorQueueStore();
   const inputs = readViewInputs(store);
@@ -44,6 +69,7 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
     >
       <ContentEditorWorkspaceQueuePanel
         segments={queueSegments}
+        nearbyStrings={nearbyStrings}
         selectedSegmentId={selectedSegmentId}
         dirtySegmentIds={selectedSegment ? store.segments.dirtySegmentIds : undefined}
         onSelectSegment={(segmentId) => {
@@ -58,6 +84,7 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
         queueAdvanced={inputs.queueAdvanced}
         tagsShown={isQueueTagSearchEnabled(store.fileContext.providerKind)}
         onResetFilters={inputs.onResetQueueFilters}
+        onSearchComments={inputs.onSearchQueueComments}
         organizationSlug={inputs.organizationSlug}
         projectId={inputs.projectId}
         checkedSegmentIds={store.queue.checkedSegmentIds}
@@ -66,11 +93,13 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
         isFetchingPage={inputs.isQueueFetchingPage ?? false}
         isQueueLoading={inputs.isQueueListLoading ?? false}
         pagination={inputs.queuePagination ?? null}
+        filteredWordCount={selectFilteredWordCount(store)}
         hasMoreQueue={inputs.hasMoreQueue ?? false}
         onLoadMoreQueue={inputs.onLoadMoreQueue}
         ingestState={store.fileContext.ingestState}
         ingestError={store.fileContext.ingestError}
         density={store.ui.density}
+        textSize={store.ui.textSize}
       />
     </ContentEditorPanelErrorBoundary>
   );

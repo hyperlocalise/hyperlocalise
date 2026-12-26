@@ -47,7 +47,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/primitives/cn";
 import {
   captureChoiceOf,
@@ -348,9 +348,7 @@ function CaptureGroupCard({
   const latest = capture.latest;
   const canChange = canManage && !capture.inherited;
   const deletedMark = deletedMarkAt?.(capture.id);
-  const choose = (field: keyof ProjectCaptureChoice) => (values: string[]) => {
-    const value = values[0];
-    if (!value) return;
+  const choose = (field: keyof ProjectCaptureChoice) => (value: string) => {
     setChanged(field);
     setChoice({ ...shown, [field]: value });
   };
@@ -541,7 +539,7 @@ function ChoiceRow({
   /** What people see for an option, when it is more than its text. */
   renderOption?: (option: string) => ReactNode;
   value: string;
-  onChange: (values: string[]) => void;
+  onChange: (value: string) => void;
 }) {
   const intl = useIntl();
   if (options.length < 2) return null;
@@ -550,20 +548,19 @@ function ChoiceRow({
       <Column tagName="span" width="4rem" alignY="center" textSize="xsmall" textTone="subtle">
         <FormattedMessage {...label} />
       </Column>
-      <ToggleGroup
+      <SegmentedControl
         size="compact"
-        font="mono"
-        variant="separate"
+        variant="outline"
         aria-label={intl.formatMessage(label)}
-        value={[value]}
+        value={value}
         onValueChange={onChange}
       >
         {options.map((option) => (
-          <ToggleGroupItem key={option} value={option}>
+          <SegmentedControlItem key={option} value={option}>
             {renderOption ? renderOption(option) : option}
-          </ToggleGroupItem>
+          </SegmentedControlItem>
         ))}
-      </ToggleGroup>
+      </SegmentedControl>
     </Row>
   );
 }

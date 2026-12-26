@@ -104,21 +104,6 @@ export function overviewJobKindValue(job: { kind: string; type?: string | null }
   return { jobKind, jobType: null };
 }
 
-export function formatOverviewLocaleRoute(
-  sourceLocale: string | null | undefined,
-  targetLocales: readonly string[] | null | undefined,
-): string {
-  const source = sourceLocale?.trim() ?? "";
-  const targets = targetLocales?.filter((locale) => locale.trim().length > 0) ?? [];
-  if (targets.length === 0) {
-    return source;
-  }
-
-  const preview = targets.slice(0, 2).join(", ");
-  const suffix = targets.length > 2 ? ` +${targets.length - 2}` : "";
-  return `${source ? `${source} → ` : ""}${preview}${suffix}`;
-}
-
 export function rankOverviewActivity(
   items: readonly OverviewActivityItem[],
 ): OverviewActivityItem[] {
@@ -209,7 +194,8 @@ export function overviewProjectFromLiveSource(
     source: "external_tms",
     providerKind: project.externalProviderKind ?? extras?.providerKind ?? null,
     domain: extras?.domain ?? null,
-    localeRoute: formatOverviewLocaleRoute(project.sourceLocale, project.targetLocales),
+    sourceLocale: project.sourceLocale?.trim() || null,
+    targetLocales: project.targetLocales?.filter((locale) => locale.trim()) ?? [],
     latestJobTitle: extras?.latestJobTitle ?? null,
     latestJobAt: extras?.latestJobAt ?? null,
     openCount: extras?.openCount ?? project.openJobCount ?? 0,

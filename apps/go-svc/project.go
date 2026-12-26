@@ -16,6 +16,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/jackc/pgx/v5"
@@ -168,28 +169,47 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 			api.handleWith(fn, false, projectFileUploadBodyLimit, projectWorkflowTimeout),
 		)
 	}
+	// An action that runs in the web app, which may take longer than a query here.
+	routeWorkflow := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
+		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectWorkflowTimeout))
+	}
 	routeWholeBranch := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectBranchTimeout))
 	}
 	route("GET "+projects, bindActor(api, (*projectAPI).listHandler))
 	route("POST "+projects, bindActor(api, (*projectAPI).createHandler))
 	api.registerTemplates(route)
+	route("PUT "+orgRoutePrefix+"/custom-field-values", bindActor(api, (*projectAPI).setCustomFieldValuesHandler))
 	api.registerJobTemplateApply(mux, verifier)
 	route("GET "+project, bindActor(api, (*projectAPI).getHandler))
 	route("PATCH "+project, bindActor(api, (*projectAPI).updateHandler))
 	route("DELETE "+project, bindActor(api, (*projectAPI).deleteHandler))
+	route("PUT "+project+"/pin", bindActor(api, (*projectAPI).setProjectPinHandler))
 	route("GET "+project+"/locale-progress", bindActor(api, (*projectAPI).localeProgressHandler))
 	route("GET "+project+"/open-job-count", bindActor(api, (*projectAPI).openJobCountHandler))
 	route("GET "+project+"/content-editor-behavior", bindActor(api, (*projectAPI).contentEditorBehaviorHandler))
 	route("PATCH "+project+"/content-editor-behavior", bindActor(api, (*projectAPI).updateContentEditorBehaviorHandler))
 	route("GET "+project+"/content-editor-behavior/preview", bindActor(api, (*projectAPI).contentEditorBehaviorPreviewHandler))
+	route("GET "+project+"/placeholder-patterns", bindActor(api, (*projectAPI).placeholderPatternsHandler))
+	route("PUT "+project+"/placeholder-patterns", bindActor(api, (*projectAPI).updatePlaceholderPatternsHandler))
 	route("GET "+orgRoutePrefix+"/tms/projects", bindActor(api, (*projectAPI).liveProjectsHandler))
 	route("GET "+orgRoutePrefix+"/tms/jobs", bindActor(api, (*projectAPI).liveWorkspaceJobsHandler))
 	route("GET "+project+"/files", bindActor(api, (*projectAPI).filesHandler))
 	route("GET "+orgRoutePrefix+"/files/{fileId}/download-url", bindActor(api, (*projectAPI).storedFileDownloadURLHandler))
 	route("POST "+orgRoutePrefix+"/uploads", bindActor(api, (*projectAPI).startUploadHandler))
 	routeFileUpload("POST "+project+"/files", bindActor(api, (*projectAPI).uploadFileHandler))
-	route("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
+	api.registerContentSync(routeWorkflow, project)
+	api.registerReleases(routeWorkflow, project)
+	routeWorkflow("GET "+project+"/repositories", bindActor(api, (*projectAPI).projectRepositoriesHandler))
+	routeWorkflow("GET "+project+"/job-models", bindActor(api, (*projectAPI).jobModelsHandler))
+	routeWorkflow("POST "+project+"/job-cost-estimates", bindActor(api, (*projectAPI).jobCostEstimateHandler))
+	routeWorkflow("PUT "+project+"/repositories", bindActor(api, (*projectAPI).updateProjectRepositoriesHandler))
+	routeWorkflow("DELETE "+project+"/files", bindActor(api, (*projectAPI).deleteFileHandler))
+	routeWorkflow("POST "+project+"/files/move", bindActor(api, (*projectAPI).moveFileHandler))
+	routeWorkflow("GET "+project+"/files/download", bindActor(api, (*projectAPI).downloadFileHandler))
+	routeWorkflow("POST "+project+"/files/translations/builds", bindActor(api, (*projectAPI).createTranslationBuildHandler))
+	route("GET "+project+"/files/translations/builds/{buildId}", bindActor(api, (*projectAPI).translationBuildHandler))
+	route("GET "+project+"/files/translations/builds/{buildId}/download", bindActor(api, (*projectAPI).translationBuildDownloadHandler))
 	routeFileUpload(
 		"POST "+project+"/files/translations/import",
 		bindActor(api, (*projectAPI).importTranslationsHandler),
@@ -200,6 +220,10 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsGetHandler))
 	route("POST "+project+"/files/settings", bindActor(api, (*projectAPI).fileSettingsPatchHandler))
 	route("POST "+project+"/files/use-translation-as-source", bindActor(api, (*projectAPI).useTranslationAsSourceHandler))
+	route("GET "+project+"/files/translation-source/destinations", bindActor(api, translationSourceHandler("translation_source_destinations")))
+	route("GET "+project+"/files/translation-source/destination-file", bindActor(api, translationSourceHandler("translation_source_destination_file")))
+	route("GET "+project+"/files/translation-source/sent", bindActor(api, translationSourceHandler("translation_source_sent")))
+	route("GET "+project+"/files/translation-source/received", bindActor(api, translationSourceHandler("translation_source_received")))
 	route("GET "+project+"/files/branches", bindActor(api, (*projectAPI).fileBranchesHandler))
 	route("GET "+project+"/branches", bindActor(api, (*projectAPI).listBranchesHandler))
 	routeWholeBranch("POST "+project+"/branches", bindActor(api, (*projectAPI).createBranchHandler))
@@ -252,6 +276,18 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/decline", bindActor(api, (*projectAPI).orgJobDeclineHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/audience", bindActor(api, (*projectAPI).orgJobAudienceHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/after", bindActor(api, (*projectAPI).orgJobAfterHandler))
+	// Never open to vendors: only managers may know that a job has this note.
+	route("GET "+orgRoutePrefix+"/jobs/{jobId}/manager-note", bindActor(api, (*projectAPI).jobManagerNoteHandler))
+	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/manager-note", bindActor(api, (*projectAPI).jobManagerNoteSaveHandler))
+	// Quality samples (project-quality-sample.go). A vendor reads the errors in work sent back to them.
+	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/quality-samples", bindActor(api, (*projectAPI).jobQualitySamplesHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-samples", bindActor(api, (*projectAPI).jobQualitySampleStartHandler))
+	routeAllowingVendor("GET "+orgRoutePrefix+"/jobs/{jobId}/quality-sample", bindActor(api, (*projectAPI).qualitySampleHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/strings/{stringId}/checked", bindActor(api, (*projectAPI).qualitySampleCheckHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/strings/{stringId}/errors", bindActor(api, (*projectAPI).qualitySampleErrorHandler))
+	route("DELETE "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/errors/{errorId}", bindActor(api, (*projectAPI).qualitySampleErrorDeleteHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/finish", bindActor(api, (*projectAPI).qualitySampleFinishHandler))
+	route("POST "+orgRoutePrefix+"/jobs/{jobId}/quality-sample/actions", bindActor(api, (*projectAPI).qualitySampleActionHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/urgent", bindActor(api, (*projectAPI).orgJobUrgentHandler))
 	route("GET "+orgRoutePrefix+"/jobs/{jobId}/after-candidates", bindActor(api, (*projectAPI).orgJobAfterCandidatesHandler))
 	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))
@@ -365,7 +401,12 @@ func (api *projectAPI) listHandler(r *http.Request, actor projectActor) (any, in
 			'lastSyncErrorMessage', p.last_sync_error_message,
 			'createdAt', p.created_at,
 			'updatedAt', p.updated_at,
-			'openJobCount', coalesce(open_jobs.count, 0)
+			'openJobCount', coalesce(open_jobs.count, 0),
+			'isPinned', exists(
+				select 1 from project_pins pin
+				where pin.user_id = $3 and pin.organization_id = $1 and pin.project_id = p.id
+			),
+			'customFieldValues', ` + customfield.ProjectValuesSQL("p.id") + `
 		) order by p.updated_at desc), '[]'::jsonb)
 		from projects p
 		left join (

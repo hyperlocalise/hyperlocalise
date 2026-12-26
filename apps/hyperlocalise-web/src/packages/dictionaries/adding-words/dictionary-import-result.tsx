@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formatLocaleNameList } from "@/lib/i18n/locale-display-names.messages";
 import { useState } from "react";
 import { CaretDownIcon, CheckCircleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -81,7 +82,7 @@ export function DictionaryImportResult({
             {[
               intl.formatMessage(messages.resultDescription, {
                 fileName,
-                locales: intl.formatList(summary.locales, { type: "conjunction" }),
+                locales: formatLocaleNameList(intl, summary.locales),
               }),
               summary.duplicates > 0
                 ? intl.formatMessage(messages.resultDuplicates, { count: summary.duplicates })

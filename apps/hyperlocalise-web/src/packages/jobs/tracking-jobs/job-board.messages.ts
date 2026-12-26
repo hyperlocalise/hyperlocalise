@@ -37,8 +37,8 @@ export const jobBoardMessages = defineMessages({
   },
   kindWithTaskId: {
     defaultMessage: "{kind} · {taskId}",
-    id: "H0Rnoert6W",
-    description: "Job kind and task identifier shown under the kanban card title",
+    id: "AH72H+TvTb",
+    description: "Job kind and job identifier shown under the kanban card title",
   },
   columnAriaLabel: {
     defaultMessage: "{status}, {count, plural, one {# job} other {# jobs}}",

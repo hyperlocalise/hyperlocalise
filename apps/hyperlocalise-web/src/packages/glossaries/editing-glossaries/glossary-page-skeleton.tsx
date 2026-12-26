@@ -56,16 +56,16 @@ export function GlossaryPageSkeleton() {
         <Skeleton height={4} width="full" maxWidth={168} />
         <Skeleton height={7} width={72} />
       </Rows>
-      <Box tagName="section" display="grid" spacing="2u">
+      <Rows tagName="section" spacing="2u">
         <Row spacing="2u" alignX="spaceBetween" alignY="start" width="auto">
-          <Box display="grid" spacing="1u">
+          <Box display="grid" spacing="1u" minWidth="0" flexSize="grow">
             <Skeleton height={4} width={24} />
             <Skeleton height={3} width={72} maxWidth="full" />
           </Box>
           <Skeleton height={9} width={32} />
         </Row>
         <Box overflow="hidden" borderRadius="medium" border="standard">
-          <div className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border bg-muted-faint px-3 py-3">
+          <div className="grid sm:min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border bg-muted-faint px-3 py-3">
             {Array.from({ length: 5 }).map((_, index) => (
               <Skeleton key={index} height={3} width={20} maxWidth="full" />
             ))}
@@ -73,7 +73,7 @@ export function GlossaryPageSkeleton() {
           {Array.from({ length: 10 }).map((_, index) => (
             <div
               key={index}
-              className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border px-3 py-4 last:border-b-0"
+              className="grid sm:min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border px-3 py-4 last:border-b-0"
             >
               <Row spacing="1u" alignY="center" width="auto">
                 <Skeleton height={4} width={36} maxWidth="full" />
@@ -86,7 +86,7 @@ export function GlossaryPageSkeleton() {
             </div>
           ))}
         </Box>
-      </Box>
+      </Rows>
     </Box>
   );
 }

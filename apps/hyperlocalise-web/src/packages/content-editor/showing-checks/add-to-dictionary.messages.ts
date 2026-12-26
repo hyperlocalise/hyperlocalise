@@ -41,8 +41,8 @@ export const contentEditorAddToDictionaryMessages = defineMessages({
     description: "Note listing the project's other dictionaries",
   },
   allLocales: {
-    defaultMessage: "Add to every locale in this dictionary",
-    id: "uZH7reR/w3",
+    defaultMessage: "Add to every language in this dictionary",
+    id: "IsO9sXikqG",
     description: "Checkbox that also adds the word to the dictionary's other locales",
   },
   cancel: {

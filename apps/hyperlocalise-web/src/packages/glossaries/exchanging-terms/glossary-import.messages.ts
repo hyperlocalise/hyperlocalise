@@ -61,11 +61,6 @@ export const glossaryImportMessages = defineMessages({
     id: "k11zil4QS7",
     description: "Label shown while the preview of a glossary import is started",
   },
-  readingFile: {
-    defaultMessage: "Uploading and reading {filename}…",
-    id: "NTzvJbvN2U",
-    description: "Progress while the chosen glossary file is uploaded and its columns are read",
-  },
   chooseAnotherFile: {
     defaultMessage: "Choose another file",
     id: "OljAyJ9FYE",

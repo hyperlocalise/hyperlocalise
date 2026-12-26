@@ -12,8 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
+import { Rows } from "@/components/ui/layout/rows";
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
-import { DatabaseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -32,7 +33,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
-import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 
 import { MemoryPenaltySelect } from "./memory-penalty-select";
 import { MemoryRoleSelect } from "./memory-role-select";
@@ -137,18 +137,9 @@ export function ProjectMemoriesPanel({
   const hasWorking = attachments.some((attachment) => attachment.role === "working");
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
-    >
-      <ProjectSettingsSectionHeading
-        icon={DatabaseIcon}
-        tone="beam"
+    <Rows spacing="3u">
+      <PageHeader
+        titleVisibility="visible"
         title={<FormattedMessage {...messages.title} />}
         description={<FormattedMessage {...messages.description} />}
       />
@@ -172,20 +163,12 @@ export function ProjectMemoriesPanel({
         </Alert>
       ) : null}
       {attachments.length > 0 ? (
-        <List spacing="1u">
+        <List variant="divided">
           {attachments.map((attachment) => {
             const pending = attachment.pendingPromotionCount;
             return (
               <ListItem key={attachment.memoryId}>
-                <Box
-                  display="grid"
-                  spacing="1u"
-                  borderRadius="medium"
-                  border="standard"
-                  background="surface"
-                  paddingX="1.5u"
-                  paddingY="1u"
-                >
+                <Box display="flex" flexDirection="column" minWidth="0" spacing="1u">
                   <Row
                     spacing="1.5u"
                     alignX="spaceBetween"
@@ -337,6 +320,6 @@ export function ProjectMemoriesPanel({
           />
         ) : null}
       </ConfirmDialog>
-    </Box>
+    </Rows>
   );
 }

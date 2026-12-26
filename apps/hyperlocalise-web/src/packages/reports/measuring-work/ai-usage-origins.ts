@@ -96,6 +96,7 @@ const ORIGIN_BY_SOURCE: Record<string, AiOrigin> = {
   contentful_agent: "translation",
   contentful_field_translation: "translation",
   content_editor_ai_suggestion: "translation",
+  content_editor_dictation: "translation",
   content_editor_document_regenerate: "translation",
   // Lara translations whose own source go-svc cannot tell from their usage record.
   lara_translation: "translation",
@@ -114,6 +115,8 @@ const ORIGIN_BY_SOURCE: Record<string, AiOrigin> = {
   // Whether a translation breaks a guideline, and why.
   guideline_check: "review_and_qa",
   guideline_explain: "review_and_qa",
+  // Judging the pages that a UX audit opened as visitors from its markets.
+  ux_audit: "review_and_qa",
   // Reading the text in an image or a video frame: a call with tokens, not an image made.
   image_text_extraction: "images_and_video",
   // Reading a scanned PDF, so that it can be translated.

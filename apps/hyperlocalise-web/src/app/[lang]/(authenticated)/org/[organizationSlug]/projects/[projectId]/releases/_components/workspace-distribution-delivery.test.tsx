@@ -248,7 +248,7 @@ describe("DistributionDelivery", () => {
   it("offers no changes to people who can only view", async () => {
     showDelivery({ canEdit: false });
     expect(await screen.findByText("3 of 4 on")).toBeInTheDocument();
-    expect(frenchSwitch()).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Edit display name/ })).not.toBeInTheDocument();
   });
 

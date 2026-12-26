@@ -137,6 +137,60 @@ function workbookBytes(bookType: "xlsx" | "biff8"): Buffer {
   return XLSX.write(workbook, { type: "buffer", bookType }) as Buffer;
 }
 
+const TRADOS = `<?xml version="1.0" encoding="utf-8"?><xliff xmlns:sdl="http://sdl.com/FileTypes/SdlXliff/1.0" xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2" sdl:version="1.0"><file original="menu.docx" datatype="x-sdlfilterframework2" source-language="en-US" target-language="fr-FR"><body><trans-unit id="menu"><source>Soup. Bread. Cheese.</source><seg-source><mrk mtype="seg" mid="1">Soup.</mrk> <mrk mtype="seg" mid="2">Bread.</mrk> <mrk mtype="seg" mid="3">Cheese.</mrk></seg-source><target><mrk mtype="seg" mid="1">Soupe.</mrk> <mrk mtype="seg" mid="2"/> <mrk mtype="seg" mid="3"/></target><sdl:seg-defs><sdl:seg id="1" conf="ApprovedSignOff" locked="true"/><sdl:seg id="2"/><sdl:seg id="3"/></sdl:seg-defs></trans-unit></body></file></xliff>`;
+
+const MEMOQ = `<?xml version="1.0" encoding="UTF-8"?><xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:mq="MQXliff"><file original="menu.html" source-language="en-US" target-language="fr-FR" datatype="x-html"><body><trans-unit id="1" mq:status="Proofread" mq:locked="locked"><source xml:space="preserve">Soup</source><target xml:space="preserve">Soupe</target></trans-unit><trans-unit id="2" mq:status="NotStarted"><source xml:space="preserve">Bread</source><target xml:space="preserve"></target></trans-unit></body></file></xliff>`;
+
+/** The locked segment stays as it was, whatever the project has for it. */
+const CAT_TOOL_CASES: RoundTripCase[] = [
+  {
+    name: "Trados .sdlxliff",
+    filename: "menu.sdlxliff",
+    content: TRADOS,
+    strings: {
+      "menu#segment=1": "Soup.",
+      "menu#segment=2": "Bread.",
+      "menu#segment=3": "Cheese.",
+    },
+    downloads: {
+      [FRENCH]: {
+        translations: { "menu#segment=1": "Potage.", "menu#segment=2": "Pain." },
+        filename: "menu-fr-FR.sdlxliff",
+        check: xmlCheck(
+          rewrite(TRADOS, [
+            [
+              `mid="2"/> <mrk mtype="seg" mid="3"/>`,
+              `mid="2">Pain.</mrk> <mrk mtype="seg" mid="3"/>`,
+            ],
+            [`<sdl:seg id="2"/>`, `<sdl:seg id="2" conf="Translated" origin="interactive"/>`],
+          ]),
+        ),
+      },
+    },
+  },
+  {
+    name: "memoQ .mqxliff",
+    filename: "menu.mqxliff",
+    content: MEMOQ,
+    strings: { "1": "Soup", "2": "Bread" },
+    downloads: {
+      [FRENCH]: {
+        translations: { "1": "Potage", "2": "Pain" },
+        filename: "menu-fr-FR.mqxliff",
+        check: xmlCheck(
+          rewrite(MEMOQ, [
+            [`mq:status="NotStarted"`, `mq:status="ManuallyConfirmed"`],
+            [
+              `<target xml:space="preserve"></target>`,
+              `<target xml:space="preserve">Pain</target>`,
+            ],
+          ]),
+        ),
+      },
+    },
+  },
+];
+
 const CASES: RoundTripCase[] = [
   {
     name: "XLIFF",
@@ -285,9 +339,44 @@ const CASES: RoundTripCase[] = [
   })),
 ];
 
+const GEMS = "{0:plural:{} gem|{} gems} in your bag";
+const GEMS_FR = "{0:plural:{} gemme|{} gemmes} dans votre sac";
+
+/** What Unity's Localization package writes when people export a string table as CSV. */
+const UNITY_ROWS = [
+  ["Key", "Id", "Shared Comments", "English(en)", "French(fr)"],
+  ["bag.gems", "1001", "Shown in the bag", GEMS, ""],
+  ["shop.title", "1002", "", "Gems, arrows and more", ""],
+];
+
+const UNITY_CASE: RoundTripCase = {
+  name: "a Unity string table keeps its IDs and comments, and gets French in its own column",
+  filename: "Shop.csv",
+  content: delimitedText(UNITY_ROWS, ","),
+  strings: { "bag.gems": GEMS, "shop.title": "Gems, arrows and more" },
+  downloads: {
+    [FRENCH]: {
+      translations: { "bag.gems": GEMS_FR },
+      filename: "Shop-fr-FR.csv",
+      check: textCheck(
+        delimitedText(
+          [UNITY_ROWS[0]!, [...UNITY_ROWS[1]!.slice(0, -1), GEMS_FR], UNITY_ROWS[2]!],
+          ",",
+        ),
+      ),
+    },
+  },
+};
+
 describe("round trips of exchange catalogs and tables", () => {
   useE2eBrowser();
 
   // @journey files.format.exchange
   it.each(CASES)("$name", checkRoundTrip, ROUND_TRIP_TIMEOUT_MS);
+
+  // @journey files.format.cat
+  it.each(CAT_TOOL_CASES)("$name", checkRoundTrip, ROUND_TRIP_TIMEOUT_MS);
+
+  // @journey files.format.games
+  it.each([UNITY_CASE])("$name", checkRoundTrip, ROUND_TRIP_TIMEOUT_MS);
 });

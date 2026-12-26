@@ -28,7 +28,7 @@ type Story = StoryObj<typeof meta>;
 /** Someone who only translates the job. */
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "Open Editor" })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { name: "Open editor" })).toHaveAttribute(
       "href",
       "#editor",
     );
@@ -73,6 +73,7 @@ export const Retrying: Story = {
 export const Everything: Story = {
   args: {
     external: { url: "https://crowdin.example/jobs/1284", providerName: "crowdin" },
+    editorIsSecondary: true,
     onClaim: fn(),
     onRelease: fn(),
     onMarkDone: fn(),

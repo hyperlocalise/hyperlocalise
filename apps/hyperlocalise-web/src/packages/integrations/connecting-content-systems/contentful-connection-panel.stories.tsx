@@ -89,20 +89,20 @@ export const NotConnected: Story = {
     form: { ...form, spaceId: "", contentTypeIds: [] },
     contentTypes: { isLoading: false, error: null },
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await expect(await canvas.findByRole("button", { name: "Save connection" })).toBeDisabled();
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await expect(await screen.findByRole("button", { name: "Save connection" })).toBeDisabled();
   },
 };
 
 export const Connected: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Post" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Post" }));
     await expect(args.onFormChange).toHaveBeenCalledWith(
       expect.objectContaining({ contentTypeIds: ["page", "post"] }),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Update connection" }));
+    await userEvent.click(screen.getByRole("button", { name: "Update connection" }));
     await expect(args.onSave).toHaveBeenCalled();
   },
 };
@@ -110,31 +110,31 @@ export const Connected: Story = {
 /** The secret of a new webhook is shown once. */
 export const NewWebhook: Story = {
   args: { webhookSecret: "example-secret" },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText(/example-secret/)).toBeVisible());
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText(/example-secret/)).toBeVisible());
   },
 };
 
 export const ContentTypesLoading: Story = {
   args: { contentTypes: { isLoading: true, error: null } },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
   },
 };
 
 export const ContentTypesFailed: Story = {
   args: { contentTypes: { isLoading: false, error: new Error("Contentful rejected the token.") } },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("Contentful rejected the token.")).toBeVisible());
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("Contentful rejected the token.")).toBeVisible());
   },
 };
 
 export const Disconnect: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect Contentful" }));
     await waitFor(() => expect(args.onDisconnect).toHaveBeenCalled());
   },
@@ -152,11 +152,11 @@ export const LastTestFailed: Story = {
       validationMessage: "Contentful didn't accept the token.",
     },
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Couldn't connect")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Reconnect" }));
+  play: async () => {
+    await expect(screen.getByText("Couldn't connect")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
     await waitFor(() =>
-      expect(canvas.getByText("Contentful didn't accept the token.")).toBeVisible(),
+      expect(screen.getByText("Contentful didn't accept the token.")).toBeVisible(),
     );
   },
 };

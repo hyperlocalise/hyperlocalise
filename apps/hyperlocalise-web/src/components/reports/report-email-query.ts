@@ -13,6 +13,7 @@
 import type { ReportQuery } from "@/lib/go-svc/go-svc-reports-api";
 import type { ReportEmailReport } from "@/packages/reports/emailing-reports/report-email-view";
 import type { ReportsUrlState } from "@/packages/reports/filtering-reports/reports-url-state";
+import type { ReportWeekStart } from "@/packages/reports/measuring-work/report-units";
 
 import {
   activityQuery,
@@ -30,8 +31,9 @@ export function reportEmailQuery(
   report: ReportEmailReport,
   state: ReportsUrlState,
   today: string,
+  weekStart?: ReportWeekStart,
 ): ReportQuery {
-  const input = { organizationSlug, state, today, startedDay: null };
+  const input = { organizationSlug, state, today, startedDay: null, weekStart };
   switch (report) {
     case "activity":
       return activityQuery(input);

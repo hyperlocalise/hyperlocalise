@@ -49,6 +49,8 @@ type Story = StoryObj<typeof meta>;
 
 export const AbTest: Story = {
   parameters: {
+    // Each card saves on its own, and this story leaves three of them unsaved.
+    oneSolidButton: false,
     nextjs: {
       appDirectory: true,
       navigation: {

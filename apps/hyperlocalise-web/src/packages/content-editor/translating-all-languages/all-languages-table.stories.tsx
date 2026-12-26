@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { CSSProperties } from "react";
+import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 
@@ -193,6 +194,25 @@ export const Empty: Story = { args: { segments: [] } };
 
 /** A plural kept as a key per form has a line for each form. */
 export const PluralForms: Story = { args: { segments: pluralForms } };
+
+/** The workspace root sets the density and the person's text size. */
+const atDoubleSize: Decorator = (Story) => (
+  <div
+    data-density="compact"
+    className="flex h-full min-h-0 flex-col"
+    style={{ "--editor-text-scale": 2 } as CSSProperties}
+  >
+    <Story />
+  </div>
+);
+
+/** Rows are as high as their text at 200%. */
+export const LargerText: Story = { args: { textSize: 200 }, decorators: [atDoubleSize] };
+
+export const LargerPluralForms: Story = {
+  args: { textSize: 200, segments: pluralForms },
+  decorators: [atDoubleSize],
+};
 
 /** The field opens over the cell, and Escape closes it again. */
 export const OpenCell: Story = {

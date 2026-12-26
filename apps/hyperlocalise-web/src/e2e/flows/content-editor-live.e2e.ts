@@ -35,6 +35,7 @@ import { contentEditorRejectionMessages } from "@/components/content-editor/proj
 import { contentEditorSegmentActionsMessages } from "../../packages/content-editor/changing-strings/string-actions.messages";
 import { contentEditorWorkspaceMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorSyncStatusMessages as syncMessages } from "@/packages/content-editor/showing-unsent-edits/unsent-edits.messages";
+import { connectionSignMessages } from "@/packages/workspace/showing-connection/showing-connection.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
@@ -110,6 +111,7 @@ const shows = (page: Page, sourceText: string, text: string, options = LIVE) =>
 const button = (scope: Page | Locator, message: MessageDescriptor) =>
   scope.getByRole("button", { name: uiText(message), exact: true });
 const notice = (page: Page) => page.getByTestId("content-editor-conflict-notice");
+const connectionSign = (page: Page) => page.getByTestId("connection-sign");
 const syncStatus = (page: Page) => page.getByTestId("content-editor-sync-status");
 const marker = (scope: Page | Locator) =>
   scope.locator('[data-slot="presence-marker"]').filter({ hasText: TESS });
@@ -249,9 +251,7 @@ describe("two people in one file, live", () => {
         await typeTranslation(tess, editorRow(tess, PAY), "Payer maintenant");
         await typeTranslation(page, editorRow(page, PAY), "Régler");
         await visible(
-          page.getByRole("status").filter({
-            hasText: uiText(presenceMessages.alsoEditing, { names: TESS, count: 1 }),
-          }),
+          page.getByText(uiText(presenceMessages.alsoEditing, { names: TESS, count: 1 })),
         );
         await picture(page, "06-both-editing");
 
@@ -259,7 +259,6 @@ describe("two people in one file, live", () => {
         await pressSave(editorRow(tess, PAY));
         await visible(notice(page).filter({ hasText: uiText(conflictMessages.changed) }));
         expect(await rowText(editorRow(page, PAY))).toBe("Régler");
-        await button(notice(page), conflictMessages.viewNew).click();
         await visible(notice(page).getByText("Payer maintenant"));
         await picture(page, "07-changed-under-a-draft");
 
@@ -292,11 +291,11 @@ describe("two people in one file, live", () => {
         // 10. The connection drops. A save shows at once and waits in the browser.
         await openRow(editorRow(page, TITLE));
         await connection.down();
-        await visible(syncStatus(page).getByRole("button"), UI);
+        await visible(connectionSign(page).getByRole("button"), UI);
         await save(page, TITLE, "Mon panier");
         await visible(
-          syncStatus(page).getByRole("button", {
-            name: uiText(syncMessages.offlineUnsynced, { count: 1 }),
+          connectionSign(page).getByRole("button", {
+            name: uiText(connectionSignMessages.kept, { count: 1 }),
           }),
         );
         await save(page, HELP, "Assistance");
@@ -329,7 +328,7 @@ describe("two people in one file, live", () => {
         await save(page, TITLE, "Le panier");
         await stored("cart.title", "Le panier");
         await connection.reconnect();
-        await syncStatus(page)
+        await connectionSign(page)
           .getByRole("button")
           .waitFor({ state: "detached", ...UI });
         const titles = (await readRevisions(file.keyIds["cart.title"]!)).map(({ text }) => text);

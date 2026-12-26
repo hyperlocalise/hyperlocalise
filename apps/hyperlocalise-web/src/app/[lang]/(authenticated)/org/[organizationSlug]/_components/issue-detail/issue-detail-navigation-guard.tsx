@@ -248,6 +248,8 @@ export function IssueDetailNavigationGuard({
           setConfirmOpen(true);
         }}
       >
+        {/* Three answers, and Discard and Save act on the press, before the field below is left. */}
+        {/* oxlint-disable-next-line hyperlocalise/dialog-shape */}
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>

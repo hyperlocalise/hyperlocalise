@@ -745,6 +745,7 @@ export function ProjectOverviewLanguages({
                 disabled={selectedCount === 0}
                 onClick={selection.onConfirm}
               >
+                {/* oxlint-disable-next-line hyperlocalise/ai-button-cost -- It opens the dialog that shows the cost. */}
                 <UnicornIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.translateSelected} />
               </Button>
@@ -865,6 +866,7 @@ export function ProjectOverviewLanguages({
         <>
           {/* Desktop table */}
           <Box hideBelow="small">
+            {/* oxlint-disable-next-line hyperlocalise/table-phone-layout -- phones get the list below */}
             <Table
               frame="card"
               minWidth="large"

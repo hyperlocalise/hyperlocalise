@@ -10,10 +10,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 
+import type { CatBilingualImportHandler } from "./bilingual-import";
 import { ContentEditorImportDialog } from "./import-dialog";
+
+const importMostRows: CatBilingualImportHandler = async () => ({
+  matched: 142,
+  imported: 131,
+  unchanged: 4,
+  skipped: 7,
+  files: 1,
+  tagMismatch: 2,
+  tagMismatchKeys: ["checkout.terms.link", "checkout.cart.summary.free-shipping-threshold"],
+  keptApproved: 4,
+  qaMustFix: 1,
+  qaMustFixKeys: ["checkout.pay"],
+});
 
 const meta = {
   title: "Content editor/Queue/Import bilingual file",
@@ -22,18 +37,7 @@ const meta = {
     open: true,
     onOpenChange: () => undefined,
     locale: "fr-FR",
-    onImport: async () => ({
-      matched: 142,
-      imported: 131,
-      unchanged: 4,
-      skipped: 7,
-      files: 1,
-      tagMismatch: 2,
-      tagMismatchKeys: ["checkout.terms.link", "checkout.cart.summary.free-shipping-threshold"],
-      keptApproved: 4,
-      qaMustFix: 1,
-      qaMustFixKeys: ["checkout.pay"],
-    }),
+    onImport: importMostRows,
   },
 } satisfies Meta<typeof ContentEditorImportDialog>;
 
@@ -57,6 +61,29 @@ export const Empty: Story = {
 };
 
 export const FilePicked: Story = { play: pickFile };
+
+/** The outline follows the bytes. The dialog stays until the server has read the file. */
+export const Uploading: Story = {
+  render: function ImportingFile(args) {
+    const [isImporting, setIsImporting] = useState(false);
+    return (
+      <ContentEditorImportDialog
+        {...args}
+        isImporting={isImporting}
+        onImport={(file, _status, _protections, onSent) => {
+          setIsImporting(true);
+          onSent?.(file.size / 2, file.size);
+          return new Promise(() => undefined);
+        }}
+      />
+    );
+  },
+  play: async () => {
+    await pickFile();
+    await userEvent.click(screen.getByRole("button", { name: "Import" }));
+    await waitFor(() => expect(screen.getByText(/ of 17 B \u00b7 50%$/)).toBeVisible());
+  },
+};
 
 /** It stays open and names the rows it did not save. */
 export const SomeRowsNotSaved: Story = {

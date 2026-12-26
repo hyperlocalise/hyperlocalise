@@ -15,6 +15,7 @@ import { Row } from "@/components/ui/layout/row";
 import type { ReactNode } from "react";
 import type { IntlShape } from "react-intl";
 
+import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
@@ -46,6 +47,7 @@ export type ApiJob = {
   outcomePayload: unknown;
   reviewCriteria: string | null;
   reviewTargetLocale: string | null;
+  reviewConfig?: unknown;
   syncConnectorKind: string | null;
   syncDirection: string | null;
   assetType: string | null;
@@ -65,6 +67,8 @@ export type ApiJob = {
   externalSyncState: string | null;
   sourceFilename?: string | null;
   sourcePath?: string | null;
+  /** Values of the workspace's own fields, by field ID. Native jobs only. */
+  customFieldValues?: CustomFieldValues;
 };
 
 export type JobRow = ApiJob & {
@@ -240,7 +244,12 @@ export function formatJobKind(job: ApiJob, intl?: IntlShape) {
 
 export function jobMatchesFilters(
   job: JobRow,
-  input: { search: string; statusFilter: JobsStatusFilter },
+  input: {
+    search: string;
+    statusFilter: JobsStatusFilter;
+    /** What the workspace's own fields say about the job. */
+    fieldText?: string;
+  },
 ) {
   const matchesStatus = input.statusFilter === "all" || job.status === input.statusFilter;
   const matchesSearch =
@@ -255,6 +264,7 @@ export function jobMatchesFilters(
       job.lastError,
       ...getJobTargetLocaleIds(job),
       assignees(job),
+      input.fieldText,
       // The name may come from a title, so the file name is searched on its own too.
       nativeJobSourceFileDisplayLabel({
         inputPayload: job.inputPayload,

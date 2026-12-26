@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { PageActions } from "@/components/ui/page-actions";
 import { SearchField } from "@/components/ui/search-field";
 import {
   ViewToolbar,
@@ -46,6 +47,7 @@ import { ListPagination } from "@/packages/workspace/paging-lists/list-paginatio
 import { paginate } from "@/packages/workspace/paging-lists/paginate";
 import { createFlagDialogMessages } from "@/packages/hyperlab/editing-flags/create-flag-dialog.messages";
 
+import { audienceLibraryMessages } from "../audience-library.messages";
 import { libraryMessages as messages } from "./library.messages";
 
 type LibraryItem = { id: string; updatedAt: string; usage?: HyperlabUsage };
@@ -234,7 +236,7 @@ export function HyperlabLibrary<T extends LibraryItem>({
               orderDirection={descending ? "desc" : "asc"}
               onOrderDirectionToggle={() => setDescending((value) => !value)}
             />
-            {createAction}
+            {createAction ? <PageActions>{createAction}</PageActions> : null}
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters
@@ -256,7 +258,9 @@ export function HyperlabLibrary<T extends LibraryItem>({
         />
       ) : (
         <>
-          <HyperlabTable headers={headers}>{current.items.map(renderRow)}</HyperlabTable>
+          <HyperlabTable rows="stack" headers={headers}>
+            {current.items.map(renderRow)}
+          </HyperlabTable>
           <ListPagination page={current} onPageChange={setPage} />
         </>
       )}
@@ -270,7 +274,7 @@ export function HyperlabLibrary<T extends LibraryItem>({
 export function UpdatedCell({ value }: { value: string }) {
   const intl = useIntl();
   return (
-    <HyperlabTableCell>
+    <HyperlabTableCell label={<FormattedMessage {...audienceLibraryMessages.columnUpdated} />}>
       <time dateTime={value} className="whitespace-nowrap">
         {intl.formatDate(value, { dateStyle: "medium" })}
       </time>
@@ -280,7 +284,7 @@ export function UpdatedCell({ value }: { value: string }) {
 
 export function ChevronCell() {
   return (
-    <HyperlabTableCell width="icon" tone="subtlest">
+    <HyperlabTableCell width="icon" tone="subtlest" stackAtEnd>
       <CaretRightIcon aria-hidden className="rtl:rotate-180" />
     </HyperlabTableCell>
   );

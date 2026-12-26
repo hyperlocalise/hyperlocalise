@@ -43,7 +43,7 @@ const SUBJECT_TITLE_LENGTH = 80;
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 /** A title for a subject line: one line, and never longer than a mail app shows. */
-function subjectTitle(title: string): string {
+export function oneLineTitle(title: string): string {
   const characters = [...segmenter.segment(title.replaceAll(/\s+/g, " ").trim())];
   if (characters.length <= SUBJECT_TITLE_LENGTH) {
     return characters.map(({ segment }) => segment).join("");
@@ -74,8 +74,22 @@ export function createEmailCopy(reader: EmailReader = DEFAULT_EMAIL_READER) {
     locale: reader.locale,
     /** The subject line and the heading: what happened when it is one thing, else how many. */
     subject: (items: EmailNotificationItem[]) =>
-      items.length === 1 ? oneSubject(intl, items[0]!) : unreadHeading(intl, items.length),
+      items.length === 1
+        ? (items[0]!.ownText?.subject ?? oneSubject(intl, items[0]!))
+        : unreadHeading(intl, items.length),
+    /** Fills in `{{due}}` in a workspace's own words. */
+    due: (item: EmailNotificationItem) =>
+      item.dueAt
+        ? date(item.dueAt)
+        : intl.formatMessage({
+            defaultMessage: "no due date",
+            id: "3ExbUn84Fu",
+            description:
+              "Stands for the due date of a job without one, inside a sentence of a notification email",
+          }),
     summary: (item: EmailNotificationItem) => summaryOf(intl, item, date),
+    /** How much a new task is and when it is due, under its summary. Null for the others. */
+    detail: (item: EmailNotificationItem) => newTaskDetail(intl, item, date),
     /** Who did what, for the updates that have no summary. */
     sentence: <T>(item: EmailNotificationItem, tags: SentenceTags<T>) =>
       sentenceOf(intl as unknown as IntlShape<T>, item, tags),
@@ -138,8 +152,8 @@ export function emailSubjectLabel(
       });
     case "job":
       return intl.formatMessage({
-        defaultMessage: "Task",
-        id: "tVdrUFDlz9",
+        defaultMessage: "Job",
+        id: "kE6DK2rXEZ",
         description: "Kind of thing a notification email is about, shown before its name",
       });
     case "string":
@@ -221,8 +235,8 @@ export function emailSubjectLabel(
 
 /** Names the task, string or other thing, so that the email can be told from others in a list. */
 function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
-  const title = subjectTitle(item.issueTitle);
-  const actor = subjectTitle(item.actorName);
+  const title = oneLineTitle(item.issueTitle);
+  const actor = oneLineTitle(item.actorName);
   switch (item.type) {
     case "comment":
       return intl.formatMessage(
@@ -231,6 +245,15 @@ function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
           id: "6JUZkQ/AF+",
           description:
             "Subject of an email about one notification. title is the name of the issue or string",
+        },
+        { actor, title },
+      );
+    case "comment_resolved":
+      return intl.formatMessage(
+        {
+          defaultMessage: "{actor} resolved the comments on {title}",
+          id: "BbeEfYHZgv",
+          description: "Subject of an email about one notification. title is the string",
         },
         { actor, title },
       );
@@ -304,9 +327,9 @@ function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
     case "job_assigned":
       return intl.formatMessage(
         {
-          defaultMessage: "New task: {title}",
-          id: "+iSOU2LFOn",
-          description: "Subject of an email about one notification. title is the name of the task",
+          defaultMessage: "New job for you: {title}",
+          id: "L1sjKFlLUH",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { title },
       );
@@ -314,8 +337,8 @@ function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
       return intl.formatMessage(
         {
           defaultMessage: "Ready for your review: {title}",
-          id: "oI1XjHCaAt",
-          description: "Subject of an email about one notification. title is the name of the task",
+          id: "6cV9BFD5J5",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { title },
       );
@@ -323,71 +346,71 @@ function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
       return intl.formatMessage(
         {
           defaultMessage: "You can start now: {title}",
-          id: "ZgfQlsCv+N",
-          description: "Subject of an email about one notification. title is the name of the task",
+          id: "0XVfKIkLCz",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { title },
       );
     case "job_available":
       return intl.formatMessage(
         {
-          defaultMessage: "Task you can claim: {title}",
-          id: "Tx80NN/798",
-          description: "Subject of an email about one notification. title is the name of the task",
+          defaultMessage: "Job you can claim: {title}",
+          id: "+CT3Es3g5W",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { title },
       );
     case "job_unclaimed":
       return intl.formatMessage(
         {
-          defaultMessage: "Nobody has claimed this task yet: {title}",
-          id: "KUhLZUSEmc",
-          description: "Subject of an email about one notification. title is the name of the task",
+          defaultMessage: "Nobody has claimed this job yet: {title}",
+          id: "CGQ8Na/6OB",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { title },
       );
     case "job_declined":
       return intl.formatMessage(
         {
-          defaultMessage: "{actor} declined a task: {title}",
-          id: "OJbgzFMoZG",
-          description: "Subject of an email about one notification. title is the name of the task",
+          defaultMessage: "{actor} declined a job: {title}",
+          id: "iHiTgxlMPp",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { actor, title },
       );
     case "job_completed":
       return intl.formatMessage(
         {
-          defaultMessage: "Task done: {title}",
-          id: "nFa1GhgQce",
-          description: "Subject of an email about one notification. title is the name of the task",
+          defaultMessage: "Job done: {title}",
+          id: "ZvGARDPPcM",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { title },
       );
     case "job_cancelled":
       return intl.formatMessage(
         {
-          defaultMessage: "Task cancelled: {title}",
-          id: "BA8SLAfo7a",
-          description: "Subject of an email about one notification. title is the name of the task",
+          defaultMessage: "Job cancelled: {title}",
+          id: "CHtykfU0pj",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { title },
       );
     case "job_due_soon":
       return intl.formatMessage(
         {
-          defaultMessage: "Task due within a day: {title}",
-          id: "3/UmeiyVlZ",
-          description: "Subject of an email about one notification. title is the name of the task",
+          defaultMessage: "Job due within a day: {title}",
+          id: "E/wkY7LZ/j",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { title },
       );
     case "job_overdue":
       return intl.formatMessage(
         {
-          defaultMessage: "Task overdue: {title}",
-          id: "rj9XZNSa4/",
-          description: "Subject of an email about one notification. title is the name of the task",
+          defaultMessage: "Job overdue: {title}",
+          id: "hECbbTkqhV",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { title },
       );
@@ -396,36 +419,36 @@ function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
         ? intl.formatMessage(
             {
               defaultMessage: "New due date: {title}",
-              id: "pOT9PMSk5C",
+              id: "eLZw/PJf1+",
               description:
-                "Subject of an email about one notification. title is the name of the task",
+                "Subject of an email about one notification. title is the name of the job",
             },
             { title },
           )
         : intl.formatMessage(
             {
               defaultMessage: "No due date any more: {title}",
-              id: "IkEfem3gqI",
+              id: "6G1vHXtHLp",
               description:
-                "Subject of an email about one notification. title is the name of the task",
+                "Subject of an email about one notification. title is the name of the job",
             },
             { title },
           );
     case "job_marked_urgent":
       return intl.formatMessage(
         {
-          defaultMessage: "Urgent task: {title}",
-          id: "BX8IOAKJ6Y",
-          description: "Subject of an email about one notification. title is the name of the task",
+          defaultMessage: "Urgent job: {title}",
+          id: "A6eZv28yOj",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { title },
       );
     case "job_late":
       return intl.formatMessage(
         {
-          defaultMessage: "{actor} is late with a task: {title}",
-          id: "rs+qcii16w",
-          description: "Subject of an email about one notification. title is the name of the task",
+          defaultMessage: "{actor} is late with a job: {title}",
+          id: "3oPQFl3SDG",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { actor, title },
       );
@@ -433,8 +456,8 @@ function oneSubject(intl: IntlShape, item: EmailNotificationItem): string {
       return intl.formatMessage(
         {
           defaultMessage: "Job failed: {title}",
-          id: "ZFb3IQxrTB",
-          description: "Subject of an email about one notification. title is the name of the task",
+          id: "su1NoayBB1",
+          description: "Subject of an email about one notification. title is the name of the job",
         },
         { title },
       );
@@ -631,12 +654,21 @@ function sentenceOf<T>(
           )
         : intl.formatMessage(
             {
-              defaultMessage: "<name>{actor}</name> <link>commented on</link> the issue",
-              id: "X7roJuEDtJ",
+              defaultMessage: "<name>{actor}</name> <link>commented on</link> the query",
+              id: "QQTwg46N3/",
               description: "Line of a notification email. The words in link open the notification",
             },
             values,
           );
+    case "comment_resolved":
+      return intl.formatMessage(
+        {
+          defaultMessage: "<name>{actor}</name> <link>resolved the comments on</link> the string",
+          id: "cFWFdAPx+3",
+          description: "Line of a notification email. The words in link open the notification",
+        },
+        values,
+      );
     case "mentioned":
       return isAboutString(item)
         ? intl.formatMessage(
@@ -649,8 +681,8 @@ function sentenceOf<T>(
           )
         : intl.formatMessage(
             {
-              defaultMessage: "<name>{actor}</name> <link>mentioned you in</link> the issue",
-              id: "FHWTKUUO9m",
+              defaultMessage: "<name>{actor}</name> <link>mentioned you in</link> the query",
+              id: "d3WHhLr4Q/",
               description: "Line of a notification email. The words in link open the notification",
             },
             values,
@@ -658,8 +690,8 @@ function sentenceOf<T>(
     case "assigned":
       return intl.formatMessage(
         {
-          defaultMessage: "<name>{actor}</name> <link>assigned the issue to you</link>",
-          id: "e8aiVw9pSa",
+          defaultMessage: "<name>{actor}</name> <link>assigned the query to you</link>",
+          id: "EyVlObOHa0",
           description: "Line of a notification email. The words in link open the notification",
         },
         values,
@@ -758,76 +790,76 @@ function summaryOf(
       });
     case "job_assigned":
       return intl.formatMessage({
-        defaultMessage: "You have a new task.",
-        id: "3tA4382AdW",
+        defaultMessage: "You were given a new job.",
+        id: "6M6uduDLNN",
         description: "Line of a notification email",
       });
     case "job_ready_for_review":
       return intl.formatMessage({
-        defaultMessage: "A task is ready for your review.",
-        id: "QZYy+UDP73",
+        defaultMessage: "A job is ready for your review.",
+        id: "j3MHaU2/k/",
         description: "Line of a notification email",
       });
     case "job_opened":
       return intl.formatMessage({
-        defaultMessage: "The task before this one is done. You can start now.",
-        id: "v6nBcyfnup",
+        defaultMessage: "The job before this one is done. You can start now.",
+        id: "7TghbiddTn",
         description: "Line of a notification email",
       });
     case "job_available":
       return intl.formatMessage({
-        defaultMessage: "You can claim this task. The first to claim it does it.",
-        id: "+GS8rk+ZSR",
+        defaultMessage: "You can claim this job. The first to claim it does it.",
+        id: "PyHvBXgmQk",
         description: "Line of a notification email",
       });
     case "job_unclaimed":
       return intl.formatMessage({
         defaultMessage:
-          "Nobody has claimed this task yet. Give it to someone, or remind the people who can claim it.",
-        id: "5HoGmq8hOY",
+          "Nobody has claimed this job yet. Give it to someone, or remind the people who can claim it.",
+        id: "g7FCzqsGVY",
         description: "Line of a notification email",
       });
     case "job_declined":
       return item.excerpt
         ? intl.formatMessage(
             {
-              defaultMessage: "{actor} declined this task: {reason}",
-              id: "+0x6ykO6uT",
+              defaultMessage: "{actor} declined this job: {reason}",
+              id: "ZKWtZ2zeMj",
               description: "Line of a notification email",
             },
             { actor, reason: item.excerpt },
           )
         : intl.formatMessage(
             {
-              defaultMessage: "{actor} declined this task. Give it to someone else.",
-              id: "Xn3+u56GLt",
+              defaultMessage: "{actor} declined this job. Give it to someone else.",
+              id: "/AFqEmPjlO",
               description: "Line of a notification email",
             },
             { actor },
           );
     case "job_completed":
       return intl.formatMessage({
-        defaultMessage: "This task is marked done.",
-        id: "+UAcccy/Ss",
+        defaultMessage: "This job is marked done.",
+        id: "k/l5+sgOgE",
         description: "Line of a notification email",
       });
     case "job_cancelled":
       return intl.formatMessage({
         defaultMessage:
-          "This task was cancelled. Tasks that come after it keep waiting until they are cancelled too, or this task is deleted.",
-        id: "1xccskJ0jG",
+          "This job was cancelled. Jobs that come after it keep waiting until they are cancelled too, or this job is deleted.",
+        id: "MSa3MGcRFQ",
         description: "Line of a notification email",
       });
     case "job_due_soon":
       return intl.formatMessage({
-        defaultMessage: "This task is due within a day.",
-        id: "VTBvMYl0/x",
+        defaultMessage: "This job is due within a day.",
+        id: "KaVvRfhsGu",
         description: "Line of a notification email",
       });
     case "job_overdue":
       return intl.formatMessage({
-        defaultMessage: "This task is past its due date.",
-        id: "FPp4ZiG+b+",
+        defaultMessage: "This job is past its due date.",
+        id: "r2i0+76UTH",
         description: "Line of a notification email",
       });
     case "job_due_changed":
@@ -837,8 +869,8 @@ function summaryOf(
     case "job_late":
       return intl.formatMessage(
         {
-          defaultMessage: "{actor} has not finished this task, and it is past its due date.",
-          id: "M1GZKRIFvD",
+          defaultMessage: "{actor} has not finished this job, and it is past its due date.",
+          id: "EAUi8ZdkmC",
           description: "Line of a notification email",
         },
         { actor },
@@ -984,6 +1016,7 @@ function summaryOf(
         description: "Line of a notification email",
       });
     case "comment":
+    case "comment_resolved":
     case "mentioned":
     case "assigned":
     case "assignee_changed":
@@ -999,6 +1032,52 @@ function summaryOf(
   }
 }
 
+function newTaskDetail(
+  intl: IntlShape,
+  { type, wordCount, dueAt }: EmailNotificationItem,
+  date: (value: string) => string,
+): string | null {
+  switch (type) {
+    case "job_assigned":
+    case "job_ready_for_review":
+    case "job_opened":
+    case "job_available":
+      break;
+    default:
+      return null;
+  }
+  if (wordCount && dueAt) {
+    return intl.formatMessage(
+      {
+        defaultMessage: "{count, plural, one {# word} other {# words}}, due {date}",
+        id: "kGd3GVA74a",
+        description: "Size and due date of a new job, on its own line of a notification email",
+      },
+      { count: wordCount, date: date(dueAt) },
+    );
+  }
+  if (wordCount) {
+    return intl.formatMessage(
+      {
+        defaultMessage: "{count, plural, one {# word} other {# words}}",
+        id: "VwqPrvz2Iw",
+        description: "Size of a new job without a due date, on its own line of an email",
+      },
+      { count: wordCount },
+    );
+  }
+  return dueAt
+    ? intl.formatMessage(
+        {
+          defaultMessage: "Due {date}",
+          id: "lb+VbRk0js",
+          description: "Due date of a new job, on its own line of a notification email",
+        },
+        { date: date(dueAt) },
+      )
+    : null;
+}
+
 function dueDateChangeSummary(
   intl: IntlShape,
   { dueAt, previousDueAt }: EmailNotificationItem,
@@ -1006,24 +1085,24 @@ function dueDateChangeSummary(
 ): string {
   if (!dueAt) {
     return intl.formatMessage({
-      defaultMessage: "This task no longer has a due date.",
-      id: "lfi6eX5VZY",
+      defaultMessage: "This job no longer has a due date.",
+      id: "57ScRYSQdE",
       description: "Line of a notification email",
     });
   }
   return previousDueAt
     ? intl.formatMessage(
         {
-          defaultMessage: "This task is now due {date}. It was due {previousDate}.",
-          id: "5wBs4qhNwG",
+          defaultMessage: "This job is now due {date}. It was due {previousDate}.",
+          id: "3x46l37GhW",
           description: "Line of a notification email",
         },
         { date: date(dueAt), previousDate: date(previousDueAt) },
       )
     : intl.formatMessage(
         {
-          defaultMessage: "This task is now due {date}.",
-          id: "Zn8PO07dK8",
+          defaultMessage: "This job is now due {date}.",
+          id: "xbo9S7N+xd",
           description: "Line of a notification email",
         },
         { date: date(dueAt) },
@@ -1034,16 +1113,16 @@ function urgentSummary(intl: IntlShape, { urgentFiles = [] }: EmailNotificationI
   const [file] = urgentFiles;
   if (!file) {
     return intl.formatMessage({
-      defaultMessage: "This task is now urgent. Please do it first.",
-      id: "xJ9lKetE0I",
+      defaultMessage: "This job is now urgent. Please do it first.",
+      id: "P72jPiJTS7",
       description: "Line of a notification email",
     });
   }
   return urgentFiles.length === 1
     ? intl.formatMessage(
         {
-          defaultMessage: "{file} in this task is now urgent. Please do it first.",
-          id: "9MQ5fNruU2",
+          defaultMessage: "{file} in this job is now urgent. Please do it first.",
+          id: "jl6QyJYgYL",
           description: "Line of a notification email",
         },
         { file },
@@ -1051,8 +1130,8 @@ function urgentSummary(intl: IntlShape, { urgentFiles = [] }: EmailNotificationI
     : intl.formatMessage(
         {
           defaultMessage:
-            "{count, plural, one {# file in this task is urgent. Please do it first.} other {# files in this task are urgent. Please do them first.}}",
-          id: "F1tiY6nsdz",
+            "{count, plural, one {# file in this job is urgent. Please do it first.} other {# files in this job are urgent. Please do them first.}}",
+          id: "8LGQXlwivP",
           description: "Line of a notification email",
         },
         { count: urgentFiles.length },

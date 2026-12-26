@@ -12,6 +12,7 @@
  */
 import type { IntlShape } from "@formatjs/intl";
 
+import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
 import { parseProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
@@ -56,6 +57,8 @@ export type ApiProject = {
   icon?: unknown;
   dueAt?: string | Date | null;
   sourceLocaleLocked?: boolean;
+  isPinned?: boolean;
+  customFieldValues?: CustomFieldValues;
 };
 
 function createProjectKey(project: ApiProject) {
@@ -133,5 +136,7 @@ export function mapProjectToListRow(project: ApiProject, intl?: ProjectListIntl)
     icon: parseProjectIcon(project.icon),
     dueAt: normalizeIsoTimestamp(project.dueAt),
     sourceLocaleLocked: project.sourceLocaleLocked === true,
+    isPinned: project.isPinned === true,
+    ...(project.customFieldValues ? { customFieldValues: project.customFieldValues } : {}),
   };
 }

@@ -26,6 +26,11 @@ export const memoryRowActionsMessages = defineMessages({
     id: "/owII4/l/0",
     description: "Menu item that opens a translation memory",
   },
+  openInTms: {
+    defaultMessage: "Open in {provider}",
+    id: "KcRRcZBSd/",
+    description: "Menu item that opens a translation memory in its TMS, such as Crowdin",
+  },
   rename: {
     defaultMessage: "Rename",
     id: "PDZ1QzSEaE",

@@ -18,11 +18,12 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
-import { app } from "@/api/app";
+import { createApp } from "@/api/app";
 import { refuseVendorUnlessAllowed } from "@/api/auth/vendor-access";
 import type { WorkosAuthIdentity } from "@/api/auth/workos";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
+import { createStoredFile } from "@/lib/file-storage/records";
 import {
   findOwnedFileTask,
   resolveTaskRouteProjectAccess,
@@ -36,6 +37,7 @@ import {
   loadContentEditorSegmentConcordance,
 } from "@/lib/translation/content-editor-core";
 
+import { createMemoryFileStorageAdapter } from "../file/file.fixture";
 import { insertStoredSourceFile } from "../public-jobs/public-jobs.fixture";
 import { createProjectTestFixture } from "./project.fixture";
 
@@ -78,6 +80,8 @@ vi.mock("@/lib/translation/content-editor-core", async (importOriginal) => {
 });
 
 const fixture = createProjectTestFixture();
+const fileStorageAdapter = createMemoryFileStorageAdapter();
+const app = createApp({ fileStorageAdapter });
 
 beforeAll(async () => {
   await db.$client.query("select 1");
@@ -251,6 +255,47 @@ async function setUp(
   };
 }
 
+/** Gives the project a glossary with one concept, "Hello", that has a French term. */
+async function addHelloGlossary(
+  s: Awaited<ReturnType<typeof setUp>>,
+  values: Partial<typeof schema.glossaries.$inferInsert> = {},
+) {
+  const [glossary] = await db
+    .insert(schema.glossaries)
+    .values({
+      organizationId: s.project.organizationId,
+      name: "Product terms",
+      sourceLocale: "en-US",
+      status: "active",
+      ...values,
+    })
+    .returning({ id: schema.glossaries.id });
+  await db.insert(schema.projectGlossaries).values({
+    organizationId: s.project.organizationId,
+    projectId: s.project.id,
+    glossaryId: glossary!.id,
+    priority: 0,
+  });
+  const [concept] = await db
+    .insert(schema.glossaryConcepts)
+    .values({ glossaryId: glossary!.id, primaryTerm: "Hello", note: "Only on the first page" })
+    .returning({ id: schema.glossaryConcepts.id });
+  await db.insert(schema.glossaryTerms).values(
+    [
+      { locale: "en-US", term: "Hello" },
+      { locale: "fr-FR", term: "Bonjour" },
+    ].map((term) => ({
+      ...term,
+      glossaryId: glossary!.id,
+      conceptId: concept!.id,
+      sourceTerm: term.term,
+      targetTerm: term.term,
+      note: "Between us",
+    })),
+  );
+  return { glossaryId: glossary!.id, conceptId: concept!.id };
+}
+
 async function jobStatus(jobId: string) {
   const [job] = await db
     .select({ status: schema.jobs.status })
@@ -277,6 +322,78 @@ describe("the job routes for a vendor", () => {
   });
 });
 
+describe("pictures in comments", () => {
+  /** A picture in the comments of a file, stored as go-svc does. */
+  async function addPicture(
+    s: Awaited<ReturnType<typeof setUp>>,
+    metadata: Record<string, unknown>,
+    projectId: string | null = s.project.id,
+  ) {
+    const file = await createStoredFile({
+      organizationId: s.organization.id,
+      projectId,
+      role: "asset",
+      sourceKind: "editor_upload",
+      filename: "checkout.png",
+      contentType: "image/png",
+      content: Buffer.from("png"),
+      metadata,
+      adapter: fileStorageAdapter,
+    });
+    return async () => (await s.request("GET", `/files/${file.id}`)).status;
+  }
+  const inComment = (sourcePath: string, targetLocale: string) => ({
+    uploadSurface: "string_comment",
+    sourcePath,
+    targetLocale,
+  });
+
+  it.each(["vendor", "translator"] as const)(
+    "open for a %s through an open task on the file in the language",
+    async (role) => {
+      const s = await setUp(role);
+      const theirs = await addPicture(s, inComment("locales/app.json", "fr-FR"));
+      const otherLanguage = await addPicture(s, inComment("locales/app.json", "de-DE"));
+      const otherFile = await addPicture(s, inComment("locales/other.json", "fr-FR"));
+      expect(await theirs()).toBe(404);
+
+      const task = await s.addTask({ targetLocales: ["fr-FR"] });
+      expect(await theirs()).toBe(200);
+      expect(await otherLanguage()).toBe(404);
+      expect(await otherFile()).toBe(404);
+
+      await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, task));
+      expect(await theirs()).toBe(404);
+    },
+  );
+
+  it("are the only workspace files a vendor gets", async () => {
+    const s = await setUp("vendor");
+    await s.addTask();
+    // Without a project and an uploader, a file is open to every other member.
+    expect(await (await addPicture(s, {}, null))()).toBe(404);
+    expect(await (await addPicture(s, { uploadSurface: "markdown_editor" }))()).toBe(404);
+    expect((await s.request("POST", "/files", {})).status).toBe(403);
+  });
+
+  it("open for the project's team, and for the languages a project is shared in", async () => {
+    const s = await setUp("translator");
+    const french = await addPicture(s, inComment("locales/app.json", "fr-FR"));
+    const german = await addPicture(s, inComment("locales/app.json", "de-DE"));
+    await db.insert(schema.projectAccessGrants).values({
+      organizationId: s.organization.id,
+      projectId: s.project.id,
+      userId: s.personId,
+      role: "viewer",
+      locales: ["fr-FR"],
+    });
+    expect([await french(), await german()]).toEqual([200, 404]);
+
+    await s.joinProjectTeam();
+    expect([await french(), await german()]).toEqual([200, 200]);
+  });
+});
+
 describe("memory and glossary lookup", () => {
   it("answers a vendor for the languages of an open task, and nothing else", async () => {
     const s = await setUp("vendor");
@@ -291,6 +408,88 @@ describe("memory and glossary lookup", () => {
     expect((await s.lookUp("de-DE")).status).toBe(404);
     expect((await s.lookUp("fr-FR", "project_that_is_not_theirs")).status).toBe(404);
     expect((await s.lookUp("fr-FR", "ext:crowdin:123")).status).toBe(404);
+  });
+
+  it("shows a vendor a concept's note, and not the notes on its terms", async () => {
+    const s = await setUp("vendor");
+    await s.addTask({ targetLocales: ["fr-FR"] });
+    await addHelloGlossary(s, { icon: { type: "emoji", emoji: "🎨", color: "blush" } });
+    type Term = { text: string; note?: string };
+    const conceptsFor = async () => {
+      const response = await s.lookUp("fr-FR");
+      expect(response.status).toBe(200);
+      const { concordance } = (await response.json()) as {
+        concordance: {
+          glossaryConcepts: {
+            glossaryIcon?: unknown;
+            note?: string;
+            sourceTerms: Term[];
+            targetTerms: Term[];
+          }[];
+        };
+      };
+      return concordance.glossaryConcepts.map(
+        ({ glossaryIcon, note, sourceTerms, targetTerms }) => ({
+          glossaryIcon,
+          note,
+          terms: [...sourceTerms, ...targetTerms].map((term) => [term.text, term.note]),
+        }),
+      );
+    };
+
+    expect(await conceptsFor()).toEqual([
+      {
+        glossaryIcon: { type: "emoji", emoji: "🎨", color: "blush" },
+        note: "Only on the first page",
+        terms: [
+          ["Hello", undefined],
+          ["Bonjour", undefined],
+        ],
+      },
+    ]);
+  });
+
+  it("offers to change a term to the people who may change its glossary", async () => {
+    type Concept = { glossaryId: string; conceptId?: string; canEdit?: boolean };
+    const conceptFor = async (s: Awaited<ReturnType<typeof setUp>>, glossaryId: string) => {
+      const response = await s.lookUp("fr-FR");
+      expect(response.status).toBe(200);
+      const { concordance } = (await response.json()) as {
+        concordance: { glossaryConcepts: Concept[] };
+      };
+      return concordance.glossaryConcepts.find((concept) => concept.glossaryId === glossaryId);
+    };
+
+    const manager = await setUp("localization_manager");
+    const managed = await addHelloGlossary(manager);
+    expect(await conceptFor(manager, managed.glossaryId)).toMatchObject({
+      conceptId: managed.conceptId,
+      canEdit: true,
+    });
+
+    const translator = await setUp("translator");
+    await translator.joinProjectTeam();
+    const org = await addHelloGlossary(translator);
+    const team = await addHelloGlossary(translator, {
+      controlLevel: "team",
+      teamId: translator.project.teamId,
+    });
+    expect((await conceptFor(translator, org.glossaryId))?.canEdit).toBeUndefined();
+    expect((await conceptFor(translator, team.glossaryId))?.canEdit).toBe(true);
+
+    const reviewer = await setUp("reviewer");
+    await reviewer.joinProjectTeam();
+    const reviewed = await addHelloGlossary(reviewer, {
+      controlLevel: "team",
+      teamId: reviewer.project.teamId,
+    });
+    expect((await conceptFor(reviewer, reviewed.glossaryId))?.canEdit).toBeUndefined();
+
+    const vendor = await setUp("vendor", "translator");
+    await vendor.addTask({ targetLocales: ["fr-FR"] });
+    const shown = await conceptFor(vendor, (await addHelloGlossary(vendor)).glossaryId);
+    expect(shown?.canEdit).toBeUndefined();
+    expect(shown?.conceptId).toBeUndefined();
   });
 
   it("answers only for the text of a string in the task's file, so it cannot be used to browse", async () => {

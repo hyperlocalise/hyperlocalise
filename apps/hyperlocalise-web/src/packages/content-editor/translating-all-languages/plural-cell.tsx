@@ -270,6 +270,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
         data-status={status}
         className={cn(
           "relative row-span-full w-full ps-8 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          // oxlint-disable-next-line hyperlocalise/no-faded-content -- People asked to look at the other cells.
           dimmed && "opacity-35",
         )}
         aria-description={cellStatusLabel(intl, status)}
@@ -313,7 +314,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
                   dir="auto"
                   lang={text ? contentLang(locale) : undefined}
                   display="block"
-                  size="inherit"
+                  size="small"
                   minWidth="0"
                   lineClamp={1}
                   tone={text ? undefined : "subtle"}

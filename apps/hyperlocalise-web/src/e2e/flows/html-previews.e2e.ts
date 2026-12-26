@@ -185,6 +185,7 @@ describe("HTML previews", () => {
   useE2eBrowser();
 
   // @journey query.screenshot.html
+  // @journey query.screenshot.html.live
   it(
     "shows an uploaded screen next to its strings, with the translation in place",
     async () => {
@@ -212,7 +213,9 @@ describe("HTML previews", () => {
       // The page follows what a translator types, before it is saved.
       await typeTranslation(page, editorRow(page, PAY.sourceText), "Payer maintenant");
       await expectNodeText(frame, "pay", "Payer maintenant");
-      await button(preview, previewMessages.showSource).click();
+      await preview
+        .getByRole("radio", { name: uiText(previewMessages.showSource), exact: true })
+        .click();
       await expectNodeText(frame, "cart", CART.sourceText);
       await expectNodeText(frame, "pay", PAY.sourceText);
     },
@@ -220,6 +223,7 @@ describe("HTML previews", () => {
   );
 
   // @journey query.screenshot.html.fit
+  // @journey query.screenshot.html.live
   it(
     "says while typing whether the translation still fits where the screen shows it",
     async () => {

@@ -56,106 +56,106 @@ export const nativeJobDetailContentMessages = defineMessages({
     description: "Shown for two seconds under the page's buttons, after cancelling a job",
   },
   cancelledWithLaterSteps: {
-    defaultMessage: "Job cancelled, with {count, plural, one {# later task} other {# later tasks}}",
-    id: "RFntD5qvHr",
+    defaultMessage: "Job cancelled, with {count, plural, one {# later job} other {# later jobs}}",
+    id: "FfgZ4gPLjO",
     description:
-      "Shown for two seconds under the page's buttons, after cancelling a job and the tasks that came after it",
+      "Shown for two seconds under the page's buttons, after cancelling a job and the jobs that came after it",
   },
   taskReopened: {
-    defaultMessage: "Task reopened",
-    id: "QjloklQIJP",
+    defaultMessage: "Job reopened",
+    id: "GTTy5TryQx",
     description:
-      "Shown for two seconds under the page's buttons, after reopening a task that was marked done",
+      "Shown for two seconds under the page's buttons, after reopening a job that was marked done",
   },
   taskReopenedWithLaterSteps: {
     defaultMessage:
-      "{count, plural, one {Task reopened, # later task waits} other {Task reopened, # later tasks wait}}",
-    id: "Ecpzp1nMIU",
+      "{count, plural, one {Job reopened, # later job waits} other {Job reopened, # later jobs wait}}",
+    id: "iOndm8Ts6p",
     description:
-      "Shown for two seconds under the page's buttons, after reopening a task whose next steps had already opened and now wait again",
+      "Shown for two seconds under the page's buttons, after reopening a job whose next steps had already opened and now wait again",
   },
   laterStepFinished: {
     defaultMessage:
-      "A step after this task is already finished or cancelled, so the task can't be reopened.",
-    id: "1wCycbEDXe",
+      "A step after this job is already finished or cancelled, so the job can't be reopened.",
+    id: "UJd33EAs2A",
     description:
-      "Error toast when reopening a task whose next step was already finished or cancelled",
+      "Error toast when reopening a job whose next step was already finished or cancelled",
   },
   failedToReopenTask: {
-    defaultMessage: "Couldn't reopen the task",
-    id: "+ioycRgVxY",
-    description: "Fallback error toast when reopening a task fails",
+    defaultMessage: "Couldn't reopen the job",
+    id: "Zb8F40oW0y",
+    description: "Fallback error toast when reopening a job fails",
   },
   taskMarkedDone: {
-    defaultMessage: "Task marked done",
-    id: "SP9ujGb95V",
+    defaultMessage: "Job marked done",
+    id: "Y51dpv15gx",
     description:
-      "Shown for two seconds under the page's buttons, after marking a task for people done",
+      "Shown for two seconds under the page's buttons, after marking a job for people done",
   },
   failedToMarkTaskDone: {
-    defaultMessage: "Couldn't mark the task done",
-    id: "kdgTWKWQtx",
-    description: "Toast and error fallback when marking a task done fails",
+    defaultMessage: "Couldn't mark the job done",
+    id: "R+67GmS3EE",
+    description: "Toast and error fallback when marking a job done fails",
   },
   taskAlreadyClosed: {
-    defaultMessage: "This task was already finished or cancelled.",
-    id: "xkC+jko3kk",
-    description: "Error toast when marking a task done after someone else finished or cancelled it",
+    defaultMessage: "This job was already finished or cancelled.",
+    id: "SJMIcT1CCG",
+    description: "Error toast when marking a job done after someone else finished or cancelled it",
   },
   taskQaMustFix: {
     defaultMessage:
-      "{count, plural, one {# QA finding must be fixed} other {# QA findings must be fixed}} before this task can be marked done. Fix the translations, or ask a manager to ignore the findings.",
-    id: "46vD4tTdbm",
+      "{count, plural, one {# QA finding must be fixed} other {# QA findings must be fixed}} before this job can be marked done. Fix the translations, or ask a manager to ignore the findings.",
+    id: "yyGRQz41DM",
     description:
-      "Error toast when marking a task done while findings from must-fix QA checks are still open on its file",
+      "Error toast when marking a job done while findings from must-fix QA checks are still open on its file",
   },
   taskClaimed: {
-    defaultMessage: "Task claimed",
-    id: "RoPxYu2M3T",
-    description: "Shown for two seconds under the page's buttons, after the reader claims a task",
+    defaultMessage: "Job claimed",
+    id: "1F+ITEMO15",
+    description: "Shown for two seconds under the page's buttons, after the reader claims a job",
   },
   taskReleased: {
-    defaultMessage: "Task given back",
-    id: "HO8ZU2hVqZ",
+    defaultMessage: "Job given back",
+    id: "/CfG8MMCxa",
     description:
-      "Shown for two seconds under the page's buttons, after the reader gives a claimed task back to its group",
+      "Shown for two seconds under the page's buttons, after the reader gives a claimed job back to its group",
   },
   taskAlreadyClaimed: {
-    defaultMessage: "Someone else claimed this task first",
-    id: "lANofo/cc1",
-    description: "Error when the reader tries to claim a task another person just claimed",
+    defaultMessage: "Someone else claimed this job first",
+    id: "Ud62BhN0NI",
+    description: "Error when the reader tries to claim a job another person just claimed",
   },
   failedToClaimTask: {
-    defaultMessage: "Couldn't claim this task",
-    id: "0YjfKkYKwB",
-    description: "Error when claiming a task fails",
+    defaultMessage: "Couldn't claim this job",
+    id: "E8RQYn6IMA",
+    description: "Error when claiming a job fails",
   },
   failedToReleaseTask: {
-    defaultMessage: "Couldn't give this task back",
-    id: "2VUXyUYBJR",
-    description: "Error when giving a claimed task back fails",
+    defaultMessage: "Couldn't give this job back",
+    id: "EU3qWSZzqy",
+    description: "Error when giving a claimed job back fails",
   },
   taskUnclaimed: {
     defaultMessage: "Nobody yet",
-    id: "sTKo4Obi5/",
-    description: "Assignee shown on a task given to a group when nobody has claimed it",
+    id: "AKYgQnlC9B",
+    description: "Assignee shown on a job given to a group when nobody has claimed it",
   },
   taskOwnerIsYou: {
     defaultMessage: "You",
-    id: "kD8yTqsdeD",
+    id: "awbUUCWziq",
     description:
-      "Assignee shown on a task's page to the person who owns the task, when they see the page only because they own it",
+      "Assignee shown on a job's page to the person who owns the job, when they see the page only because they own it",
   },
   taskNoLongerYours: {
-    defaultMessage: "This task is finished or was given to someone else.",
-    id: "3+tuLaI0A+",
+    defaultMessage: "This job is finished or was given to someone else.",
+    id: "rKH96zCvhH",
     description:
-      "Notice when someone who reached a task only because they own it opens it after it was finished, cancelled or reassigned",
+      "Notice when someone who reached a job only because they own it opens it after it was finished, cancelled or reassigned",
   },
   taskNotAssignedToYou: {
-    defaultMessage: "You can only mark done a task assigned to you.",
-    id: "aTt1oyDiQ4",
+    defaultMessage: "You can only mark done a job assigned to you.",
+    id: "B4bRmk+t52",
     description:
-      "Error toast when someone without review rights marks done a task not assigned to them",
+      "Error toast when someone without review rights marks done a job not assigned to them",
   },
 });

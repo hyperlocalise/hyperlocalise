@@ -165,6 +165,24 @@ func TestNativeJobCreate(t *testing.T) {
 		return n
 	}
 
+	t.Run("sets the workspace's own fields on every job, or makes none", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		mustCustomField(t, f.scope, map[string]any{"name": "PO number", "type": "text", "usedOn": []string{"job"}})
+		_, err := createJobs(t, api, f.scope, `{"fileIds":["`+f.path+`"],"targetLocales":["fr"],"assignToAgent":true,"customFields":{"po_number":7}}`)
+		var failure *projectError
+		require.ErrorAs(t, err, &failure)
+		require.Equal(t, customFieldInvalidPayload, failure.code)
+		require.Zero(t, count(t, f))
+		jobs, err := createJobs(t, api, f.scope, `{"fileIds":["`+f.path+`"],"targetLocales":["fr"],"reviewStep":true,"assignToAgent":true,"customFields":{"po_number":"PO-7"}}`)
+		require.NoError(t, err)
+		require.Len(t, jobs, 2)
+		var set int
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select count(*) from job_custom_field_values v
+			join jobs j on j.id = v.job_id where j.project_id = $1 and v.value = '"PO-7"'`, f.scope.ProjectID).Scan(&set))
+		require.Equal(t, 2, set)
+	})
+
 	t.Run("writes a translation and its waiting review, and starts only the translation", func(t *testing.T) {
 		f, api := setUp(t)
 		calls := captureJobActions(t, nil)
@@ -242,6 +260,42 @@ func TestNativeJobCreate(t *testing.T) {
 
 		_, err = createJobs(t, api, f.scope, strings.Replace(body, `,"`+f.otherPath+`"`, "", 1))
 		requireWorkflowFailure(t, err, http.StatusBadRequest, "no_strings_matched")
+	})
+
+	t.Run("takes only the strings that the named file versions changed", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		var version, otherVersion string
+		for key, id := range map[string]*string{f.keyID: &version, f.otherKey: &otherVersion} {
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+                update project_translation_keys k set source_changed_version_id = (
+                    select v.id from repository_source_file_versions v
+                    where v.repository_source_file_id = k.repository_source_file_id limit 1)
+                where k.id = $1 returning source_changed_version_id::text`, key).Scan(id))
+		}
+		body := `{"scope":"untranslated","fileIds":["` + f.path + `","` + f.otherPath + `"],"targetLocales":["fr"],"assignToAgent":true,"sourceVersionIds":["` + version + `"]}`
+		jobs, err := createJobs(t, api, f.scope, body)
+		require.NoError(t, err)
+		require.Len(t, jobs, 1)
+		var keys []string
+		var replacesRejected bool
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+            select (select array_agg(translation_key_id::text) from translation_job_keys where job_id = $1),
+                (select input_payload ? 'replaceRejected' from jobs where id = $1)`, jobs[0]["id"]).Scan(&keys, &replacesRejected))
+		require.Equal(t, []string{f.keyID}, keys)
+		require.False(t, replacesRejected)
+
+		_, err = createJobs(t, api, f.scope, strings.Replace(body, version, uuid.NewString(), 1))
+		requireWorkflowFailure(t, err, http.StatusBadRequest, "no_strings_matched")
+		for _, bad := range []string{
+			strings.Replace(body, version, "nope", 1),
+			strings.Replace(body, `"scope":"untranslated",`, "", 1),
+			strings.Replace(body, `"assignToAgent":true`, `"assignToAgent":false`, 1),
+			strings.Replace(body, `"assignToAgent":true`, `"assignToAgent":true,"reviewStep":true`, 1),
+		} {
+			_, err = createJobs(t, api, f.scope, bad)
+			requireWorkflowFailure(t, err, http.StatusBadRequest, "invalid_request_body")
+		}
 	})
 
 	t.Run("takes rejected strings as untranslated, and has the agent replace them", func(t *testing.T) {

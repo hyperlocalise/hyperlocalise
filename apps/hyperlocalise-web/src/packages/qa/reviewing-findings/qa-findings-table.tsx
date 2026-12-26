@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useRoomBeside } from "@/components/ui/side-panel";
 import { contentLang } from "@/lib/i18n/content-language";
 import {
   useEffect,
@@ -97,12 +98,7 @@ import { qaMqmMessages as mqmMessages } from "./qa-mqm.messages";
 import { qaMessages as m } from "./qa.messages";
 import { qaFindingsTableMessages as originalMessages } from "./qa-findings-table.messages";
 import { GuidelinePassage } from "./guideline-passage";
-import {
-  QA_NEXT_KEY,
-  QA_PREVIOUS_KEY,
-  QaFindingPanel,
-  useHasRoomForPanel,
-} from "./showing-findings/qa-finding-panel";
+import { QA_NEXT_KEY, QA_PREVIOUS_KEY, QaFindingPanel } from "./showing-findings/qa-finding-panel";
 import { QaFindingsTableStore, selectQaFindings } from "./store/qa-findings-table-store";
 import { qaDisplayText, qaExcerpt } from "./showing-findings/qa-display-text";
 import { qaCheckLabel } from "@/packages/qa/setting-checks/qa-check-label";
@@ -559,7 +555,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   const annotatingRow = findings.find((f) => f.id === store.annotatingGroupId);
   const selection = useQaMqmSpanSelection(annotatingRow?.targetText ?? "", Boolean(annotatingRow));
   // Below this width the details slide over the page, and the list keeps its columns.
-  const beside = useHasRoomForPanel() && Boolean(active);
+  const beside = useRoomBeside() && Boolean(active);
   const openFinding = (id: string | null, how: "press" | "step" = "press") => {
     store.closeMqmForms();
     store.closeIgnore();
@@ -829,7 +825,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     return (
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         {handledRow.markAt(handled.id)}
-        <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
+        <Text tagName="span" font="mono" size="xsmall" breakBehavior="anywhere">
           {handled.key}
         </Text>
         {undoButton(handled)}

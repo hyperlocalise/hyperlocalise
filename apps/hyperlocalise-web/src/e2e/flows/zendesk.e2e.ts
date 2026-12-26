@@ -15,6 +15,7 @@
  * translations back. Zendesk is docker/zendesk-mock-e2e, at addresses that Zendesk's own accounts have.
  */
 
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
@@ -37,6 +38,9 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import {
+  addTool,
+  changeToolSettings,
+  tickToolContent,
   chooseFormMenuItem,
   formButton,
   readAutomation,
@@ -56,7 +60,7 @@ import {
   provisionNativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import { addTeammate, switchTo } from "../helpers/job-template-fixture";
-import { openIntegrations } from "../helpers/pipes-fixture";
+import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
 import { uiText } from "../helpers/ui-text";
 import {
   ACCOUNT,
@@ -144,15 +148,13 @@ async function openArticle(page: Page, project: NativeProjectFixture, sourcePath
   await showView(page, "grid");
 }
 
-/** Opens Zendesk's row on the Integrations page. `label` is the button that opens it. */
-async function openZendeskRow(page: Page, owner: EmulatorIdentity, label: string) {
+/** Opens Zendesk's settings on the Integrations page. `label` is the button that opens it. */
+async function openZendeskSettings(page: Page, owner: EmulatorIdentity, label: string) {
   await openIntegrations(page, owner);
   await waitForSettledPage(page);
-  const row = page
-    .getByTestId("integration-row")
-    .filter({ has: page.getByText("Zendesk", { exact: true }) });
+  const { row, settings } = serviceRow(page, "Zendesk");
   await row.getByRole("button", { name: label, exact: true }).click();
-  return row;
+  return settings;
 }
 
 describe("Zendesk", () => {
@@ -167,10 +169,10 @@ describe("Zendesk", () => {
       const project = await provisionNativeProjectFixture(owner, "Zendesk E2E");
       const helpCenter = await createHelpCenter([returns()], { subdomain: ZENDESK_BRAND });
 
-      const row = await openZendeskRow(page, owner, uiText(rowMessages.connect));
+      const settings = await openZendeskSettings(page, owner, uiText(rowMessages.connect));
       const field = (label: { defaultMessage: string }) =>
-        row.getByLabel(uiText(label), { exact: true });
-      const save = row.getByRole("button", { name: uiText(panelMessages.save) });
+        settings.getByLabel(uiText(label), { exact: true });
+      const save = settings.getByRole("button", { name: uiText(panelMessages.save) });
       const refusal = (message: { defaultMessage: string }) => failureNotice(page, uiText(message));
 
       await field(panelMessages.subdomainLabel).fill(ZENDESK_VACANT);
@@ -241,12 +243,10 @@ describe("Zendesk", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
         .fill("Import the articles.");
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.syncZendeskTitle),
-      );
-      await page.getByRole("checkbox", { name: "Orders" }).click({ timeout: UI_TIMEOUT_MS });
+      await addTool(page, uiText(formMessages.syncZendeskTitle));
+      await changeToolSettings(page, uiText(formMessages.syncZendeskTitle), async () => {
+        await tickToolContent(page, uiText(toolValuesMessages.sections), "Orders");
+      });
       await formButton(page, uiText(newPageMessages.createAutomation)).click();
       await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
       const automationId = new URL(page.url()).pathname.split("/").at(-1)!;
@@ -679,8 +679,8 @@ describe("Zendesk", () => {
       expect(await formButton(page, uiText(pushMessages.pushButton)).count()).toBe(0);
 
       await switchTo(page, { ...translator, identity: owner });
-      const row = await openZendeskRow(page, owner, uiText(rowMessages.manage));
-      await row
+      const settings = await openZendeskSettings(page, owner, uiText(rowMessages.manage));
+      await settings
         .getByRole("button", {
           name: uiText(panelMessages.disconnectLabel, { name: "Harbour Help" }),
         })

@@ -17,12 +17,29 @@
             {
               "id": "query.comment.thread",
               "title": "Reply, resolve and find it again",
-              "who": "Manager"
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "query.comment.thread.told",
+                  "title": "Everyone in a comment thread hears about a reply, without being mentioned",
+                  "who": "Translator"
+                }
+              ]
+            },
+            {
+              "id": "query.comment.follow",
+              "title": "Follow a comment thread without writing in it, or leave one",
+              "who": "Anyone"
             },
             {
               "id": "query.comment.failed",
               "title": "It is blank, or posting fails",
               "who": "Translator"
+            },
+            {
+              "id": "query.comment.picture",
+              "title": "Add a picture to a comment or reply",
+              "who": "Anyone"
             },
             {
               "id": "query.comment.safe",
@@ -33,6 +50,11 @@
               "id": "query.comment.outside",
               "title": "People outside the project can't be mentioned",
               "who": "Anyone"
+            },
+            {
+              "id": "query.comment.group",
+              "title": "Mention a whole team or everyone in a comment",
+              "who": "Manager"
             }
           ]
         },
@@ -52,6 +74,11 @@
                   "who": "Manager"
                 }
               ]
+            },
+            {
+              "id": "query.raise.languages",
+              "title": "Ask it for all languages, and see it beside the string in each",
+              "who": "Translator"
             },
             {
               "id": "query.raise.template",
@@ -213,7 +240,12 @@
           "who": "Manager",
           "steps": [
             { "id": "query.note.ai", "title": "AI reads it when it translates", "who": "System" },
-            { "id": "query.note.upload", "title": "A new source file keeps it", "who": "System" }
+            { "id": "query.note.upload", "title": "A new source file keeps it", "who": "System" },
+            {
+              "id": "query.note.list",
+              "title": "Read the notes on every row of the list",
+              "who": "Translator"
+            }
           ]
         },
         {
@@ -254,6 +286,11 @@
                   "who": "Manager"
                 }
               ]
+            },
+            {
+              "id": "query.screenshot.list",
+              "title": "See a small screenshot on every row of the list",
+              "who": "Translator"
             },
             {
               "id": "query.screenshot.branch",
@@ -335,6 +372,16 @@
               "who": "Developer"
             }
           ]
+        },
+        {
+          "id": "query.screenshot.html.live",
+          "title": "See unsaved words in the real screen, and which ones are cut off",
+          "who": "Translator"
+        },
+        {
+          "id": "query.screenshot.docked",
+          "title": "Keep the screenshot in view beside the list, as you go from string to string",
+          "who": "Translator"
         }
       ]
     }

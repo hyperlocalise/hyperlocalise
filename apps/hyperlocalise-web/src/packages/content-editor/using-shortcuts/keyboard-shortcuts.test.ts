@@ -16,6 +16,7 @@ import {
   CONTENT_EDITOR_SHORTCUT_GROUPS,
   CONTENT_EDITOR_SHORTCUTS,
   getCatShortcutAriaKeys,
+  getCatShortcutBinding,
   getCatShortcutDialogRows,
   getCatShortcutKeys,
   getCatShortcutLabel,
@@ -58,6 +59,30 @@ describe("cat keyboard shortcuts", () => {
     expect(ids).not.toContain("useSuggestion2");
     expect(ids).not.toContain("useSuggestion3");
     expect(rows.find((row) => row.id === "useSuggestion1")?.keys).toEqual(["⌥", "1–3"]);
+  });
+
+  it("shows easier keys for the letter case on macOS, where F3 is a system key", () => {
+    expect(getCatShortcutLabel(true, "switchLetterCase")).toBe("⌘⇧U");
+    expect(getCatShortcutLabel(false, "switchLetterCase")).toBe("Shift+F3");
+    expect(getCatShortcutAriaKeys(true, "switchLetterCase")).toBe("Meta+Shift+U");
+    const keys = (isMac: boolean) =>
+      getCatShortcutDialogRows(isMac, "editing").find((row) => row.id === "switchLetterCase")?.keys;
+    expect(keys(true)).toEqual(["⌘", "⇧", "U"]);
+    expect(keys(false)).toEqual(["Shift", "F3"]);
+  });
+
+  it("shows a key for inserting a tag that works without Fn on macOS", () => {
+    expect(getCatShortcutLabel(false, "insertNextTag")).toBe("F8");
+    expect(getCatShortcutLabel(true, "insertNextTag")).toBe("⌥⇧T");
+    expect(getCatShortcutBinding(true, "insertNextTag")).toBe("alt+shift+T");
+    expect(getCatShortcutLabel(false, "removeAllTags")).toBe("Ctrl+F8");
+  });
+
+  it("uses each key for one thing only", () => {
+    const keys = Object.values(CONTENT_EDITOR_SHORTCUTS).flatMap(({ hotkey }) =>
+      hotkey.split(", "),
+    );
+    expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([]);
   });
 
   it("lists the translation memory search shortcut in the editing group", () => {

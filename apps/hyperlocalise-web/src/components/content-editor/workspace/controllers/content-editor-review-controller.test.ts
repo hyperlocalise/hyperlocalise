@@ -128,6 +128,33 @@ afterEach(() => {
 });
 
 describe("ContentEditorReviewController", () => {
+  it("reports a fixed QA check, but not problems that come and go while typing", async () => {
+    const workspace = createTestWorkspace({ selectedSegmentId: "seg-01" });
+    workspace.firstStrings.start(["qa-check"], { isNew: true });
+    const { controller } = createController(workspace, {
+      services: {
+        validateFormat: async (_segment, value) =>
+          value.includes("bad")
+            ? [{ id: "tone", label: "Tone", status: "warn", message: "Too casual" }]
+            : [],
+      },
+    });
+    const check = async (id: string, text: string) => {
+      workspace.setTargetText(id, text);
+      await controller.runChecks(workspace.getSegmentView(id)!, text);
+    };
+
+    await check("seg-01", "bad start");
+    await check("seg-01", "good end");
+    expect(workspace.firstStrings.isDone("qa-check")).toBe(false);
+
+    workspace.markSegmentSaved("seg-01", "bad saved", "needs_review");
+    await controller.runChecks(workspace.getSegmentView("seg-01")!, "bad saved");
+    await check("seg-01", "good now");
+    expect(workspace.firstStrings.isDone("qa-check")).toBe(true);
+    controller.dispose();
+  });
+
   it("stops selected-segment review reactions after disposal", async () => {
     const validateFormat = vi.fn().mockResolvedValue([]);
     const workspace = createTestWorkspace();
@@ -682,6 +709,26 @@ describe("ContentEditorReviewController", () => {
       expect(workspace.queue.selectedSegmentId).toBe("seg-03");
       expect(workspace.getSegmentView("seg-02")?.status).toBe("reviewed");
       expect(workspace.isApproving).toBe(false);
+    });
+
+    it("says that the memory learned the translation, after moving on", async () => {
+      const openThen: string[] = [];
+      const onMemoryLearned = vi.fn(() => {
+        openThen.push(workspace.queue.selectedSegmentId);
+      });
+      const onApprove = vi.fn().mockResolvedValue("reviewed");
+      const { controller, workspace } = createController(undefined, {
+        review: { onApprove },
+        onMemoryLearned,
+      });
+
+      await controller.approve("seg-02", "Deuxième");
+      expect(onMemoryLearned).toHaveBeenCalledExactlyOnceWith("seg-02", "Second");
+      expect(openThen).toEqual(["seg-03"]);
+
+      onApprove.mockRejectedValue(new Error("refused"));
+      await controller.approve("seg-03", "Troisième");
+      expect(onMemoryLearned).toHaveBeenCalledTimes(1);
     });
 
     it("keeps the current selection when approving the last visible segment", async () => {

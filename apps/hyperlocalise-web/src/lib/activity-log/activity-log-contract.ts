@@ -51,6 +51,7 @@ export const ACTIVITY_TARGET_KINDS = [
   "dictionary",
   "linked_domain",
   "webhook_endpoint",
+  "notification_email",
   "cdn_destination",
   "ota_distribution",
   "hyperlab_experiment",
@@ -119,6 +120,7 @@ export const LATER_ACTIVITY_EVENT_TYPES = [
   "job_released",
   "job_accepted",
   "job_declined",
+  "job_reference_file_opened",
   "automation_created",
   "automation_deleted",
   "automation_run_started",
@@ -194,6 +196,7 @@ export const CONFIGURATION_ACTIVITY_EVENT_TYPES = [
   "webhook_endpoint_updated",
   "webhook_endpoint_deleted",
   "webhook_endpoint_secret_rotated",
+  "notification_email_updated",
   "cdn_destination_created",
   "cdn_destination_updated",
   "cdn_destination_deleted",
@@ -310,6 +313,12 @@ type FileActivityPayload = {
 type WebhookEndpointPayload = {
   changedFields?: readonly string[];
   resourceId: string;
+};
+
+type NotificationEmailPayload = {
+  /** Whether the email now has the workspace's own words. */
+  custom: boolean;
+  locale: string;
 };
 
 type CdnDestinationPayload = {
@@ -633,6 +642,17 @@ export type ActivityPayloadByEventType = {
     projectId?: string;
     taskStep?: ActivityTaskStep;
   };
+  /**
+   * The first time a person read or downloaded a reference file of a job (go-svc
+   * `project-job-reference-file-opens.go`). The job's page tells managers who has opened it.
+   */
+  job_reference_file_opened: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    fileId: string;
+    fileName: string;
+  };
   automation_created: {
     automationId: string;
     name: string;
@@ -841,6 +861,7 @@ export type ActivityPayloadByEventType = {
   webhook_endpoint_updated: WebhookEndpointPayload;
   webhook_endpoint_deleted: WebhookEndpointPayload;
   webhook_endpoint_secret_rotated: WebhookEndpointPayload;
+  notification_email_updated: NotificationEmailPayload;
   cdn_destination_created: CdnDestinationPayload;
   cdn_destination_updated: CdnDestinationPayload;
   cdn_destination_deleted: CdnDestinationPayload;
@@ -935,6 +956,7 @@ export type ActivityTargetKindByEventType = {
   job_released: "job";
   job_accepted: "job";
   job_declined: "job";
+  job_reference_file_opened: "job";
   automation_created: "automation";
   automation_deleted: "automation";
   automation_run_started: "automation";
@@ -986,6 +1008,7 @@ export type ActivityTargetKindByEventType = {
   webhook_endpoint_updated: "webhook_endpoint";
   webhook_endpoint_deleted: "webhook_endpoint";
   webhook_endpoint_secret_rotated: "webhook_endpoint";
+  notification_email_updated: "notification_email";
   cdn_destination_created: "cdn_destination";
   cdn_destination_updated: "cdn_destination";
   cdn_destination_deleted: "cdn_destination";

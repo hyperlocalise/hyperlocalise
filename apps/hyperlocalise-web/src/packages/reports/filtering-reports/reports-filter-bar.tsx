@@ -12,18 +12,25 @@
  */
 "use client";
 
-import { type ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
+import { Text } from "@/components/ui/typography";
 import { ViewToolbarActiveFilters, ViewToolbarFilterMenu } from "@/components/ui/view-toolbar";
 
+import type { ReportWeekStart } from "@/packages/reports/measuring-work/report-units";
 import { ReportsDateRange } from "./reports-date-range";
 import { reportsFiltersMessages as messages } from "./reports-filters.messages";
-import { TAB_FILTERS, useReportsFilters, type ReportsFilterField } from "./use-reports-filters";
+import {
+  chosenRateCard,
+  TAB_FILTERS,
+  useReportsFilters,
+  type ReportsFilterField,
+} from "./use-reports-filters";
 
 /** A report's filters: the Filter menu, its dates and rate cards, and the filters that are on. */
 export function ReportsFilterBar({
@@ -35,6 +42,7 @@ export function ReportsFilterBar({
   chosenTask,
   people,
   tasksPicker,
+  weekStart,
   onChange,
   onOpenRates,
   leading,
@@ -43,12 +51,16 @@ export function ReportsFilterBar({
   fixedProjectId?: string;
   /** Chooses the tasks an estimate is for (`TasksPicker`), on the reports that take several. */
   tasksPicker: ReactNode;
+  /** The day the reports' weeks start on; Monday when left out. */
+  weekStart?: ReportWeekStart;
   onOpenRates: () => void;
   /** Shown first in the bar: the tab's own reports to switch between. */
   leading?: ReactNode;
 }) {
   const intl = useIntl();
   const uses = TAB_FILTERS[tab];
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const rateCard = chosenRateCard(state, settings);
   const { categories, selectedValues, activeFilters, onToggleValue, clear, taskLookupError } =
     useReportsFilters({
       tab,
@@ -79,15 +91,29 @@ export function ReportsFilterBar({
               selectedValues={selectedValues}
               onToggleValue={onToggleValue}
               activeCount={activeFilters.length}
+              buttonRef={filterButtonRef}
             />
           ) : null}
           {uses.dates ? (
-            <ReportsDateRange state={state} settings={settings} onChange={onChange} />
+            <ReportsDateRange
+              state={state}
+              settings={settings}
+              weekStart={weekStart}
+              onChange={onChange}
+            />
           ) : null}
           {uses.rateCard ? (
-            <Button variant="pill" size="compact" onClick={onOpenRates}>
-              {intl.formatMessage(settings.canManage ? messages.manageRates : messages.viewRates)}
-            </Button>
+            <>
+              {/* Only the default: a task's own card, or its budget's, is named on its row. */}
+              <Text size="xsmall" tone="subtle" minWidth="0" breakBehavior="anywhere">
+                {rateCard
+                  ? intl.formatMessage(messages.defaultRateCard, { card: rateCard })
+                  : intl.formatMessage(messages.noRateCards)}
+              </Text>
+              <Button variant="pill" size="compact" onClick={onOpenRates}>
+                {intl.formatMessage(settings.canManage ? messages.manageRates : messages.viewRates)}
+              </Button>
+            </>
           ) : null}
         </Row>
       </Row>
@@ -98,6 +124,7 @@ export function ReportsFilterBar({
         selectedValues={selectedValues}
         onToggleValue={onToggleValue}
         onRemove={(field) => clear([field])}
+        filterButtonRef={filterButtonRef}
         onClearAll={() => clear(activeFilters.map(({ field }) => field))}
         variant="page"
       />

@@ -17,9 +17,11 @@ import { useIntl } from "react-intl";
 
 import {
   errorCode,
+  type IssueTrackerFailure,
+} from "@/components/issue-tracker/use-issue-destinations";
+import {
   useIssueTrackerMenu,
   type IssueTrackerMenuCopy,
-  type IssueTrackerMenuFailure,
 } from "@/components/issue-tracker/use-issue-tracker-menu";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,7 +67,7 @@ export function JiraProjectMenu({
   notice?: string;
   trigger: (state: { sending: boolean }) => ReactElement;
   /** The `useFailureNotice` of the place the menu is in, which shows its `notice`. */
-  failure: IssueTrackerMenuFailure;
+  failure: IssueTrackerFailure;
   onSend: (project: JiraProjectOption) => Promise<void>;
 }) {
   const intl = useIntl();

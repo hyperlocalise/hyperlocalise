@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
@@ -52,14 +53,14 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 	}
 	var audience []taskAudienceEntry
 	if input.Assignment != nil && input.Assignees == nil {
-		return createdJobResult{}, false, jobAssigneesError{"Name the assignees to give the task to"}
+		return createdJobResult{}, false, jobAssigneesError{"Name the assignees to give the job to"}
 	}
 	if input.Assignees != nil {
 		if input.OwnerEmail != "" {
-			return createdJobResult{}, false, jobAssigneesError{"Give the task an owner or assignees, not both"}
+			return createdJobResult{}, false, jobAssigneesError{"Give the job an owner or assignees, not both"}
 		}
 		if input.File == nil || input.File.Step == nil {
-			return createdJobResult{}, false, jobAssigneesError{"Only a file task with a step can be given to several people"}
+			return createdJobResult{}, false, jobAssigneesError{"Only a file job with a step can be given to several people"}
 		}
 		if audience, err = resolveTaskAudience(ctx, s.pool, actor.OrganizationID, input.Assignees); err != nil {
 			return createdJobResult{}, false, err
@@ -212,6 +213,12 @@ func (s *postgresStore) createJob(ctx context.Context, actor principal, input jo
 		}
 		if isPersonTask {
 			if err := nativejob.RefuseTaskSharingStrings(ctx, tx, actor.OrganizationID, scope.ID, result.ID); err != nil {
+				return err
+			}
+		}
+		if len(input.CustomFields) > 0 {
+			if err := customfield.SetValues(ctx, tx, customfield.Jobs, actor.OrganizationID, actor.UserID,
+				[]string{result.ID}, input.CustomFields); err != nil {
 				return err
 			}
 		}

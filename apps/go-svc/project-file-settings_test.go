@@ -50,14 +50,14 @@ func TestProjectFileSettings(t *testing.T) {
 		status, saved := save("import", map[string]any{
 			"html":  map[string]any{"excludedElements": []string{" footer "}},
 			"json":  map[string]any{"keyPaths": []string{"*.content"}, "contextFields": []string{"note"}},
-			"excel": map[string]any{"firstLineContainsHeader": false, "columns": map[string]any{"source": 0, "targets": map[string]int{"fr": 3}}},
+			"excel": map[string]any{"firstLineContainsHeader": false, "columns": map[string]any{"source": 0, "targets": map[string]int{"fr": 3}}, "headersFooters": true},
 		})
 		require.Equal(t, http.StatusOK, status, saved)
 		stored := get("import")
 		require.Equal(t, saved["settings"], stored)
 		require.Equal(t, []any{"footer"}, stored["html"].(map[string]any)["excludedElements"])
 		require.Equal(t, []any{"*.content"}, stored["json"].(map[string]any)["keyPaths"])
-		require.Equal(t, map[string]any{"firstLineContainsHeader": false, "columns": map[string]any{"source": 0.0, "targets": map[string]any{"fr": 3.0}}}, stored["excel"])
+		require.Equal(t, map[string]any{"firstLineContainsHeader": false, "columns": map[string]any{"source": 0.0, "targets": map[string]any{"fr": 3.0}}, "headersFooters": true}, stored["excel"])
 
 		var state string
 		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select ingest_state::text from repository_source_file_versions where id = $1`, f.versions[f.storedFileID]).Scan(&state))
@@ -122,4 +122,24 @@ func TestProjectFileSettings(t *testing.T) {
 		}
 		requireJobError(t, projectRequest(f.jobs, f.scope, base+"?sourcePath=missing.json&kind=other"), http.StatusBadRequest, "invalid_request_body")
 	})
+}
+
+func TestFileSettingsReadTheirOwnBranch(t *testing.T) {
+	api, scope := projectTestAPI(t)
+	for branch, format := range map[string]string{"main": "icu", "feature": "i18next"} {
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into repository_source_files (organization_id, project_id, source_path, branch_name, message_format, import_settings)
+            values ($1, $2, 'locales/en.json', $3, $4, jsonb_build_object('json', jsonb_build_object('keyPaths', jsonb_build_array($3::text))))`,
+			scope.OrganizationID, scope.ProjectID, branch, format)
+		require.NoError(t, err)
+	}
+	read := func(query string) string {
+		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/files/settings?sourcePath=locales/en.json&"+query))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		return rec.Body.String()
+	}
+	require.Contains(t, read("kind=placeholder"), `"messageFormat":"icu"`)
+	require.Contains(t, read("kind=placeholder&branch=feature"), `"messageFormat":"i18next"`)
+	require.Contains(t, read("kind=import"), `"keyPaths":["main"]`)
+	require.Contains(t, read("kind=import&branch=feature"), `"keyPaths":["feature"]`)
 }

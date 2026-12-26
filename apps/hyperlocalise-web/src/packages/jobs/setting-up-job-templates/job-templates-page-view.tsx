@@ -195,28 +195,28 @@ export function JobTemplatesPageView({
         titleVisibility="visible"
         title={<FormattedMessage {...messages.pageTitle} />}
         description={<FormattedMessage {...messages.pageDescription} />}
+        controls={
+          <Row spacing="1u" alignY="center" width="auto">
+            <Switch
+              id={showArchivedId}
+              checked={showArchived}
+              onCheckedChange={(checked) => {
+                removed.clear();
+                onShowArchivedChange(checked);
+              }}
+            />
+            <Label htmlFor={showArchivedId} weight="regular">
+              <FormattedMessage {...messages.showArchived} />
+            </Label>
+          </Row>
+        }
         actions={
-          <Box display="flex" flexSize="fixed" alignY="center" spacing="2u">
-            <Row spacing="1u" alignY="center" width="auto">
-              <Switch
-                id={showArchivedId}
-                checked={showArchived}
-                onCheckedChange={(checked) => {
-                  removed.clear();
-                  onShowArchivedChange(checked);
-                }}
-              />
-              <Label htmlFor={showArchivedId} weight="regular">
-                <FormattedMessage {...messages.showArchived} />
-              </Label>
-            </Row>
-            {canManage ? (
-              <Button type="button" onClick={() => openDialog({ mode: "create" })}>
-                <PlusIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.addButton} />
-              </Button>
-            ) : null}
-          </Box>
+          canManage ? (
+            <Button type="button" onClick={() => openDialog({ mode: "create" })}>
+              <PlusIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.addButton} />
+            </Button>
+          ) : null
         }
       />
 
@@ -250,7 +250,7 @@ export function JobTemplatesPageView({
                     wrap="wrap"
                     constrainChildren={false}
                   >
-                    <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
+                    <Box display="grid" flexSize="grow-or-full-row" spacing="1u">
                       <Row
                         spacing="1u"
                         alignY="center"
@@ -259,7 +259,7 @@ export function JobTemplatesPageView({
                         width="auto"
                         minWidth="0"
                       >
-                        <Text lineClamp={1} weight="medium" size="inherit">
+                        <Text lineClamp={2} weight="medium" size="inherit">
                           {template.name}
                         </Text>
                         {archivedMark ?? done.markAt(template.id)}

@@ -20,7 +20,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { Row } from "@/components/ui/layout/row";
+import { PageActions } from "@/components/ui/page-actions";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
@@ -130,6 +130,7 @@ export function IssueSheetPageContent({
         title: issue.title,
         status: issue.status,
         targetLocale: issue.targetLocale,
+        key: issue.key,
         assignee: issue.assignee,
         assigneeUserId: issue.assigneeUserId,
         updatedAt: issue.updatedAt,
@@ -180,7 +181,7 @@ export function IssueSheetPageContent({
           locales={projectQuery.data?.targetLocales ?? []}
           actions={
             canEditIssues ? (
-              <Row spacing="1u" alignY="center" width="auto">
+              <PageActions>
                 <ImportIssuesMenu
                   variant="quiet"
                   size="compact"
@@ -208,7 +209,7 @@ export function IssueSheetPageContent({
                   <PlusIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.issue} />
                 </Button>
-              </Row>
+              </PageActions>
             ) : null
           }
         />
@@ -235,7 +236,12 @@ export function IssueSheetPageContent({
               }),
             );
           }}
-          empty={<IssueListEmpty isFiltered={isIssueListFiltered(state)} />}
+          empty={
+            <IssueListEmpty
+              isFiltered={isIssueListFiltered(state)}
+              locales={projectQuery.data?.targetLocales ?? []}
+            />
+          }
           error={<FormattedMessage {...messages.loadIssuesError} />}
         />
 

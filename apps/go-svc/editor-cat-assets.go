@@ -19,6 +19,7 @@ func (api *editorCatAPI) registerProjectAssets(mux *http.ServeMux, verifier Sess
 	registerAuthenticated(mux, verifier, pattern, http.HandlerFunc(api.serveProjectAsset))
 	api.registerProjectImageTextLayers(mux, verifier)
 	api.registerProjectVideoFrameText(mux, verifier)
+	api.registerProjectVideoRefinements(mux, verifier)
 	api.registerProjectTranslationDownload(mux, verifier)
 }
 
@@ -106,7 +107,7 @@ func (api *editorCatAPI) resolveEditorCatVendorProjectAsset(ctx context.Context,
 		return editorCatProject{}, err
 	}
 	if scope == nil {
-		return editorCatProject{}, editorCatFailure(404, "task_not_open", "This task is not open for you. It may be finished, waiting for an earlier task, or given to someone else")
+		return editorCatProject{}, editorCatFailure(404, "task_not_open", "This job is not open for you. It may be finished, waiting for an earlier job, or given to someone else")
 	}
 	allowed, err := api.vendorMayReadStoredFile(ctx, actor, scoped.ID, fileID)
 	if err != nil {

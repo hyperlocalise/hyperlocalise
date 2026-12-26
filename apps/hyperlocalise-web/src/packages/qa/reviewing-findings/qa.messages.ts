@@ -184,9 +184,9 @@ export const qaMessages = defineMessages({
     id: "9S+GXjvIOY",
   },
   createIssue: {
-    defaultMessage: "Create issue",
+    defaultMessage: "Create query",
+    id: "blPXdaR63Q",
     description: "QA review: createIssue",
-    id: "zYh5CWtAcg",
   },
   select: {
     defaultMessage: "Select {key}, {locale}, {check}",
@@ -194,9 +194,9 @@ export const qaMessages = defineMessages({
     id: "xqyGtroaKn",
   },
   createSelected: {
-    defaultMessage: "Create issues ({count})",
+    defaultMessage: "Create queries ({count})",
+    id: "lTHPhGClBU",
     description: "QA review: createSelected",
-    id: "Ssa7/hGE3u",
   },
   more: { defaultMessage: "Load more", description: "QA review: more", id: "2jbudFIi5U" },
   shown: {
@@ -217,9 +217,9 @@ export const qaMessages = defineMessages({
   },
   qualityEstimateHelp: {
     defaultMessage:
-      "In project QA scans, AI reviews every translated segment the way an MQM reviewer would: it marks each error's words with a dimension and severity, and scores the segment from 0 to 100. Each marked error becomes a finding that counts toward the quality score. A segment scored below the project's estimation threshold with no marked error gets one finding for the whole segment. Unchanged segments reuse their earlier review. If the estimator stops part-way, older estimate findings stay open and the scan notes that estimates were incomplete.",
+      "In project QA scans, AI reviews every translated string the way an MQM reviewer would: it marks each error's words with a dimension and severity, and scores the string from 0 to 100. Each marked error becomes a finding that counts toward the quality score. A string scored below the project's estimation threshold with no marked error gets one finding for the whole string. Unchanged strings reuse their earlier review. If the estimator stops part-way, older estimate findings stay open and the scan notes that estimates were incomplete.",
     description: "Help for the quality estimate QA check in project settings",
-    id: "VzFNnzTsHg",
+    id: "4Iqhw+wHXP",
   },
   explainError: {
     defaultMessage: "Couldn't explain this finding. Try again.",
@@ -237,9 +237,9 @@ export const qaMessages = defineMessages({
     id: "4N+2slujci",
   },
   linkedIssue: {
-    defaultMessage: "Issue {identifier}",
+    defaultMessage: "Query {identifier}",
+    id: "pR4NcRh7Bt",
     description: "QA review: linkedIssue",
-    id: "8FIj+RZsTt",
   },
   errorsFilter: {
     defaultMessage: "Errors",
@@ -330,26 +330,26 @@ export const qaMessages = defineMessages({
     description: "QA toast when none of the selected findings could be ignored",
   },
   bulkPromoting: {
-    defaultMessage: "Creating issues",
-    id: "xNFLCZCHTK",
+    defaultMessage: "Creating queries",
+    id: "8dFBjp8B+0",
     description: "QA label beside the count while issues are created from several findings",
   },
   bulkPromoted: {
     defaultMessage:
-      "{count, plural, one {Created an issue from # finding} other {Created issues from # findings}}",
-    id: "YPk0QLbMZY",
+      "{count, plural, one {Created a query from # finding} other {Created queries from # findings}}",
+    id: "OEmF/IjkK0",
     description: "QA toast after creating issues from several findings at once",
   },
   bulkPromotedPartial: {
     defaultMessage:
-      "Issues created from {succeeded, number} of {total, plural, one {# finding} other {# findings}}. The rest are still selected.",
-    id: "ZOQveRgES8",
+      "Queries created from {succeeded, number} of {total, plural, one {# finding} other {# findings}}. The rest are still selected.",
+    id: "rWI7Ek7jm2",
     description: "QA toast when issues could be created from only some of the selected findings",
   },
   bulkPromoteStopped: {
     defaultMessage:
-      "Stopped. Issues created from {succeeded, number} of {total, plural, one {# finding} other {# findings}}.",
-    id: "UQp7NKUSNX",
+      "Stopped. Queries created from {succeeded, number} of {total, plural, one {# finding} other {# findings}}.",
+    id: "/b8uhEe24u",
     description: "QA toast after the person stops creating issues from findings part way",
   },
   bulkIgnored: {

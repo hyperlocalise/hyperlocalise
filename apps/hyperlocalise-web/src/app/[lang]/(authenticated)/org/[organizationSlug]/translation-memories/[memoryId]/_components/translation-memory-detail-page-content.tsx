@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useRouter } from "next/navigation";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -34,14 +35,21 @@ import {
   fetchTranslationMemory,
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
+import { providerLabel } from "@/packages/memories/browsing-memories/memory-list";
+import {
+  ProviderMemoryEntries,
+  ProviderMemoryStatus,
+} from "@/packages/memories/refreshing-memories/provider-memory-status";
 import {
   MemoryHeader,
+  UnreadMemoryHeader,
   type MemoryHeaderDialog,
 } from "@/packages/memories/viewing-memories/memory-header";
 
 import { WorkspaceDeleteMemoryDialog } from "../../_components/workspace-delete-memory-dialog";
 import { WorkspaceMemoryDetailsDialog } from "../../_components/workspace-memory-details-dialog";
 import { useOpenMemoryDialogFromUrl } from "../../_components/memory-page-dialog-url";
+import { canReadAgain, memoryErrorStatus, memoryFreshness } from "./memory-freshness";
 import { memoryImportAttemptsQueryKey } from "./memory-import-attempts";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmEntryReviewSummaryQueryKey } from "./tm-entry-review";
@@ -66,16 +74,19 @@ import {
 export function TranslationMemoryDetailPageContent({
   organizationSlug,
   memoryId,
+  canManageIntegrations = false,
 }: {
   organizationSlug: string;
   memoryId: string;
-  canManageMemories?: boolean;
+  /** Whether the person may connect a TMS again. */
+  canManageIntegrations?: boolean;
 }) {
   return (
     <TranslationMemoryDetailStoreProvider key={`${organizationSlug}/${memoryId}`}>
       <TranslationMemoryDetailPageContentView
         organizationSlug={organizationSlug}
         memoryId={memoryId}
+        canManageIntegrations={canManageIntegrations}
       />
     </TranslationMemoryDetailStoreProvider>
   );
@@ -85,9 +96,11 @@ const TranslationMemoryDetailPageContentView = observer(
   function TranslationMemoryDetailPageContentView({
     organizationSlug,
     memoryId,
+    canManageIntegrations,
   }: {
     organizationSlug: string;
     memoryId: string;
+    canManageIntegrations: boolean;
   }) {
     const intl = useIntl();
     const queryClient = useQueryClient();
@@ -107,7 +120,10 @@ const TranslationMemoryDetailPageContentView = observer(
           signal,
           fallbackMessage: intl.formatMessage(messages.loadMemoryFailed),
         }),
+      retry: (failures, error) => canReadAgain(error) && failures < 3,
     });
+    // The query forgets why it failed while it tries again, and the page would jump.
+    const [retriedError, setRetriedError] = useState<Error | null>(null);
 
     const attachedProjectsQuery = useQuery({
       queryKey: tmProjectsQueryKey(organizationSlug, memoryId),
@@ -156,14 +172,14 @@ const TranslationMemoryDetailPageContentView = observer(
     });
 
     const memory = memoryQuery.data;
-    const isLiveProviderMemory = Boolean(parseLiveProviderMemoryId(memoryId));
+    const liveMemory = parseLiveProviderMemoryId(memoryId);
+    const readError = memoryQuery.error ?? (memoryQuery.isFetching ? retriedError : null);
     const canEdit = memory?.capabilities?.edit.allowed ?? false;
     const alignHref = `/org/${organizationSlug}/translation-memories/${memoryId}/align`;
     const settingsHref = `/org/${organizationSlug}/translation-memories/${memoryId}/settings`;
     const canFindReplace = memory?.capabilities?.bulk_mutation?.allowed ?? false;
     // A live provider memory has no stored entries to select.
-    const canExport =
-      (memory?.capabilities?.export?.allowed ?? false) && !parseLiveProviderMemoryId(memoryId);
+    const canExport = (memory?.capabilities?.export?.allowed ?? false) && !liveMemory;
     const canReview = memory?.capabilities?.review.allowed ?? false;
     const canDeleteMemory = memory?.capabilities?.delete.allowed ?? false;
     const projectCount = attachedProjectsQuery.data?.length ?? memory?.projectCount ?? 0;
@@ -171,12 +187,57 @@ const TranslationMemoryDetailPageContentView = observer(
       ready: Boolean(memory),
     });
 
-    if (memoryQuery.isLoading) {
+    const providerKind = memory?.externalProviderKind ?? liveMemory?.providerKind;
+    const provider = providerKind ? providerLabel(providerKind) : null;
+    const listLink = <OrgNavLink href={`/org/${organizationSlug}/translation-memories`} />;
+    const providerStatus = provider ? (
+      <ProviderMemoryStatus
+        provider={provider}
+        externalUrl={memory?.externalUrl ?? null}
+        freshness={memoryFreshness({
+          isLive: liveMemory !== null,
+          memory,
+          query: { dataUpdatedAt: memoryQuery.dataUpdatedAt, error: readError },
+        })}
+        onRefresh={
+          liveMemory
+            ? async () => {
+                setRetriedError(memoryQuery.error);
+                await memoryQuery.refetch({ throwOnError: true });
+              }
+            : undefined
+        }
+        reconnectLink={
+          canManageIntegrations ? (
+            <OrgNavLink href={`/org/${organizationSlug}/integrations`} />
+          ) : undefined
+        }
+      />
+    ) : null;
+
+    if (memoryQuery.isLoading && !readError) {
       return (
         <Box paddingY="4u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.loading} />
           </TypographyP>
+        </Box>
+      );
+    }
+    if (!memory && liveMemory && memoryErrorStatus(readError) !== 404) {
+      return (
+        <Box
+          tagName="main"
+          centered
+          width="full"
+          maxWidth="wide"
+          display="flex"
+          flexDirection="column"
+          spacing="3u"
+          data-testid="page-translation-memory"
+        >
+          <UnreadMemoryHeader listLink={listLink} />
+          {providerStatus}
         </Box>
       );
     }
@@ -214,15 +275,20 @@ const TranslationMemoryDetailPageContentView = observer(
               name: memory.name,
               description: memory.description,
               isExternal: memory.source !== "native",
-              isLive: isLiveProviderMemory,
-              entryCount: memory.segmentCount ?? 0,
+              isLive: liveMemory !== null,
+              entryCount: liveMemory ? memory.segmentCount : (memory.segmentCount ?? 0),
               projectCount,
               localeCoverage: memory.localeCoverage,
             }}
             can={{ edit: canEdit, replace: canFindReplace, delete: canDeleteMemory }}
             links={{
-              list: <OrgNavLink href={`/org/${organizationSlug}/translation-memories`} />,
+              list: listLink,
               align: <OrgNavLink href={alignHref} />,
+              analysis: (
+                <OrgNavLink
+                  href={`/org/${organizationSlug}/translation-memories/${memoryId}/analysis`}
+                />
+              ),
               settings: <OrgNavLink href={settingsHref} />,
             }}
             cleanup={
@@ -241,6 +307,7 @@ const TranslationMemoryDetailPageContentView = observer(
             }}
             onOpenDialog={openDialog}
           />
+          {providerStatus}
           <WorkspaceMemoryImportHistory
             organizationSlug={organizationSlug}
             memoryId={memoryId}
@@ -266,41 +333,45 @@ const TranslationMemoryDetailPageContentView = observer(
           />
         </Box>
 
-        <WorkspaceMemoryEntries
-          organizationSlug={organizationSlug}
-          memoryId={memoryId}
-          localeCoverage={memory.localeCoverage}
-          projects={attachedProjectsQuery.data}
-          entryCount={memory.segmentCount}
-          canEdit={canEdit}
-          canReview={canReview}
-          canBulkDelete={canEdit}
-          canExport={canExport}
-          result={entriesResult}
-          onDeleteEntry={(entryId) => deleteEntry.mutateAsync(entryId)}
-          emptyActions={
-            canEdit ? (
-              <>
-                <Button type="button" size="sm" onClick={openAddEntry}>
-                  <FormattedMessage {...messages.addEntry} />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => pageStore.openDialog("import")}
-                >
-                  <UploadSimpleIcon className="size-4" />
-                  <FormattedMessage {...messages.importTmxAction} />
-                </Button>
-                <Button size="sm" variant="outline" render={<OrgNavLink href={alignHref} />}>
-                  <ColumnsIcon className="size-4" />
-                  <FormattedMessage {...messages.alignAction} />
-                </Button>
-              </>
-            ) : null
-          }
-        />
+        {liveMemory && provider ? (
+          <ProviderMemoryEntries provider={provider} />
+        ) : (
+          <WorkspaceMemoryEntries
+            organizationSlug={organizationSlug}
+            memoryId={memoryId}
+            localeCoverage={memory.localeCoverage}
+            projects={attachedProjectsQuery.data}
+            entryCount={memory.segmentCount}
+            canEdit={canEdit}
+            canReview={canReview}
+            canBulkDelete={canEdit}
+            canExport={canExport}
+            result={entriesResult}
+            onDeleteEntry={(entryId) => deleteEntry.mutateAsync(entryId)}
+            emptyActions={
+              canEdit ? (
+                <>
+                  <Button type="button" variant="outline" size="sm" onClick={openAddEntry}>
+                    <FormattedMessage {...messages.addEntry} />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => pageStore.openDialog("import")}
+                  >
+                    <UploadSimpleIcon className="size-4" />
+                    <FormattedMessage {...messages.importTmxAction} />
+                  </Button>
+                  <Button size="sm" variant="outline" render={<OrgNavLink href={alignHref} />}>
+                    <ColumnsIcon className="size-4" />
+                    <FormattedMessage {...messages.alignAction} />
+                  </Button>
+                </>
+              ) : null
+            }
+          />
+        )}
 
         {pageStore.dialog === "find-replace" ? (
           <WorkspaceReplaceInMemoryDialog

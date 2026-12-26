@@ -199,12 +199,14 @@ describe("Iterable emails", () => {
       // The key works in its own data center only.
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, ITERABLE_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, ITERABLE_PIPES_SLUG);
       await connect.click({ timeout: UI_TIMEOUT_MS });
       const save = async (region: IterableRegion) => {
-        await row.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(key);
-        await row.getByText(iterableRegionOptionLabel(region), { exact: true }).click();
-        await row.getByRole("button", { name: uiText(panelMessages.save), exact: true }).click();
+        await settings.getByLabel(uiText(panelMessages.apiKeyLabel), { exact: true }).fill(key);
+        await settings.getByText(iterableRegionOptionLabel(region), { exact: true }).click();
+        await settings
+          .getByRole("button", { name: uiText(panelMessages.save), exact: true })
+          .click();
       };
       await save("us");
       await page
@@ -545,7 +547,7 @@ describe("Iterable emails", () => {
         [ENGLISH.preheaderText]: "Billet inclus",
       });
       expect((await run(push)).output).toMatchObject(
-        pushedOutput(0, { warnings: [expect.stringContaining("Overwrite all locales")] }),
+        pushedOutput(0, { warnings: [expect.stringContaining("Overwrite all languages")] }),
       );
       expect((await readTemplate(key))!.content["fr-FR"]).toMatchObject({
         subject: "Bonjour, {{firstName}}",
@@ -650,9 +652,9 @@ describe("Iterable emails", () => {
       await switchTo(page, { ...translator, identity: owner });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const { row, connect, manage } = integrationRow(page, ITERABLE_PIPES_SLUG);
+      const { settings, connect, manage } = integrationRow(page, ITERABLE_PIPES_SLUG);
       await manage.click();
-      await row
+      await settings
         .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await connect.waitFor({ timeout: UI_TIMEOUT_MS });

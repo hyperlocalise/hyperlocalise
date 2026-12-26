@@ -41,6 +41,8 @@ const legacyBadgeVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
         /** Changes that are not saved yet, in the color of the editor's unsaved dots. */
         unsaved: "border-category-3-border bg-category-3-muted text-category-3",
+        /** Over a picture, where the ground can be any color. */
+        "on-picture": "h-7 bg-black/60 px-3 text-sm text-white",
       },
       size: {
         default: "",

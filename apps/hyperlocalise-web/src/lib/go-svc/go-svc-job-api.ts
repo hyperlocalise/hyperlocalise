@@ -12,6 +12,17 @@
  */
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
 
+import type { Person } from "@/components/ui/person-avatar";
+import type {
+  Sample,
+  SampleError,
+  SampleRules,
+  SampleString,
+  StartSampleValues,
+} from "@/packages/qa/checking-samples/sample";
+import type { SampleAction } from "@/packages/qa/checking-samples/sample-card";
+import type { SampleChoice } from "@/packages/qa/checking-samples/start-sample-dialog";
+
 import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import type { GoSvcStoredFileDownload } from "./go-svc-stored-file-api";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
@@ -26,6 +37,35 @@ export type GoSvcJobListQuery = {
   triage?: boolean;
   relationship?: "assigned" | "created" | "available";
   limit?: number;
+  /** `<field ID>:<value>`, for native jobs: an option ID, true, false or none. */
+  field?: string[];
+  /** The ID of the custom field that native jobs are sorted by, with a minus for descending. */
+  sortField?: string;
+  /** Target languages. Several values of one of these three widen the list. */
+  locale?: string[];
+  /** User ids, or `me`, `agent` or `none`. */
+  assignee?: string[];
+  /** `overdue`, `none`, or `<from>..<to>` as ISO times: from is in, to is out, either may be empty. */
+  due?: string[];
+};
+
+/** A sample with its rules, and what the reader may do with it. */
+export type GoSvcQualitySample = Sample &
+  Required<SampleRules> & {
+    /** The finished job its strings are from. */
+    checkedJobId: string;
+    checkedJobTitle: string;
+    canCheck: boolean;
+    canManage: boolean;
+  };
+
+/** The samples of a finished job, the newest of each language, and what can be started. */
+export type GoSvcQualitySamples = {
+  samples: GoSvcQualitySample[];
+  choices: SampleChoice[];
+  reviewers: Person[];
+  translator: Person | null;
+  canManage: boolean;
 };
 
 export type GoSvcBulkJobActionBody =
@@ -119,6 +159,29 @@ export type GoSvcJobReferenceFile = {
   /** Null for a vendor, and when the person has left. */
   addedBy: { userId: string; name: string; avatarUrl: string | null } | null;
   canRemove: boolean;
+  /**
+   * The people on the job who haven't opened the file, then everyone who has, the latest first.
+   * Null for people who may not manage the job. An older go-svc leaves it out.
+   */
+  opens?:
+    | {
+        userId: string;
+        name: string;
+        avatarUrl: string | null;
+        onJob: boolean;
+        openedAt: string | null;
+      }[]
+    | null;
+};
+
+/** What managers tell each other about a job. Only managers may ask for it. */
+export type GoSvcJobManagerNote = {
+  /** Empty when the job has no note. */
+  text: string;
+  /** What the next save sends as `baseVersion`. */
+  version: number;
+  updatedAt: string | null;
+  updatedBy: { userId: string; name: string; avatarUrl: string | null } | null;
 };
 
 export class GoSvcJobApi {
@@ -269,6 +332,107 @@ export class GoSvcJobApi {
     await this.request.empty(orgPath(organizationSlug, "jobs", jobId, "reference-files", fileId), {
       method: "DELETE",
     });
+  }
+
+  /** A native job's note for managers. Refused for everyone else. */
+  managerNote(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ note: GoSvcJobManagerNote }>(
+      orgPath(organizationSlug, "jobs", jobId, "manager-note"),
+      options,
+    );
+  }
+
+  /**
+   * Saves the note for managers; an empty text removes it. Refused with `manager_note_changed`
+   * when another manager saved after `baseVersion`.
+   */
+  saveManagerNote(
+    organizationSlug: string,
+    jobId: string,
+    body: { text: string; baseVersion: number },
+  ) {
+    return this.request.json<{ note: GoSvcJobManagerNote }>(
+      orgPath(organizationSlug, "jobs", jobId, "manager-note"),
+      { method: "PUT", body },
+    );
+  }
+
+  /** The quality checks of a finished job. For a check's own job, that one check. */
+  qualitySamples(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<GoSvcQualitySamples>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-samples"),
+      options,
+    );
+  }
+
+  /** `title` names the reviewer's job; `jobTitle` is what the page calls the checked one. */
+  startQualitySample(
+    organizationSlug: string,
+    jobId: string,
+    body: StartSampleValues & { title: string; jobTitle: string },
+  ) {
+    return this.request.json<GoSvcQualitySamples>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-samples"),
+      { method: "POST", body },
+    );
+  }
+
+  /** One check with its strings. Here and below, `jobId` is the check's own job. */
+  qualitySample(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ sample: GoSvcQualitySample; strings: SampleString[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample"),
+      options,
+    );
+  }
+
+  async checkSampleString(organizationSlug: string, jobId: string, stringId: string) {
+    await this.request.json<{ checked: true }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "strings", stringId, "checked"),
+      { method: "POST" },
+    );
+  }
+
+  async markSampleError(
+    organizationSlug: string,
+    jobId: string,
+    stringId: string,
+    body: Omit<SampleError, "id" | "spanStart" | "spanEnd"> & {
+      spanStart?: number;
+      spanEnd?: number;
+    },
+  ) {
+    const { error } = await this.request.json<{ error: SampleError }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "strings", stringId, "errors"),
+      { method: "POST", body },
+    );
+    return error;
+  }
+
+  async removeSampleError(organizationSlug: string, jobId: string, errorId: string) {
+    await this.request.json<{ deleted: true }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "errors", errorId),
+      { method: "DELETE" },
+    );
+  }
+
+  /** Refused with `quality_sample_unchecked` while strings are left and it can still pass. */
+  async finishQualitySample(organizationSlug: string, jobId: string) {
+    await this.request.json<{ finished: true }>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "finish"),
+      { method: "POST" },
+    );
+  }
+
+  /** `title` names the proofread task that `rest` makes. */
+  async actOnQualitySample(
+    organizationSlug: string,
+    jobId: string,
+    body: { action: SampleAction; title?: string },
+  ) {
+    await this.request.json<GoSvcQualitySamples>(
+      orgPath(organizationSlug, "jobs", jobId, "quality-sample", "actions"),
+      { method: "POST", body },
+    );
   }
 
   /** Who the job can be given to: any active member for a task on a file (`job-owner.ts`). */

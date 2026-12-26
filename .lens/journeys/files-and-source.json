@@ -29,6 +29,16 @@
               "title": "One of several files is refused, and sent again",
               "who": "Manager"
             },
+            {
+              "id": "files.upload.progress",
+              "title": "See how far each file is",
+              "who": "Manager"
+            },
+            {
+              "id": "files.upload.follow",
+              "title": "Leave the page, and follow the upload in the header",
+              "who": "Manager"
+            },
             { "id": "files.upload.empty", "title": "A file without strings", "who": "Manager" },
             {
               "id": "files.upload.lost",
@@ -106,6 +116,11 @@
               "id": "files.video.access",
               "title": "Only people of the project can open the video",
               "who": "System"
+            },
+            {
+              "id": "files.video.list",
+              "title": "Edit every text of a video in a list beside it",
+              "who": "Translator"
             }
           ]
         }
@@ -131,6 +146,11 @@
               "who": "Manager"
             },
             {
+              "id": "files.format.excel.headers",
+              "title": "Translate the page headers and footers of an Excel file",
+              "who": "Manager"
+            },
+            {
               "id": "files.format.word",
               "title": "Word keeps lists, styles and pictures",
               "who": "Manager"
@@ -148,6 +168,11 @@
             {
               "id": "files.format.exchange",
               "title": "XLIFF, gettext, Qt, CSV and tables with a column for each language",
+              "who": "Manager"
+            },
+            {
+              "id": "files.format.cat",
+              "title": "Trados and memoQ files keep each segment's status and lock",
               "who": "Manager"
             },
             {
@@ -171,6 +196,11 @@
                   "who": "Manager"
                 }
               ]
+            },
+            {
+              "id": "files.format.games",
+              "title": "Upload Unity string tables as they are, and check the plurals of Unity and Unreal text",
+              "who": "Developer"
             }
           ]
         },
@@ -305,6 +335,11 @@
             {
               "id": "files.edit.download",
               "title": "Downloads have the edited text",
+              "who": "Manager"
+            },
+            {
+              "id": "files.edit.typo",
+              "title": "Fix a typo in the source, and keep the translations and approvals",
               "who": "Manager"
             }
           ]

@@ -59,7 +59,7 @@ type Story = StoryObj<typeof meta>;
 /** Locales can be edited once the domain is verified. */
 export const Default: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Edit locales" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Edit languages" }));
     await expect(args.onEditLocales).toHaveBeenCalledWith("acme");
   },
 };

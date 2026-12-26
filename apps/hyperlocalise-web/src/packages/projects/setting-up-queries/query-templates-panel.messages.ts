@@ -16,19 +16,18 @@ import { defineMessages } from "react-intl";
 
 export const projectIssueTemplatesPanelMessages = defineMessages({
   title: {
-    defaultMessage: "Issue templates",
-    id: "f+hW3BNp2e",
+    defaultMessage: "Query templates",
+    id: "tTA+T+bRt4",
     description: "Title of the project issue templates settings section",
   },
   description: {
-    defaultMessage:
-      "Choose the template preselected when someone creates an issue for this project, and who each template should default to assigning. The Content Editor always preselects Context request, regardless of this setting.",
-    id: "TdxzXMOinv",
+    defaultMessage: "The Content Editor always starts with Context request.",
+    id: "QALKPq/F80",
     description: "Description of the project issue templates settings section",
   },
   loadFailed: {
-    defaultMessage: "Couldn't load the issue template settings.",
-    id: "7ky1mvfqhI",
+    defaultMessage: "Couldn't load the query template settings.",
+    id: "DfdzPL0Na4",
     description:
       "Shown in the project issue templates settings section when its settings failed to load",
   },
@@ -59,8 +58,8 @@ export const projectIssueTemplatesPanelMessages = defineMessages({
     description: "Button label while issue template settings are saving",
   },
   saveError: {
-    defaultMessage: "Couldn't save the issue template settings",
-    id: "H88xvLYMbZ",
+    defaultMessage: "Couldn't save the query template settings",
+    id: "X/TBVYh9C9",
     description: "Fallback toast when saving issue template settings fails",
   },
 });

@@ -239,7 +239,7 @@ export function GitLabServerConnectionPanel({
       loadFailed={isError}
       failure={failure.notice}
       done={done.markAt()}
-      icon={<SimpleBrandIcon icon={siGitlab} colored={defaultConnection !== null} />}
+      icon={<SimpleBrandIcon icon={siGitlab} colored />}
       isConnected={defaultConnection !== null}
       state={defaultConnection ? (state ?? "connected") : null}
       userIsAdmin={canManage}

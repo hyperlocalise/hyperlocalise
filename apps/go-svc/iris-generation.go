@@ -79,6 +79,8 @@ type irisGenerationAPI struct {
 	// gatewayCosts reads what AI Gateway charged for a job and its published
 	// prices; nil without AI_GATEWAY_API_KEY.
 	gatewayCosts irisGatewayCosts
+	// dictation hears translations spoken in the editor; nil without AI_GATEWAY_API_KEY.
+	dictation dictationModel
 	// sleep waits between Gateway cost lookups; nil waits on a timer.
 	sleep      func(context.Context, time.Duration) error
 	pool       dictionaryPool

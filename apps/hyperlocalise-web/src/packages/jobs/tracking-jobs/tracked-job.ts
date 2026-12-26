@@ -12,6 +12,8 @@
  */
 import type { ReactNode } from "react";
 
+import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
+
 /** One job, with everything the list and the board show. The app makes it from its own job. */
 export type TrackedJob = {
   id: string;
@@ -47,6 +49,10 @@ export type TrackedJob = {
   unfinishedLocales: string | null;
   detailHref: string | null;
   editorHref: string | null;
+  /** The values of the workspace's own fields, by field ID. */
+  fieldValues?: CustomFieldValues;
+  /** Whether the person may change them. */
+  canEditFields?: boolean;
 };
 
 /**

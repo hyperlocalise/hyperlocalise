@@ -210,8 +210,12 @@ type TranslationInput struct {
 	// BaseVersion is the version of the translation the client showed when the person edited or
 	// approved it, or 0 when it showed none. Optional; older clients omit it. When it is set and
 	// someone else has changed the text since, the save is refused with stale_base. A group save
-	// checks it against the row the person saved from only.
+	// checks it against the row the person saved from only, and the other copies against
+	// Group.BaseTexts.
 	BaseVersion *int64 `json:"baseVersion,omitempty"`
+	// BaseSourceText is the source text the person translated. Optional; older clients omit it.
+	// When it is set and the source has changed since, the save is refused with source_changed.
+	BaseSourceText *string `json:"baseSourceText,omitempty"`
 }
 
 // errEditorCatEmptyApproval refuses to approve a translation with no text: an approved empty
@@ -324,6 +328,11 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 	for id := range waiting {
 		lockedIDs[id] = true
 	}
+	// Before the translation's version: a source change also bumps that, by marking it outdated.
+	if err = rejectChangedSource(r.Context(), tx, keyID, body.BaseSourceText); err != nil {
+		return nil, 0, err
+	}
+	var stale staleCopies
 	status := "draft"
 	var reviewedAt *time.Time
 	var reviewedBy *string
@@ -419,7 +428,8 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 				return nil, 0, Failure(404, "translation_key_not_found", "Translation deleted")
 			}
 			if before != nil && *base != before.version && before.Text != body.Text {
-				return nil, 0, Failure(409, "stale_base", "Translation changed")
+				stale.add(occurrenceID, before)
+				continue
 			}
 		}
 		approving := body.Approve != nil && *body.Approve
@@ -439,6 +449,10 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 				continue
 			}
 			return nil, 0, Failure(409, "cat_translation_approved", "This translation is approved. Ask a reviewer for this language to change it.")
+		}
+		if body.Group != nil && body.Group.isUnseen(before) {
+			stale.add(occurrenceID, before)
+			continue
 		}
 		var written manualTranslationRow
 		written, err = WriteManualTranslation(r.Context(), tx, ManualTranslationWrite{
@@ -496,6 +510,10 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 			saved.SetVersion(afterVersion)
 		}
 	}
+	if stale.count > 0 {
+		// Nothing is kept of a group save that would replace a text the person has not seen.
+		return nil, 0, stale.failure(r.Context(), tx, targetLocale, len(savedIDs)+stale.count)
+	}
 	if len(savedIDs) == 0 {
 		if skippedApproved {
 			return nil, 0, Failure(409, "cat_translation_approved", "These translations are approved or locked. Ask a reviewer for this language to change them.")
@@ -540,6 +558,8 @@ type StatusInput struct {
 	// text, so any change since then is refused with stale_base: nobody approves text they
 	// never saw. Older clients leave it out and change the status of whatever is stored.
 	BaseVersion *int64 `json:"baseVersion,omitempty"`
+	// BaseSourceText is the source text the client showed, as in TranslationInput.
+	BaseSourceText *string `json:"baseSourceText,omitempty"`
 	// SendBack marks a reviewer sending the string back to its translator (editor-cat-send-back.go):
 	// only a translated string goes back, and the activity event says so.
 	SendBack bool `json:"-"`
@@ -590,8 +610,13 @@ func (api *Editor) ApplyStatus(r *http.Request, actor Actor, project Project, bo
 	if err != nil {
 		return nil, 0, err
 	}
+	if err = rejectChangedSource(r.Context(), tx, keyID, body.BaseSourceText); err != nil {
+		return nil, 0, err
+	}
 	if base := body.BaseVersion; base != nil && before != nil && *base != before.version {
-		return nil, 0, Failure(409, "stale_base", "Translation changed")
+		stale := staleCopies{}
+		stale.add(keyID, before)
+		return nil, 0, stale.failure(r.Context(), tx, statusLocale, 1)
 	}
 	if body.SendBack && (before == nil || strings.TrimSpace(before.Text) == "") {
 		return nil, 0, errEditorCatSendBackUntranslated()
@@ -753,6 +778,14 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 	var created time.Time
 	var locale string
 	err = synctag.InTx(r.Context(), api.Pool, actor.syncTags(), func(tx pgx.Tx) error {
+		if parentID != nil {
+			// Someone who left the thread and writes in it again follows it again.
+			if _, err := tx.Exec(r.Context(), `
+                delete from project_translation_comment_followers
+                where comment_id = $1 and user_id = $2 and not following`, *parentID, actor.UserID); err != nil {
+				return err
+			}
+		}
 		return tx.QueryRow(r.Context(), `
             insert into project_translation_comments (
                 organization_id, project_id, translation_key_id, target_locale, type, status, text, author_user_id,
@@ -787,6 +820,11 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 	if body.SentBack {
 		return map[string]any{"comment": comment}, 200, nil
 	}
+	mentionedGroups := MentionedGroups{}
+	if !actor.IsVendor() {
+		// Someone in a vendor team can't look up the workspace's people, so they can't call them all.
+		mentionedGroups = GroupsMentionedIn(text)
+	}
 	api.notifyStringComment(r, stringCommentNotification{
 		organizationID:   actor.OrganizationID,
 		projectID:        project.ID,
@@ -798,6 +836,7 @@ func (api *Editor) ApplyComment(r *http.Request, actor Actor, project Project, b
 		targetLocale:     targetLocale,
 		text:             text,
 		mentionedUserIDs: mentionedUserIDs,
+		mentionedGroups:  mentionedGroups,
 	})
 	return map[string]any{"comment": comment}, 200, nil
 }

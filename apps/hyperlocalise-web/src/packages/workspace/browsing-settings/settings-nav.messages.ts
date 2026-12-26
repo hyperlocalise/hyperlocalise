@@ -110,6 +110,16 @@ export const settingsNavMessages = defineMessages({
     id: "nhFCOWXiOF",
     description: "Settings nav item for saved chains of post-edit and proofread steps",
   },
+  customFields: {
+    defaultMessage: "Custom fields",
+    id: "wGb+JW1D+z",
+    description: "Settings nav item for the workspace's own fields on jobs and projects",
+  },
+  notificationEmails: {
+    defaultMessage: "Notification emails",
+    id: "rfu9bMPazz",
+    description: "Settings nav item for the workspace's own words in notification emails",
+  },
   webhooks: {
     defaultMessage: "Webhooks",
     id: "1tOsR5PIC6",

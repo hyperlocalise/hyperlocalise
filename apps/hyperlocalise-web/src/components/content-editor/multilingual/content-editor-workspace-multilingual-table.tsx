@@ -72,6 +72,7 @@ function GroupedTranslationCell(props: WithConfig<ContentEditorMultilingualCellN
     <div
       className={cn(
         "row-span-full flex h-full w-full items-center px-2 transition-opacity",
+        // oxlint-disable-next-line hyperlocalise/no-faded-content -- People asked to look at the other cells.
         dimmed && "opacity-35",
       )}
     >

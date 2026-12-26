@@ -24,6 +24,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import { imageTextListMessages } from "@/packages/content-editor/editing-images/image-text-list.messages";
 import { imageViewerMessages } from "@/packages/content-editor/editing-images/image-viewer.messages";
 import { generateImageMessages } from "../../packages/content-editor/generating-files/file-generate-dialog.messages";
 import { multilingualImageGalleryMessages as galleryMessages } from "@/packages/content-editor/translating-images/image-gallery.messages";
@@ -237,6 +238,7 @@ describe("translated images", () => {
   useE2eBrowser();
 
   // @journey document.image
+  // @journey document.image.list
   it(
     "shows an image in every language, and makes a new one with the wording a person writes",
     async () => {
@@ -262,7 +264,7 @@ describe("translated images", () => {
       });
       await button(layers, imageViewerMessages.extract).click({ timeout: UI_TIMEOUT_MS });
       await layers.getByRole("button", { name: /Sign out/ }).click({ timeout: UI_TIMEOUT_MS });
-      await layers.getByLabel(uiPattern(imageViewerMessages.replacement)).fill("Abmelden");
+      await layers.getByLabel(uiPattern(imageTextListMessages.replacement)).fill("Abmelden");
       await button(page, generateImageMessages.saveRegenerate).click();
       await button(page.getByRole("dialog"), generateImageMessages.saveRegenerate).click();
 
@@ -272,6 +274,58 @@ describe("translated images", () => {
         `Abmelden\n[${GERMAN}] See you soon`,
       );
       expect(await readVariant(projectId, FRENCH)).toEqual(french);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey document.image.original
+  it(
+    "shows the original over the translated image for as long as S or the button is held",
+    async () => {
+      const image = await provisionTranslatedImage("Spring sale", [FRENCH]);
+      const { page } = image;
+      await openContentEditor(page, image.project, image.sourcePath);
+      const editor = page.getByTestId("content-editor-workspace:center");
+      // The editor opens with both images side by side.
+      await button(editor, contentEditorFileViewMessages.closeComparison).click({
+        timeout: UI_TIMEOUT_MS,
+      });
+      const picture = (alt: MessageDescriptor) =>
+        editor.getByRole("img", { name: uiText(alt), exact: true });
+      const original = picture(imageViewerMessages.sourceAlt);
+      // The button also names its key.
+      const compare = editor.getByRole("button", {
+        name: uiPattern(imageViewerMessages.holdToCompare),
+      });
+      await picture(imageViewerMessages.targetAlt).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      await original.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+
+      const expectOriginalWhile = async (
+        press: () => Promise<void>,
+        release: () => Promise<void>,
+      ) => {
+        await press();
+        await original.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await compare.getAttribute("aria-pressed")).toBe("true");
+        expect(await original.getAttribute("src")).not.toBe(
+          await picture(imageViewerMessages.targetAlt).getAttribute("src"),
+        );
+        await release();
+        await original.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+        expect(await compare.getAttribute("aria-pressed")).toBe("false");
+      };
+      await expectOriginalWhile(
+        () => page.keyboard.down("s"),
+        () => page.keyboard.up("s"),
+      );
+      await compare.hover();
+      await expectOriginalWhile(
+        () => page.mouse.down(),
+        () => page.mouse.up(),
+      );
     },
     TEST_TIMEOUT_MS,
   );
@@ -365,6 +419,7 @@ describe("translated images", () => {
   );
 
   // @journey document.image.reference
+  // @journey document.image.notes
   it(
     "sends the reference images of a note with the edit, and leaves out other files",
     async () => {

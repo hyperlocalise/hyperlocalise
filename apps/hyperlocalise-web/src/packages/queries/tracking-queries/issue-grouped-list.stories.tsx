@@ -221,3 +221,18 @@ export const NotSaved: Story = {
     await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save changes");
   },
 };
+
+/** In a narrow panel, such as Queries beside the strings of the editor. */
+export const Stacked: Story = {
+  args: { layout: "stacked" },
+  decorators: [
+    (Story) => (
+      <div className="w-72">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Source string needs context" })).toBeVisible();
+  },
+};

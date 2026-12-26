@@ -17,8 +17,8 @@ import { defineMessages } from "react-intl";
 export const contentEditorViewToolMessages = defineMessages({
   activityUnavailable: {
     defaultMessage: "This string's history isn't available here.",
-    id: "hNzK5/YrnL",
+    id: "3FZ8XuMyMt",
     description:
-      "Shown in the content editor's Activity panel when the string was opened through a task or from the all-files view, where its history can't be shown",
+      "Shown in the content editor's Activity panel when the string was opened through a job or from the all-files view, where its history can't be shown",
   },
 });

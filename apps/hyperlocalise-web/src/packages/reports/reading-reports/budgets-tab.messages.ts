@@ -86,10 +86,16 @@ export const budgetsTabMessages = defineMessages({
       "Some unfinished work has no rate, no time estimate or no match band, so still to come is not exact.",
     description: "Note on a budget whose still to come is incomplete",
   },
-  note: {
-    id: "rbRL1rS0sb",
+  estimateSource: {
+    id: "mtNOFpLIXM",
     defaultMessage:
-      "Spent includes people's work and billed AI. Still to come is what unfinished paid work in open tasks will cost.",
+      "Still to come and forecast are estimated from the rates of unfinished paid work in open jobs",
+    description:
+      "Under the budgets table: where the columns Still to come and Forecast come from. Both carry the sign for an estimate",
+  },
+  note: {
+    id: "o4dO1MQn5L",
+    defaultMessage: "Spent includes people's work and billed AI.",
     description: "Note under the budgets table",
   },
   tableLabel: {

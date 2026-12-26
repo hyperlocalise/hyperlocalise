@@ -21,13 +21,13 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Text } from "@/components/ui/typography";
 import { EditOnly } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import { CollapsibleIntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
+import { PanelActions } from "@/packages/integrations/browsing-integrations/panel-actions";
 import { ReconnectHint } from "@/packages/integrations/browsing-integrations/reconnect-hint";
 import { reconnectHintMessages } from "@/packages/integrations/browsing-integrations/reconnect-hint.messages";
 import type { ConnectionPanelProps } from "@/packages/integrations/browsing-integrations/service-connection";
@@ -157,10 +157,10 @@ export function KeyedConnectionRow<Server extends string = never>({
       onExpandedChange={onExpandedChange}
       isLoading={connection.isLoading}
     >
-      <Box display="grid" spacing="1.5u">
+      <Rows spacing="2u">
         {needsReauthorization ? <ReconnectHint name={service.name} /> : null}
         {isConnected && apiKeyLast4 ? (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.tokenSuffix} values={{ suffix: apiKeyLast4 }} />
           </Text>
         ) : (
@@ -195,19 +195,22 @@ export function KeyedConnectionRow<Server extends string = never>({
           onValueChange: setChosenServer,
         })}
         {canManage ? (
-          <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
-            {isConnected ? (
-              <Button
-                type="button"
-                variant="ghost"
-                pending={disconnect.isPending}
-                pendingLabel={<FormattedMessage {...messages.disconnecting} />}
-                disabled={save.isPending}
-                onClick={() => disconnect.start()}
-              >
-                <FormattedMessage {...messages.disconnect} />
-              </Button>
-            ) : null}
+          <PanelActions
+            disconnect={
+              isConnected ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  pending={disconnect.isPending}
+                  pendingLabel={<FormattedMessage {...messages.disconnecting} />}
+                  disabled={save.isPending}
+                  onClick={() => disconnect.start()}
+                >
+                  <FormattedMessage {...messages.disconnect} />
+                </Button>
+              ) : null
+            }
+          >
             <Button
               type="button"
               pending={save.isPending}
@@ -224,9 +227,9 @@ export function KeyedConnectionRow<Server extends string = never>({
               <FloppyDiskIcon data-icon="inline-start" />
               <FormattedMessage {...messages.save} />
             </Button>
-          </Row>
+          </PanelActions>
         ) : null}
-      </Box>
+      </Rows>
     </CollapsibleIntegrationRow>
   );
 }

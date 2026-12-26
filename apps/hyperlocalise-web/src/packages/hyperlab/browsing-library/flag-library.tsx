@@ -112,10 +112,10 @@ export function HyperlabFlagLibrary({
               </Text>
             ) : null}
           </HyperlabTableCell>
-          <HyperlabTableCell>
+          <HyperlabTableCell label={<FormattedMessage {...createFlagDialogMessages.filterKind} />}>
             <FlagKindBadge kind={flag.kind} />
           </HyperlabTableCell>
-          <HyperlabTableCell>
+          <HyperlabTableCell label={<FormattedMessage {...messages.columnUse} />}>
             {flag.kind === "config" ? (
               flag.configPreview ? (
                 <code className="block max-w-xs truncate font-mono text-xs">

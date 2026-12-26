@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import { QueriesIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useMemo, useState } from "react";
 import { ImagesIcon, RulerIcon, TagIcon, TextAaIcon } from "@phosphor-icons/react";
@@ -70,6 +71,8 @@ import {
 } from "@/packages/content-editor/describing-keys/details-sections";
 import { ContentEditorAgentContext } from "@/packages/content-editor/describing-keys/agent-context";
 import { ContentEditorFindContextButton } from "@/packages/content-editor/describing-keys/find-context-button";
+import type { MemoryComparedTranslation } from "@/packages/content-editor/reusing-translations/memory-difference";
+import { useMemoryDifference } from "@/packages/content-editor/reusing-translations/use-memory-difference";
 import { ContentEditorTmMatchList } from "@/packages/content-editor/reusing-translations/tm-match-list";
 import { ContentEditorTmFragmentList } from "@/packages/content-editor/reusing-translations/tm-fragment-list";
 import { useContentEditorTmMatchUse } from "@/packages/content-editor/reusing-translations/tm-match-shortcuts";
@@ -114,6 +117,8 @@ export type ContentEditorDetailsSectionProps = {
   targetLocale?: string;
   contentKind?: ContentEditorContentKind;
   targetText?: string;
+  /** What exact memory matches are compared with. Left out where they are not compared. */
+  memoryComparedTranslation?: MemoryComparedTranslation;
   /** Shown, and editable where the project allows it, when given. */
   sourceText?: string;
   /** The string's file is one whose source text the platform can write back. */
@@ -149,7 +154,7 @@ export type ContentEditorDetailsSectionProps = {
   onTmSegmentMutated?: () => void;
   canUploadVisualContext?: boolean;
   isUploadingVisualContext?: boolean;
-  onUploadVisualContext?: (file: File) => void | Promise<void>;
+  onUploadVisualContext?: (file: File, onSent?: SentBytes) => void | Promise<void>;
   /** Loads an HTML capture for the rendered preview. Without it, only screenshots show. */
   loadVisualContextPreview?: ContentEditorVisualContextPreviewLoader;
   /** Loads a video capture for the player. Without it, videos do not show. */
@@ -254,6 +259,11 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
   const tmMatchList = removed.rows;
   const hasTmMatches = tmMatchList.length > 0;
   const fragments = reload.change?.fragments ?? tmFragmentsForDisplay(props);
+  const differentMatchIds = useMemoryDifference({
+    matches: shownMatches,
+    translation: props.memoryComparedTranslation,
+    scope: `${scope}:${props.targetLocale ?? ""}`,
+  });
   const isFirstLoad = isConcordanceLoading && !reload.change;
   const savedElsewhere = saved.markAt();
   const showTmSection =
@@ -304,6 +314,8 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
               key={scope}
               matches={tmMatchList}
               currentSourceText={sourceText}
+              currentTranslation={props.memoryComparedTranslation?.text}
+              differentMatchIds={differentMatchIds}
               sourceLocale={sourceLocale}
               targetLocale={props.targetLocale}
               pluralTarget={

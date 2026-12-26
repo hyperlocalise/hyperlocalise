@@ -13,13 +13,13 @@
  * Version 2.0 or later.
  */
 import { contentLang } from "@/lib/i18n/content-language";
-import { useEffect, useId, useMemo, useRef } from "react";
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, type RefObject } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Extension, type Extensions, type JSONContent } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { Plugin, PluginKey, Selection } from "@tiptap/pm/state";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -68,13 +68,33 @@ import {
   unmatchedChips,
   type MessageTextChip,
 } from "@/packages/strings/showing-messages/message-chips";
+import { hiddenCharacterMessages } from "@/packages/strings/showing-messages/hidden-characters.messages";
+import {
+  hiddenCharacterRanges,
+  type HiddenCharacterKind,
+} from "@/packages/strings/showing-messages/hidden-characters";
+import { useShowSpaces } from "@/packages/strings/showing-messages/hidden-character-marks";
 import { ContentEditorCharacterMeter } from "@/packages/strings/describing-strings/character-meter";
 import {
   markContentEditorTargetInsertFocused,
   registerContentEditorTargetInsert,
 } from "@/packages/content-editor/inserting-characters/target-insert";
+import type { InsertSpokenText } from "@/packages/content-editor/dictating-translations/dictation";
+import { fitSpokenText } from "@/packages/content-editor/dictating-translations/spoken-text";
 import { contentEditorTargetEditorMessages } from "./translation-field.messages";
 import { createWordCompletionExtension } from "@/packages/content-editor/writing-translations/completing-words/word-completion-extension";
+import { createLetterCaseExtension } from "@/packages/content-editor/writing-translations/changing-case/letter-case-extension";
+import {
+  createInsertTagsExtension,
+  runTagCommand,
+  type TagContext,
+} from "@/packages/content-editor/writing-translations/inserting-tags/insert-tags-extension";
+import {
+  insertablePieces,
+  missingTags,
+  tagRanges,
+} from "@/packages/content-editor/writing-translations/inserting-tags/source-pieces";
+import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { WordCompletionList } from "@/packages/content-editor/writing-translations/completing-words/word-completion-list";
 import { useWordVocabulary } from "./word-completion-source";
 import { type WordCompletionSource } from "./word-completion-source";
@@ -323,6 +343,79 @@ function createCatMessageFormatExtension(
   });
 }
 
+/** For a line break inside a paragraph, which Shift+Enter makes. It has no text to mark. */
+function lineBreakMark(view: EditorView) {
+  const mark = view.dom.ownerDocument.createElement("span");
+  mark.dataset.hiddenCharacter = "lineBreak";
+  return mark;
+}
+
+/**
+ * Marks the characters that people can't see, such as non-breaking spaces. `globals.css` draws the
+ * marks over the text, so they move nothing and are never part of the translation.
+ */
+function createHiddenCharactersExtension(
+  getContext: () => {
+    showSpaces: boolean;
+    locale: string;
+    nameOf: (kind: HiddenCharacterKind) => string;
+  },
+) {
+  return Extension.create({
+    name: "contentEditorHiddenCharacters",
+    addProseMirrorPlugins() {
+      let previousDocument: ProseMirrorNode | undefined;
+      let previousShowSpaces: boolean | undefined;
+      let previousDecorations = DecorationSet.empty;
+      return [
+        new Plugin({
+          key: new PluginKey("contentEditorHiddenCharacters"),
+          props: {
+            decorations({ doc }) {
+              const { showSpaces, locale, nameOf } = getContext();
+              if (doc === previousDocument && showSpaces === previousShowSpaces) {
+                return previousDecorations;
+              }
+              const decorations: Decoration[] = [];
+              doc.descendants((node, pos) => {
+                hiddenCharacterRanges(node.text ?? "", { showSpaces, locale }).forEach(
+                  ({ start, end, kind }) => {
+                    decorations.push(
+                      Decoration.inline(pos + start, pos + end, {
+                        "data-hidden-character": kind,
+                        title: nameOf(kind),
+                      }),
+                    );
+                  },
+                );
+                if (showSpaces && node.type.name === "hardBreak") {
+                  decorations.push(Decoration.widget(pos, lineBreakMark, { side: -1 }));
+                }
+              });
+              if (showSpaces) {
+                // Each line is a paragraph, and the last one doesn't end in a line break.
+                doc.forEach((line, pos, index) => {
+                  if (index < doc.childCount - 1) {
+                    decorations.push(
+                      Decoration.node(pos, pos + line.nodeSize, {
+                        "data-hidden-line-break": line.childCount === 0 ? "empty" : "text",
+                      }),
+                    );
+                  }
+                });
+              }
+              previousDocument = doc;
+              previousShowSpaces = showSpaces;
+              previousDecorations = DecorationSet.create(doc, decorations);
+              return previousDecorations;
+            },
+          },
+        }),
+      ];
+    },
+  });
+}
+
 /**
  * ⌘/Ctrl+Enter is the approve shortcut. StarterKit's hard break also binds it,
  * so without this the editor adds a line break before approve reads the text.
@@ -403,6 +496,7 @@ export function ContentEditorTargetEditor({
   messageFormat,
   placeholderPatterns,
   completion,
+  spokenTextRef,
   locale,
   onChange,
 }: {
@@ -430,6 +524,8 @@ export function ContentEditorTargetEditor({
   highlightWholeTerm?: boolean;
   /** Offers words that finish the one being typed. */
   completion?: WordCompletionSource;
+  /** Gets what puts dictated text into the field, for a `DictateButton`. */
+  spokenTextRef?: RefObject<InsertSpokenText | null>;
   onChange: (value: string) => void;
 }) {
   const intl = useIntl();
@@ -458,8 +554,13 @@ export function ContentEditorTargetEditor({
     status: highlightStatus,
     wholeTerm: highlightWholeTerm,
   };
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
   const placeholderPatternsRef = useRef(placeholderPatterns);
   placeholderPatternsRef.current = placeholderPatterns;
+  const showSpaces = useShowSpaces();
+  const hiddenCharactersRef = useRef({ showSpaces, locale });
+  hiddenCharactersRef.current = { showSpaces, locale };
   const sourceAnalysis = useMemo(
     () => analyzeCatMessageFormat(sourceText, { messageFormat, placeholderPatterns }),
     [messageFormat, placeholderPatterns, sourceText],
@@ -546,6 +647,27 @@ export function ContentEditorTargetEditor({
     );
   }
 
+  /** The tags, placeholders and numbers of the source that people place in this field. */
+  function tagContext(targetText: string): TagContext {
+    const source = sourceTextRef.current;
+    const options = { placeholderPatterns: placeholderPatternsRef.current };
+    return {
+      sourceText: source,
+      source: insertablePieces(source, options).filter(
+        (piece) =>
+          piece.kind !== "markup" ||
+          !(
+            // The field keeps the formatting of Office files in place, and shows links as links.
+            officeRunKeyboardRef.current() ||
+            isStructuralMarkdownMarkupToken(piece, source, targetText)
+          ),
+      ),
+      targetText,
+      options,
+      getTextRanges: contentEditorTextOffsetRanges,
+    };
+  }
+
   const completionListId = useId();
   const getVocabulary = useWordVocabulary(completion, sourceTokens);
 
@@ -553,11 +675,23 @@ export function ContentEditorTargetEditor({
     extensions: [
       ...contentEditorTargetEditorExtensions,
       createWordCompletionExtension({ listId: completionListId, getVocabulary }),
+      createLetterCaseExtension({
+        getOptions: () => ({
+          locale: localeRef.current,
+          placeholderPatterns: placeholderPatternsRef.current,
+        }),
+        getTextRanges: contentEditorTextOffsetRanges,
+      }),
+      createInsertTagsExtension((activeEditor) => tagContext(persistedEditorValue(activeEditor))),
       createCatMessageFormatExtension(() => ({
         source: sourceTextRef.current,
         placeholderPatterns: placeholderPatternsRef.current,
       })),
       createQaHighlightExtension(() => highlightRef.current),
+      createHiddenCharactersExtension(() => ({
+        ...hiddenCharactersRef.current,
+        nameOf: (kind) => intl.formatMessage(hiddenCharacterMessages[kind]),
+      })),
     ],
     content: editorContentFromValue(),
     editable: !disabled,
@@ -623,11 +757,12 @@ export function ContentEditorTargetEditor({
   }, [autoFocus, editor]);
 
   useEffect(() => {
-    // Redraw the chips when the source changes, or the file's patterns load or change.
+    // Redraw the chips when the source changes, or the file's patterns load or change, and the
+    // hidden characters when people show or hide their spaces.
     if (editor && !editor.isDestroyed) {
       editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
     }
-  }, [editor, placeholderPatterns, sourceText]);
+  }, [editor, placeholderPatterns, showSpaces, sourceText]);
 
   useEffect(() => {
     if (!editor || disabled) {
@@ -651,6 +786,45 @@ export function ContentEditorTargetEditor({
     };
   }, [disabled, editor]);
 
+  /** Until somebody puts the cursor in the field, dictated text goes to the end of it. */
+  const wasFocusedRef = useRef(false);
+  useEffect(() => {
+    if (!editor) return;
+    wasFocusedRef.current = editor.isFocused;
+    const onFocus = () => {
+      wasFocusedRef.current = true;
+    };
+    editor.on("focus", onFocus);
+    return () => {
+      editor.off("focus", onFocus);
+    };
+  }, [editor]);
+
+  useImperativeHandle<InsertSpokenText | null, InsertSpokenText | null>(
+    spokenTextRef,
+    () =>
+      editor && !disabled
+        ? (spoken, { focus }) => {
+            const { doc, selection, tr } = editor.state;
+            const { $from, $to } = wasFocusedRef.current ? selection : Selection.atEnd(doc);
+            const text = fitSpokenText({
+              spoken,
+              before: $from.parent.textBetween(0, $from.parentOffset),
+              after: $to.parent.textBetween($to.parentOffset, $to.parent.content.size),
+              sourceText: sourceTextRef.current,
+              locale,
+            });
+            if (!text) return;
+            tr.insertText(text, $from.pos, $to.pos);
+            editor.view.dispatch(
+              tr.setSelection(Selection.near(tr.doc.resolve($from.pos + text.length), -1)),
+            );
+            if (focus) editor.view.focus();
+          }
+        : null,
+    [disabled, editor, locale],
+  );
+
   const highlightTokenKey = (highlightTokens ?? []).join("\0");
 
   useEffect(() => {
@@ -672,6 +846,20 @@ export function ContentEditorTargetEditor({
       .insertContent(token.literal || tokenLabel(token))
       .run();
   }
+
+  function runTags(command: "insertAllTags" | "removeAllTags") {
+    if (!editor || disabled) return;
+    runTagCommand(editor.view, command, tagContext(persistedEditorValue(editor)));
+    editor.view.focus();
+  }
+
+  const showsTokens = sourceTokens.length > 0 && !inline && !officeRunMode;
+  const tags = showsTokens ? tagContext(value) : null;
+  const hasMissingTags = tags !== null && missingTags(tags.source, value, tags.options).length > 0;
+  const hasTags = tags !== null && tagRanges(value, tags.options).length > 0;
+  const firstMissingToken = sourceTokens.find((token) =>
+    missingTokens.some((missingToken) => missingToken.id === token.id),
+  );
 
   // Shown at zero too: a line that appears on the first keystroke would push the row down.
   const showCharacterCount = !inline;
@@ -750,7 +938,7 @@ export function ContentEditorTargetEditor({
         </Box>
       ) : null}
 
-      {sourceTokens.length > 0 && !inline && !officeRunMode ? (
+      {showsTokens ? (
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <Box
             tagName="span"
@@ -777,9 +965,32 @@ export function ContentEditorTargetEditor({
                 tone={isMissing ? "warning" : isPresent ? "muted" : undefined}
               >
                 {tokenLabel(token)}
+                {token === firstMissingToken ? (
+                  <ContentEditorShortcutHint shortcut="insertNextTag" />
+                ) : null}
               </Button>
             );
           })}
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => runTags("insertAllTags")}
+            disabled={disabled || !hasMissingTags}
+            aria-label={intl.formatMessage(contentEditorTargetEditorMessages.insertAllTagsAria)}
+          >
+            <FormattedMessage {...contentEditorTargetEditorMessages.insertAllTags} />
+            <ContentEditorShortcutHint shortcut="insertAllTags" placement="below" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => runTags("removeAllTags")}
+            disabled={disabled || !hasTags}
+            aria-label={intl.formatMessage(contentEditorTargetEditorMessages.removeAllTagsAria)}
+          >
+            <FormattedMessage {...contentEditorTargetEditorMessages.removeAllTags} />
+            <ContentEditorShortcutHint shortcut="removeAllTags" placement="below" />
+          </Button>
         </Row>
       ) : null}
     </div>

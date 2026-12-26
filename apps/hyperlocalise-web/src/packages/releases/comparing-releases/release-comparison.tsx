@@ -35,7 +35,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
@@ -314,25 +314,21 @@ function ComparisonChanges({
     <Rows spacing="1.5u">
       <Box>
         <ViewToolbar variant="page">
-          <ToggleGroup<ChangeFilter>
-            size="sm"
-            value={[filters.change]}
+          <SegmentedControl<ChangeFilter>
+            variant="pill"
+            value={filters.change}
             aria-label={intl.formatMessage(messages.changeFilterLabel)}
-            onValueChange={([change]) => {
-              if (change) {
-                updateFilters({ change });
-              }
-            }}
+            onValueChange={(change) => updateFilters({ change })}
           >
             {CHANGE_FILTERS.filter((filter) => counts[filter] > 0).map((filter) => (
-              <ToggleGroupItem<ChangeFilter> key={filter} value={filter}>
+              <SegmentedControlItem key={filter} value={filter}>
                 <FormattedMessage
                   {...CHANGE_FILTER_MESSAGES[filter]}
                   values={{ count: counts[filter] }}
                 />
-              </ToggleGroupItem>
+              </SegmentedControlItem>
             ))}
-          </ToggleGroup>
+          </SegmentedControl>
           <ViewToolbarControls>
             <ViewToolbarFilterMenu<"locale" | "exportPath">
               categories={[
@@ -385,7 +381,13 @@ function ComparisonChanges({
       {matches.length === 0 ? (
         <ReleasesNoMatches onClear={() => updateFilters(EMPTY_FILTERS)} />
       ) : (
-        <Table density="comfortable" layout="fixed" minWidth="large" frame="outline">
+        <Table
+          stickyFirstColumn
+          density="comfortable"
+          layout="fixed"
+          minWidth="large"
+          frame="outline"
+        >
           <TableHeader background="muted">
             <TableRow>
               <TableHead width="third">
@@ -417,7 +419,7 @@ function ComparisonChanges({
                   />
                 }
               >
-                <Text tagName="span" font="mono" breakBehavior="all" size="inherit">
+                <Text tagName="span" font="mono" breakBehavior="anywhere" size="inherit">
                   {exportPath}
                 </Text>
               </TableGroupRow>
@@ -429,7 +431,7 @@ function ComparisonChanges({
                       display="block"
                       font="mono"
                       size="xsmall"
-                      breakBehavior="all"
+                      breakBehavior="anywhere"
                     >
                       {change.key}
                     </Text>

@@ -18,14 +18,14 @@ import { defineMessages } from "react-intl";
 export const jobOpenQueriesNoticeMessages = defineMessages({
   title: {
     defaultMessage:
-      "{count, plural, one {# open query} other {# open queries}} on this task's languages",
-    id: "YHT7TsRjgp",
+      "{count, plural, one {# open query} other {# open queries}} on this job's languages",
+    id: "1DlxDe+/RF",
     description: "Job page notice title: how many queries are still open for the job's languages",
   },
   description: {
     defaultMessage:
-      "Translators asked these for {locales}. Answer them before the task is finished so the translation uses the answers.",
-    id: "Y8o8hfWc7f",
+      "Translators asked these for {locales}. Answer them before the job is finished so the translation uses the answers.",
+    id: "gqkkhTDLg1",
     description:
       "Job page notice body explaining why open queries matter. {locales} is a list of language codes",
   },

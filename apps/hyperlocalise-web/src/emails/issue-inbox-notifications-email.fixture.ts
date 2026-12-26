@@ -90,6 +90,21 @@ export const queryAnsweredNotification: EmailNotificationItem = {
   excerpt: "It's the verb. The button saves the draft and keeps the page open.",
 };
 
+export const newTaskNotification: EmailNotificationItem = {
+  id: "notif_new_task_1",
+  type: "job_assigned",
+  subjectKind: "job",
+  groupKey: "job:job_1",
+  issueId: null,
+  issueLabel: "Job",
+  issueTitle: "Proofread the checkout in French",
+  actorName: "Mina Chen",
+  actorInitials: "MC",
+  actionHref: `${emailStoryInboxUrl}/notifications/notif_new_task_1`,
+  wordCount: 1240,
+  dueAt: "2026-12-28T17:00:00Z",
+};
+
 export const digestSameIssueNotifications: EmailNotificationItem[] = [
   commentNotification,
   assignedNotification,

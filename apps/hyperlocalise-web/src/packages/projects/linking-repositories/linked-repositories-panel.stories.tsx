@@ -67,6 +67,16 @@ export const Default: Story = {
   },
 };
 
+/** People who can't change them read the values, and who to ask. */
+export const ViewOnly: Story = {
+  args: { canManage: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/Ask an admin or localization manager/)).toBeVisible();
+    await expect(canvas.getByText("src/**")).toBeVisible();
+    await expect(canvas.queryByRole("textbox")).toBeNull();
+  },
+};
+
 /** Without repositories of its own, a project searches the workspace's. */
 export const FromTheWorkspace: Story = {
   args: {

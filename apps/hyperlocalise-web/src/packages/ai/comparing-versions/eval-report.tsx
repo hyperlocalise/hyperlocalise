@@ -346,7 +346,12 @@ function VersionTable({
         />
       }
     >
-      <Table aria-label={intl.formatMessage(messages.versions)} layout="fixed" frame="outline">
+      <Table
+        stickyFirstColumn
+        aria-label={intl.formatMessage(messages.versions)}
+        layout="fixed"
+        frame="outline"
+      >
         <TableHeader>
           <TableRow>
             <TableHead width="third" hideLabel>

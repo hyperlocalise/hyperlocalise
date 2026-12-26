@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LanguageList } from "@/components/ui/language";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useState, type ReactNode } from "react";
@@ -252,7 +253,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                         {...messages.packRelease}
                         values={{
                           sequence: ota.releaseSequence,
-                          locales: intl.formatList(ota.locales, { type: "unit" }),
+                          locales: <LanguageList locales={ota.locales} show="code" />,
                         }}
                       />
                     )}
@@ -292,7 +293,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                 const removedMark = removedFlag.markAt(assignment.id);
                 return removedMark ? (
                   <Row key={assignment.id} spacing="1u" alignY="center" wrap="wrap">
-                    <Text size="small" weight="medium" breakBehavior="all">
+                    <Text size="small" weight="medium" breakBehavior="anywhere">
                       {name}
                     </Text>
                     {removedMark}

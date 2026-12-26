@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { LoadError } from "@/components/ui/load-error";
 import { useState } from "react";
 import { PlusIcon, TrashIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -115,9 +117,11 @@ export function MyTeam({
           <Spinner />
         </Box>
       ) : loadError !== undefined ? (
-        <TypographyP size="small" tone="critical">
-          {loadError || intl.formatMessage(messages.loadFailed)}
-        </TypographyP>
+        <LoadError
+          title={intl.formatMessage(messages.loadFailed)}
+          description={loadError || undefined}
+          onRetry={() => void onReload()}
+        />
       ) : team ? (
         <List variant="divided" frame="outline">
           {removed.rows.map((member) => {
@@ -133,6 +137,7 @@ export function MyTeam({
                 paddingX="2u"
                 paddingY="1.5u"
               >
+                <PersonAvatar userId={member.id} name={member.name} size="default" />
                 <Box display="grid" minWidth="0" flexSize="grow" spacing="0.25u">
                   <Row
                     spacing="1u"

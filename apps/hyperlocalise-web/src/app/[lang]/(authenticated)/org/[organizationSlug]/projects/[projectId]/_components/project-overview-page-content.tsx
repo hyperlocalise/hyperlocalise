@@ -21,6 +21,7 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { CustomFieldsSection } from "@/components/custom-fields/custom-fields-section";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -56,7 +57,6 @@ import {
   ProjectOverviewMobileActivity,
 } from "./project-overview-activity";
 import {
-  NoCreditsDialog,
   ReconnectTmsDialog,
   TranslateConfirmDialog,
   type TranslateTarget,
@@ -113,7 +113,6 @@ import { ProjectPageShell, useProjectPageQuery } from "./project-page-shell";
 import {
   useAgentJobProgress,
   useRetriedJobs,
-  useAiCreditMeter,
   useLocaleFileProgress,
   useProjectFiles,
   useProjectQaAttention,
@@ -177,6 +176,8 @@ export type ProjectOverviewPageContentViewProps = {
   onCreateJob?: () => void;
   /** Beside the New job button, after it made jobs. */
   jobsCreated?: ReactNode;
+  /** The values of the workspace's own fields. */
+  customFields?: ReactNode;
   onDueDateChange?: (dueAt: string | null) => void;
   isSavingDueDate?: boolean;
   dueDateFailure?: ReactNode;
@@ -308,6 +309,7 @@ export function ProjectOverviewPageContentView({
   onSelectionChange = noop,
   onCreateJob = noop,
   jobsCreated,
+  customFields,
   onDueDateChange = noop,
   isSavingDueDate = false,
   dueDateFailure,
@@ -513,15 +515,18 @@ export function ProjectOverviewPageContentView({
         <Rows spacing="4u">
           {header}
           {focus.kind === "setup" ? (
-            viewOnly ? (
-              <ProjectOverviewSetupViewOnly />
-            ) : (
-              <ProjectOverviewSetup
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                project={project}
-              />
-            )
+            <>
+              {viewOnly ? (
+                <ProjectOverviewSetupViewOnly />
+              ) : (
+                <ProjectOverviewSetup
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  project={project}
+                />
+              )}
+              {customFields}
+            </>
           ) : (
             // Fades in over the skeleton swap; opacity only, since this page opens many times a day.
             <Box entrance="fade">
@@ -552,6 +557,7 @@ export function ProjectOverviewPageContentView({
                     ) : null}
                   </Rows>
                 </Box>
+                {customFields}
                 <ProjectOverviewLanguages
                   locales={locales}
                   jobs={openJobs}
@@ -641,7 +647,6 @@ export function ProjectOverviewPageContent({
   const [review, setReview] = useState<{ job: ApiJob; locale: string | null } | null>(null);
   const [languageRow, setLanguageRow] = useState<ProjectLocaleProgressRow | null>(null);
   const [translateRequest, setTranslateRequest] = useState<TranslateRequest | null>(null);
-  const [noCredits, setNoCredits] = useState<TranslateTarget[] | null>(null);
   const [reconnectOpen, setReconnectOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const downloaded = useDoneMark();
@@ -682,7 +687,6 @@ export function ProjectOverviewPageContent({
   const { status: aiAccess } = useAiFeaturesAccess(
     useProjectAiDisabledBy({ organizationSlug, projectId, enabled: isNative }),
   );
-  const creditMeter = useAiCreditMeter();
 
   const openJobsQuery = useProjectOverviewOpenJobsQuery(organizationSlug, projectId, {
     enabled: projectQuery.isSuccess,
@@ -765,10 +769,6 @@ export function ProjectOverviewPageContent({
     changes: ProjectSourceChanges | null,
   ) => {
     if (targets.length === 0) return;
-    if (creditMeter && !creditMeter.unlimited && creditMeter.remaining <= 0) {
-      setNoCredits(targets);
-      return;
-    }
     setTranslateRequest({ targets, fromSelection, changes });
   };
 
@@ -838,6 +838,17 @@ export function ProjectOverviewPageContent({
         onRetryProject={() => void projectQuery.refetch()}
         canEdit={canEdit}
         canReview={canReview}
+        customFields={
+          project && isNative ? (
+            <CustomFieldsSection
+              organizationSlug={organizationSlug}
+              target="project"
+              id={projectId}
+              values={project.customFieldValues}
+              canEdit={canEdit}
+            />
+          ) : null
+        }
         jobs={jobs}
         openJobs={openJobs}
         isJobsLoading={jobsQuery.isLoading}
@@ -947,6 +958,11 @@ export function ProjectOverviewPageContent({
         targets={translateRequest?.targets ?? []}
         fromSelection={translateRequest?.fromSelection ?? false}
         changes={translateRequest?.changes ?? null}
+        editorHref={
+          translateRequest?.targets[0]
+            ? localeHref(translateRequest.targets[0].locale, "untranslated")
+            : null
+        }
         onBack={() => setTranslateRequest(null)}
         onStarted={(label) => {
           // Their rows say "Translating" now, so a flash points at them without another word.
@@ -957,14 +973,6 @@ export function ProjectOverviewPageContent({
           setTranslateRequest(null);
           setSelection(NO_SELECTION);
         }}
-      />
-      <NoCreditsDialog
-        open={noCredits !== null}
-        onOpenChange={(open) => !open && setNoCredits(null)}
-        organizationSlug={organizationSlug}
-        meter={creditMeter}
-        targets={noCredits ?? []}
-        editorHref={noCredits?.[0] ? localeHref(noCredits[0].locale, "untranslated") : stringsHref}
       />
       {project && tmsCta?.showConnectCta ? (
         <ReconnectTmsDialog
@@ -1003,6 +1011,7 @@ export function ProjectOverviewPageContent({
         branch={isNative ? linkBranch : null}
         defaultJobTemplateId={project?.defaultJobTemplateId ?? null}
         projectDueAt={project?.dueAt ?? null}
+        projectFieldValues={project?.customFieldValues}
         onCreated={async (jobIds) => {
           setCreatedJobIds(new Set(jobIds));
           await Promise.all([jobsQuery.refetch(), isTms ? null : openJobsQuery.refetch()]);

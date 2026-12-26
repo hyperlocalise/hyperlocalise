@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { LanguageList } from "@/components/ui/language";
 import { NoValue } from "@/components/ui/no-value";
 import { type ReactNode, useState } from "react";
 import { ArrowLeftIcon, GearIcon } from "@phosphor-icons/react";
@@ -258,7 +259,7 @@ export function DistributionDetail({
                 )}
               </DescriptionItem>
               <DescriptionItem label={<FormattedMessage {...tabMessages.localesLabel} />}>
-                {intl.formatList(distribution.locales, { type: "unit" })}
+                <LanguageList locales={distribution.locales} show="code" />
               </DescriptionItem>
               <DescriptionItem label={<FormattedMessage {...tabMessages.destinationLabel} />}>
                 <Row

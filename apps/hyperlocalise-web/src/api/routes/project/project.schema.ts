@@ -447,6 +447,8 @@ export const projectFileCatPaginationSchema = z.object({
   returnedCount: z.number().int().min(0),
   totalCount: z.number().int().min(0),
   hasMore: z.boolean(),
+  /** Source words of every string that matches a search or filter. Our own projects only. */
+  wordCount: z.number().int().min(0).optional(),
   nextPhraseScanPage: z.number().int().min(1).optional(),
   nextPhraseScanSkip: z.number().int().min(0).optional(),
   nextSortBucket: z.number().int().min(0).max(2).optional(),

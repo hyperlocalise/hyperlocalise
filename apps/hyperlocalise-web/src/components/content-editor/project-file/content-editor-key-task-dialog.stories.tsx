@@ -63,7 +63,7 @@ type Story = StoryObj<typeof meta>;
 
 export const NewTask: Story = {
   play: async ({ userEvent }) => {
-    const create = await screen.findByRole("button", { name: "Create task" });
+    const create = await screen.findByRole("button", { name: "Create job" });
     await expect(create).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Title"), "Review checkout");
     await expect(create).toBeEnabled();
@@ -76,7 +76,7 @@ export const AiTranslation: Story = {
   play: async ({ userEvent }) => {
     await userEvent.click(await screen.findByRole("radio", { name: "AI translation" }));
     await expect(
-      await screen.findByRole("button", { name: "Target locales: German (Germany)" }),
+      await screen.findByRole("button", { name: "Target languages: German (Germany)" }),
     ).toBeInTheDocument();
     await expect(
       await screen.findByRole("combobox", { name: /Model for this job/ }),
@@ -86,9 +86,9 @@ export const AiTranslation: Story = {
 
 export const OpenTask: Story = {
   play: async ({ userEvent }) => {
-    await userEvent.click(await screen.findByRole("radio", { name: "Open task" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Task: Choose a task" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Open job" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Job: Choose a job" }));
     await userEvent.click(await screen.findByRole("option", { name: /Release 12/ }));
-    await expect(screen.getByRole("button", { name: "Add to task" })).toBeEnabled();
+    await expect(screen.getByRole("button", { name: "Add to job" })).toBeEnabled();
   },
 };

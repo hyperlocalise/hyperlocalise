@@ -43,10 +43,10 @@ export const wordCountsTabMessages = defineMessages({
     description: "Part of the volume chart's subtitle when it is split by language",
   },
   chartPerTask: {
-    id: "lmhT0/1nH6",
-    defaultMessage: "A string in more than one task counts in each.",
+    id: "gik6BD/OR6",
+    defaultMessage: "A string in more than one job counts in each.",
     description:
-      "Part of the volume chart's subtitle when it shows work that arrived split by task step",
+      "Part of the volume chart's subtitle when it shows work that arrived split by job step",
   },
   chartDays: {
     id: "dSYoXf1ZmK",
@@ -54,9 +54,10 @@ export const wordCountsTabMessages = defineMessages({
     description: "End of the volume chart's subtitle when each bar is a day",
   },
   chartWeeks: {
-    id: "+hYYLxqhyj",
-    defaultMessage: "Weeks start on Monday, UTC.",
-    description: "End of the volume chart's subtitle when each bar is a week",
+    id: "nzarT0LezW",
+    defaultMessage: "Weeks start on {weekday}, UTC.",
+    description:
+      "End of the volume chart's subtitle when each bar is a week; weekday is the name of a day, such as Monday",
   },
   chartMonths: {
     id: "RIo5f8K5b1",
@@ -106,10 +107,10 @@ export const wordCountsTabMessages = defineMessages({
     description: "Switch option: split the volume chart by how closely the memory matched",
   },
   splitTaskStep: {
-    id: "uqPSxjADNC",
-    defaultMessage: "Task step",
+    id: "kX8C/yIkkr",
+    defaultMessage: "Job step",
     description:
-      "Switch option: split the volume chart by what each task is for (translate, post-edit, proofread)",
+      "Switch option: split the volume chart by what each job is for (translate, post-edit, proofread)",
   },
   barLength: {
     id: "g9CgwTP/g8",
@@ -168,11 +169,6 @@ export const wordCountsTabMessages = defineMessages({
     description:
       "Subtitle of the match band list; unit is Words, Strings, Characters or Characters with spaces",
   },
-  bandShare: {
-    id: "rc40kfyukr",
-    defaultMessage: "{band}: {count}, {share}",
-    description: "Accessible text of one match band in the list: its name, count and share",
-  },
   whichWords: {
     id: "+A4wJ1M5iF",
     defaultMessage: "Which words",
@@ -189,9 +185,9 @@ export const wordCountsTabMessages = defineMessages({
     description: "Switch option: words finished in the dates",
   },
   groupBy: {
-    id: "1YE4km/3/U",
+    id: "+zER5/YCnN",
     defaultMessage: "Group by",
-    description: "Accessible name of the switch between grouping by project and by task",
+    description: "Accessible name of the switch between grouping by project and by job",
   },
   byProject: {
     id: "YkwSAxcqlH",
@@ -199,9 +195,9 @@ export const wordCountsTabMessages = defineMessages({
     description: "Switch option: one row per project and language",
   },
   byTask: {
-    id: "EbGnMEBPzr",
-    defaultMessage: "By task",
-    description: "Switch option: one row per task and language",
+    id: "NRP5DAfLGg",
+    defaultMessage: "By job",
+    description: "Switch option: one row per job and language",
   },
   byWeek: {
     id: "YbYXjpZ0kP",
@@ -214,10 +210,10 @@ export const wordCountsTabMessages = defineMessages({
     description: "Switch option: one row per target language, across projects",
   },
   byTaskStep: {
-    id: "ZlnZc+rg+I",
-    defaultMessage: "By task step",
+    id: "pLrklV0Ufs",
+    defaultMessage: "By job step",
     description:
-      "Switch option: one row per task step (translate, post-edit, proofread) and language",
+      "Switch option: one row per job step (translate, post-edit, proofread) and language",
   },
   weekColumn: {
     id: "7CPlHFJKgc",
@@ -225,9 +221,9 @@ export const wordCountsTabMessages = defineMessages({
     description: "Column heading: the week, by its first day",
   },
   weekOf: {
-    id: "wE6tyGO5i/",
+    id: "7QbUDcVrNj",
     defaultMessage: "Week of {date}",
-    description: "A week in the word counts table, by its first day (a Monday)",
+    description: "A week in the word counts table, by its first day",
   },
   projectColumn: {
     id: "awb3jIA7pt",
@@ -235,14 +231,14 @@ export const wordCountsTabMessages = defineMessages({
     description: "Column heading: the project",
   },
   taskColumn: {
-    id: "lr+kB76/+I",
-    defaultMessage: "Task",
-    description: "Column heading: the task",
+    id: "Bpj2PrY4mV",
+    defaultMessage: "Job",
+    description: "Column heading: the job",
   },
   taskStepColumn: {
-    id: "YmDPiD+yJD",
-    defaultMessage: "Task step",
-    description: "Column heading: what the work's task is for (translate, post-edit, proofread)",
+    id: "mmweX/EPil",
+    defaultMessage: "Job step",
+    description: "Column heading: what the work's job is for (translate, post-edit, proofread)",
   },
   languageColumn: {
     id: "wNTnMH8vtk",
@@ -255,14 +251,14 @@ export const wordCountsTabMessages = defineMessages({
     description: "Column heading: the row's total",
   },
   noTask: {
-    id: "yR1mPYr/0l",
-    defaultMessage: "No task (content editor)",
-    description: "Row for work saved in the content editor outside any task",
+    id: "RNSO0H3ZhN",
+    defaultMessage: "No job (content editor)",
+    description: "Row for work saved in the content editor outside any job",
   },
   deletedTask: {
-    id: "SwaFbJXUb9",
-    defaultMessage: "Deleted task",
-    description: "Row for a task that no longer exists",
+    id: "ml0p07MBwt",
+    defaultMessage: "Deleted job",
+    description: "Row for a job that no longer exists",
   },
   arrivedNote: {
     id: "jdQpL3Ol9L",
@@ -277,11 +273,11 @@ export const wordCountsTabMessages = defineMessages({
     description: "Note above the word counts table when showing finished work",
   },
   perTaskNote: {
-    id: "WJqQdc4moH",
+    id: "ufOkBRfnRd",
     defaultMessage:
-      "A string held by more than one task counts in each task's row, so the rows can add up to more than the total.",
+      "A string held by more than one job counts in each job's row, so the rows can add up to more than the total.",
     description:
-      "Note above the word counts table when showing work that arrived grouped by task or by task step",
+      "Note above the word counts table when showing work that arrived grouped by job or by job step",
   },
   tableLabel: {
     id: "TmuH5whY3N",

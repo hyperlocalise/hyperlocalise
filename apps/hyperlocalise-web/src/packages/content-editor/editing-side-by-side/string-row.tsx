@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { contentLang, needsLargerText } from "@/lib/i18n/content-language";
-import { LockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
+import { formatLockedStringReason } from "@/packages/strings/describing-strings/locked-string-reason";
 import { LockedIcon, LockedMark, LockedNote } from "@/components/ui/locked";
 import { PadlockIcon, OpenPadlockIcon } from "@/components/ui/app-icons";
 import { withoutSaveFailureChecks } from "@/packages/strings/describing-strings/string-types";
@@ -21,6 +21,12 @@ import { useSplitAndJoinShortcuts } from "@/packages/content-editor/changing-str
 import { ContentEditorSideBySideAiSuggestion } from "@/packages/content-editor/suggesting-translations/row-ai-suggestion";
 import { useContentEditorLiveEditing } from "@/packages/content-editor/working-together/live-editing";
 import type { ContentEditorGroupVariantsAi } from "@/packages/content-editor/translating-identical-strings/different-translations";
+import {
+  DictateButton,
+  useCanDictate,
+} from "@/packages/content-editor/dictating-translations/dictate-button";
+import type { InsertSpokenText } from "@/packages/content-editor/dictating-translations/dictation";
+import { dictationPhrases } from "@/packages/content-editor/dictating-translations/spoken-text";
 import type { WordCompletionSource } from "@/packages/content-editor/writing-translations/word-completion-source";
 import {
   CheckIcon,
@@ -38,7 +44,7 @@ import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/packages/content-editor/translating-plurals/plural-forms.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { observer } from "mobx-react-lite";
-import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -131,17 +137,34 @@ import type { ContentEditorDensity } from "@/packages/content-editor/browsing-st
 
 import { ContentEditorSideBySideTmSuggestion } from "@/packages/content-editor/suggesting-translations/row-memory-suggestion";
 import { glossarySourceTermsToHighlight } from "@/packages/content-editor/using-glossaries/glossary-checks";
+import { SmallAiActionLabel } from "@/packages/ai/pricing-small-actions/small-ai-action-label";
+import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
+import { isOutOfCredit } from "@/components/ui/ai-cost";
 import { MatchScore } from "@/components/ui/match-score";
 import { bestInlineTmMatch } from "@/packages/content-editor/reusing-translations/tm-match-quality";
+import { useMemoryDifference } from "@/packages/content-editor/reusing-translations/use-memory-difference";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
   SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
+  SIDE_BY_SIDE_SCREENSHOT_AREA_CLASS_NAME,
   SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME,
   SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
-  sideBySideGridClassName,
+  sideBySideGrid,
   sideBySideMatchAreaClassName,
 } from "@/packages/content-editor/editing-side-by-side/columns";
+import { RowContextNote } from "@/packages/content-editor/describing-keys/row-context-note";
+import {
+  StringScreenshotThumbnail,
+  type StringScreenshot,
+} from "@/packages/content-editor/previewing-strings/string-screenshot-thumbnail";
+import {
+  ContentEditorChangedSource,
+  ContentEditorConflictMark,
+  ContentEditorRowNotes,
+} from "@/packages/content-editor/working-together/conflict-notice";
+import { ContentEditorKeptHereMark } from "@/packages/content-editor/working-together/kept-here-mark";
+import { contentEditorKeptHereMessages } from "@/packages/content-editor/working-together/kept-here-mark.messages";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
 import {
@@ -308,6 +331,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   showSegmentNumber = false,
   showTmMatch = false,
   tmMatchPercent,
+  showScreenshot = false,
+  screenshot,
+  showContextNote = false,
   translationsToCompare,
   completion,
   upgradeButton,
@@ -366,6 +392,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   showTmMatch?: boolean;
   /** This string's best translation memory match %, when it has one. */
   tmMatchPercent?: number;
+  /** Shows the screenshot column before the source; the header must agree. */
+  showScreenshot?: boolean;
+  /** Where this string appears, when it has a screenshot. */
+  screenshot?: StringScreenshot;
+  /** Shows the string's context note under its source. */
+  showContextNote?: boolean;
   /**
    * The forms of a plural stored as a key per form (Android `<plurals>`), shown in this one
    * row. `segment` is then the form being edited.
@@ -400,7 +432,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     primaryActionLabel ?? intl.formatMessage(translationActionsMessages.approve);
   const isActive = isFocused || (isHovered ?? isPointerHovered);
   const isCompact = density === "compact";
-  const hasLiveSync = useContentEditorLiveEditing() !== null;
+  const liveEditing = useContentEditorLiveEditing();
+  const hasLiveSync = liveEditing !== null;
   const cellBoxClassName = isCompact ? undefined : CELL_BOX_CLASS_NAME;
   const actionButtonSize = isCompact ? "xs" : "sm";
   const isImageSegment = isImageEditorSegment(segment);
@@ -417,6 +450,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     [isAssetSegment, segment.messageFormat, segment.placeholderPatterns, segment.sourceText],
   );
   // A lone ICU plural edits one form per line while the row is focused (HL-1374).
+  const canDictate = useCanDictate();
+  const spokenTextRef = useRef<InsertSpokenText | null>(null);
   const isPluralSource = useMemo(
     () => !isAssetSegment && parsePluralMessage(segment.sourceText, segment.messageFormat) !== null,
     [isAssetSegment, segment.messageFormat, segment.sourceText],
@@ -429,6 +464,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         locale: segment.targetLocale,
       }
     : undefined;
+  const savedSegmentIds = pluralForms?.map((form) => form.id) ?? [segment.id];
   const pluralSourceForms = pluralForms ? (
     <ContentEditorKeyPluralSourceForms forms={pluralForms} />
   ) : showPluralForms ? (
@@ -483,6 +519,22 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     isFocused && canEditTarget && !isAssetSegment && onUseTmMatch
       ? bestInlineTmMatch(intelligence?.translationMemoryMatches)
       : undefined;
+  // Copies with different translations have their own badge, and no one text to compare.
+  const differentMatchIds = useMemoryDifference({
+    matches: bestTmMatch ? intelligence?.translationMemoryMatches : undefined,
+    translation: hasTranslationVariants
+      ? undefined
+      : {
+          text: segment.targetText,
+          sourceText: segment.sourceText,
+          targetLocale: segment.targetLocale,
+          messageFormat: segment.messageFormat,
+          isPluralForm: Boolean(rowSegment.pluralCategory),
+        },
+    scope: `${segment.id}:${segment.targetLocale}`,
+  });
+  const translationUnlikeMatch =
+    bestTmMatch && differentMatchIds.has(bestTmMatch.id) ? segment.targetText : undefined;
   // A failed save has its own notice under the translation. A closed Compact row has no room for
   // it, so its QA mark turns red instead.
   const showsFailure = !isCompact || isFocused;
@@ -530,6 +582,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const copySourceLabel = intl.formatMessage(stringTextActionsMessages.copySource);
   const clearTargetLabel = intl.formatMessage(stringTextActionsMessages.clearTarget);
   const segmentTags = segment.tags ?? [];
+  const isKeptHere = liveEditing?.edits.isKeptHere(savedSegmentIds, segment.targetLocale) ?? false;
   const statusBadges = (
     <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       {isTargetLoading || !shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? null : (
@@ -541,14 +594,23 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
       {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
       {segment.sourceOutdated ? <ContentEditorSourceChangedBadge /> : null}
+      {isKeptHere ? <ContentEditorKeptHereMark /> : null}
     </Row>
   );
   const statusCell = isCompact ? (
     <Tooltip>
       <TooltipTrigger
-        render={<span className="flex h-(--editor-line-height) items-center justify-center" />}
+        render={
+          <span className="relative flex h-(--editor-line-height) items-center justify-center" />
+        }
       >
         <SegmentStatusMark status={segment.status} />
+        {/* Under the circle: the column has room for one icon. */}
+        {isKeptHere ? (
+          <span className="absolute top-full flex">
+            <ContentEditorKeptHereMark />
+          </span>
+        ) : null}
       </TooltipTrigger>
       {/* Plain text: a dark tooltip around coloured pills reads as noise. */}
       <TooltipContent>
@@ -560,6 +622,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           segment.outsideTask && !segment.isLocked ? contentEditorOutsideTaskMessages.badge : null,
           segment.sourceReviewPending ? contentEditorSourceReviewMessages.badge : null,
           segment.sourceOutdated ? contentEditorSourceChangedMessages.badge : null,
+          isKeptHere ? contentEditorKeptHereMessages.keptHere : null,
         ]
           .filter((message) => message !== null)
           .map((message) => intl.formatMessage(message))
@@ -650,7 +713,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           // Over the end of the line while the row is closed, so they take no room from the key.
           isFocused
             ? "ms-auto"
-            : "absolute inset-y-0 end-1 bg-background opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100",
+            : // oxlint-disable-next-line hyperlocalise/no-hover-only -- a tap opens the row, which shows them
+              "absolute inset-y-0 end-1 bg-background opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100",
         )}
       >
         {copyClearButtons}
@@ -782,8 +846,24 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         disabled={isActionBlocked}
       />
     ) : null;
+  const dictateButton =
+    canDictate &&
+    isFocused &&
+    canEditTarget &&
+    !isAssetSegment &&
+    !isPluralSource &&
+    !pluralForms &&
+    !hasTranslationVariants ? (
+      <DictateButton
+        look={isCompact ? "smallIcon" : "icon"}
+        segment={segment}
+        insertRef={spokenTextRef}
+        getPhrases={() => dictationPhrases(intelligence?.glossaryTerms ?? [])}
+        disabled={isTargetLoading}
+      />
+    ) : null;
   const renderTargetToolbar = (trigger: ReactNode) => {
-    if (!trigger && !showActionBar) {
+    if (!trigger && !showActionBar && !dictateButton) {
       return null;
     }
 
@@ -795,6 +875,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         {primaryActions}
         <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
           {trigger}
+          {dictateButton}
           {toolbarLockToggle}
           {secondaryActions}
         </Row>
@@ -816,6 +897,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // Compact edits in the cell: Approve and a menu sit at the end of the row, and the rest of
   // the string's edits move into that menu, so the row you are on keeps its height.
   // Compact rows offer the AI suggestion from the ⋯ menu: generate it, then use it.
+  const aiCost = useSmallAiCost("suggestion");
   const aiSuggestionText = intelligence?.aiSuggestion?.trim() ?? "";
   const compactAiItem =
     isCompact && showAiSuggestion && onUseAiSuggestion && !upgradeButton ? (
@@ -826,13 +908,19 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </DropdownMenuItem>
       ) : aiSuggestionText ? (
         <DropdownMenuItem disabled={isTargetLoading} onClick={onUseAiSuggestion}>
-          <UnicornIcon className="size-4 text-success" aria-hidden />
+          <UnicornIcon className="size-4" aria-hidden />
           <FormattedMessage {...translationActionsMessages.useAiSuggestion} />
         </DropdownMenuItem>
       ) : onGenerateAiRecommendation ? (
-        <DropdownMenuItem onClick={onGenerateAiRecommendation}>
-          <UnicornIcon className="size-4 text-success" aria-hidden />
-          <FormattedMessage {...suggestionsMessages.generateAiSuggestion} />
+        <DropdownMenuItem
+          align="start"
+          disabled={isOutOfCredit(aiCost)}
+          onClick={onGenerateAiRecommendation}
+        >
+          <UnicornIcon className="size-4" aria-hidden />
+          <SmallAiActionLabel cost={aiCost}>
+            <FormattedMessage {...suggestionsMessages.generateAiSuggestion} />
+          </SmallAiActionLabel>
         </DropdownMenuItem>
       ) : null
     ) : null;
@@ -917,11 +1005,6 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     (showReviewActions && Boolean(onSaveDraft)) ||
     showToolbarLockToggle ||
     Boolean(compactAiItem);
-  const lockedReason = segment.isLocked
-    ? contentEditorLockedStringMessages.lockedBanner
-    : segment.sourceReviewPending
-      ? contentEditorSourceReviewMessages.banner
-      : contentEditorOutsideTaskMessages.banner;
   // An empty string that can't be translated says so, and doesn't invite a click.
   const emptyReadOnlyMessage = segment.isLocked
     ? contentEditorLockedStringMessages.locked
@@ -930,12 +1013,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       : segment.outsideTask
         ? contentEditorOutsideTaskMessages.badge
         : sideBySideMessages.noTranslation;
-  const lockReason = isReadOnly ? <LockedStringReason segment={segment} /> : null;
+  const lockReason = isReadOnly
+    ? formatLockedStringReason(intl, segment, canEdit && Boolean(onToggleLocked))
+    : null;
   // Compact marks the row with a padlock. Opening the row says why in a note that floats, so the
   // row keeps its height.
-  const compactLock = isReadOnly ? (
-    <LockedMark kind="locked" reason={intl.formatMessage(lockedReason)} />
-  ) : null;
+  const compactLock = lockReason ? <LockedMark kind="locked" reason={lockReason} /> : null;
   const unlockButton =
     segment.isLocked && showLockToggle && onToggleLocked ? (
       <ContentEditorSegmentLockToggle
@@ -959,6 +1042,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     >
       <ContentEditorApproveSourceButton segment={segment} />
       {compactLock}
+      {dictateButton}
       {showReviewActions && onApprove ? (
         <Tooltip>
           <TooltipTrigger
@@ -1038,9 +1122,16 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const lockedText = (
     <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
       {segment.targetText.trim() ? (
-        <Text size="editor" dir="auto" lang={contentLang(segment.targetLocale)} wrapStyle="pretty">
+        <Text
+          size="editor"
+          dir="auto"
+          lang={contentLang(segment.targetLocale)}
+          breakBehavior="word"
+          wrapStyle="pretty"
+        >
           <ContentEditorMessagePreview
             message={segment.targetText}
+            locale={segment.targetLocale}
             placeholderPatterns={segment.placeholderPatterns}
             companionMessage={segment.sourceText}
             source={segment.sourceText}
@@ -1079,21 +1170,30 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       : null;
   // Comfortable shows it right under the text box, above the suggestions and Approve.
   const showChangesUnderEditor = !pluralForms && canEdit && !isLockedTextTarget;
+  // Read only when it shows, so that a row without it does not draw again for a changed note.
+  const note = showContextNote ? segment.contextLabel?.trim() : undefined;
+  // Compact cuts it to one line in the open row too, which keeps its height.
+  const contextNote = note ? (
+    <RowContextNote note={note} lineClamp={isCompact ? 1 : isFocused ? 6 : 2} />
+  ) : null;
+  const grid = sideBySideGrid({
+    compact: isCompact,
+    selection: Boolean(onCheckedChange),
+    index: showSegmentNumber,
+    match: showTmMatch,
+    screenshot: showScreenshot,
+  });
 
   return (
     <div
       className={cn(
-        sideBySideGridClassName({
-          compact: isCompact,
-          selection: Boolean(onCheckedChange),
-          index: showSegmentNumber,
-          match: showTmMatch,
-        }),
+        grid.className,
         "group/row relative gap-y-(--editor-row-gap) border-b border-border px-(--editor-cell-px) py-(--editor-row-py) transition-colors",
-        isFocused ? "bg-primary-muted" : isActive && "bg-muted/40",
+        isFocused ? "bg-primary-muted" : isActive && "bg-muted-faint",
         // The line box follows the row's own line height, so Compact sets it here too.
         isCompact && CELL_TEXT_CLASS_NAME,
       )}
+      style={grid.style}
       data-density={density}
       data-larger-text={
         needsLargerText(segment.sourceLocale) || needsLargerText(segment.targetLocale)
@@ -1108,6 +1208,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         // A plural form's field selects its own form. Selecting the row as well would move the
         // selection back to the form that was selected before.
         if (pluralForms && event.target.closest(`[${PLURAL_FORM_FIELD_ATTRIBUTE}]`)) return;
+        // Nor does focus in something that opened over the page, such as the full-size screenshot.
+        if (!event.currentTarget.contains(event.target)) return;
         onFocus();
       }}
     >
@@ -1126,8 +1228,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
             "truncate text-end font-mono text-muted-foreground tabular-nums",
             // Comfortable lines the number up with the first line inside the bordered cell.
-            isCompact ? "h-(--editor-line-height)" : "pt-[calc(0.375rem+1px)]",
-            CELL_TEXT_CLASS_NAME,
+            // It keeps its own size when a person enlarges the text, on the line of the first words.
+            isCompact
+              ? "h-(--editor-line-height) text-[0.8125rem]"
+              : "pt-[calc(0.375rem+1px)] text-sm",
+            "leading-(--editor-line-height)",
           )}
           data-slot="segment-number"
         >
@@ -1151,6 +1256,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </div>
       ) : null}
 
+      {showScreenshot && screenshot ? (
+        <StringScreenshotThumbnail
+          screenshot={screenshot}
+          inTabOrder={isFocused}
+          className={SIDE_BY_SIDE_SCREENSHOT_AREA_CLASS_NAME}
+        />
+      ) : null}
       <div className={SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME}>
         <Rows spacing="1u">
           {showMediaSourceEditor && isVideoSegment ? (
@@ -1210,33 +1322,44 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             </button>
           ) : isCompact ? (
             <>
-              <Tooltip>
-                <TooltipTrigger render={<Row spacing="1u" alignY="start" />}>
-                  <Text
-                    size="editor"
-                    minWidth="0"
-                    flexSize="grow"
-                    dir={pluralSourceForms ? undefined : "auto"}
-                    lang={contentLang(segment.sourceLocale)}
-                    wrapStyle="pretty"
-                    data-slot={SEGMENT_TEXT_SLOT}
-                  >
-                    {pluralSourceForms ?? (
-                      <ContentEditorMessagePreview
-                        message={segment.sourceText}
-                        placeholderPatterns={segment.placeholderPatterns}
-                        companionMessage={segment.targetText}
-                        translations={translationsToCompare}
-                        highlightTokens={glossarySourceTerms}
-                        highlightStatus="glossary"
-                        highlightWholeTerm
-                      />
-                    )}
-                  </Text>
-                  {occurrenceBadge}
-                </TooltipTrigger>
-                <TooltipContent>{segment.key}</TooltipContent>
-              </Tooltip>
+              <Rows spacing="0.25u">
+                <Tooltip>
+                  <TooltipTrigger render={<Row spacing="1u" alignY="start" />}>
+                    <Text
+                      size="editor"
+                      minWidth="0"
+                      flexSize="grow"
+                      dir={pluralSourceForms ? undefined : "auto"}
+                      lang={contentLang(segment.sourceLocale)}
+                      breakBehavior="word"
+                      wrapStyle="pretty"
+                      data-slot={SEGMENT_TEXT_SLOT}
+                    >
+                      <ContentEditorChangedSource
+                        segmentId={segment.id}
+                        sourceLocale={segment.sourceLocale}
+                        targetLocale={segment.targetLocale}
+                      >
+                        {pluralSourceForms ?? (
+                          <ContentEditorMessagePreview
+                            message={segment.sourceText}
+                            locale={segment.sourceLocale}
+                            placeholderPatterns={segment.placeholderPatterns}
+                            companionMessage={segment.targetText}
+                            translations={translationsToCompare}
+                            highlightTokens={glossarySourceTerms}
+                            highlightStatus="glossary"
+                            highlightWholeTerm
+                          />
+                        )}
+                      </ContentEditorChangedSource>
+                    </Text>
+                    {occurrenceBadge}
+                  </TooltipTrigger>
+                  <TooltipContent>{segment.key}</TooltipContent>
+                </Tooltip>
+                {contextNote}
+              </Rows>
               {/* Always shown, so a row is as tall before and after it is opened. */}
               <ContentEditorSegmentKeyMeta
                 segmentKey={segment.key}
@@ -1254,21 +1377,30 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   size="editor"
                   dir={pluralSourceForms ? undefined : "auto"}
                   lang={contentLang(segment.sourceLocale)}
+                  breakBehavior="word"
                   wrapStyle="pretty"
                   data-slot={SEGMENT_TEXT_SLOT}
                 >
-                  {pluralSourceForms ?? (
-                    <ContentEditorMessagePreview
-                      message={segment.sourceText}
-                      placeholderPatterns={segment.placeholderPatterns}
-                      companionMessage={segment.targetText}
-                      translations={translationsToCompare}
-                      highlightTokens={glossarySourceTerms}
-                      highlightStatus="glossary"
-                      highlightWholeTerm
-                    />
-                  )}
+                  <ContentEditorChangedSource
+                    segmentId={segment.id}
+                    sourceLocale={segment.sourceLocale}
+                    targetLocale={segment.targetLocale}
+                  >
+                    {pluralSourceForms ?? (
+                      <ContentEditorMessagePreview
+                        message={segment.sourceText}
+                        locale={segment.sourceLocale}
+                        placeholderPatterns={segment.placeholderPatterns}
+                        companionMessage={segment.targetText}
+                        translations={translationsToCompare}
+                        highlightTokens={glossarySourceTerms}
+                        highlightStatus="glossary"
+                        highlightWholeTerm
+                      />
+                    )}
+                  </ContentEditorChangedSource>
                 </Text>
+                {contextNote}
               </Box>
               <div className={cn(CELL_FOOTER_CLASS_NAME, "@container/source-footer relative")}>
                 {sourceMeta}
@@ -1280,6 +1412,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           )}
           {isAssetSegment ? (
             <>
+              {contextNote}
               <ContentEditorSegmentKeyMeta
                 segmentKey={segment.key}
                 sourcePath={segment.sourcePath}
@@ -1310,7 +1443,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       >
         {isFocused && canEdit && (!isAssetSegment || isImageSegment || isVideoSegment) ? null : (
           <ContentEditorPresenceMarker
-            segmentIds={pluralForms?.map((form) => form.id) ?? [segment.id]}
+            segmentIds={savedSegmentIds}
             targetLocale={segment.targetLocale}
           />
         )}
@@ -1328,6 +1461,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               isFocused && canEdit ? (
                 <Rows spacing="1u">
                   <ContentEditorKeyPluralTargetForms
+                    notes="none"
                     forms={pluralForms}
                     locale={segment.targetLocale}
                     focusedFormId={segment.id}
@@ -1353,6 +1487,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       locale={segment.targetLocale}
                       key={`${segment.id}:${bestTmMatch.id}`}
                       match={bestTmMatch}
+                      differentTranslation={translationUnlikeMatch}
                       onUse={() => onUseTmMatch(bestTmMatch)}
                     />
                   ) : null}
@@ -1388,6 +1523,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   {...ROW_PREVIEW_PROPS}
                 >
                   <ContentEditorKeyPluralTargetForms
+                    notes="none"
                     forms={pluralForms}
                     locale={segment.targetLocale}
                     focusedFormId={segment.id}
@@ -1403,6 +1539,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   <ContentEditorPresenceField
                     segmentIds={[segment.id]}
                     targetLocale={segment.targetLocale}
+                    notes="none"
                     isOpen
                   >
                     <ContentEditorEditorVideoTargetSection
@@ -1421,6 +1558,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   <ContentEditorPresenceField
                     segmentIds={[segment.id]}
                     targetLocale={segment.targetLocale}
+                    notes="none"
                     isOpen
                   >
                     <ContentEditorEditorImageTargetSection
@@ -1463,6 +1601,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     <ContentEditorPresenceField
                       segmentIds={[segment.id]}
                       targetLocale={segment.targetLocale}
+                      notes="none"
                     >
                       <ContentEditorPluralFormsGate
                         key={`${segment.id}:${segment.targetLocale}`}
@@ -1488,6 +1627,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             highlightStatus={highlightStatus}
                             highlightWholeTerm={highlightWholeTerm}
                             completion={completion}
+                            spokenTextRef={spokenTextRef}
                             onChange={onTargetChange}
                           />
                         )}
@@ -1499,6 +1639,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         <ContentEditorPresenceField
                           segmentIds={[segment.id]}
                           targetLocale={segment.targetLocale}
+                          notes="none"
                         >
                           <ContentEditorPluralFormsGate
                             key={`${segment.id}:${segment.targetLocale}`}
@@ -1525,6 +1666,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                                 highlightStatus={highlightStatus}
                                 highlightWholeTerm={highlightWholeTerm}
                                 completion={completion}
+                                spokenTextRef={spokenTextRef}
                                 onChange={onTargetChange}
                               />
                             )}
@@ -1555,6 +1697,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           locale={segment.targetLocale}
                           key={`${segment.id}:${bestTmMatch.id}`}
                           match={bestTmMatch}
+                          differentTranslation={translationUnlikeMatch}
                           pluralTarget={pluralSuggestionTarget}
                           onUse={() => onUseTmMatch(bestTmMatch)}
                         />
@@ -1583,7 +1726,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             ) : (
               <button
                 type="button"
-                className="w-full bg-transparent text-start"
+                className="w-full bg-transparent text-start pointer-coarse:min-h-11"
                 onFocus={() => setOpensWithFocus(true)}
                 onClick={() => {
                   // Safari does not focus a button that is clicked.
@@ -1652,11 +1795,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                       size="editor"
                       dir="auto"
                       lang={contentLang(segment.targetLocale)}
+                      breakBehavior="word"
                       wrapStyle="pretty"
                       data-slot={SEGMENT_TEXT_SLOT}
                     >
                       <ContentEditorMessagePreview
                         message={segment.targetText}
+                        locale={segment.targetLocale}
                         placeholderPatterns={segment.placeholderPatterns}
                         companionMessage={segment.sourceText}
                         source={segment.sourceText}
@@ -1696,6 +1841,12 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             )}
             {isCompact ? null : stringFailure}
           </Column>
+          {isFocused ? null : (
+            <ContentEditorConflictMark
+              segmentIds={savedSegmentIds}
+              targetLocale={segment.targetLocale}
+            />
+          )}
           {isCompact && !showCompactEditActions ? compactLock : null}
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
           {showCollapsedQaStatus && !pluralFooterActions && !showQaBelow ? collapsedQaStatus : null}
@@ -1711,6 +1862,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           />
         ) : null}
       </div>
+      {isFocused ? (
+        <ContentEditorRowNotes segmentIds={savedSegmentIds} targetLocale={segment.targetLocale} />
+      ) : null}
     </div>
   );
 });

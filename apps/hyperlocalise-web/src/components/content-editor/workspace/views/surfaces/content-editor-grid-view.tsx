@@ -21,10 +21,14 @@ import { useHotkeys } from "@/hooks/use-hotkeys";
 import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorSideBySidePanel } from "@/components/content-editor/side-by-side/content-editor-side-by-side-panel";
+import { useStringScreenshots } from "@/components/content-editor/side-by-side/use-string-screenshots";
 import { useTmBestMatches } from "@/components/content-editor/side-by-side/use-tm-best-matches";
+import type { NearbyStrings } from "@/packages/content-editor/browsing-strings/nearby-strings";
+import type { StringScreenshot } from "@/packages/content-editor/previewing-strings/string-screenshot-thumbnail";
 import type { ContentEditorFormatCheck } from "@/packages/strings/describing-strings/string-types";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import { useNearbyStringsOfList } from "../../use-nearby-strings";
 import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-error-boundary";
 import {
   useContentEditorIntelligenceStore,
@@ -47,20 +51,23 @@ import {
 const ContentEditorGridView = observer(function ContentEditorGridView() {
   const store = useContentEditorWorkspace();
   const isNativeProject = isNativeContentEditorProviderKind(store.fileContext.providerKind);
-  // Only the Match % column calls go-svc, which needs a signed-in session. Grids without it,
-  // such as the homepage demo, must render with no session at all.
-  return isNativeProject && store.ui.showTmMatchColumn ? (
-    <ContentEditorGridWithTmMatches />
+  const { showTmMatchColumn, showScreenshotColumn, showNearbyStrings } = store.ui;
+  // Only the Match % and Screenshot columns and nearby strings call go-svc, which needs a signed-in
+  // session. Grids without them, such as the homepage demo, must render with no session at all.
+  return isNativeProject && (showTmMatchColumn || showScreenshotColumn || showNearbyStrings) ? (
+    <ContentEditorGridWithLoadedColumns />
   ) : (
     <ContentEditorGrid />
   );
 });
 
-/** The grid with each string's best TM match score in its Match % column. */
-const ContentEditorGridWithTmMatches = observer(function ContentEditorGridWithTmMatches() {
+/** The grid with what go-svc knows about each string: its TM match score, screenshot and neighbours. */
+const ContentEditorGridWithLoadedColumns = observer(function ContentEditorGridWithLoadedColumns() {
   const store = useContentEditorWorkspace();
   const { client: goSvcClient } = useGoSvcClient();
   const inputs = readViewInputs(store);
+  const { showTmMatchColumn, showScreenshotColumn } = store.ui;
+  const hasStrings = Boolean(inputs.selectedSegment);
   const tmMatchPercentBySegmentId = useTmBestMatches({
     client: goSvcClient,
     organizationSlug: inputs.organizationSlug,
@@ -68,15 +75,31 @@ const ContentEditorGridWithTmMatches = observer(function ContentEditorGridWithTm
     sourceLocale: store.fileContext.sourceLocale,
     targetLocale: store.fileContext.targetLocale,
     segments: inputs.queueSegments,
-    enabled: Boolean(inputs.selectedSegment),
+    enabled: hasStrings && showTmMatchColumn,
   });
-  return <ContentEditorGrid tmMatchPercentBySegmentId={tmMatchPercentBySegmentId} />;
+  const screenshotBySegmentId = useStringScreenshots({
+    source: inputs.dependencies.services?.stringScreenshots,
+    segments: inputs.queueSegments,
+    enabled: hasStrings && showScreenshotColumn,
+  });
+  const nearbyStrings = useNearbyStringsOfList();
+  return (
+    <ContentEditorGrid
+      nearbyStrings={nearbyStrings}
+      tmMatchPercentBySegmentId={showTmMatchColumn ? tmMatchPercentBySegmentId : undefined}
+      screenshotBySegmentId={showScreenshotColumn ? screenshotBySegmentId : undefined}
+    />
+  );
 });
 
 const ContentEditorGrid = observer(function ContentEditorGrid({
   tmMatchPercentBySegmentId,
+  screenshotBySegmentId,
+  nearbyStrings,
 }: {
+  nearbyStrings?: NearbyStrings;
   tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+  screenshotBySegmentId?: ReadonlyMap<string, StringScreenshot>;
 }) {
   const store = useContentEditorWorkspace();
   const queue = useContentEditorQueueStore();
@@ -116,6 +139,7 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
       <ContentEditorSideBySidePanel
         className="min-h-0 flex-1"
         segments={queueSegments}
+        nearbyStrings={nearbyStrings}
         focusedSegmentId={focusedSegment.id}
         dirtySegmentIds={store.segments.dirtySegmentIds}
         loadingSegmentIds={store.loadingSegmentIds}
@@ -141,6 +165,7 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
         queueFilterQualifier={inputs.queueFilterQualifier}
         queueAdvanced={inputs.queueAdvanced}
         onResetFilters={inputs.onResetQueueFilters}
+        onSearchComments={inputs.onSearchQueueComments}
         organizationSlug={inputs.organizationSlug}
         projectId={inputs.projectId}
         isFetchingPage={inputs.isQueueFetchingPage ?? false}
@@ -232,6 +257,7 @@ const ContentEditorGrid = observer(function ContentEditorGrid({
         onUseTmMatch={(segmentId, match) => editing.onUseTmMatch(segmentId, match)}
         showTmMatchColumn={showTmMatchColumn}
         tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
+        screenshotBySegmentId={screenshotBySegmentId}
         primaryActionLabel={shell.primaryActionLabel}
         segmentShareUrl={inputs.buildSegmentShareUrl?.(focusedSegment) ?? null}
       />

@@ -14,54 +14,51 @@
 import type { Page } from "playwright";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { translationSystemsListMessages } from "@/packages/integrations/connecting-translation-systems/translation-systems-list.messages";
 import { tmsProviderCredentialPanelMessages as panelMessages } from "@/packages/integrations/connecting-translation-systems/tms-provider-credential-panel.messages";
 import { tmsUserConnectButtonMessages } from "@/components/app-shell/tms-user-connect-button.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "./done-mark";
+import { closeServiceSettings, serviceRow } from "./pipes-fixture";
 import { uiPattern, uiText } from "./ui-text";
 
 const UI_WAIT = { timeout: 30_000 };
 
-/** A TMS's row on the Integrations page, by the TMS's name, with the button that connects it. */
+/** A TMS on the Integrations page, by the TMS's name, see `serviceRow`. */
 export function tmsRow(page: Page, name: string) {
-  const row = page
-    .getByTestId("integration-row")
-    .filter({ has: page.getByText(name, { exact: true }) });
-  return {
-    row,
-    connect: row.getByRole("button", { name: uiText(integrationRowMessages.connect), exact: true }),
-    manage: row.getByRole("button", { name: uiText(integrationRowMessages.manage), exact: true }),
-  };
+  return serviceRow(page, name);
 }
 
-/** Saves the OAuth app of a TMS on the Integrations page, which must be open. */
+/** Saves the OAuth app of a TMS on the Integrations page, which must be open, and closes its settings. */
 export async function saveTmsOAuthApp(
   page: Page,
   name: string,
   app: { displayName: string; clientId: string; clientSecret: string },
 ) {
-  const { row, connect } = tmsRow(page, name);
+  const { settings, connect } = tmsRow(page, name);
   await connect.click(UI_WAIT);
-  const fill = (label: string, value: string) => row.getByLabel(label, { exact: true }).fill(value);
+  const fill = (label: string, value: string) =>
+    settings.getByLabel(label, { exact: true }).fill(value);
   await fill(uiText(panelMessages.displayNameLabel), app.displayName);
   await fill(uiText(panelMessages.oauthClientIdLabel), app.clientId);
   await fill(uiText(panelMessages.oauthClientSecretLabel), app.clientSecret);
-  await row
+  await settings
     .getByRole("button", { name: uiText(panelMessages.saveProvider, { providerName: name }) })
     .click();
+  await closeServiceSettings(page, name);
 }
 
 /** Enters the secret of a TMS without OAuth on the Integrations page, which must be open, and saves. */
 export async function saveTmsSecret(page: Page, name: string, secret: string) {
-  const { row, connect } = tmsRow(page, name);
-  const secretField = row.getByLabel(uiText(panelMessages.apiTokenSecretLabel), { exact: true });
+  const { settings, connect } = tmsRow(page, name);
+  const secretField = settings.getByLabel(uiText(panelMessages.apiTokenSecretLabel), {
+    exact: true,
+  });
   if (!(await secretField.isVisible())) await connect.click(UI_WAIT);
-  await row.getByLabel(uiText(panelMessages.displayNameLabel), { exact: true }).fill(name);
+  await settings.getByLabel(uiText(panelMessages.displayNameLabel), { exact: true }).fill(name);
   await secretField.fill(secret);
-  await row
+  await settings
     .getByRole("button", { name: uiText(panelMessages.saveProviderGeneric), exact: true })
     .click();
 }
@@ -111,9 +108,11 @@ export async function linkTmsAccount(
 
 /** Disconnects a TMS on the Integrations page, which must be open. */
 export async function disconnectTms(page: Page, name: string) {
-  const { row, connect, manage } = tmsRow(page, name);
+  const { settings, connect, manage } = tmsRow(page, name);
   await manage.click(UI_WAIT);
-  await row.getByRole("button", { name: uiText(panelMessages.disconnect), exact: true }).click();
+  await settings
+    .getByRole("button", { name: uiText(panelMessages.disconnect), exact: true })
+    .click();
   await page
     .getByRole("alertdialog")
     .or(page.getByRole("dialog"))

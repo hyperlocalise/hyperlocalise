@@ -50,16 +50,6 @@ export const slackIntegrationRowMessages = defineMessages({
     id: "uGl99aLDiP",
     description: "Primary action label while redirecting to Slack OAuth",
   },
-  updating: {
-    defaultMessage: "Updating…",
-    id: "OY8OoRp1g9",
-    description: "Disable button label while Slack agent state is saving",
-  },
-  disable: {
-    defaultMessage: "Disable",
-    id: "RBvXfLqDOK",
-    description: "Button label to disable the Slack agent",
-  },
   installUrlFailedToast: {
     defaultMessage: "Couldn't create the Slack install link",
     id: "IbjsEUkMYX",

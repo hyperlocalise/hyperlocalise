@@ -59,16 +59,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Connected: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await expect(await canvas.findByDisplayValue("Crowdin production")).toBeInTheDocument();
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await expect(await screen.findByDisplayValue("Crowdin production")).toBeInTheDocument();
   },
 };
 
 export const Disconnect: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     const question = within(await screen.findByRole("alertdialog"));
     await userEvent.click(question.getByRole("button", { name: "Disconnect Crowdin" }));
     await expect(args.onDisconnect).toHaveBeenCalledWith("crowdin");
@@ -81,9 +81,9 @@ export const DisconnectFailed: Story = {
       throw new Error("The server did not answer.");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect" }));
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     const question = within(await screen.findByRole("alertdialog"));
     await userEvent.click(question.getByRole("button", { name: "Disconnect Crowdin" }));
     await expect(await question.findByRole("alert")).toHaveTextContent(
@@ -105,8 +105,8 @@ export const SignInExpired: Story = {
   args: {
     systems: [{ ...crowdin, credential: { ...credential, validationStatus: "error" } }],
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Sign-in expired")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Reconnect" })).toBeVisible();
+  play: async () => {
+    await expect(screen.getByText("Sign-in expired")).toBeVisible();
+    await expect(screen.getByRole("button", { name: "Reconnect" })).toBeVisible();
   },
 };

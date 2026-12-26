@@ -32,7 +32,11 @@ type settingsAPI struct {
 	webhookSecrets webhookendpoint.Minter
 	// cdnWorkflow runs a CDN destination create or update in the web app, which holds the
 	// credential encryption key and the bucket check. Nil uses callWebWorkflow.
-	cdnWorkflow func(ctx context.Context, action string, payload map[string]any) (any, int, error)
+	cdnWorkflow settingsWorkflow
+	// aiEngineWorkflow reads and changes AI models and keys there. Nil uses callWebWorkflow.
+	aiEngineWorkflow settingsWorkflow
+	// webActions sends webhook tests and reads Slack channels there. Nil uses callWebWorkflow.
+	webActions settingsWorkflow
 	// signIn reads and opens the setup of SSO and user sync. Nil when WorkOS is not configured.
 	signIn signInProvider
 	autumn *autumn.Client
@@ -67,8 +71,12 @@ func (api *settingsAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	api.registerJobTemplates(route)
 	api.registerWebhookEndpoints(route)
 	api.registerCDNDestinations(route)
+	api.registerAIEngine(route)
+	api.registerWebActions(route)
 	api.registerSavedViews(route)
+	api.registerCustomFields(route)
 	api.registerSignIn(route)
+	api.registerNotificationEmails(route)
 }
 
 // requireSettingsCapability refuses a member whose role lacks the capability, as the Hono route does.

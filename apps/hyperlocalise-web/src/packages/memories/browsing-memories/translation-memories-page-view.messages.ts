@@ -150,8 +150,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description: "Third translation memory onboarding step",
   },
   emptyStepMaintainHint: {
-    defaultMessage: "Search entries, filter by locale or status, and remove outdated matches.",
-    id: "tEm/CL8qqn",
+    defaultMessage: "Search entries, filter by language or status, and remove outdated matches.",
+    id: "bvZZMQ5nx2",
     description: "How to maintain a translation memory",
   },
   emptyDescriptionWithProvider: {

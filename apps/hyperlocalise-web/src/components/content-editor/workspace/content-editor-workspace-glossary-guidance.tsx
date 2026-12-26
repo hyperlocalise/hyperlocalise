@@ -17,6 +17,7 @@ import type { ComponentProps } from "react";
 import { observer } from "mobx-react-lite";
 
 import { ContentEditorWorkspaceAddToGlossary } from "@/components/content-editor/intelligence/content-editor-workspace-add-to-glossary";
+import { ContentEditorWorkspaceEditGlossaryTerm } from "@/components/content-editor/intelligence/content-editor-workspace-edit-glossary-term";
 import { renderGlossaryLink } from "@/components/content-editor/intelligence/render-glossary-link";
 import { ContentEditorGlossaryGuidance } from "@/packages/content-editor/using-glossaries/glossary-guidance";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
@@ -61,18 +62,9 @@ const SegmentGlossaryGuidance = observer(function SegmentGlossaryGuidance({
   );
 });
 
-/**
- * The glossary guidance for a string, wired to the workspace stores. The workspace mounts
- * the floating panel the footer opens; the Glossary view docks the same guidance.
- */
+/** The glossary guidance for a string, wired to the workspace stores. */
 export const ContentEditorWorkspaceGlossaryGuidance = observer(
-  function ContentEditorWorkspaceGlossaryGuidance({
-    segment,
-    variant,
-  }: {
-    segment: ContentEditorSegment;
-    variant: NonNullable<GlossaryGuidanceProps["variant"]>;
-  }) {
+  function ContentEditorWorkspaceGlossaryGuidance({ segment }: { segment: ContentEditorSegment }) {
     const store = useContentEditorWorkspace();
     const inputs = readViewInputs(store);
     const { shell, organizationSlug, projectId } = inputs;
@@ -82,7 +74,6 @@ export const ContentEditorWorkspaceGlossaryGuidance = observer(
     return (
       <SegmentGlossaryGuidance
         segment={segment}
-        variant={variant}
         intelligence={selectSegmentIntelligence(store, segment.id)}
         isLoading={selectIsConcordanceLoading(store, segment.id)}
         renderAddToGlossary={(form) => (
@@ -92,6 +83,16 @@ export const ContentEditorWorkspaceGlossaryGuidance = observer(
             projectId={projectId}
           />
         )}
+        renderEditGlossaryTerm={
+          organizationSlug
+            ? (dialog) => (
+                <ContentEditorWorkspaceEditGlossaryTerm
+                  {...dialog}
+                  organizationSlug={organizationSlug}
+                />
+              )
+            : undefined
+        }
         renderGlossaryLink={renderGlossaryLink}
         teamGlossaries={fileContext.teamGlossaries}
         contributorTeams={fileContext.contributorTeams}
@@ -103,6 +104,7 @@ export const ContentEditorWorkspaceGlossaryGuidance = observer(
         projectTeamSlug={fileContext.projectTeamSlug}
         canEditTranslations={fileContext.canEditTranslations !== false}
         onGlossaryTermAdded={() => selectReloadConcordance(store, segment.id)?.()}
+        onGlossaryTermChanged={() => selectReloadConcordance(store, segment.id)?.()}
       />
     );
   },

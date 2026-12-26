@@ -60,6 +60,7 @@ export async function seedConcept(
     primaryTerm: string;
     subject?: string;
     definition?: string;
+    note?: string;
     translatable?: boolean;
     terms: SeedConceptTerm[];
   },
@@ -71,6 +72,7 @@ export async function seedConcept(
       primaryTerm: input.primaryTerm,
       subject: input.subject ?? "",
       definition: input.definition ?? "",
+      note: input.note ?? "",
       translatable: input.translatable ?? true,
     })
     .returning({ id: schema.glossaryConcepts.id });

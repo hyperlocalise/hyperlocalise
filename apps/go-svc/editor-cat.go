@@ -126,6 +126,9 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	taskRoute := func(pattern string, rule editorScopeRule, fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error)) {
 		registerAuthenticated(mux, verifier, pattern, api.handle(fn, rule))
 	}
+	taskRouteWithLimits := func(pattern string, limit int64, timeout time.Duration, rule editorScopeRule, fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error)) {
+		registerAuthenticated(mux, verifier, pattern, api.handleWithLimits(limit, timeout, fn, rule))
+	}
 	// Routes about the whole project, opened to a member with any open task in it. A vendor is
 	// refused: they may not read guidelines.
 	memberTaskRoute := func(pattern string, fn func(*http.Request, editorCatActor, editorCatProject) (any, int, error)) {
@@ -138,6 +141,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	memberTaskRoute("GET "+cat+"/guidance", api.getGuidance)
 	memberTaskRoute("GET "+cat+"/guidance/documents/{documentId}", api.getGuidanceDocument)
 	taskRoute("GET "+cat+"/queue/next-untranslated", editorScopeQuery, api.getNextUntranslated)
+	taskRoute("POST "+cat+"/queue/nearby", editorScopeBody, api.loadNearbyStrings)
 	taskRoute("GET "+cat+"/offline-size", editorScopeQuery, api.getOfflineSize)
 	taskRoute("POST "+cat+"/targets", editorScopeTargets, api.getSegmentTargets)
 	route("GET "+cat+"/activity-logs", api.listActivityLogs)
@@ -145,6 +149,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	taskRoute("GET "+cat+"/segments/{externalStringId}/target", editorScopeQuery, api.getSegmentTarget)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/variants", editorScopeQuery, api.getSegmentGroupVariants)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/comments", editorScopeQuery, api.getSegmentComments)
+	taskRoute("GET "+cat+"/segments/{externalStringId}/comments/following", editorScopeQuery, api.listFollowedThreads)
 	// Questions about a string, which are queries. A person here sees only the ones they asked.
 	taskRoute("GET "+cat+"/segments/{externalStringId}/questions", editorScopeQuery, api.listSegmentQuestions)
 	taskRoute("POST "+cat+"/segments/{externalStringId}/questions", editorScopeBody, api.askSegmentQuestion)
@@ -154,6 +159,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	// string the operation wrote to the task.
 	taskRoute("POST "+cat+"/operations/{operationId}/undo", editorScopeQuery, api.undoOperation)
 	taskRoute("POST "+cat+"/translations", editorScopeBody, api.saveTranslation)
+	taskRouteWithLimits("POST "+cat+"/dictation", editorCatDictationBodyLimit, editorCatDictationTimeout, editorScopeBody, api.dictateTranslation)
 	taskRoute("POST "+cat+"/replace/preview", editorScopeBody, api.previewReplace)
 	taskRoute("POST "+cat+"/replace", editorScopeBody, api.applyReplace)
 	route("POST "+cat+"/document/parse-back", api.parseBackDocument)
@@ -161,6 +167,10 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("POST "+cat+"/translations/status", api.updateTranslationStatus)
 	taskRoute("POST "+cat+"/segments/{externalStringId}/send-back", editorScopeBody, api.sendBackTranslation)
 	taskRoute("POST "+cat+"/comments", editorScopeBody, api.saveComment)
+	// The file and language are in the query, so the request is held to them before its picture is read.
+	taskRouteWithLimits("POST "+cat+"/comments/images", orgEditorImageUploadMaxRequest, editorCatRequestTimeout, editorScopeQuery, api.uploadCommentImage)
+	taskRoute("PUT "+cat+"/comments/{commentId}/follow", editorScopeQuery, api.setThreadFollowed(true))
+	taskRoute("DELETE "+cat+"/comments/{commentId}/follow", editorScopeQuery, api.setThreadFollowed(false))
 	route("PATCH "+cat+"/comments/{commentId}/resolve", api.resolveComment)
 	route("PATCH "+cat+"/comments/{commentId}/reopen", api.reopenComment)
 	route("POST "+cat+"/concordance", api.loadConcordance)
@@ -170,6 +180,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	route("PATCH "+cat+"/tm-segments/{entryId}", api.patchTmSegment)
 	route("DELETE "+cat+"/tm-segments/{entryId}/records/{recordId}", api.deleteTmSegmentRecord)
 	taskRoute("POST "+cat+"/visual-context", editorScopeBodyFile, api.loadVisualContext)
+	taskRoute("POST "+cat+"/visual-context/strings", editorScopeBodyFile, api.loadStringScreenshots)
 	route("GET "+cat+"/visual-context/coverage", api.getVisualContextCoverage)
 	route("GET "+cat+"/visual-context/screenshots", api.listProjectVisualContextScreenshots)
 	route("POST "+cat+"/visual-context/screenshots", api.createVisualContextScreenshot)
@@ -387,7 +398,7 @@ func (api *editorCatAPI) handleWithLimits(limit int64, timeout time.Duration, fn
 			if actor.IsVendor() {
 				// Their only way in is an open task of their own. It may also be waiting for an
 				// earlier task, so the message does not claim to know which.
-				err = editorCatFailure(404, "task_not_open", "This task is not open for you. It may be finished, waiting for an earlier task, or given to someone else")
+				err = editorCatFailure(404, "task_not_open", "This job is not open for you. It may be finished, waiting for an earlier job, or given to someone else")
 			}
 			writeEditorCatError(w, r, "resolve_project", err)
 			return

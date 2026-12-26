@@ -45,6 +45,11 @@ export type SeededListJob = {
   status: JobsListStatus;
   group: JobsListDateGroup;
   updatedAt: Date;
+  /** The language the job translates into. */
+  language: string;
+  /** False for a job nobody has. The admin has the others. */
+  hasOwner: boolean;
+  dueInDays?: number;
 };
 
 export type JobsListFixture = {
@@ -69,6 +74,10 @@ type JobSpec = {
   /** How long before the seed the job was last updated. */
   ageMs: number;
   dueInDays?: number;
+  /** French when left out. */
+  language?: string;
+  /** Set for a job nobody has. */
+  unassigned?: boolean;
 };
 
 /**
@@ -83,9 +92,16 @@ const AGE = {
 
 const JOB_SPECS: readonly JobSpec[] = [
   { key: "queued-a", project: "a", status: "queued", ageMs: AGE.today(1), dueInDays: 3 },
-  { key: "running-a", project: "a", status: "running", ageMs: AGE.today(2) },
+  { key: "running-a", project: "a", status: "running", ageMs: AGE.today(2), language: "de-DE" },
   { key: "failed-a", project: "a", status: "failed", ageMs: AGE.today(3) },
-  { key: "review-a", project: "a", status: "waiting_for_review", ageMs: AGE.daysAgo(1) },
+  {
+    key: "review-a",
+    project: "a",
+    status: "waiting_for_review",
+    ageMs: AGE.daysAgo(1),
+    language: "de-DE",
+    unassigned: true,
+  },
   { key: "succeeded-a", project: "a", status: "succeeded", ageMs: AGE.daysAgo(3) },
   { key: "cancelled-a", project: "a", status: "cancelled", ageMs: AGE.daysAgo(20) },
   { key: "queued-b", project: "b", status: "queued", ageMs: AGE.today(4) },
@@ -117,7 +133,7 @@ async function insertProject(input: {
     description: "",
     translationContext: "",
     sourceLocale: "en-US",
-    targetLocales: ["fr-FR"],
+    targetLocales: ["fr-FR", "de-DE"],
   });
   return id;
 }
@@ -157,9 +173,13 @@ export async function provisionJobsListFixture(admin: EmulatorIdentity): Promise
     status: JobsListStatus;
     ageMs: number;
     dueInDays?: number;
+    language?: string;
+    unassigned?: boolean;
     file?: SeededFile;
     openTask?: boolean;
   }) {
+    const language = input.language ?? "fr-FR";
+    const hasOwner = !input.openTask && !input.unassigned;
     const id = `job_${randomUUID()}`;
     const updatedAt = new Date(now - input.ageMs);
     await insertJobs(db, {
@@ -170,7 +190,9 @@ export async function provisionJobsListFixture(admin: EmulatorIdentity): Promise
         createdByUserId: userId,
         ...(input.openTask
           ? { ownerUserId: null, assigneeType: null, assignmentMode: "claim" as const }
-          : { ownerUserId: userId, assigneeType: "user" as const }),
+          : hasOwner
+            ? { ownerUserId: userId, assigneeType: "user" as const }
+            : { ownerUserId: null, assigneeType: null }),
         kind: input.openTask ? "proofread" : "translation",
         status: input.status,
         createdAt: updatedAt,
@@ -181,7 +203,7 @@ export async function provisionJobsListFixture(admin: EmulatorIdentity): Promise
         inputPayload: {
           ...(input.file ? { sourceFileId: input.file.storedFileId } : {}),
           sourceLocale: "en-US",
-          targetLocales: ["fr-FR"],
+          targetLocales: [language],
           metadata: {
             title: input.title,
             ...(input.file ? { sourcePath: input.file.sourcePath } : {}),
@@ -204,6 +226,9 @@ export async function provisionJobsListFixture(admin: EmulatorIdentity): Promise
       status: input.status,
       group: dateGroup(input.ageMs),
       updatedAt,
+      language,
+      hasOwner,
+      dueInDays: input.dueInDays,
     };
     jobs.push(job);
     return job;

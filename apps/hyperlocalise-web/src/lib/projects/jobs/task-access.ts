@@ -125,7 +125,8 @@ export async function listOpenFileTasksOfStrings(input: {
   organizationId: string;
   projectId: string;
   translationKeyIds: string[];
-  targetLocales: string[];
+  /** Any language when it is left out. */
+  targetLocales?: string[];
   /** Only this person's tasks. */
   userId?: string;
   database?: DatabaseClient;
@@ -158,10 +159,14 @@ export async function listOpenFileTasksOfStrings(input: {
     )
     .innerJoin(
       sql`lateral (
-        select distinct btrim(value) as locale
+        select btrim(value) as locale, min(nth) as nth
         from jsonb_array_elements_text(coalesce(${schema.jobs.inputPayload}->'targetLocales', '[]'::jsonb))
+          with ordinality listed(value, nth)
+        group by btrim(value)
       ) task_locale`,
-      sql`task_locale.locale = any(${sql.param(input.targetLocales)}::text[])`,
+      input.targetLocales
+        ? sql`task_locale.locale = any(${sql.param(input.targetLocales)}::text[])`
+        : sql`true`,
     )
     .where(
       and(
@@ -172,11 +177,12 @@ export async function listOpenFileTasksOfStrings(input: {
         sql`${schema.projectTranslationKeys.id} = any(${sql.param(input.translationKeyIds)}::uuid[])`,
       ),
     )
-    .orderBy(asc(schema.jobs.createdAt), asc(schema.jobs.id));
+    .orderBy(asc(schema.jobs.createdAt), asc(schema.jobs.id), sql`task_locale.nth`);
 }
 
 /**
- * The person's open task on a file through which they open the string in the language, or null.
+ * The person's open task on a file through which they open the string in the language, and that
+ * language, or null. Without a language, it is the first one of their oldest such task.
  * The Go service keeps the same rule in `OwnedFileTaskOfKeySQL`
  * (internal/taskaudience/taskaudience.go). Keep them in step.
  */
@@ -185,15 +191,15 @@ export async function findOwnedFileTaskOfString(input: {
   projectId: string;
   userId: string;
   translationKeyId: string;
-  targetLocale: string;
+  targetLocale: string | null;
   database?: DatabaseClient;
-}): Promise<string | null> {
+}): Promise<{ id: string; targetLocale: string } | null> {
   const [task] = await listOpenFileTasksOfStrings({
     ...input,
     translationKeyIds: [input.translationKeyId],
-    targetLocales: [input.targetLocale],
+    targetLocales: input.targetLocale === null ? undefined : [input.targetLocale],
   });
-  return task?.id ?? null;
+  return task ?? null;
 }
 
 /**
@@ -288,7 +294,7 @@ export async function resolveTaskRouteProjectAccess(
 }
 
 /** The files, and their languages, of the open tasks the person owns in the project. */
-async function loadOwnedTaskFiles(
+export async function loadOwnedTaskFiles(
   auth: ApiAuthContext,
   projectId: string,
 ): Promise<OwnedTaskFile[]> {

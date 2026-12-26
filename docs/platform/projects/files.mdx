@@ -52,7 +52,7 @@ Provider-backed projects browse files from the connected TMS. Upload or organize
 
 ## Import filters and placeholders
 
-On a native file’s menu, **Import filters** control which strings ingest. HTML can skip extra tags. JSON and JSONC can include or exclude key paths, copy sibling fields as context or character limits, and mark HTML or ICU values. Excel can map key, source, context, and limit columns, and the column each target language is written to (for example `fr=3`, counting columns from 0). A language without a mapped column is matched to a header in the first row, or written to a new column at the end. When **First row is a header** is cleared, there is no header to match, so every target language needs a mapped column: a translation job for a language without one is refused and names the setting to change. Saving re-reads the file.
+On a native file’s menu, **Import filters** control which strings ingest. HTML can skip extra tags. JSON and JSONC can include or exclude key paths, copy sibling fields as context or character limits, and mark HTML or ICU values. Excel can map key, source, context, and limit columns, and the column each target language is written to (for example `fr=3`, counting columns from 0). A language without a mapped column is matched to a header in the first row, or written to a new column at the end. When **First row is a header** is cleared, there is no header to match, so every target language needs a mapped column: a translation job for a language without one is refused and names the setting to change. Excel can also [translate the page headers and footers](/platform/file-formats#page-headers-and-footers) of an `.xlsx` file. Saving re-reads the file.
 
 **Placeholder format** sets ICU, i18next, or auto-detect for QA and the Content Editor. Add **Custom placeholder patterns** (one regular expression per line) when files use extra placeholder syntax such as `[[name]]` or `⟦AMOUNT1⟧`. See [i18next and interpolation placeholders](/platform/tutorials/i18next).
 
@@ -76,7 +76,7 @@ Some content is translated into one language first, and into the others from tha
 
 When every string of a Word, Excel, JSON or HTML file is approved in the first project, open the file's menu on **Files** and select **Use translation as source…**, then choose the second project. The approved translation is uploaded there as a source file with the same path, and that project's upload automations run as for any upload.
 
-To send each file when its review task is marked done, without opening this menu, use a [visual workflow](/platform/visual-workflows#send-reviewed-translations-to-another-project).
+To send each file when its review job is marked done, without opening this menu, use a [visual workflow](/platform/visual-workflows#send-reviewed-translations-to-another-project).
 
 - The action is refused while any string has no approved translation, and lists the strings that are missing. A string hidden in the editor needs an approved translation too when its original text would otherwise stay in the file. An empty string needs no translation: it is sent empty.
 - The second project is offered only when its source language code is exactly one of the first project's language codes (`en-US` does not match `en`).

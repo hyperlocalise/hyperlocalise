@@ -19,12 +19,12 @@ import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAction } from "@/hooks/use-action";
 
 import { IntegrationRow } from "./integration-row";
+import { PanelActions } from "./panel-actions";
 import { ReconnectHint } from "./reconnect-hint";
 import { reconnectHintMessages } from "./reconnect-hint.messages";
 import type { ConnectionPanelProps } from "./service-connection";
@@ -55,7 +55,6 @@ export function SignedInConnectionRow({
   canManage,
   expanded,
   messages,
-  iconMuted,
   action,
   children,
   onExpandedChange,
@@ -64,7 +63,6 @@ export function SignedInConnectionRow({
   syncs,
 }: SignedInConnectionProps & {
   messages: SignedInConnectionMessages;
-  iconMuted?: boolean;
   /** A button before Disconnect. */
   action?: ReactNode;
   /** What the connection gives access to. */
@@ -114,7 +112,6 @@ export function SignedInConnectionRow({
       failure={failure.notice}
       done={done.markAt()}
       icon={service.logo}
-      iconMuted={iconMuted}
       state={needsReauthorization ? "sign-in-expired" : isConnected ? "connected" : null}
       action={!canManage ? "view-only" : isConnected ? "manage" : "connect"}
       expanded={expanded}
@@ -129,25 +126,27 @@ export function SignedInConnectionRow({
         <Rows spacing="2u">
           {needsReauthorization ? <ReconnectHint name={service.name} /> : null}
           {children}
-          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+          <PanelActions
+            disconnect={
+              isConnected && canManage ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  pending={disconnect.isPending}
+                  pendingLabel={
+                    messages.disconnecting ? (
+                      <FormattedMessage {...messages.disconnecting} />
+                    ) : undefined
+                  }
+                  onClick={() => disconnect.start()}
+                >
+                  <FormattedMessage {...messages.disconnect} />
+                </Button>
+              ) : null
+            }
+          >
             {action}
-            {isConnected && canManage ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                pending={disconnect.isPending}
-                pendingLabel={
-                  messages.disconnecting ? (
-                    <FormattedMessage {...messages.disconnecting} />
-                  ) : undefined
-                }
-                onClick={() => disconnect.start()}
-              >
-                <FormattedMessage {...messages.disconnect} />
-              </Button>
-            ) : null}
-          </Row>
+          </PanelActions>
         </Rows>
       )}
     </IntegrationRow>

@@ -41,6 +41,7 @@ export const NOTIFICATION_TYPE_GROUPS: Record<IssueNotificationType, Notificatio
   job_available: "claimable",
   mentioned: "mentions",
   comment: "mentions",
+  comment_resolved: "mentions",
   assigned: "queries",
   assignee_changed: "queries",
   status_changed: "queries",

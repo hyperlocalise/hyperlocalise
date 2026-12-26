@@ -22,8 +22,8 @@ export const myTeamMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Invite the translators and reviewers who work for you. Each person you invite uses one of the workspace's seats, and sees only the tasks given to them.",
-    id: "LN9vr2T97n",
+      "Invite the translators and reviewers who work for you. Each person you invite uses one of the workspace's seats, and sees only the jobs given to them.",
+    id: "2DcB6mVdTE",
     description: "Description on the My team page",
   },
   invite: {
@@ -83,8 +83,8 @@ export const myTeamMessages = defineMessages({
   },
   removeDescription: {
     defaultMessage:
-      "They leave the workspace and lose their tasks. Their finished work stays. An invitation they haven't accepted yet is cancelled.",
-    id: "o9Y5xvNl3V",
+      "They leave the workspace and can no longer work on the jobs given to them. Their finished work stays. An invitation they haven't accepted yet is cancelled.",
+    id: "uTc9kyWp/L",
     description: "What removing someone from the vendor team does",
   },
   removeWarning: {
@@ -108,8 +108,8 @@ export const myTeamMessages = defineMessages({
     description: "Vendor team invite dialog title",
   },
   inviteDescription: {
-    defaultMessage: "They get an email to join the workspace and see only the tasks you give them.",
-    id: "EiFSUiTyuY",
+    defaultMessage: "They get an email to join the workspace and see only the jobs you give them.",
+    id: "MfGuIFjwen",
     description: "Vendor team invite dialog description",
   },
   emailLabel: {
@@ -123,13 +123,13 @@ export const myTeamMessages = defineMessages({
     description: "Role field label",
   },
   roleTranslatorHelp: {
-    defaultMessage: "Translates in their tasks.",
-    id: "dFMtvTk/M3",
+    defaultMessage: "Translates in the jobs given to them.",
+    id: "XaBimSqRvZ",
     description: "What a translator can do, under the role in the vendor team's invite dialog",
   },
   roleReviewerHelp: {
-    defaultMessage: "Translates and approves translations in their tasks.",
-    id: "R7zJRKv2Rj",
+    defaultMessage: "Translates and approves translations in the jobs given to them.",
+    id: "2IN8PZ0YQp",
     description: "What a reviewer can do, under the role in the vendor team's invite dialog",
   },
   emailInvalid: {

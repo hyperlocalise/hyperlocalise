@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type { ProjectScreenshotUploadRow } from "@/packages/screenshots/describing-screenshots/screenshot";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
@@ -30,14 +31,14 @@ let nextUploadId = 0;
 export function createUploadRows(files: File[]): ProjectScreenshotUploadRow[] {
   return files.map((file) => {
     nextUploadId += 1;
-    const id = `upload-${nextUploadId}`;
+    const row = { id: `upload-${nextUploadId}`, name: file.name, size: file.size };
     if (!isVisualContextScreenshotFile(file)) {
-      return { id, name: file.name, status: "failed", failure: "invalid_type" };
+      return { ...row, status: "failed", failure: "invalid_type" };
     }
     if (isVisualContextScreenshotTooLarge(file)) {
-      return { id, name: file.name, status: "failed", failure: "too_large" };
+      return { ...row, status: "failed", failure: "too_large" };
     }
-    return { id, name: file.name, status: "queued" };
+    return { ...row, status: "queued" };
   });
 }
 
@@ -48,7 +49,7 @@ export function createUploadRows(files: File[]): ProjectScreenshotUploadRow[] {
 export async function runProjectScreenshotUploads(input: {
   rows: ProjectScreenshotUploadRow[];
   files: File[];
-  upload: (file: File) => Promise<ProjectScreenshotUploadResult>;
+  upload: (file: File, onSent: SentBytes) => Promise<ProjectScreenshotUploadResult>;
   onRowChange: (row: ProjectScreenshotUploadRow) => void;
   errorMessage?: (error: unknown) => string | undefined;
   concurrency?: number;
@@ -63,7 +64,10 @@ export async function runProjectScreenshotUploads(input: {
     async ({ row, file }) => {
       input.onRowChange({ ...row, status: "uploading" });
       try {
-        const result = await input.upload(file);
+        // The upload counts its own bytes, and their share is what the file's size is multiplied by.
+        const result = await input.upload(file, (sent, total) =>
+          input.onRowChange({ ...row, status: "uploading", sent: (sent / total) * row.size }),
+        );
         input.onRowChange({ ...row, status: "done" });
         return result;
       } catch (error) {

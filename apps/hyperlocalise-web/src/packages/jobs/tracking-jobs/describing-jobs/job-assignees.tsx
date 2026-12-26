@@ -12,6 +12,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -20,14 +21,6 @@ import type { TrackedJob } from "../tracked-job";
 import { jobAssigneesMessages as messages } from "./job-assignees.messages";
 
 const MAX_VISIBLE_ASSIGNEES = 2;
-
-function getInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
-}
 
 export function JobAssignees({ job }: { job: Pick<TrackedJob, "assigneeNames" | "isAgent"> }) {
   const intl = useIntl();
@@ -61,11 +54,11 @@ export function JobAssignees({ job }: { job: Pick<TrackedJob, "assigneeNames" | 
 
   return (
     <Tooltip>
-      <TooltipTrigger render={<AvatarGroup role="img" aria-label={users.join(", ")} />}>
+      <TooltipTrigger
+        render={<AvatarGroup role="img" aria-label={intl.formatList(users, { type: "unit" })} />}
+      >
         {visible.map((user) => (
-          <Avatar key={user} size="xs">
-            <AvatarFallback>{getInitials(user)}</AvatarFallback>
-          </Avatar>
+          <PersonAvatar key={user} name={user} size="xs" />
         ))}
         {hiddenCount > 0 ? (
           <AvatarGroupCount>
@@ -73,7 +66,7 @@ export function JobAssignees({ job }: { job: Pick<TrackedJob, "assigneeNames" | 
           </AvatarGroupCount>
         ) : null}
       </TooltipTrigger>
-      <TooltipContent>{users.join(", ")}</TooltipContent>
+      <TooltipContent>{intl.formatList(users, { type: "unit" })}</TooltipContent>
     </Tooltip>
   );
 }

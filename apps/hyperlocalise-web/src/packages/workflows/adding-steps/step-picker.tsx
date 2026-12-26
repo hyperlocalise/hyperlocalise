@@ -153,7 +153,7 @@ function PickerRow({
       className={cn(
         "flex w-full items-start gap-3 rounded-lg border border-transparent px-2 py-2 text-start hover:border-border hover:bg-accent-muted",
         disabled
-          ? "cursor-not-allowed opacity-50 hover:border-transparent hover:bg-transparent"
+          ? "cursor-not-allowed disabled:opacity-50 hover:border-transparent hover:bg-transparent"
           : null,
       )}
     >
@@ -242,6 +242,8 @@ function titleFor(type: VisualCatalogType) {
       return messages.nodeNotifySlack;
     case "action.notify_email":
       return messages.nodeNotifyEmail;
+    case "action.create_issue":
+      return messages.nodeCreateIssue;
     case "logic.if":
       return messages.nodeIf;
     case "logic.switch":
@@ -367,6 +369,8 @@ function hintFor(type: VisualCatalogType) {
       return messages.nodeNotifySlackHint;
     case "action.notify_email":
       return messages.nodeNotifyEmailHint;
+    case "action.create_issue":
+      return messages.nodeCreateIssueHint;
     case "logic.if":
       return messages.nodeIfHint;
     case "logic.switch":

@@ -47,6 +47,7 @@ import { cn } from "@/lib/primitives/cn";
 import type { ContentEditorSegment } from "@/packages/strings/describing-strings/string-types";
 import { useContentEditorLiveLocales } from "@/packages/content-editor/working-together/live-editing";
 import { ContentEditorPresenceMarker } from "@/packages/content-editor/working-together/presence-marker";
+import { HiddenCharacterMarks } from "@/packages/strings/showing-messages/hidden-character-marks";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
 import {
   ContentEditorSegmentCheckbox,
@@ -79,6 +80,8 @@ const ROW_HEIGHTS = {
 } as const;
 const TWO_LINE_MIN_HEIGHT = 48;
 const PLURAL_LINE_HEIGHT = 22;
+/** One line of a source or a translation at 100%. */
+const TEXT_LINE_HEIGHT = 20;
 const KEY_COLUMN_SHADOW_CLASS_NAME =
   "shadow-[6px_0_8px_-6px_rgb(0_0_0/0.15)] rtl:shadow-[-6px_0_8px_-6px_rgb(0_0_0/0.15)]";
 const DENSITY_STORAGE_KEY = "hl:content-editor:multilingual-density";
@@ -98,14 +101,26 @@ function activeRowSegmentIds(item: SideBySideListItem) {
     : sideBySideListItemSegmentIds(item);
 }
 
-/** A row for a plural's forms: a line each, plus the cell's padding. */
-function pluralRowHeight(forms: number, density: RowDensity) {
-  return forms * PLURAL_LINE_HEIGHT + ROW_HEIGHTS[density].short - PLURAL_LINE_HEIGHT + 8;
+/** What larger text (`textSize` in percent) adds to this many lines. */
+function extraTextHeight(lines: number, textSize: number) {
+  return (TEXT_LINE_HEIGHT * lines * (textSize - 100)) / 100;
 }
 
-function rowHeight(sourceText: string, density: RowDensity) {
+/** A row for a plural's forms: a line each, plus the cell's padding. */
+function pluralRowHeight(forms: number, density: RowDensity, textSize: number) {
+  return (
+    forms * PLURAL_LINE_HEIGHT +
+    ROW_HEIGHTS[density].short -
+    PLURAL_LINE_HEIGHT +
+    8 +
+    extraTextHeight(forms, textSize)
+  );
+}
+
+function rowHeight(sourceText: string, density: RowDensity, textSize: number) {
   const tall = sourceText.length > TALL_SOURCE_LENGTH || sourceText.includes("\n");
-  return ROW_HEIGHTS[density][tall ? "tall" : "short"];
+  const height = ROW_HEIGHTS[density][tall ? "tall" : "short"];
+  return height + extraTextHeight(height >= TWO_LINE_MIN_HEIGHT ? 2 : 1, textSize);
 }
 
 function readStoredDensity(): RowDensity | null {
@@ -137,6 +152,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   onOpenTranslation,
   checkedSegmentIds,
   showSelection = false,
+  textSize = 100,
   onToggleSegmentChecked,
   onSelectCell,
   notice,
@@ -155,6 +171,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   /** Ticks whole strings (every language) for the toolbar's bulk actions in Select mode. */
   checkedSegmentIds?: ReadonlySet<string>;
   showSelection?: boolean;
+  /** Size of sources and translations, in percent (the workspace root applies it). */
+  textSize?: number;
   onToggleSegmentChecked?: ContentEditorSegmentCheckHandler;
   /** A translation cell opened for editing: its string, its column's language and the cell. */
   onSelectCell?: (
@@ -221,10 +239,10 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
     (index: number) => {
       const item = items[index]!;
       return item.pluralForms
-        ? pluralRowHeight(withOtherLocalePluralForms(item.pluralForms).length, density)
-        : rowHeight(item.segment.sourceText, density);
+        ? pluralRowHeight(withOtherLocalePluralForms(item.pluralForms).length, density, textSize)
+        : rowHeight(item.segment.sourceText, density, textSize);
     },
-    [items, density],
+    [items, density, textSize],
   );
   const getColumnKey = useCallback(
     (index: number) => (index === 0 ? "source" : columns[index]),
@@ -441,7 +459,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 className={cn(
                   "absolute top-0 flex h-full items-center px-4 transition-colors",
                   column.index === 0 && "border-e",
-                  hoveredColumn === column.key && "bg-muted/40",
+                  hoveredColumn === column.key && "bg-muted-faint",
                 )}
                 style={{ insetInlineStart: column.start, width: column.size }}
                 onMouseEnter={() => setHoveredColumn(String(column.key))}
@@ -471,7 +489,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
               : segment.id === selectedSegmentId;
             // The middle track takes the tallest visible text. The two equal tracks centre
             // it, so single-line rows stay centred and wrapped translations start together.
-            const lines = row.size >= TWO_LINE_MIN_HEIGHT ? 2 : 1;
+            const lines = row.size >= TWO_LINE_MIN_HEIGHT + extraTextHeight(2, textSize) ? 2 : 1;
             return (
               <div
                 role="row"
@@ -501,7 +519,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                       "pointer-events-none absolute inset-0 -z-10 transition-opacity",
                       isSelected
                         ? "bg-accent"
-                        : "bg-accent-muted opacity-0 group-hover/row:opacity-100",
+                        : // oxlint-disable-next-line hyperlocalise/no-hover-only -- a tint under the pointer
+                          "bg-accent-muted opacity-0 group-hover/row:opacity-100",
                     )}
                   />
                   {showSelection && onToggleSegmentChecked ? (
@@ -546,7 +565,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     className={cn(
                       "relative col-start-1 row-span-full grid grid-cols-1 grid-rows-subgrid transition-colors",
                       column.index === 0 && "border-e",
-                      hoveredColumn === column.key && "bg-muted/30",
+                      hoveredColumn === column.key && "bg-muted-faint",
                     )}
                     style={{ insetInlineStart: column.start, width: column.size }}
                     onMouseEnter={() => setHoveredColumn(String(column.key))}
@@ -554,7 +573,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     {column.index === 0 && pluralForms ? (
                       <ContentEditorKeyPluralSourceForms
                         forms={pluralForms}
-                        className="row-span-full space-y-0.5 self-center px-4 py-2"
+                        // As large as the translations beside it.
+                        className="row-span-full space-y-0.5 self-center px-4 py-2 text-[length:calc(0.875rem*var(--editor-text-scale,1))]"
                       />
                     ) : column.index === 0 ? (
                       <Tooltip whenTruncated>
@@ -564,7 +584,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                               dir="auto"
                               lang={contentLang(segment.sourceLocale)}
                               className={cn(
-                                "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words px-4",
+                                "row-start-2 min-w-0 self-start text-sm whitespace-pre-wrap break-words px-4",
                                 lines === 2 ? "line-clamp-2" : "line-clamp-1",
                               )}
                             />
@@ -573,6 +593,9 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                           <MessageText
                             text={segment.sourceText}
                             placeholderPatterns={segment.placeholderPatterns}
+                            renderText={(text) => (
+                              <HiddenCharacterMarks text={text} locale={segment.sourceLocale} />
+                            )}
                           />
                         </TooltipTrigger>
                         <TooltipContent>{segment.sourceText}</TooltipContent>

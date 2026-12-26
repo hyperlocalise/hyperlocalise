@@ -12,6 +12,7 @@
  */
 // @vitest-environment happy-dom
 
+import type { ComponentProps } from "react";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -86,7 +87,9 @@ describe("ContentEditorQueueToolbar", () => {
     );
 
     await openFilterCategory(user, "Status");
-    expect(screen.getByRole("menuitemradio", { name: "Unsaved translations" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("menuitemcheckbox", { name: "Unsaved translations" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "QA issues" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Pre-translated" })).toBeInTheDocument();
     await user.click(screen.getByRole("menuitem", { name: "Comments" }));
@@ -100,6 +103,76 @@ describe("ContentEditorQueueToolbar", () => {
     );
 
     expect(onQueueSortChange).toHaveBeenCalledWith("untranslated_first");
+  });
+
+  it("clears the filters with a shortcut, also while typing, and keeps the task", async () => {
+    const user = userEvent.setup();
+    const onQueueFilterChange = vi.fn();
+    const onQueueAdvancedChange = vi.fn();
+    const toolbar = (queueFilter: "all" | "needs_review", advanced: { visibility?: "hidden" }) => (
+      <>
+        <textarea aria-label="Translation" />
+        <ContentEditorQueueToolbar
+          queueFilter={queueFilter}
+          onQueueFilterChange={onQueueFilterChange}
+          queueAdvanced={{ jobId: "job-1", ...advanced }}
+          onQueueAdvancedChange={onQueueAdvancedChange}
+        />
+      </>
+    );
+    const { rerender } = renderWithContentEditorProviders(
+      toolbar("needs_review", { visibility: "hidden" }),
+    );
+
+    await user.click(screen.getByRole("textbox", { name: "Translation" }));
+    await user.keyboard("{Alt>}{Shift>}F{/Shift}{/Alt}");
+    expect(onQueueFilterChange).toHaveBeenCalledExactlyOnceWith("all");
+    expect(onQueueAdvancedChange).toHaveBeenCalledExactlyOnceWith({ jobId: "job-1" });
+
+    // Without a filter there is nothing to clear.
+    rerender(toolbar("all", {}));
+    await user.keyboard("{Alt>}{Shift>}F{/Shift}{/Alt}");
+    expect(onQueueFilterChange).toHaveBeenCalledOnce();
+  });
+
+  it("looks for whole words, and keeps the rest of the filters", async () => {
+    const user = userEvent.setup();
+    const onQueueAdvancedChange = vi.fn();
+    const toolbar = (
+      props: Pick<ComponentProps<typeof ContentEditorQueueToolbar>, "search" | "queueAdvanced">,
+    ) => (
+      <ContentEditorQueueToolbar
+        onSearchChange={vi.fn()}
+        onQueueAdvancedChange={onQueueAdvancedChange}
+        providerKind="native"
+        {...props}
+      />
+    );
+
+    const { rerender } = renderWithContentEditorProviders(
+      toolbar({ search: "", queueAdvanced: { jobId: "job_1" } }),
+    );
+    expect(screen.queryByRole("button", { name: "Whole words only" })).not.toBeInTheDocument();
+
+    rerender(toolbar({ search: "cat", queueAdvanced: { jobId: "job_1" } }));
+    await user.click(screen.getByRole("button", { name: "Whole words only", pressed: false }));
+    expect(onQueueAdvancedChange).toHaveBeenLastCalledWith({ jobId: "job_1", wholeWord: true });
+
+    rerender(toolbar({ search: "", queueAdvanced: { wholeWord: true } }));
+    await user.click(screen.getByRole("button", { name: "Whole words only", pressed: true }));
+    expect(onQueueAdvancedChange).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("has no whole words for a project whose strings another service searches", () => {
+    renderWithContentEditorProviders(
+      <ContentEditorQueueToolbar
+        search="cat"
+        onSearchChange={vi.fn()}
+        onQueueAdvancedChange={vi.fn()}
+        providerKind="crowdin"
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Whole words only" })).not.toBeInTheDocument();
   });
 
   it("hides sort when untranslated first is not available", () => {
@@ -407,7 +480,7 @@ describe("ContentEditorQueueToolbar key job scope", () => {
       />,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent("Showing the strings of one task");
+    expect(screen.getByRole("status")).toHaveTextContent("Showing the strings of one job");
 
     await openFilterCategory(user, "Visibility");
     await user.click(screen.getByRole("menuitemradio", { name: "Hidden" }));
@@ -433,11 +506,11 @@ describe("ContentEditorQueueToolbar new task hint", () => {
     const { rerender } = renderWithContentEditorProviders(
       <ContentEditorQueueToolbar {...props} selectionMode={false} />,
     );
-    expect(screen.queryByText(/Tick the strings for the new task/)).toBeNull();
+    expect(screen.queryByText(/Tick the strings for the new job/)).toBeNull();
 
     rerender(<ContentEditorQueueToolbar {...props} selectionMode />);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Tick the strings for the new task, then choose More → Add to a task…",
+      "Tick the strings for the new job, then choose More → Add to a job…",
     );
     await user.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(onDismissNewTaskHint).toHaveBeenCalledTimes(1);

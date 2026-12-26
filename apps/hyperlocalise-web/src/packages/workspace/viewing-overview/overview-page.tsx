@@ -24,7 +24,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { ConnectAgentCard } from "@/packages/workspace/connecting-agents/connect-agent-card";
@@ -32,14 +32,14 @@ import { DeveloperResources } from "@/packages/workspace/connecting-agents/devel
 
 import { OverviewAssignmentRows } from "./acting-on-work/assignment-rows";
 import { OverviewAttentionRows } from "./acting-on-work/attention-rows";
-import { OverviewSetupRows } from "./acting-on-work/setup-rows";
+import { OverviewGetStartedSection } from "./acting-on-work/get-started";
 import { OverviewFigures, personalMetrics, teamMetrics } from "./counting-work/overview-figures";
 import { OverviewGreeting } from "./greeting-people/overview-greeting";
 import { OverviewActivityRow } from "./listing-work/activity-row";
 import { OverviewAutomationRow } from "./listing-work/automation-row";
 import { OverviewProjectRow } from "./listing-work/project-row";
 import { OverviewQueryRow } from "./listing-work/query-row";
-import { OverviewFeed, OverviewSectionHeader, OverviewSectionLabel } from "./listing-work/section";
+import { OverviewFeed, OverviewSectionHeader } from "./listing-work/section";
 import type { OverviewProjectItem, WorkspaceOverviewSnapshot } from "./overview";
 import { countDueAssignments, formatNextDelivery } from "./overview-format";
 import type { OverviewJobNames, OverviewLinkRenderer, OverviewLinks } from "./overview-links";
@@ -84,7 +84,8 @@ function overviewSubtitle(mode: OverviewMode, now: number, intl: IntlShape): Rea
       return (
         <span
           aria-hidden
-          className="inline-block h-4 w-64 max-w-full animate-pulse rounded-sm bg-muted align-middle"
+          // oxlint-disable-next-line hyperlocalise/motion-tokens -- Skeleton is a block, and this stands in a sentence.
+          className="inline-block h-4 w-64 max-w-full animate-pulse rounded-sm bg-skeleton align-middle"
         />
       );
     case "setup":
@@ -155,6 +156,7 @@ export function OverviewPage({
   isError = false,
   sectionStatus,
   onNewRequest,
+  onHideGetStarted,
   qaAttentionCard,
   slackConnectCard,
   metricsBackground,
@@ -173,6 +175,7 @@ export function OverviewPage({
   isError?: boolean;
   sectionStatus?: OverviewSectionStatuses;
   onNewRequest: () => void;
+  onHideGetStarted?: () => void;
   qaAttentionCard?: ReactNode;
   slackConnectCard?: ReactNode;
   /** A picture that fills the space behind the numbers. */
@@ -362,6 +365,19 @@ export function OverviewPage({
       </div>
     ) : null;
 
+  const getStarted = mode.kind === "loading" ? null : adaptive.getStarted;
+  const getStartedSection = getStarted ? (
+    <OverviewGetStartedSection
+      getStarted={getStarted}
+      projectName={
+        overview.projects.find((project) => project.id === getStarted.firstProjectId)?.name ?? null
+      }
+      links={links}
+      onHide={onHideGetStarted}
+      renderLink={renderLink}
+    />
+  ) : null;
+
   return (
     <PageShell data-testid="page-dashboard">
       <PageHeader
@@ -370,7 +386,7 @@ export function OverviewPage({
         title={intl.formatMessage(messages.pageTitle)}
         description={overviewSubtitle(mode, now, intl)}
         actions={
-          isSetup ? null : (
+          getStarted ? null : (
             <Button type="button" width="full-on-mobile" onClick={onNewRequest}>
               <ChatCircleIcon />
               <FormattedMessage {...messages.newRequest} />
@@ -407,32 +423,7 @@ export function OverviewPage({
 
       {mode.kind === "setup" ? (
         <>
-          <Rows
-            tagName="section"
-            spacing="1.5u"
-            aria-label={intl.formatMessage(stateMessages.setupLabel)}
-          >
-            <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-              <OverviewSectionLabel>
-                {intl.formatMessage(stateMessages.setupLabel)}
-              </OverviewSectionLabel>
-              <TypographyP size="small" weight="medium" numeric="tabular">
-                <FormattedMessage
-                  {...stateMessages.setupProgress}
-                  values={{
-                    done: mode.steps.filter((step) => step.done).length,
-                    total: mode.steps.length,
-                  }}
-                />
-              </TypographyP>
-            </Row>
-            <OverviewSetupRows
-              links={links}
-              steps={mode.steps}
-              firstProjectId={mode.firstProjectId}
-              renderLink={renderLink}
-            />
-          </Rows>
+          {getStartedSection}
           <Row tagName="section" spacing="2u" collapseBelow="large">
             <Box flexSize="fill">
               <ConnectAgentCard compact />
@@ -515,6 +506,7 @@ export function OverviewPage({
 
       {isSetup ? null : (
         <>
+          {getStartedSection}
           {qaAttentionCard}
           <Row tagName="section" spacing="2u" alignY="start" collapseBelow="large">
             {isPersonal ? waitingSection : activitySection}

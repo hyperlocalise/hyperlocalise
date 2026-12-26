@@ -20,6 +20,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The selected icon of a content editor rail, while its sidebar is open or collapsed. */
+@custom-variant rail-open (&:is([data-tabset]:is([data-tab-placement="left"], [data-tab-placement="right"]):not([data-tabset-collapsed]) [data-tab-selected]));
+@custom-variant rail-closed (&:is([data-tabset]:is([data-tab-placement="left"], [data-tab-placement="right"])[data-tabset-collapsed] [data-tab-selected]));
+
 /*
  * Windows has no flag emoji, so Chrome and Edge there show two letters. `--font-flag` names this
  * font after the ones that have flags, so only devices without them download it.
@@ -230,6 +234,12 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
   --color-sidebar: var(--sidebar);
+  --color-chart-band-1: var(--chart-band-1);
+  --color-chart-band-2: var(--chart-band-2);
+  --color-chart-band-3: var(--chart-band-3);
+  --color-chart-band-4: var(--chart-band-4);
+  --color-chart-band-new: var(--chart-band-new);
+  --color-chart-other: var(--chart-other);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -569,11 +579,16 @@ html {
   --input: var(--ds-gray-alpha-400);
   --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);
+  /*
+   * Series on charts, checked in every pair for color blindness and at 3:1 on the page, so any of
+   * them can be left out. No red, amber or green: those mean a status.
+   */
   --chart-1: var(--ds-blue-600);
-  --chart-2: var(--ds-green-600);
-  --chart-3: var(--ds-teal-600);
-  --chart-4: var(--ds-purple-600);
-  --chart-5: var(--ds-pink-600);
+  --chart-2: var(--ds-teal-800);
+  --chart-3: var(--ds-purple-800);
+  --chart-4: var(--ds-pink-700);
+  --chart-5: var(--ds-amber-900);
+  --chart-other: var(--ds-gray-600);
   /*
    * Match band tiers on Reports' charts, closest match darkest: one hue in steps checked apart
    * (blue 800 sits too close to 700). New work, with no match, is a grey lighter than the lightest.
@@ -814,6 +829,12 @@ html {
   --sidebar-accent-foreground: var(--ds-gray-1000);
   --sidebar-border: var(--ds-gray-alpha-400);
   --sidebar-ring: var(--ds-blue-900);
+  /* The same series on a dark page. Amber is too bright here, so brown is a step of its own. */
+  --chart-2: var(--ds-teal-600);
+  --chart-3: var(--ds-purple-600);
+  --chart-4: var(--ds-pink-900);
+  --chart-5: oklch(54% 0.14 55);
+  --chart-other: var(--ds-gray-700);
   /*
    * The dark blue ramp is not in step order, so the tiers name their steps: closest brightest,
    * new work a grey as dim as the dimmest.
@@ -881,6 +902,22 @@ html {
 }
 @utility z-popover {
   z-index: var(--layer-popover);
+}
+/* A finger needs more room than a mouse. Makes a small control react 44px high on touch screens and
+   leaves its look alone. The sides grow little, so that two buttons beside each other don't overlap.
+   The control needs a position of its own, such as `relative`. */
+@utility touch-area {
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: min(-2px, calc((100% - 2rem) / 2));
+      top: 50%;
+      height: 100%;
+      min-height: 2.75rem;
+      translate: 0 -50%;
+    }
+  }
 }
 @utility duration-enter {
   --tw-duration: var(--duration-enter);
@@ -1116,6 +1153,124 @@ html {
 @keyframes skeleton-reveal {
   from {
     opacity: 0;
+  }
+}
+
+/* The upload around a file's icon, see `FileProgressIcon`. */
+@utility file-progress {
+  .file-progress-track,
+  .file-progress-fill {
+    opacity: 0;
+    transition:
+      stroke-dashoffset var(--duration-progress) var(--ease-out-quint),
+      stroke var(--duration-feedback) var(--ease-out-quint),
+      opacity var(--duration-exit) var(--ease-out-quint);
+  }
+  .file-progress-track {
+    stroke: var(--border);
+  }
+  .file-progress-fill,
+  .file-progress-turn {
+    stroke: var(--primary-solid);
+  }
+  /* A thin line in the same blue is hard to see on black. */
+  .dark & :is(.file-progress-fill, .file-progress-turn) {
+    stroke: color-mix(in oklab, var(--ds-blue-700) 55%, var(--ds-blue-900));
+  }
+  .file-progress-fill {
+    stroke-dasharray: 100;
+  }
+  .file-progress-tile {
+    transition: opacity var(--duration-move) var(--ease-out-quint);
+  }
+
+  &:is([data-state="waiting"], [data-state="sending"]) .file-progress-track,
+  &:is([data-state="sending"], [data-state="failed"]) .file-progress-fill {
+    opacity: 1;
+  }
+  &[data-state="waiting"] .file-progress-tile {
+    opacity: 0.6;
+  }
+  &[data-state="finishing"] .file-progress-fill {
+    opacity: 0.28;
+  }
+  &[data-state="failed"] .file-progress-fill {
+    stroke: var(--destructive-solid);
+  }
+
+  .file-progress-turn {
+    stroke-dasharray: 26 74;
+    animation: file-progress-turn 1.4s linear infinite;
+  }
+  .file-progress-badge {
+    animation: file-progress-pop var(--duration-enter) var(--ease-out-quint) both;
+  }
+  .file-progress-check {
+    stroke-dasharray: 1;
+    animation: file-progress-draw var(--duration-enter) var(--ease-out-quint) 80ms both;
+  }
+
+  /* Nothing travels: the outline breathes in place of turning, and the check fades in. */
+  @media (prefers-reduced-motion: reduce) {
+    .file-progress-fill {
+      transition-property: stroke, opacity;
+    }
+    .file-progress-turn {
+      stroke-dasharray: none;
+      animation: file-progress-breathe 1.6s ease-in-out infinite;
+    }
+    .file-progress-badge {
+      animation-name: done-mark-fade;
+    }
+    .file-progress-check {
+      animation: none;
+    }
+  }
+}
+
+@keyframes file-progress-turn {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes file-progress-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes file-progress-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes file-progress-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* A short shake of a `FileDropArea` that refused a file. The reason below it stays. */
+@utility drop-refused {
+  &[data-refused] {
+    animation: drop-refused var(--duration-move) var(--ease-out-quint);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &[data-refused] {
+      animation: none;
+    }
+  }
+}
+
+@keyframes drop-refused {
+  25% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(3px);
   }
 }
 
@@ -1708,6 +1863,7 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
 }
 
 .upl-bar {
+  transition: transform var(--duration-progress) var(--ease-out-quint);
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -2148,18 +2304,22 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
  * tool-view lists read these tokens instead of fixed padding. Comfortable is the
  * default so editor pieces rendered on their own keep today's spacing. The panel and
  * item tokens are for tool-view lists (queue, TM, Unicode, glossary, visual context).
+ *
+ * The workspace root also sets `--editor-text-scale`, the person's text size: 1.25 is 125%. It
+ * enlarges sources, translations and matches, not the controls around them.
  */
 :root,
 [data-density="comfortable"] {
   --editor-row-py: 0.75rem;
   --editor-row-gap: 0.5rem;
   --editor-cell-px: 1rem;
-  --editor-font-size: 0.875rem;
-  --editor-line-height: 1.25rem;
+  --editor-font-size: calc(0.875rem * var(--editor-text-scale, 1));
+  --editor-line-height: calc(1.25rem * var(--editor-text-scale, 1));
   --editor-header-py: 0.5rem;
   --editor-header-h: 2.375rem;
   --editor-status-w: 6.5rem;
   --editor-match-w: 3.5rem;
+  --editor-screenshot-w: 4.5rem;
   --editor-index-w: 2.75rem;
   --editor-panel-px: 1rem;
   --editor-panel-py: 0.75rem;
@@ -2172,12 +2332,13 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
   --editor-row-py: 0.25rem;
   --editor-row-gap: 0.25rem;
   --editor-cell-px: 0.5rem;
-  --editor-font-size: 0.8125rem;
-  --editor-line-height: 1.125rem;
+  --editor-font-size: calc(0.8125rem * var(--editor-text-scale, 1));
+  --editor-line-height: calc(1.125rem * var(--editor-text-scale, 1));
   --editor-header-py: 0.25rem;
   --editor-header-h: 2rem;
   --editor-status-w: 1.125rem;
   --editor-match-w: 3rem;
+  --editor-screenshot-w: 3.375rem;
   --editor-index-w: 2.25rem;
   --editor-panel-px: 0.5rem;
   --editor-panel-py: 0.375rem;
@@ -2191,38 +2352,135 @@ body:has([data-slot="selection-bar"]) .toaster[data-y-position="bottom"] {
  * (`data-larger-text` on the workspace), so the source and the translation stay side by side.
  */
 [data-larger-text][data-density="comfortable"] {
-  --editor-line-height: 1.375rem;
+  --editor-line-height: calc(1.375rem * var(--editor-text-scale, 1));
 }
 [data-larger-text][data-density="compact"] {
-  --editor-line-height: 1.25rem;
+  --editor-line-height: calc(1.25rem * var(--editor-text-scale, 1));
 }
 [data-density="comfortable"] [lang]:not([lang=""]) {
-  --editor-font-size: 0.875rem;
+  --editor-font-size: calc(0.875rem * var(--editor-text-scale, 1));
 
   @variant larger-text {
-    --editor-font-size: 0.9375rem;
+    --editor-font-size: calc(0.9375rem * var(--editor-text-scale, 1));
   }
 }
 [data-density="compact"] [lang]:not([lang=""]) {
-  --editor-font-size: 0.8125rem;
+  --editor-font-size: calc(0.8125rem * var(--editor-text-scale, 1));
 
   @variant larger-text {
-    --editor-font-size: 0.875rem;
+    --editor-font-size: calc(0.875rem * var(--editor-text-scale, 1));
   }
 }
 
 /*
- * One line per segment. The workspace root sets `data-one-line`; source and target
- * text in every grid row but the focused one is clipped to one line with an
+ * Sources and translations outside the grid's rows, such as memory matches, use the app's text
+ * sizes. The line heights are a share of the size, so they follow. `lang` is what marks them.
+ * A context note in a row grows too, but its language is not known.
+ */
+[data-density] :is([lang]:not([lang=""]), [data-slot="context-note"]) {
+  --text-2xs: calc(0.6875rem * var(--editor-text-scale, 1));
+  --text-xs: calc(0.75rem * var(--editor-text-scale, 1));
+  --text-sm: calc(0.875rem * var(--editor-text-scale, 1));
+  --text-base: calc(1rem * var(--editor-text-scale, 1));
+  --text-lg: calc(1.125rem * var(--editor-text-scale, 1));
+
+  @variant larger-text {
+    --text-2xs: calc(0.75rem * var(--editor-text-scale, 1));
+    --text-xs: calc(0.8125rem * var(--editor-text-scale, 1));
+  }
+}
+
+/*
+ * One line per segment. The workspace root sets `data-one-line`; the source, target and
+ * context note in every grid row but the focused one is clipped to one line with an
  * ellipsis. The clipped text stays in the DOM, so screen readers read all of it.
  */
-[data-one-line="true"] [data-segment-row]:not([data-focused="true"]) [data-slot="segment-text"] {
+[data-one-line="true"]
+  [data-segment-row]:not([data-focused="true"])
+  :is([data-slot="segment-text"], [data-slot="context-note"]) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
   line-clamp: 1;
   overflow: hidden;
   overflow-wrap: anywhere;
+}
+
+/*
+ * Characters people can't see in a source text or a translation, such as non-breaking spaces
+ * (`packages/strings/showing-messages/hidden-characters.ts`). Each mark lies over its character, so
+ * it takes no room, and grey, because the character is often right. The empty text after the slash
+ * keeps the signs from screen readers.
+ */
+[data-hidden-character] {
+  position: relative;
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    color: var(--subtle-foreground);
+    font-style: normal;
+    font-weight: 400;
+    text-align: center;
+    text-indent: 0;
+    white-space: pre;
+    pointer-events: none;
+  }
+}
+[data-hidden-character="noBreakSpace"],
+[data-hidden-character="narrowNoBreakSpace"],
+[data-hidden-character="otherSpace"],
+[data-hidden-character="tab"] {
+  background: var(--accent);
+}
+[data-hidden-character="noBreakSpace"]::before,
+[data-hidden-character="narrowNoBreakSpace"]::before {
+  /* The sign is wider than a narrow space, so it is centered on it and not in it. */
+  inset-inline: -0.25em;
+  content: "°" / "";
+}
+[data-hidden-character="otherSpace"]::before,
+[data-hidden-character="space"]::before {
+  inset-inline: -0.25em;
+  content: "·" / "";
+}
+[data-hidden-character="tab"] {
+  white-space: pre;
+
+  &::before {
+    font-size: 0.75em;
+    content: "⇥" / "";
+  }
+}
+[data-hidden-character="fullWidthSpace"]::before {
+  content: "□" / "";
+}
+[data-hidden-character="lineBreak"]::before {
+  inset-inline-end: auto;
+  content: "↵" / "";
+}
+/* These have no width: a thin I between the letters shows where they are, and takes the pointer. */
+[data-hidden-character="softHyphen"]::before,
+[data-hidden-character="zeroWidthSpace"]::before,
+[data-hidden-character="zeroWidthNoBreak"]::before,
+[data-hidden-character="directionMark"]::before,
+[data-hidden-character="joiner"]::before {
+  inset-inline: -2.5px auto;
+  width: 5px;
+  background:
+    linear-gradient(currentcolor, currentcolor) center / 1px 100% no-repeat,
+    linear-gradient(currentcolor, currentcolor) top / 100% 1px no-repeat,
+    linear-gradient(currentcolor, currentcolor) bottom / 100% 1px no-repeat;
+  content: "" / "";
+  pointer-events: auto;
+}
+/* The end of each line in the translation field, where a line is a paragraph. */
+[data-hidden-line-break="text"]::after,
+[data-hidden-line-break="empty"]::before {
+  position: absolute;
+  color: var(--subtle-foreground);
+  content: "↵" / "";
+  pointer-events: none;
 }
 
 /*

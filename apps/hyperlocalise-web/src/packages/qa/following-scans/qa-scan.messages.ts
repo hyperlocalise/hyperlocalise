@@ -220,9 +220,16 @@ export const qaScanMessages = defineMessages({
   },
   qualityEstimateIncomplete: {
     defaultMessage:
-      "Quality estimates stopped before every segment was scored. Older estimate findings stay open.",
+      "Quality estimates stopped before every string was scored. Older estimate findings stay open.",
     description: "QA run notice when the per-segment quality estimate did not finish",
-    id: "eyp3u/Dcme",
+    id: "7gD4SKGJ9d",
+  },
+  grammarIncomplete: {
+    defaultMessage:
+      "The grammar check did not reach every string. Older grammar findings stay open.",
+    description:
+      "QA run notice when the AI grammar check did not finish, such as when AI credit ran out",
+    id: "x0+Y3aTCc2",
   },
   guidelineCheckHalted: {
     defaultMessage:

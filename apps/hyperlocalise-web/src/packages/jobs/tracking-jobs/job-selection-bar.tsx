@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { Calendar } from "@/components/ui/calendar";
+import { PassedDueDayAlert } from "@/components/ui/due-date";
 import { DateInput } from "@/components/ui/date-input";
 import { useState, type ReactNode } from "react";
 import {
@@ -106,6 +107,7 @@ export function JobSelectionBar({
   run,
   failure,
   result,
+  moreActions,
   onAction,
   onSelectAll,
   onClear,
@@ -138,6 +140,8 @@ export function JobSelectionBar({
   /** Why the last action failed. */
   failure: ReactNode;
   result: SelectionResultState;
+  /** Other buttons, before Cancel and Delete. */
+  moreActions?: ReactNode;
   onAction: (action: JobSelectionAction) => void;
   onSelectAll: () => void;
   onClear: () => void;
@@ -280,6 +284,7 @@ export function JobSelectionBar({
               onValueChange={setDueDraft}
             />
             <Calendar value={dueDraft || null} onValueChange={setDueDraft} />
+            <PassedDueDayAlert day={dueDraft} />
             <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
               <Button type="button" variant="ghost" size="sm" onClick={() => setDueAt(null)}>
                 <FormattedMessage {...messages.clearDueDate} />
@@ -317,6 +322,7 @@ export function JobSelectionBar({
           </DropdownMenuContent>
         </DropdownMenu>
 
+        {moreActions}
         <SelectionBarAction
           icon={<ProhibitIcon />}
           tone="warning"

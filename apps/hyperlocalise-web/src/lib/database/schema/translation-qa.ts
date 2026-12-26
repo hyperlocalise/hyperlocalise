@@ -16,6 +16,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   text,
   timestamp,
@@ -31,6 +32,9 @@ import type {
   QeAnnotatedError,
 } from "@/packages/qa/setting-checks/mqm";
 
+import type { GrammarMistake } from "@/lib/qa/grammar-check";
+
+import { jobs } from "./jobs";
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
 import { projectTranslationKeys, projectTranslations } from "./project-strings";
@@ -61,6 +65,8 @@ export type TranslationQaSummary = {
   quality?: import("@/packages/qa/setting-checks/qa-scoring").TranslationQaQuality;
   estimation?: import("@/packages/qa/following-scans/qa-report").TranslationQaEstimationSummary;
   estimationIncomplete?: boolean;
+  /** The grammar check did not reach every string, so older grammar findings stay open. */
+  grammarIncomplete?: boolean;
   qualityDomain?: import("@/packages/qa/setting-checks/quality-domains").QaDomain;
   /** Part of the project the scan checks; see `TranslationQaScanScope` in `lib/qa/types.ts`. */
   scope?: {
@@ -333,4 +339,142 @@ export const translationQualityEstimates = pgTable(
     // Cascade when a key is deleted.
     index("idx_translation_quality_estimates_translation_key").on(table.translationKeyId),
   ],
+);
+
+/**
+ * The latest answer of the AI grammar check for one stored translation. A scan reuses it while the
+ * source text, translation and check version are unchanged, so a daily scan pays only for strings
+ * that changed.
+ */
+export const translationGrammarChecks = pgTable(
+  "translation_grammar_checks",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    translationId: uuid("translation_id")
+      .notNull()
+      .references(() => projectTranslations.id, { onDelete: "cascade" }),
+    /** Empty when the translation has no mistakes. */
+    mistakes: jsonb("mistakes").$type<GrammarMistake[]>().notNull().default([]),
+    /** md5 of the source text and translation the answer is for. */
+    sourceHash: text("source_hash").notNull(),
+    targetHash: text("target_hash").notNull(),
+    checkVersion: integer("check_version").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("translation_grammar_checks_translation").on(table.translationId),
+    // Cascades when a workspace or project is deleted.
+    index("idx_translation_grammar_checks_organization").on(table.organizationId),
+    index("idx_translation_grammar_checks_project").on(table.projectId),
+  ],
+);
+
+/**
+ * A quality check of a sample of one finished job's strings in one language. The reviewer's task is
+ * a `review` job, which has the reviewer, the status and the dates; this row has what only a sample
+ * needs. The pass mark and the weights are copied from the project when the sample is made, so
+ * changing them later does not change a result.
+ */
+export const qualitySamples = pgTable(
+  "quality_samples",
+  {
+    jobId: text("job_id")
+      .primaryKey()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    // The finished job the strings are from.
+    checkedJobId: text("checked_job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    targetLocale: text("target_locale").notNull(),
+    // The share of the job's strings that was picked at random, 1 to 100.
+    percent: integer("percent").notNull(),
+    passMark: numeric("pass_mark", { precision: 5, scale: 2 }).notNull(),
+    severityPoints: jsonb("severity_points")
+      .$type<Partial<Record<MqmSeverity, number>>>()
+      .notNull()
+      .default({}),
+    dimensionWeights: jsonb("dimension_weights")
+      .$type<Partial<Record<MqmDimension, number>>>()
+      .notNull()
+      .default({}),
+    // Set when the reviewer finishes, and emptied again when more strings are added.
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    // The reviewer ended the check with strings left, because it could not pass any more.
+    stoppedEarly: boolean("stopped_early").notNull().default(false),
+    score: numeric("score", { precision: 5, scale: 2 }),
+    passed: boolean("passed"),
+    // What a manager did about a failed sample.
+    outcome: text("outcome").$type<"sent_back" | "rest">(),
+    actedAt: timestamp("acted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_quality_samples_checked_job").on(table.checkedJobId, table.targetLocale),
+    index("idx_quality_samples_organization").on(table.organizationId),
+    index("idx_quality_samples_project").on(table.projectId),
+  ],
+);
+
+/** One string of a sample, with the texts as they were when it was picked. */
+export const qualitySampleStrings = pgTable(
+  "quality_sample_strings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => qualitySamples.jobId, { onDelete: "cascade" }),
+    // Empty once the string is deleted from the project. The result keeps its texts.
+    translationKeyId: uuid("translation_key_id").references(() => projectTranslationKeys.id, {
+      onDelete: "set null",
+    }),
+    // `random` strings give the score. `risky` ones have a low AI estimate and never change it.
+    part: text("part").$type<"random" | "risky">().notNull(),
+    position: integer("position").notNull(),
+    words: integer("words").notNull(),
+    sourceText: text("source_text").notNull(),
+    targetText: text("target_text").notNull(),
+    // The AI quality estimate, 0 to 100, of a risky string.
+    estimate: integer("estimate"),
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("quality_sample_strings_position").on(table.jobId, table.position),
+    index("idx_quality_sample_strings_translation_key").on(table.translationKeyId),
+  ],
+);
+
+/** An MQM error the reviewer marked in a string of a sample. */
+export const qualitySampleErrors = pgTable(
+  "quality_sample_errors",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sampleStringId: uuid("sample_string_id")
+      .notNull()
+      .references(() => qualitySampleStrings.id, { onDelete: "cascade" }),
+    mqmDimension: text("mqm_dimension").$type<MqmDimension>().notNull(),
+    mqmSubcategory: text("mqm_subcategory").$type<MqmSubcategory>(),
+    mqmSeverity: text("mqm_severity").$type<MqmSeverity>().notNull(),
+    // UTF-16 offsets in the translation, or empty when the error is about the whole string.
+    spanStart: integer("span_start"),
+    spanEnd: integer("span_end"),
+    comment: text("comment").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_quality_sample_errors_string").on(table.sampleStringId, table.createdAt)],
 );

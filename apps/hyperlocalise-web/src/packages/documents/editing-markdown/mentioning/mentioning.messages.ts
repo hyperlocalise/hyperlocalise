@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const mentioningMessages = defineMessages({
   mentionEmpty: {
-    defaultMessage: "No matching people or issues",
-    id: "Kw73KEGJmb",
+    defaultMessage: "No matching people or queries",
+    id: "FvAGrigVuw",
     description: "Empty state when @ mention filter matches nothing",
   },
   mentionListName: {
-    defaultMessage: "People and issues to mention",
-    id: "Di7rClauwB",
+    defaultMessage: "People and queries to mention",
+    id: "jtdmcgn0Sp",
     description: "Name of the @ menu in the text editor, for screen readers",
   },
   mentionUsersSection: {
@@ -30,9 +30,25 @@ export const mentioningMessages = defineMessages({
     id: "GqfMhL6Yw/",
     description: "Section header for people in the @ mention popover",
   },
+  mentionGroupsSection: {
+    defaultMessage: "Groups",
+    id: "0fpRkbzlWC",
+    description: "Section header for teams and everyone in the @ mention popover",
+  },
+  mentionEveryone: {
+    defaultMessage: "Everyone",
+    id: "9w7tU7PM4L",
+    description:
+      "Entry of the @ mention popover that mentions all people on the project. Also written into the comment, after an @",
+  },
+  mentionGroupPeople: {
+    defaultMessage: "{count, plural, one {# person} other {# people}} on this project",
+    id: "gMkyktgLlK",
+    description: "Under a team or Everyone in the @ mention popover: how many people it notifies",
+  },
   mentionIssuesSection: {
-    defaultMessage: "Issues",
-    id: "BOD7YPsYm8",
+    defaultMessage: "Queries",
+    id: "5FvKs5Im2K",
     description: "Section header for issues in the @ mention popover",
   },
   mentionAgent: {

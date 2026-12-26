@@ -67,8 +67,8 @@ export const qaSettingsDialogMessages = defineMessages({
   },
   legendMustFix: {
     defaultMessage:
-      "It can't be saved past or ignored, and its task stays open. Managers can still ignore it.",
-    id: "Z16MqJC3fh",
+      "It can't be saved past or ignored, and its job stays open. Managers can still ignore it.",
+    id: "jjFE4+WrMN",
     description: "Explains the Must fix level of a QA check, below its name in a list",
   },
   resetDefaults: {
@@ -324,9 +324,15 @@ export const qaSettingsDialogMessages = defineMessages({
     description: "One-line help for the guidelines QA check",
   },
   check_quality_estimate: {
-    defaultMessage: "AI reviews each segment like an MQM reviewer and scores it out of 100.",
-    id: "z3zJZzgieG",
+    defaultMessage: "AI reviews each string like an MQM reviewer and scores it out of 100.",
+    id: "z50PQC4IqR",
     description: "One-line help for the estimated quality QA check",
+  },
+  check_grammar: {
+    defaultMessage:
+      "AI finds words that break a grammar rule, and suggests a fix. Runs in scans, not in the editor.",
+    id: "k45swamhvX",
+    description: "One-line help for the grammar QA check",
   },
   findingsInScan: {
     defaultMessage: "{count, plural, one {# finding} other {# findings}} in this scan",
@@ -434,8 +440,8 @@ export const qaSettingsDialogMessages = defineMessages({
     description: "Project QA settings: label for the quality estimate threshold input",
   },
   estimationThresholdHelp: {
-    defaultMessage: "Segments the AI estimate scores below this, from 0 to 100, become findings.",
-    id: "yIlgFUYLPm",
+    defaultMessage: "Strings the AI estimate scores below this, from 0 to 100, become findings.",
+    id: "xJq0vm9kAc",
     description: "Project QA settings: help text for the quality estimate threshold",
   },
   estimationThresholdFloor: {

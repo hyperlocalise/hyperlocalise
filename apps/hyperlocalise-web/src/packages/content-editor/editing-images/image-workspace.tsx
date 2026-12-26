@@ -12,28 +12,29 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { AiCost } from "@/components/ui/ai-cost";
 import { Column } from "@/components/ui/layout/column";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { ImageCanvas } from "./image-canvas";
+import { textFrameId } from "./text-frames";
 import { ContentEditorFileGenerateDialog } from "@/packages/content-editor/generating-files/file-generate-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Language } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { isKeyboardPress } from "@/components/ui/keyboard-press";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { LockedNote } from "@/components/ui/locked";
-import { ViewOnlyFields } from "@/components/ui/view-only-fields";
-import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
-import { Language } from "@/components/ui/language";
 import { useImageNaturalSize } from "@/packages/content-editor/showing-files/use-image-natural-size";
 import { contentEditorStaleFileNoticeMessages } from "@/packages/content-editor/working-together/stale-file-notice.messages";
 import {
@@ -50,8 +51,18 @@ import type { ContentEditorImageEditInput } from "@/packages/content-editor/edit
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
 import { type ImageTextLayers, type ImageTextRegion } from "@/lib/projects/files/image-text-layers";
+import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { ImageTextConflictError, type ImageTextRequests } from "./image-text-requests";
+import {
+  ImageTextKeys,
+  ImageTextList,
+  ImageTextSummary,
+  imageTextFieldId,
+  type ImageTextListProps,
+} from "./image-text-list";
+import { imageTextState } from "./image-text-state";
 import { imageViewerMessages as messages } from "./image-viewer.messages";
+import { HOLD_TO_COMPARE_KEY, useHoldToCompare } from "./use-hold-to-compare";
 import { generateImageMessages } from "@/packages/content-editor/generating-files/file-generate-dialog.messages";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 
@@ -82,6 +93,8 @@ type ImageWorkspaceProps = {
   textRequestsFor?: (src: string | null) => ImageTextRequests | null;
   /** Why the app refused the work, such as a used up AI credit. Trying again does not help then. */
   describeRefusal?: (cause: unknown) => string | null;
+  /** What one image costs, and the AI credit left. */
+  aiCost?: AiCost | null;
 };
 
 /** How the image is shown: one of them, both next to each other, or one over the other. */
@@ -89,6 +102,11 @@ type ImageViewMode = "target" | "source" | "sideBySide" | "overlay";
 
 /** The edit target in the shared edit store: this workspace shows one image. */
 const EDIT_SEGMENT = "file";
+
+/** `--ease-out-quint`. The durations below are `duration-move`, `-enter` and `-exit` in seconds. */
+const EASE_OUT_QUINT = [0.23, 1, 0.32, 1] as const;
+
+const NOTHING_CHANGED: ReadonlySet<string> = new Set();
 
 export const ContentEditorImageWorkspace = observer(function ContentEditorImageWorkspace(
   props: ImageWorkspaceProps,
@@ -127,6 +145,9 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
   const [errorRefused, setErrorRefused] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [dirty, setDirty] = useState(false);
+  /** The texts that changed after the localised image was made. */
+  const [changedIds, setChangedIds] = useState<ReadonlySet<string>>(NOTHING_CHANGED);
+  const listId = useId();
   const [saved, setSaved] = useState(false);
   const [reload, setReload] = useState(0);
   const [zoom, setZoom] = useState(100);
@@ -138,6 +159,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
     setObservedTarget(props.targetSrc);
     setView("target");
     setPreviewOutdated(false);
+    setChangedIds(NOTHING_CHANGED);
   }
   // Set in an effect: which images the app keeps depends on the address of the page.
   const [requests, setRequests] = useState<ImageTextRequests | null>(null);
@@ -150,7 +172,12 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
   });
   const showGenerationCard = generationReveal.showLoader;
   const sourceSize = useImageNaturalSize(props.sourceSrc);
-  const transition = { duration: reduceMotion ? 0 : 0.2, ease: "easeOut" as const };
+  // Nothing that people do with a key animates.
+  const [byKeyboard, setByKeyboard] = useState(false);
+  const slides = !reduceMotion && !byKeyboard;
+  const moveTransition = { duration: slides ? 0.2 : 0, ease: EASE_OUT_QUINT };
+  const enterTransition = { duration: byKeyboard ? 0 : 0.16, ease: EASE_OUT_QUINT };
+  const exitTransition = { duration: byKeyboard ? 0 : 0.12, ease: EASE_OUT_QUINT };
   useEffect(() => {
     const controller = new AbortController();
     props.onDirtyChange(false);
@@ -173,6 +200,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
           setLayers(next);
           setSelectedId(next?.regions[0]?.id ?? null);
           setDirty(false);
+          setChangedIds(NOTHING_CHANGED);
           setConflict(false);
           props.onDirtyChange(false);
         }
@@ -250,6 +278,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
       await props.onRegenerate({ instructions: instructions || undefined });
       if (!mountedRef.current) return;
       setPreviewOutdated(false);
+      setChangedIds(NOTHING_CHANGED);
       props.onDirtyChange(false);
     } catch (cause) {
       if (mountedRef.current) {
@@ -298,36 +327,53 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
     else void runEdit(drawing);
   }
 
-  function editRegion(update: Partial<ImageTextRegion>) {
-    if (!selected || !layers) return;
+  function editRegion(id: string, update: (region: ImageTextRegion) => Partial<ImageTextRegion>) {
+    if (!layers) return;
     setLayers({
       ...layers,
       regions: layers.regions.map((region) =>
-        region.id === selected.id ? { ...region, ...update } : region,
+        region.id === id ? { ...region, ...update(region) } : region,
       ),
     });
+    setChangedIds((current) => new Set(current).add(id));
     setDirty(true);
     setSaved(false);
     props.onDirtyChange(true);
   }
-  function editTranslation(field: "text" | "instructions", value: string) {
-    if (!selected) return;
-    editRegion({
+  const editTranslation: ImageTextListProps["onTranslationChange"] = (id, change) =>
+    editRegion(id, ({ translations }) => ({
       translations: {
-        ...selected.translations,
+        ...translations,
         [props.targetLocale]: {
-          ...(selected.translations[props.targetLocale] ?? { text: "", instructions: "" }),
-          [field]: value,
+          ...(translations[props.targetLocale] ?? { text: "", instructions: "" }),
+          ...change,
+          // What was read in the image was compared with the wording before this change.
+          status: undefined,
+          targetText: undefined,
         },
       },
+    }));
+  function openText(id: string, byPointer: boolean) {
+    setSelectedId(id);
+    const field = document.getElementById(imageTextFieldId(listId, id));
+    field?.focus({ preventScroll: true });
+    field?.closest("li")?.scrollIntoView({
+      block: "nearest",
+      behavior: byPointer ? preferredScrollBehavior() : "auto",
     });
   }
-  const originalLabel = intl.formatMessage(messages.original, {
-    locale: props.sourceLocale,
-  });
-  const translatedLabel = intl.formatMessage(messages.translated, {
-    locale: props.targetLocale,
-  });
+  const originalLabel = (
+    <FormattedMessage
+      {...messages.original}
+      values={{ locale: <Language locale={props.sourceLocale} /> }}
+    />
+  );
+  const translatedLabel = (
+    <FormattedMessage
+      {...messages.translated}
+      values={{ locale: <Language locale={props.targetLocale} /> }}
+    />
+  );
   const displaySource = view === "source" || (!props.targetSrc && !props.sourcePaneVisible);
   const mainSrc = displaySource ? props.sourceSrc : props.targetSrc;
   const viewMode: ImageViewMode = wipe
@@ -370,16 +416,25 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
   const canEditImage = Boolean(
     props.onEdit && props.canEdit && props.targetSrc && !displaySource && !wipe,
   );
+  // Where each text is on the translated image. Until that image has been read, its text is
+  // looked for where the original has it: localising an image keeps the layout.
+  const targetRegions = (layers?.regions ?? []).map((region) => ({
+    ...region,
+    bounds: region.translations[props.targetLocale]?.bounds ?? region.bounds,
+  }));
+  const stateOf = (region: ImageTextRegion) =>
+    props.targetSrc ? imageTextState(region, props.targetLocale, changedIds.has(region.id)) : null;
+  const showsTarget = !displaySource && !wipe;
+  const canCompare = Boolean(showsTarget && props.targetSrc && props.sourceSrc && !drawingTool);
+  const compare = useHoldToCompare(canCompare && !showGenerationCard);
   const canvasProps = {
     regions: layers?.regions ?? [],
     selectedId: selected?.id ?? null,
-    onSelect: (id: string) => {
-      setSelectedId(id);
-      if (!props.sourcePaneVisible && !wipe) setView("source");
-    },
+    onSelect: openText,
     zoom,
     reveal,
     showRegions,
+    instant: byKeyboard,
     onRevealChange: setReveal,
   };
   return (
@@ -405,6 +460,8 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               size="compact"
               value={viewMode}
               onValueChange={changeView}
+              onKeyDownCapture={() => setByKeyboard(true)}
+              onPointerDownCapture={() => setByKeyboard(false)}
             >
               {viewModes.map(({ mode, label, disabled }) => (
                 <SegmentedControlItem key={mode} value={mode} disabled={disabled}>
@@ -416,10 +473,24 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               size="xs"
               variant="ghost"
               aria-pressed={showRegions}
-              onClick={() => setShowRegions(!showRegions)}
+              onClick={(event) => {
+                setByKeyboard(isKeyboardPress(event.nativeEvent));
+                setShowRegions(!showRegions);
+              }}
             >
               {intl.formatMessage(showRegions ? messages.hideLayers : messages.showLayers)}
             </Button>
+            {canCompare ? (
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-pressed={compare.held}
+                {...compare.buttonProps}
+              >
+                {intl.formatMessage(messages.holdToCompare)}
+                <Shortcut keys={HOLD_TO_COMPARE_KEY} />
+              </Button>
+            ) : null}
           </Row>
           <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -443,7 +514,15 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
             </Button>
           </Row>
         </Row>
-        <div className="grid items-start gap-4 @6xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div
+          className={cn(
+            "grid items-start gap-4",
+            // Two images need the room that one leaves for the list.
+            viewMode === "sideBySide"
+              ? "@6xl:grid-cols-[minmax(0,1fr)_22rem]"
+              : "@3xl:grid-cols-[minmax(0,1fr)_20rem] @6xl:grid-cols-[minmax(0,1fr)_25rem]",
+          )}
+        >
           <div
             className={cn(
               "relative grid min-w-0 items-start gap-4",
@@ -456,11 +535,11 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               {props.sourcePaneVisible && !wipe && props.sourceSrc ? (
                 <motion.section
                   key="source"
-                  layout={reduceMotion ? false : "position"}
-                  initial={{ opacity: reduceMotion ? 1 : 0, x: reduceMotion ? 0 : -24 }}
+                  layout={slides ? "position" : false}
+                  initial={{ opacity: byKeyboard ? 1 : 0, x: slides ? -24 : 0 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: reduceMotion ? 0 : -24 }}
-                  transition={transition}
+                  exit={{ opacity: 0, x: slides ? -24 : 0, transition: exitTransition }}
+                  transition={{ ...enterTransition, layout: moveTransition }}
                   className="min-w-0 border border-border-faint bg-card shadow-resting"
                   aria-label={intl.formatMessage(messages.sourceAlt)}
                 >
@@ -479,8 +558,8 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               ) : null}
               <motion.section
                 key="target"
-                layout={reduceMotion ? false : "position"}
-                transition={transition}
+                layout={slides ? "position" : false}
+                transition={moveTransition}
                 className="min-w-0 border border-border-faint bg-card shadow-resting"
                 aria-label={intl.formatMessage(
                   displaySource && !showGenerationCard ? messages.sourceAlt : messages.targetAlt,
@@ -498,20 +577,26 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                     paddingY="1.5u"
                   >
                     <Title tagName="h2" typographyRole="group-title">
-                      {showGenerationCard
-                        ? translatedLabel
-                        : wipe
-                          ? `${originalLabel} / ${translatedLabel}`
-                          : displaySource
-                            ? originalLabel
-                            : translatedLabel}
+                      {showGenerationCard ? (
+                        translatedLabel
+                      ) : wipe ? (
+                        <>
+                          {originalLabel} / {translatedLabel}
+                        </>
+                      ) : displaySource ? (
+                        originalLabel
+                      ) : (
+                        translatedLabel
+                      )}
                     </Title>
                     <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                       {props.actions}
                       {props.onRegenerate && props.canEdit ? (
                         <Button
                           size="xs"
-                          variant={props.targetSrc ? "outline" : "default"}
+                          variant={
+                            props.targetSrc && !dirty && !previewOutdated ? "outline" : "default"
+                          }
                           pending={generating || props.isBusy}
                           pendingLabel={intl.formatMessage(generateImageMessages.localising)}
                           disabled={!props.sourceSrc || busy || conflict}
@@ -563,16 +648,21 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                       />
                     </Box>
                   ) : props.isLoading ? (
-                    <div className="flex min-h-72 items-center justify-center">
+                    <Box display="flex" minHeight="frame" alignX="center" alignY="center">
                       <Spinner />
-                    </div>
+                    </Box>
                   ) : mainSrc ? (
                     <ImageCanvas
                       key={`${mainSrc}:${wipe}`}
                       {...canvasProps}
                       src={wipe && props.sourceSrc ? props.sourceSrc : mainSrc}
                       compareSrc={wipe ? props.targetSrc : null}
-                      showRegions={showRegions && (displaySource || wipe) && !drawingTool}
+                      regions={displaySource || wipe ? canvasProps.regions : targetRegions}
+                      showRegions={showRegions && !drawingTool}
+                      stateOf={showsTarget ? stateOf : undefined}
+                      frameIds={listId}
+                      peekSrc={canCompare ? props.sourceSrc : null}
+                      peeking={compare.held}
                       label={intl.formatMessage(
                         displaySource ? messages.sourceAlt : messages.targetAlt,
                       )}
@@ -663,59 +753,69 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               </motion.section>
             </AnimatePresence>
           </div>
-          <Box
-            tagName="aside"
-            minWidth="0"
-            border="standard"
-            borderTone="faint"
-            background="surface"
-            shadow="resting"
+          <aside
             aria-label={intl.formatMessage(messages.layers)}
+            className={cn(
+              "flex min-w-0 flex-col border border-border-faint bg-card shadow-resting",
+              // Beside the image, the list scrolls by itself and the image stays in view.
+              viewMode === "sideBySide"
+                ? "@6xl:sticky @6xl:top-0 @6xl:max-h-[calc(100dvh-9rem)]"
+                : "@3xl:sticky @3xl:top-0 @3xl:max-h-[calc(100dvh-9rem)]",
+            )}
           >
             <Box
               display="flex"
+              flexWrap="wrap"
               alignY="center"
-              alignX="spaceBetween"
               spacing="1u"
               border="bottom"
-              padding="2u"
+              paddingX="2u"
+              paddingY="1.5u"
             >
               <Title tagName="h2" typographyRole="group-title">
                 {intl.formatMessage(messages.layers)}
                 {layers ? (
                   <Box tagName="span" paddingStart="1u" textTone="subtle" textNumeric="tabular">
-                    {layers.regions.length}
+                    {intl.formatNumber(layers.regions.length)}
                   </Box>
                 ) : null}
               </Title>
+              {layers ? <ImageTextSummary states={layers.regions.map(stateOf)} /> : null}
               {layers && props.canEdit ? (
-                <Button
-                  size="xs"
-                  variant="outline"
-                  pending={status === "saving"}
-                  pendingLabel={intl.formatMessage(messages.saving)}
-                  disabled={!dirty || busy || conflict}
-                  onClick={() => void persist("save")}
-                >
-                  {intl.formatMessage(messages.save)}
-                </Button>
+                <Box pushToEnd>
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    pending={status === "saving"}
+                    pendingLabel={intl.formatMessage(messages.saving)}
+                    disabled={!dirty || busy || conflict}
+                    onClick={() => void persist("save")}
+                  >
+                    {intl.formatMessage(messages.save)}
+                  </Button>
+                </Box>
               ) : null}
             </Box>
-            <Box display="flex" flexDirection="column" spacing="2u" padding="2u">
-              {props.canEdit ? null : (
+            {props.canEdit ? null : (
+              <Box border="bottom" padding="2u">
                 <LockedNote kind="viewOnly">
                   <FormattedMessage {...messages.askToChange} />
                 </LockedNote>
-              )}
-              {status === "loading" ? (
+              </Box>
+            )}
+            {status === "loading" ? (
+              <Box padding="2u">
                 <Spinner />
-              ) : !layers && !props.canEdit ? null : !layers ? (
-                <>
+              </Box>
+            ) : !layers && !props.canEdit ? null : !layers ? (
+              <Box padding="2u">
+                <Rows spacing="2u">
                   <Text size="small" tone="subtle">
                     {intl.formatMessage(requests ? messages.intro : messages.external)}
                   </Text>
                   <Button
                     size="sm"
+                    variant="outline"
                     pending={status === "extracting"}
                     pendingLabel={intl.formatMessage(messages.extracting)}
                     disabled={!requests || busy || Boolean(error)}
@@ -723,124 +823,80 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   >
                     {intl.formatMessage(messages.extract)}
                   </Button>
-                </>
-              ) : layers.regions.length === 0 ? (
+                </Rows>
+              </Box>
+            ) : layers.regions.length === 0 ? (
+              <Box padding="2u">
                 <Text size="small" tone="subtle">
                   {intl.formatMessage(messages.empty)}
                 </Text>
-              ) : (
-                <>
-                  <Text size="xsmall" tone="subtle">
-                    {intl.formatMessage(messages.inferred)}
-                  </Text>
-                  <Box flexSize="fixed">
-                    <ScrollArea maxHeight="small">
-                      <Rows spacing="0.5u">
-                        {layers.regions.map((region, index) => (
-                          <Button
-                            key={region.id}
-                            size="sm"
-                            variant={region.id === selected?.id ? "secondary" : "ghost"}
-                            align="start"
-                            aria-pressed={region.id === selected?.id}
-                            onClick={() => canvasProps.onSelect(region.id)}
-                          >
-                            <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
-                              {index + 1}
-                            </Text>
-                            <Text tagName="span" lineClamp={1} size="inherit">
-                              {region.text ||
-                                intl.formatMessage(messages.region, { index: index + 1 })}
-                            </Text>
-                          </Button>
-                        ))}
-                      </Rows>
-                    </ScrollArea>
-                  </Box>
-                  {selected ? (
-                    <ViewOnlyFields when={!props.canEdit}>
-                      <label className="flex flex-col gap-2 text-xs font-medium">
-                        {intl.formatMessage(messages.sourceText)}
-                        <Textarea
-                          value={selected.text}
-                          maxLength={4000}
-                          disabled={busy}
-                          onChange={(event) => editRegion({ text: event.target.value })}
-                          minHeight="medium"
-                        />
-                      </label>
-                      <label className="flex flex-col gap-2 text-xs font-medium">
-                        <Text tagName="span" size="inherit">
-                          <FormattedMessage
-                            {...messages.replacement}
-                            values={{
-                              locale: <Language locale={props.targetLocale} show="code" />,
-                            }}
-                          />
-                        </Text>
-                        <Textarea
-                          value={selected.translations[props.targetLocale]?.text ?? ""}
-                          maxLength={4000}
-                          disabled={busy}
-                          placeholder={intl.formatMessage(messages.replacementHint)}
-                          onChange={(event) => editTranslation("text", event.target.value)}
-                          minHeight="medium"
-                        />
-                      </label>
-                      <label className="flex flex-col gap-2 text-xs font-medium">
-                        <Text tagName="span" size="inherit">
-                          <FormattedMessage
-                            {...messages.instructions}
-                            values={{
-                              locale: <Language locale={props.targetLocale} show="code" />,
-                            }}
-                          />
-                        </Text>
-                        <Textarea
-                          value={selected.translations[props.targetLocale]?.instructions ?? ""}
-                          maxLength={2000}
-                          disabled={busy}
-                          placeholder={intl.formatMessage(messages.instructionsHint)}
-                          onChange={(event) => editTranslation("instructions", event.target.value)}
-                          minHeight="medium"
-                        />
-                      </label>
-                    </ViewOnlyFields>
-                  ) : null}
-                </>
-              )}
-              {error ? (
+              </Box>
+            ) : (
+              <Box flexSize="fill" overflow="scrollY" entrance="fade">
+                <ImageTextList
+                  id={listId}
+                  regions={layers.regions}
+                  sourceLocale={props.sourceLocale}
+                  targetLocale={props.targetLocale}
+                  selectedId={selected?.id ?? null}
+                  canEdit={props.canEdit}
+                  disabled={busy}
+                  stateOf={stateOf}
+                  onSelect={setSelectedId}
+                  onTextChange={(id, text) => editRegion(id, () => ({ text }))}
+                  onTranslationChange={editTranslation}
+                  onNext={(id) => openText(id, false)}
+                  onLeave={(id) => {
+                    const frame = document.getElementById(textFrameId(listId, id));
+                    // With the frames hidden there is nothing to go to, only the field to leave.
+                    if (frame) frame.focus();
+                    else document.getElementById(imageTextFieldId(listId, id))?.blur();
+                  }}
+                />
+              </Box>
+            )}
+            {layers?.regions.length || error || dirty || saved ? (
+              <Box border="top" paddingX="2u" paddingY="1.5u">
                 <Rows spacing="1u">
-                  <Text role="alert" size="small" tone="critical">
-                    {error}
-                  </Text>
-                  {errorRefused || (!props.canEdit && !conflict) ? null : (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => {
-                        if (conflict) setReload((value) => value + 1);
-                        else if (!layers) void persist("extract");
-                        else void persist("save");
-                      }}
-                    >
-                      {intl.formatMessage(conflict ? messages.reload : messages.retry)}
-                    </Button>
-                  )}
+                  {error ? (
+                    <Rows spacing="0.5u">
+                      <Text role="alert" size="small" tone="critical">
+                        {error}
+                      </Text>
+                      {errorRefused || (!props.canEdit && !conflict) ? null : (
+                        <Row spacing="0" width="auto" constrainChildren={false}>
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => {
+                              if (conflict) setReload((value) => value + 1);
+                              else if (!layers) void persist("extract");
+                              else void persist("save");
+                            }}
+                          >
+                            {intl.formatMessage(conflict ? messages.reload : messages.retry)}
+                          </Button>
+                        </Row>
+                      )}
+                    </Rows>
+                  ) : null}
+                  {dirty ? (
+                    <Text role="status" size="small">
+                      {intl.formatMessage(messages.unsaved)}
+                    </Text>
+                  ) : saved ? (
+                    <Text role="status" size="small">
+                      {intl.formatMessage(messages.saved)}
+                    </Text>
+                  ) : layers?.regions.length ? (
+                    <Text size="small">{intl.formatMessage(messages.inferred)}</Text>
+                  ) : null}
+                  {layers?.regions.length && props.canEdit ? <ImageTextKeys /> : null}
                 </Rows>
-              ) : null}
-              {dirty ? (
-                <Text role="status" size="xsmall" tone="subtle">
-                  {intl.formatMessage(messages.unsaved)}
-                </Text>
-              ) : saved ? (
-                <Text role="status" size="xsmall" tone="subtle">
-                  {intl.formatMessage(messages.saved)}
-                </Text>
-              ) : null}
-            </Box>
-          </Box>
+              </Box>
+            ) : null}
+          </aside>
         </div>
       </div>
       {props.onRegenerate ? (
@@ -852,6 +908,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
           isSubmitting={generating || props.isBusy || status === "saving"}
           onSubmit={generate}
           describeRefusal={props.describeRefusal}
+          aiCost={props.aiCost}
           imageContext={{
             targetLocale: props.targetLocale,
             layerCount: layers?.regions.length ?? 0,

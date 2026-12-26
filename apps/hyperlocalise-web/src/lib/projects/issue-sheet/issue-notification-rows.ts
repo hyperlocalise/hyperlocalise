@@ -60,8 +60,10 @@ export type NotificationRow = {
   id: string;
   organizationId: string;
   organizationSlug: string | null;
+  organizationName: string;
   /** Null for what belongs to the workspace: glossaries, approval requests, failed runs, webhooks and AI credit. */
   projectId: string | null;
+  projectName: string | null;
   glossaryId: string | null;
   approvalRequestId: string | null;
   issueId: string | null;
@@ -82,6 +84,7 @@ export type NotificationRow = {
     stringCount?: number;
     proposalCount?: number;
     openJobCount?: number;
+    wordCount?: number;
     /** `guideline_source_failed`: the guideline. */
     guidelineDocumentId?: string;
     visualWorkflowId?: string;
@@ -93,6 +96,7 @@ export type NotificationRow = {
   };
   recipientUserId: string;
   recipientEmail: string;
+  recipientFirstName: string | null;
   recipientIsVendor: boolean;
   /** From the recipient's Preferences. Null for someone who never opened them. */
   recipientLocale: string | null;
@@ -266,6 +270,7 @@ export function toEmailItem(
     stringCount: row.payload.stringCount ?? null,
     proposalCount: row.payload.proposalCount ?? null,
     openJobCount: row.payload.openJobCount ?? null,
+    wordCount: row.payload.wordCount ?? null,
     dueAt: row.payload.dueAt ?? null,
     previousDueAt: row.payload.previousDueAt ?? null,
     urgentFiles: row.payload.urgent ? [] : row.payload.urgentFiles?.map((file) => file.path),
@@ -285,7 +290,9 @@ export async function loadNotificationRows(
       id: schema.issueNotifications.id,
       organizationId: schema.issueNotifications.organizationId,
       organizationSlug: schema.organizations.slug,
+      organizationName: schema.organizations.name,
       projectId: schema.issueNotifications.projectId,
+      projectName: schema.projects.name,
       glossaryId: schema.issueNotifications.glossaryId,
       approvalRequestId: schema.issueNotifications.approvalRequestId,
       issueId: schema.issueNotifications.issueId,
@@ -295,6 +302,7 @@ export async function loadNotificationRows(
       payload: schema.issueNotifications.payload,
       recipientUserId: schema.issueNotifications.recipientUserId,
       recipientEmail: recipientUsers.email,
+      recipientFirstName: recipientUsers.firstName,
       recipientIsVendor: vendorTeamMemberSql(
         schema.issueNotifications.recipientUserId,
         schema.issueNotifications.organizationId,
@@ -320,6 +328,7 @@ export async function loadNotificationRows(
       schema.userPreferences,
       eq(schema.userPreferences.userId, schema.issueNotifications.recipientUserId),
     )
+    .leftJoin(schema.projects, eq(schema.projects.id, schema.issueNotifications.projectId))
     .leftJoin(actorUsers, eq(schema.issueNotifications.actorUserId, actorUsers.id))
     .where(inArray(schema.issueNotifications.id, notificationIds));
 

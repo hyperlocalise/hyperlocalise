@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
@@ -41,6 +42,9 @@ type jobListQuery struct {
 	limit                               int
 	// One pattern per typed word (name-search.go). Empty without a search.
 	namePatterns []string
+	fields       []jobFieldFilter
+	sortField    *jobFieldSort
+	plan         jobPlanFilter
 }
 
 type jobQueryIssue struct {
@@ -82,6 +86,16 @@ func parseJobListQuery(values url.Values) (jobListQuery, error) {
 	if patterns := nameSearchPatterns(values.Get("search")); len(patterns) > 0 {
 		query.namePatterns = patterns
 	}
+	var ok bool
+	if query.fields, ok = parseJobFieldFilters(values["field"]); !ok {
+		issues = append(issues, jobQueryIssue{Path: []any{"field"}, Message: "Expected a field id and a value, as <id>:<value>"})
+	}
+	if query.sortField, ok = parseJobFieldSort(values.Get("sortField")); !ok {
+		issues = append(issues, jobQueryIssue{Path: []any{"sortField"}, Message: "Expected a field id"})
+	}
+	plan, planIssues := parseJobPlanFilter(values)
+	query.plan = plan
+	issues = append(issues, planIssues...)
 	if len(issues) > 0 {
 		return jobListQuery{}, projectFailureDetails(http.StatusBadRequest, "invalid_job_query", "Invalid job query parameters", map[string]any{"issues": issues})
 	}
@@ -295,6 +309,9 @@ type jobRecord struct {
 	// What generated the job's translations: provider, model and credentialSource (byok or gateway).
 	// Null until the job has run. A job that pinned its model also names it in its input metadata.
 	GenerationModel json.RawMessage `json:"generationModel"`
+	// Values of the workspace's own fields, by field id (project-custom-fields.go). Never sent to a
+	// vendor.
+	CustomFieldValues customfield.StoredValues `json:"customFieldValues,omitempty"`
 	jobSourceFileDisplay
 }
 
@@ -444,7 +461,24 @@ func jobListConditions(actor projectActor, query jobListQuery, args []any, now t
 	if len(query.namePatterns) > 0 {
 		add(jobNameSearchSQL(actor)+" ilike all($%d::text[])", query.namePatterns)
 	}
-	return conditions, args
+	// Left out for a vendor, who never sees the values.
+	if !actor.isVendor() {
+		for _, filter := range query.fields {
+			args = append(args, filter.fieldID, filter.values)
+			conditions = append(conditions, filter.sql(len(args)-1, len(args)))
+		}
+	}
+	planned, args := query.plan.conditions(actor, args, now)
+	return append(conditions, planned...), args
+}
+
+// jobListOrder is the order the query asks for, with any parameter it needs added to args.
+func jobListOrder(actor projectActor, query jobListQuery, args []any) (string, []any) {
+	if query.sortField == nil || actor.isVendor() {
+		return jobListOrderSQL(query.triage), args
+	}
+	args = append(args, query.sortField.fieldID)
+	return query.sortField.orderSQL(len(args)), args
 }
 
 func jobListOrderSQL(triage bool) string {
@@ -565,7 +599,11 @@ func (api *projectAPI) listJobRecords(ctx context.Context, conditions []string, 
 	if err := api.attachJobSourceFiles(ctx, jobs); err != nil {
 		return nil, err
 	}
-	return jobs, nil
+	if len(jobs) == 0 {
+		return jobs, nil
+	}
+	// Every list is of one workspace.
+	return jobs, api.attachJobCustomFields(ctx, jobs[0].OrganizationID, jobs)
 }
 
 func (api *projectAPI) projectJobsListHandler(r *http.Request, actor projectActor) (any, int, error) {
@@ -602,8 +640,9 @@ func (api *projectAPI) projectJobsListHandler(r *http.Request, actor projectActo
 		args = append(args, actor.userID)
 		conditions = append(conditions, availableTaskSQL(1, len(args)))
 	}
+	order, args := jobListOrder(actor, query, args)
 	args = append(args, query.limit)
-	jobs, err := api.listJobRecords(r.Context(), conditions, jobListOrderSQL(query.triage), args)
+	jobs, err := api.listJobRecords(r.Context(), conditions, order, args)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -633,6 +672,9 @@ func (api *projectAPI) projectJobDetailHandler(r *http.Request, actor projectAct
 	}
 	jobs := []jobWithProjectRecord{job}
 	if err := api.attachJobSourceFiles(r.Context(), jobs); err != nil {
+		return nil, 0, err
+	}
+	if err := api.attachJobCustomFields(r.Context(), actor.organizationID, jobs); err != nil {
 		return nil, 0, err
 	}
 	return map[string]jobRecord{"job": jobs[0].jobRecord}, http.StatusOK, nil
@@ -711,8 +753,9 @@ func (api *projectAPI) orgJobsListHandler(r *http.Request, actor projectActor) (
 	conditions = append(conditions, overviewSyncedJobVisibleSQL())
 	filters, args := jobListConditions(actor, query, args, time.Now())
 	conditions = append(conditions, filters...)
+	order, args := jobListOrder(actor, query, args)
 	args = append(args, query.limit)
-	jobs, err := api.listJobRecords(r.Context(), conditions, jobListOrderSQL(query.triage), args)
+	jobs, err := api.listJobRecords(r.Context(), conditions, order, args)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -759,6 +802,9 @@ func (api *projectAPI) loadJobDetail(ctx context.Context, actor projectActor, jo
 	}
 	jobs := []jobWithProjectRecord{job}
 	if err := api.attachJobSourceFiles(ctx, jobs); err != nil {
+		return jobWithProjectRecord{}, err
+	}
+	if err := api.attachJobCustomFields(ctx, actor.organizationID, jobs); err != nil {
 		return jobWithProjectRecord{}, err
 	}
 	if jobs[0].TaskFile, err = loadJobTaskFile(ctx, api.pool, actor.organizationID, jobID); err != nil {

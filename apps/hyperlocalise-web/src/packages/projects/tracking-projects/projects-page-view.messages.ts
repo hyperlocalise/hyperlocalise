@@ -15,6 +15,41 @@
 import { defineMessages } from "react-intl";
 
 export const projectsPageViewMessages = defineMessages({
+  viewLabel: {
+    defaultMessage: "View",
+    id: "bsLhx1FaYZ",
+    description: "Name of the switch between the list and the table of projects",
+  },
+  viewList: {
+    defaultMessage: "List",
+    id: "FxQ2ihim5j",
+    description: "Shows the projects as a list",
+  },
+  viewTable: {
+    defaultMessage: "Table",
+    id: "VxYklRlT++",
+    description: "Shows the projects as a table with the workspace's own fields as columns",
+  },
+  noProjectsInTable: {
+    defaultMessage: "No projects match your search.",
+    id: "fHwdAmB8zz",
+    description: "Shown in the table of projects when no project is left",
+  },
+  pinned: {
+    defaultMessage: "Pinned",
+    id: "PpGEAzc9VV",
+    description: "Heading of the projects the person keeps at the top of their list",
+  },
+  pinFailed: {
+    defaultMessage: "Couldn't pin the project",
+    id: "GrsUQCmWJT",
+    description: "Error when keeping a project at the top of the list fails",
+  },
+  unpinFailed: {
+    defaultMessage: "Couldn't unpin the project",
+    id: "30erpovcfI",
+    description: "Error when a pinned project can't be put back in its place",
+  },
   recentlyOpened: {
     defaultMessage: "Recently opened",
     id: "ra0EyftjV0",

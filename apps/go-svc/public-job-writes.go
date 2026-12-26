@@ -140,7 +140,7 @@ func (api *publicJobWritesAPI) claim(r *http.Request, actor projectActor) (any, 
 	body, _, err := api.projects.orgJobClaimHandler(r, actor)
 	if err != nil {
 		return nil, 0, withCode(err, "not_in_task_audience", "not_in_task_audience",
-			"You are not one of the people this task was given to")
+			"You are not one of the people this job was given to")
 	}
 	job := taskJobOf(body)
 	return map[string]any{"job": map[string]any{"id": job.ID, "claimed": true}}, http.StatusOK, nil
@@ -181,8 +181,8 @@ func (api *publicJobWritesAPI) complete(r *http.Request, actor projectActor) (an
 	})
 	if err != nil {
 		err = withCode(err, "not_task_assignee", "forbidden", "")
-		err = withCode(err, "job_action_unavailable", "job_action_unavailable", "Only an open task for people can be completed")
-		err = withCode(err, "qa_must_fix_findings", "qa_must_fix_findings", "Fix the open must-fix QA findings before completing this task")
+		err = withCode(err, "job_action_unavailable", "job_action_unavailable", "Only an open job for people can be completed")
+		err = withCode(err, "qa_must_fix_findings", "qa_must_fix_findings", "Fix the open must-fix QA findings before completing this job")
 		return nil, 0, err
 	}
 	return map[string]any{"job": map[string]any{"id": jobID, "status": "succeeded"}}, http.StatusOK, nil
@@ -250,7 +250,7 @@ func (api *publicJobWritesAPI) restartAnalysis(r *http.Request, actor projectAct
 	if step == "" || task.sourceLocale == nil || *task.sourceLocale == "" || len(task.targetLocales) == 0 ||
 		(task.assigneeType != nil && *task.assigneeType == "agent") || task.external || !hasStrings {
 		return nil, 0, projectFailure(http.StatusConflict, "job_action_unavailable",
-			"Only a task for people on a file or chosen strings can be analysed on request")
+			"Only a job for people on a file or chosen strings can be analysed on request")
 	}
 
 	var status string
@@ -261,7 +261,7 @@ func (api *publicJobWritesAPI) restartAnalysis(r *http.Request, actor projectAct
 		return nil, 0, fmt.Errorf("read task analysis: %w", err)
 	}
 	if err == nil && status == "pending" && time.Since(updatedAt) <= reporting.TaskAnalysisStale {
-		return nil, 0, projectFailure(http.StatusConflict, "analysis_in_progress", "This task's analysis is still running")
+		return nil, 0, projectFailure(http.StatusConflict, "analysis_in_progress", "This job's analysis is still running")
 	}
 
 	var fileID *string

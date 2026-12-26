@@ -22,13 +22,14 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { automationToolsMessages as toolsMessages } from "@/packages/automations/setting-up-automations/automation-tools.messages";
 import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
-import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { semrushConnectionPanelMessages } from "@/packages/integrations/connecting-seo-and-ads/semrush-connection-panel.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
-  chooseFormMenuItem,
+  addTool,
+  chooseToolValue,
   createAutomation,
   startNewAutomation,
 } from "../helpers/automation-fixture";
@@ -77,12 +78,9 @@ async function createToolAutomation(
     .fill(
       calls.map(([name, input]) => `MOCK_AI_CALL_TOOL ${name} ${JSON.stringify(input)}`).join("\n"),
     );
-  await chooseFormMenuItem(page, uiText(formMessages.addTool), tool);
+  await addTool(page, tool);
   if (connection) {
-    await page
-      .getByRole("combobox", { name: uiText(formMessages.selectConnection), exact: true })
-      .click();
-    await page.getByRole("option", { name: connection, exact: true }).click();
+    await chooseToolValue(page, uiText(toolsMessages.connection), connection);
   }
   return createAutomation(page);
 }
@@ -154,11 +152,9 @@ describe("looking up keywords in an automation", () => {
 
       // An automation still uses the connection, so it stays.
       await openIntegrations(page, identity);
-      const row = apiKeyRow(page, "semrush");
-      await row
-        .getByRole("button", { name: uiText(integrationRowMessages.manage) })
-        .click({ timeout: UI_TIMEOUT_MS });
-      await row
+      const { manage, settings } = apiKeyRow(page, "semrush");
+      await manage.click({ timeout: UI_TIMEOUT_MS });
+      await settings
         .getByRole("button", { name: uiText(disconnectMessages.label, { name: "Team Semrush" }) })
         .click();
       const question = page.getByRole("alertdialog");

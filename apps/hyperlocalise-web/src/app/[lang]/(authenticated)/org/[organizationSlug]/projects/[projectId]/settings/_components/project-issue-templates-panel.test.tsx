@@ -136,9 +136,9 @@ describe("ProjectIssueTemplatesPanel", () => {
     );
 
     expect(
-      await screen.findByText("Couldn't load the issue template settings.", {}, { timeout: 5000 }),
+      await screen.findByText("Couldn't load the query template settings.", {}, { timeout: 5000 }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Issue templates")).toBeInTheDocument();
+    expect(screen.getByText("Query templates")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 

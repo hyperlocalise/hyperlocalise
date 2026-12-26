@@ -37,7 +37,11 @@ import {
 import type { SourceFileSyncClash } from "@/lib/projects/files/source-file-sync-report";
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
-import { translationKeysQueueOrderBy } from "@/lib/projects/translations/project-translation-queue-order";
+import {
+  queueCollationNames,
+  queueSortAlphabet,
+  translationKeysQueueOrderBy,
+} from "@/lib/projects/translations/project-translation-queue-order";
 import { translationOriginOnConflict } from "@/lib/projects/translations/translation-origin";
 import {
   changedSinceJobStarted,
@@ -140,11 +144,19 @@ export function excludeMarkdownCalloutFenceKeys() {
   )`;
 }
 
-function queueShowsHidden(input: {
+/** Leaves out the strings that a sync or an upload dropped, unless hidden strings are asked for. */
+function withoutSyncHiddenKeys(input: {
   queueFilter?: ProjectFileContentEditorQueueFilter;
   advancedFilter?: ContentEditorAdvancedQueueFilter;
 }) {
-  return input.queueFilter === "hidden" || input.advancedFilter?.visibility === "hidden";
+  const { hiddenBySyncAt, isHidden } = schema.projectTranslationKeys;
+  const showsHidden =
+    input.queueFilter === "hidden" || input.advancedFilter?.visibility === "hidden";
+  if (!showsHidden) return sql`${hiddenBySyncAt} is null`;
+  // Beside hidden strings, `any` shows strings that match another filter.
+  return input.advancedFilter?.match === "any" && !input.advancedFilter.jobId
+    ? sql`(${hiddenBySyncAt} is null or ${isHidden})`
+    : undefined;
 }
 
 function translationKeysFileConditions(input: {
@@ -160,9 +172,7 @@ function translationKeysFileConditions(input: {
     eq(schema.projectTranslationKeys.organizationId, input.organizationId),
     eq(schema.projectTranslationKeys.projectId, input.projectId),
     eq(schema.projectTranslationKeys.repositorySourceFileId, input.repositorySourceFileId),
-    input.includeSyncHidden || queueShowsHidden(input)
-      ? undefined
-      : sql`${schema.projectTranslationKeys.hiddenBySyncAt} is null`,
+    input.includeSyncHidden ? undefined : withoutSyncHiddenKeys(input),
     excludeMarkdownCalloutFenceKeys(),
   );
 }
@@ -177,9 +187,7 @@ function translationKeysProjectConditions(
     eq(schema.projectTranslationKeys.organizationId, input.organizationId),
     eq(schema.projectTranslationKeys.projectId, input.projectId),
     eq(schema.projectTranslationKeys.branchName, input.branchName?.trim() || "main"),
-    queueShowsHidden(input)
-      ? undefined
-      : sql`${schema.projectTranslationKeys.hiddenBySyncAt} is null`,
+    withoutSyncHiddenKeys(input),
     excludeMarkdownCalloutFenceKeys(),
   );
 }
@@ -206,12 +214,50 @@ function escapeIlikePattern(value: string) {
   return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 }
 
-function translationKeysSearchCondition(input: {
+type TranslationKeysSearch = {
   search?: string;
   organizationId: string;
   projectId: string;
   targetLocale?: string;
-}) {
+  advancedFilter?: ContentEditorAdvancedQueueFilter;
+};
+
+function translationKeysSearchCondition(input: TranslationKeysSearch) {
+  const contains = translationKeysContainCondition(input);
+  return contains && input.advancedFilter?.wholeWord
+    ? and(contains, translationKeysWholeWordCondition(input))
+    : contains;
+}
+
+/**
+ * Leaves out a search that is only found inside longer words. Letters, digits and underscores make
+ * a word, as in go-svc's `editorCatIsWholeWord`.
+ */
+function translationKeysWholeWordCondition(input: TranslationKeysSearch) {
+  const query = (input.search ?? "").trim().normalize("NFC");
+  const escaped = query.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+  const word = `(?<![[:alnum:]_])${escaped}(?![[:alnum:]_])`;
+  const keys = schema.projectTranslationKeys;
+  const translations = schema.projectTranslations;
+  return or(
+    sql`normalize(${keys.key}, NFC) ~* ${word}`,
+    sql`normalize(${keys.sourceText}, NFC) ~* ${word}`,
+    sql`normalize(${keys.context}, NFC) ~* ${word}`,
+    input.targetLocale
+      ? sql`exists (
+          select 1
+          from ${translations}
+          where ${translations.translationKeyId} = ${keys.id}
+            and ${translations.organizationId} = ${input.organizationId}
+            and ${translations.projectId} = ${input.projectId}
+            and ${translations.targetLocale} = ${input.targetLocale}
+            and normalize(${translations.text}, NFC) ~* ${word}
+        )`
+      : undefined,
+  );
+}
+
+function translationKeysContainCondition(input: TranslationKeysSearch) {
   // NFC on both sides so combining accents match the same letters stored precomposed.
   const query = input.search?.trim().normalize("NFC");
   if (!query) {
@@ -311,6 +357,7 @@ function translationKeysQueueFilterCondition(input: {
     queueFilterQualifier: input.queueFilterQualifier,
     advancedFilter: input.advancedFilter,
     branch,
+    repositorySourceFileId: input.repositorySourceFileId,
   });
 }
 
@@ -970,6 +1017,39 @@ export class ProjectTranslationService extends ProjectServiceBase {
     return Number(row?.total ?? 0);
   }
 
+  /** The collation of the language a queue is sorted by, or null when it is not sorted by a text. */
+  private async queueTextCollation(input: {
+    projectId: string;
+    targetLocale?: string;
+    queueSort?: ProjectFileContentEditorQueueSort;
+  }) {
+    const alphabet = queueSortAlphabet(input.queueSort);
+    if (!alphabet) return null;
+
+    let locale = input.targetLocale;
+    if (alphabet === "source") {
+      const [project] = await this.database
+        .select({ sourceLocale: schema.projects.sourceLocale })
+        .from(schema.projects)
+        .where(eq(schema.projects.id, input.projectId))
+        .limit(1);
+      locale = project?.sourceLocale ?? undefined;
+    }
+
+    const names = queueCollationNames(locale ?? "");
+    const result = await this.database.execute<{ name: string }>(sql`
+      select collname::text as name
+      from pg_collation
+      where collprovider = 'i' and collnamespace = 'pg_catalog'::regnamespace
+        and collname::text in (${sql.join(
+          names.map((name) => sql`${name}`),
+          sql`, `,
+        )})
+    `);
+    const available = new Set(result.rows.map((row) => row.name));
+    return names.find((name) => available.has(name)) ?? null;
+  }
+
   async listKeysForFile(input: {
     organizationId: string;
     projectId: string;
@@ -986,6 +1066,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
   }) {
     const limit = input.limit ?? 2_000;
     const offset = input.offset ?? 0;
+    const textCollation = await this.queueTextCollation(input);
 
     return this.database
       .select({
@@ -1023,6 +1104,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           projectId: input.projectId,
           targetLocale: input.targetLocale,
           queueSort: input.queueSort,
+          textCollation,
         }),
       )
       .limit(limit)
@@ -1083,6 +1165,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
   }) {
     const limit = input.limit ?? 2_000;
     const offset = input.offset ?? 0;
+    const textCollation = await this.queueTextCollation(input);
     const conditions = and(
       translationKeysProjectConditions(input),
       translationKeysSourcePathFilter(input.sourcePaths),
@@ -1189,6 +1272,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           targetLocale: input.targetLocale,
           queueSort: input.queueSort,
           includeSourcePath: true,
+          textCollation,
         }),
       )
       .limit(limit)

@@ -66,9 +66,11 @@ describe("Slack", () => {
 
       await connectSlack(page, admin, slack, member!);
 
-      // Coming back from Slack opens the row, which names the Slack workspace.
+      // Coming back from Slack opens the settings, which name the Slack workspace.
       await slackRow(page)
-        .row.getByText(uiText(slackIntegrationRowMessages.workspaceId, { teamId: slack.teamId }))
+        .settings.getByText(
+          uiText(slackIntegrationRowMessages.workspaceId, { teamId: slack.teamId }),
+        )
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       const connectors = await db
         .select({ enabled: schema.connectors.enabled, config: schema.connectors.config })

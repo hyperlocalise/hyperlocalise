@@ -463,7 +463,7 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
             return c.json(
               {
                 error: "project_not_native",
-                message: "Tasks made of strings are for native projects",
+                message: "Jobs made of strings are for native projects",
               },
               409,
             );
@@ -554,7 +554,7 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
             return badRequestResponse(
               c,
               "invalid_job_assignees",
-              "Name the assignees to give the task to",
+              "Name the assignees to give the job to",
             );
           }
           let audience: TaskAudienceEntryInput[] | null = null;
@@ -563,14 +563,14 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
               return badRequestResponse(
                 c,
                 "invalid_job_assignees",
-                "Give the task an owner or assignees, not both",
+                "Give the job an owner or assignees, not both",
               );
             }
             if (!(payload.type === "file" && taskStep !== undefined)) {
               return badRequestResponse(
                 c,
                 "invalid_job_assignees",
-                "Only a file task with a step can be given to several people",
+                "Only a file job with a step can be given to several people",
               );
             }
             const resolved = await resolvePublicTaskAssignees(organizationId, payload.assignees);
@@ -613,7 +613,7 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
               return badRequestResponse(
                 c,
                 "assignee_same_as_previous_review",
-                "The owner owns an earlier task this one comes after. Choose someone else.",
+                "The owner owns an earlier job this one comes after. Choose someone else.",
               );
             }
           }

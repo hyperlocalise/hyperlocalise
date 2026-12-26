@@ -66,18 +66,18 @@ export const issueLabelMessages = defineMessages({
     description: "Issue Sheet status option when an issue will not be fixed",
   },
   linkKindCatSegment: {
-    defaultMessage: "Content Editor segment",
-    id: "NE7U3TnX7s",
+    defaultMessage: "Content Editor string",
+    id: "f2/3gxceXV",
     description: "Issue Sheet link kind for a Content Editor segment",
   },
   linkKindNativeIssue: {
-    defaultMessage: "Native issue",
-    id: "QVweQ7BzMt",
+    defaultMessage: "Native query",
+    id: "3bRbz/W+U/",
     description: "Issue Sheet link kind for a native issue",
   },
   linkKindProviderIssue: {
-    defaultMessage: "Provider issue",
-    id: "ienF5sVVz0",
+    defaultMessage: "Provider query",
+    id: "Mr2aS7bd0N",
     description: "Issue Sheet link kind for a provider issue",
   },
   linkKindAgentRun: {
@@ -94,5 +94,10 @@ export const issueLabelMessages = defineMessages({
     defaultMessage: "Manual",
     id: "WUFTI428rT",
     description: "Issue Sheet link kind for a manually created issue",
+  },
+  allLanguages: {
+    defaultMessage: "All languages",
+    id: "KLcmuUqhSs",
+    description: "The language of a query that is about a string in every language",
   },
 });

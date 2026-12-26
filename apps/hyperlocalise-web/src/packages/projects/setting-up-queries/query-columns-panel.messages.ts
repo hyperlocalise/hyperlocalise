@@ -16,15 +16,19 @@ import { defineMessages } from "react-intl";
 
 export const projectIssueColumnsSettingsMessages = defineMessages({
   title: {
-    defaultMessage: "Issue columns",
-    id: "ng9pGPnTZ/",
+    defaultMessage: "Query columns",
+    id: "fqs/5oe6Nk",
     description: "Heading for the project issue columns settings section",
   },
   description: {
-    defaultMessage:
-      "Configure fields shown on issues in this project. Hidden fields keep their values.",
-    id: "Nywsookzn6",
+    defaultMessage: "Hidden fields keep their values.",
+    id: "+PLELMEiHs",
     description: "Description for the project issue columns settings section",
+  },
+  hiddenBadge: {
+    defaultMessage: "Hidden",
+    id: "IcaWoIhYfu",
+    description: "Badge on a column that issues don't show",
   },
   systemTitle: {
     defaultMessage: "System",
@@ -32,9 +36,39 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     description: "Heading for core system issue fields",
   },
   systemDescription: {
-    defaultMessage: "These fields are always available on issues.",
-    id: "CE2lOIg1r+",
+    defaultMessage: "Always shown on queries.",
+    id: "0iVz+ZWOJc",
     description: "Description for core system issue fields",
+  },
+  fieldTitle: {
+    defaultMessage: "Title",
+    id: "YnN1SySdg2",
+    description: "Name of a field that every query has",
+  },
+  fieldStatus: {
+    defaultMessage: "Status",
+    id: "n24zIkQIIU",
+    description: "Name of a field that every query has",
+  },
+  fieldType: {
+    defaultMessage: "Type",
+    id: "IbZUzqRuyV",
+    description: "Name of a field that every query has",
+  },
+  fieldLanguage: {
+    defaultMessage: "Language",
+    id: "iuwXxpLVrz",
+    description: "Name of a field that every query has",
+  },
+  fieldAssignee: {
+    defaultMessage: "Assignee",
+    id: "XxnMh2i+Nb",
+    description: "Name of a field that every query has",
+  },
+  fieldDescription: {
+    defaultMessage: "Description",
+    id: "c4CGBuFdvx",
+    description: "Name of a field that every query has",
   },
   builtInTitle: {
     defaultMessage: "Built-in",
@@ -46,24 +80,14 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     id: "pEbaKtKcj3",
     description: "Heading for user-created custom issue columns",
   },
-  builtInBadge: {
-    defaultMessage: "Built-in",
-    id: "BoSN5gM5EB",
-    description: "Badge for built-in issue columns",
-  },
-  customBadge: {
-    defaultMessage: "Custom",
-    id: "JHFSIHw0S8",
-    description: "Badge for custom issue columns",
-  },
   loading: {
     defaultMessage: "Loading columns...",
     id: "1XhleWdrNP",
     description: "Loading state for issue columns settings",
   },
   loadError: {
-    defaultMessage: "Couldn't load issue columns.",
-    id: "Yk4DavuPqB",
+    defaultMessage: "Couldn't load query columns.",
+    id: "FIGsL1sQB5",
     description: "Error state when issue columns fail to load",
   },
   emptyCustom: {

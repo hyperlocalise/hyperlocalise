@@ -147,34 +147,34 @@ export const GlossaryConceptEditor = observer(function GlossaryConceptEditor({
             <FormattedMessage {...messages.editTermPageTitle} />
           )
         }
+        controls={
+          historyLink ? (
+            <Button variant="outline" render={historyLink}>
+              <ClockCounterClockwiseIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.conceptHistory} />
+            </Button>
+          ) : null
+        }
         actions={
-          <>
-            {historyLink ? (
-              <Button variant="outline" render={historyLink}>
-                <ClockCounterClockwiseIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.conceptHistory} />
+          canContribute ? (
+            <>
+              <Button type="button" variant="outline" onClick={onCancel}>
+                <FormattedMessage {...messages.cancelTermAction} />
               </Button>
-            ) : null}
-            {canContribute ? (
-              <>
-                <Button type="button" variant="outline" onClick={onCancel}>
-                  <FormattedMessage {...messages.cancelTermAction} />
-                </Button>
-                <Button
-                  type="button"
+              <Button
+                type="button"
 
-                  pending={saving}
-                  done={savedMark.labelAt()}
-                  disabled={!store.canSave}
-                  onClick={() => void save()}
-                >
-                  <FormattedMessage
-                    {...(isCreatingConcept ? messages.saveTerm : messages.saveChanges)}
-                  />
-                </Button>
-              </>
-            ) : null}
-          </>
+                pending={saving}
+                done={savedMark.labelAt()}
+                disabled={!store.canSave}
+                onClick={() => void save()}
+              >
+                <FormattedMessage
+                  {...(isCreatingConcept ? messages.saveTerm : messages.saveChanges)}
+                />
+              </Button>
+            </>
+          ) : null
         }
       />
       {canContribute ? null : (

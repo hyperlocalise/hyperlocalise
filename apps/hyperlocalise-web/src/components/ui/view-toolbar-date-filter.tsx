@@ -33,7 +33,7 @@ const PERIOD_MESSAGES = {
 };
 
 /** The chosen days as text, such as "1 – 20 Nov 2026". The days have no time zone of their own. */
-function dateRangeLabel(intl: IntlShape, range: DateFilterRange) {
+export function dateRangeLabel(intl: IntlShape, range: DateFilterRange) {
   const { to } = range;
   const from = firstDayOf(range.from);
   const format = { dateStyle: "medium", timeZone: "UTC" } as const;

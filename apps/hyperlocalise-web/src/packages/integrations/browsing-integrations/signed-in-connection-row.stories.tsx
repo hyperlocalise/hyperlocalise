@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, screen } from "storybook/test";
 
 import { Text } from "@/components/ui/typography";
 
@@ -54,18 +54,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const NotConnected: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
     await expect(args.onConnect).toHaveBeenCalled();
   },
 };
 
 export const Connected: Story = {
   args: { connection: connectedFixture, children: <Text>3 folders</Text> },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText("3 folders")).toBeVisible());
-    await userEvent.click(canvas.getByRole("button", { name: "Disconnect" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await waitFor(() => expect(screen.getByText("3 folders")).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await expect(args.onDisconnect).toHaveBeenCalled();
   },
 };
@@ -77,10 +77,10 @@ export const DisconnectFailed: Story = {
       throw new Error("The server did not answer.");
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Disconnect" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent("The server did not answer.");
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent("The server did not answer.");
   },
 };
 
@@ -90,9 +90,9 @@ export const WindowBlocked: Story = {
       throw new SignInWindowBlocked();
     }),
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent("Allow pop-ups");
+  play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent("Allow pop-ups");
   },
 };
 

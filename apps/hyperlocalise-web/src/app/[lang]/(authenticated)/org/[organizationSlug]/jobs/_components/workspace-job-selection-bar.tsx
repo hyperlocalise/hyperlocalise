@@ -19,10 +19,16 @@ import { useIntl } from "react-intl";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
 import { useSelectionResult } from "@/components/ui/selection-result";
+import { useAction } from "@/hooks/use-action";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { GoSvcBulkJobActionResult } from "@/lib/go-svc/go-svc-job-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import type {
+  CustomField,
+  CustomFieldValue,
+} from "@/packages/custom-fields/defining-fields/custom-field";
+import { FieldSelectionAction } from "@/packages/custom-fields/listing-by-fields/field-selection-action";
 import {
   JobSelectionBar,
   type JobSelectionConfirm,
@@ -112,6 +118,8 @@ export function WorkspaceJobSelectionBar({
   organizationSlug,
   selectedJobIds,
   jobs,
+  fields,
+  onSetField,
   onSelectAll,
   onClearSelection,
   onJobsSettled,
@@ -120,6 +128,14 @@ export function WorkspaceJobSelectionBar({
   selectedJobIds: readonly string[];
   /** The jobs the list shows. */
   jobs: readonly JobRow[];
+  /** The workspace's own fields on jobs. */
+  fields?: readonly CustomField[];
+  /** Gives the jobs the same value of a field. Fails with the reason to show. */
+  onSetField?: (
+    jobIds: readonly string[],
+    field: CustomField,
+    value: CustomFieldValue,
+  ) => Promise<void>;
   onSelectAll: () => void;
   onClearSelection: () => void;
   /** Called with the jobs the action changed, so they can be unticked. */
@@ -226,7 +242,29 @@ export function WorkspaceJobSelectionBar({
     }
     await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
   };
-  const isPending = bulkRun.isRunning;
+  const setField = useAction({
+    onStart: () => {
+      failure.clear();
+      actionResult.clear();
+    },
+    run: async ({
+      jobIds,
+      field,
+      value,
+    }: {
+      jobIds: readonly string[];
+      field: CustomField;
+      value: CustomFieldValue;
+    }) => onSetField?.(jobIds, field, value),
+    // The jobs stay selected, because people often set another field after this one.
+    onDone: (_result, { jobIds }) =>
+      actionResult.show({
+        title: intl.formatMessage(messages.updated, { count: jobIds.length }),
+        reasons: [],
+      }),
+    onFail: (_input, error) => failure.show(intl.formatMessage(messages.actionFailed), error),
+  });
+  const isPending = bulkRun.isRunning || setField.isPending;
   // Jobs can be unticked while the action runs; its own count and progress stay as they were.
   const pendingCount = bulkRun.progress?.total ?? count;
   const countedProgress =
@@ -266,6 +304,14 @@ export function WorkspaceJobSelectionBar({
       run={isPending ? { count: pendingCount, progress: countedProgress } : null}
       failure={failure.notice}
       result={actionResult}
+      moreActions={
+        fields && onSetField ? (
+          <FieldSelectionAction
+            fields={fields}
+            onSet={(field, value) => setField.start({ jobIds: selectedJobIds, field, value })}
+          />
+        ) : null
+      }
       onAction={(input) => {
         switch (input.action) {
           case "update": {

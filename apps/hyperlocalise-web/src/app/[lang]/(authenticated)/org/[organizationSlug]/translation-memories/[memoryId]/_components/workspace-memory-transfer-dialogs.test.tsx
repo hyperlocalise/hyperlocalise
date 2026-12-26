@@ -18,6 +18,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { stubUploadRequests } from "@/test/mocks/stub-upload-requests";
+
 import { WorkspaceExportMemoryDialog } from "./workspace-export-memory-dialog";
 import { WorkspaceImportMemoryDialog } from "./workspace-import-memory-dialog";
 
@@ -130,16 +132,15 @@ function chooseImportFile() {
 }
 
 describe("the import and export dialogs of a memory", () => {
+  let uploads: ReturnType<typeof stubUploadRequests>;
+
   beforeEach(() => {
     vi.clearAllMocks();
     listEntriesMock.mockImplementation(async (_slug, _id, query) => ({
       memoryEntries: [],
       total: query.sourceLocale ? 1 : 1234,
     }));
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(null, { status: 200 })),
-    );
+    uploads = stubUploadRequests();
   });
 
   afterEach(() => {
@@ -200,7 +201,7 @@ describe("the import and export dialogs of a memory", () => {
       "memory-1",
       expect.objectContaining({ format: "xlsx", byteSize: bytes.length }),
     );
-    const body = vi.mocked(fetch).mock.calls[0]?.[1]?.body as ArrayBuffer;
+    const body = uploads[0]?.body as ArrayBuffer;
     expect(new Uint8Array(body)).toEqual(bytes);
   });
 
@@ -214,8 +215,8 @@ describe("the import and export dialogs of a memory", () => {
     renderDialogs();
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
     expect(await screen.findByText("About 1,234 entries")).toBeTruthy();
-    chooseLocale("Source locale", /^English \(United States\)/);
-    expect(screen.getByRole("button", { name: "Target locale: French (France)" })).toBeTruthy();
+    chooseLocale("Source language", /^English \(United States\)/);
+    expect(screen.getByRole("button", { name: "Target language: French (France)" })).toBeTruthy();
     expect(await screen.findByText("About 1 entry")).toBeTruthy();
     expect(listEntriesMock).toHaveBeenLastCalledWith(
       "acme",
@@ -224,7 +225,7 @@ describe("the import and export dialogs of a memory", () => {
       expect.anything(),
     );
 
-    chooseLocale("Source locale", "All locales");
+    chooseLocale("Source language", "All languages");
     choose("Entries", /^All, with status/);
     await waitFor(() =>
       expect(listEntriesMock).toHaveBeenCalledWith(
@@ -252,8 +253,8 @@ describe("the import and export dialogs of a memory", () => {
     renderDialogs();
     fireEvent.click(screen.getByRole("button", { name: "Export" }));
     choose("File format", /^XLIFF/);
-    fireEvent.click(screen.getByRole("button", { name: /^Source locale:/ }));
-    expect(screen.queryByRole("option", { name: "All locales" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Source language:/ }));
+    expect(screen.queryByRole("option", { name: "All languages" })).toBeNull();
     fireEvent.click(screen.getByRole("option", { name: /^English \(United States\)/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Include:/ }));
     for (const name of ["Project", "Keys", "Author", "Dates"]) {

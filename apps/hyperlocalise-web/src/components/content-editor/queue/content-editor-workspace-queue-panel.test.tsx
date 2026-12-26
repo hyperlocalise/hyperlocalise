@@ -60,6 +60,25 @@ describe("ContentEditorQueuePanel pagination", () => {
   });
 });
 
+describe("ContentEditorQueuePanel size of a filtered list", () => {
+  it("says how many strings and words the filters leave, once they are on", () => {
+    const segments = contentEditorSegmentsFixture.slice(0, 3);
+    const panel = (filteredWordCount?: number) => (
+      <ContentEditorWorkspaceQueuePanel
+        segments={segments}
+        selectedSegmentId={segments[0]!.id}
+        onSelectSegment={vi.fn()}
+        pagination={{ offset: 0, limit: 3, returnedCount: 3, totalCount: 1200, hasMore: true }}
+        filteredWordCount={filteredWordCount}
+      />
+    );
+
+    renderWithContentEditorProviders(panel()).unmount();
+    renderWithContentEditorProviders(panel(14_800));
+    expect(screen.getByRole("status")).toHaveTextContent("1,200 strings · 14,800 words");
+  });
+});
+
 describe("ContentEditorQueuePanel chrome", () => {
   it("does not render filter, search, or bulk actions in the queue column", () => {
     const segments = contentEditorSegmentsFixture.slice(0, 3);
@@ -106,6 +125,33 @@ describe("ContentEditorQueuePanel empty filtered list", () => {
     expect(onResetFilters).toHaveBeenCalledTimes(1);
   });
 
+  it("offers to look for a search in comments, and names it once it is on", async () => {
+    const user = userEvent.setup();
+    const onSearchComments = vi.fn();
+    const panel = { segments: [], selectedSegmentId: "", onSelectSegment: vi.fn() };
+
+    const { rerender } = renderWithContentEditorProviders(
+      <ContentEditorWorkspaceQueuePanel
+        {...panel}
+        search="wrong price"
+        onSearchComments={onSearchComments}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Search in comments" }));
+    expect(onSearchComments).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <ContentEditorWorkspaceQueuePanel
+        {...panel}
+        queueAdvanced={{ commentText: "wrong price" }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Search in comments" })).not.toBeInTheDocument();
+    const filters = screen.getByRole("list", { name: "Filters on" });
+    expect(filters).toHaveTextContent("Comments: “wrong price”");
+    expect(filters).not.toHaveTextContent("more filter");
+  });
+
   it("offers no Reset when no filter is on, as for an empty file", () => {
     renderWithContentEditorProviders(
       <ContentEditorWorkspaceQueuePanel
@@ -132,7 +178,7 @@ describe("ContentEditorQueuePanel empty filtered list", () => {
       />,
     );
 
-    expect(screen.getByText("No segments match this filter.")).toBeInTheDocument();
+    expect(screen.getByText("No strings match this filter.")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "Filters on" })).toHaveTextContent("1 more filter");
     expect(screen.getByRole("button", { name: "Reset filters" })).toBeInTheDocument();
   });

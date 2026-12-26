@@ -78,7 +78,15 @@ function escapeRegExp(text: string) {
 // Panels
 // ---------------------------------------------------------------------------------------------
 
-export type EditorPanel = "comments" | "visual" | "key" | "source" | "activity" | "unicode";
+export type EditorPanel =
+  | "comments"
+  | "visual"
+  | "key"
+  | "source"
+  | "activity"
+  | "unicode"
+  | "guideline"
+  | "style-guide";
 
 /** Opens a panel. The editor remembers open ones, and a click on an open tab would close it. */
 export async function openPanel(page: Page, id: EditorPanel) {
@@ -156,7 +164,7 @@ export async function addTagsToSelected(page: Page, tags: readonly string[]) {
   await editTagsOfSelected(page, { add: tags });
 }
 
-/** Opens More → Add to a task… for the ticked strings, and returns its dialog. */
+/** Opens More → Add to a job… for the ticked strings, and returns its dialog. */
 export async function openTaskDialog(page: Page) {
   await chooseBulkAction(page, bulkActionMessages.bulkCreateTask);
   const dialog = page.getByRole("dialog", {
@@ -318,7 +326,7 @@ export const ONE_PIXEL_PNG = Buffer.from(
 export async function addScreenshot(page: Page, name: string) {
   await openPanel(page, "visual");
   await page
-    .locator('input[type="file"][accept*="image/png"]')
+    .locator('input[type="file"][accept*="image/png"]:not([data-markdown-image-input])')
     .first()
     .setInputFiles({ name, mimeType: "image/png", buffer: ONE_PIXEL_PNG });
   await page.locator("figure img").first().waitFor({ timeout: UI_TIMEOUT_MS });
@@ -503,8 +511,15 @@ export async function replyAndResolve(page: Page, question: string, answer: stri
   await button(thread, threadMessages.reopen).waitFor({ timeout: UI_TIMEOUT_MS });
 }
 
-/** Edits the open string's source text from its Source panel. */
-export async function editSourceText(page: Page, sourceText: string) {
+/**
+ * Edits the open string's source text from its Source panel. `keepApproved` ticks "Keep translations
+ * approved", which covers this edit only.
+ */
+export async function editSourceText(
+  page: Page,
+  sourceText: string,
+  { keepApproved = false }: { keepApproved?: boolean } = {},
+) {
   await openPanel(page, "source");
   await button(page, contentEditorSourceTextEditorMessages.edit).click({ timeout: UI_TIMEOUT_MS });
   const source = page.getByRole("textbox", {
@@ -512,6 +527,14 @@ export async function editSourceText(page: Page, sourceText: string) {
     exact: true,
   });
   await source.fill(sourceText);
+  if (keepApproved) {
+    await page
+      .getByRole("checkbox", {
+        name: uiText(contentEditorSourceTextEditorMessages.smallFix),
+        exact: true,
+      })
+      .check();
+  }
   await button(page, contentEditorSourceTextEditorMessages.save).click();
 }
 

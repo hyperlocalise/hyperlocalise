@@ -14,6 +14,7 @@ import { CheckIcon, EyeIcon, XCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { FailureNotice } from "@/components/ui/failure-notice";
+import { useIsPhone } from "@/components/ui/use-is-phone";
 import { Button } from "@/components/ui/button";
 import { FormDialog, FormDialogText } from "@/components/ui/form-dialog";
 import { Row } from "@/components/ui/layout/row";
@@ -56,16 +57,21 @@ export function TaskAnswerActions({
   onDecline: () => void;
 }) {
   const intl = useIntl();
+  // The main button is the last one in the bar of a phone.
+  const isPhone = useIsPhone();
   const declineLabel = state === "accepted" ? messages.giveBack : messages.decline;
+
+  const accept =
+    state === "offered" ? (
+      <Button size="sm" disabled={disabled || pending} onClick={onAccept}>
+        <CheckIcon />
+        <FormattedMessage {...messages.accept} />
+      </Button>
+    ) : null;
 
   return (
     <>
-      {state === "offered" ? (
-        <Button size="sm" disabled={disabled || pending} onClick={onAccept}>
-          <CheckIcon />
-          <FormattedMessage {...messages.accept} />
-        </Button>
-      ) : null}
+      {isPhone ? null : accept}
       <Button
         size="sm"
         variant="outline"
@@ -75,6 +81,7 @@ export function TaskAnswerActions({
         <XCircleIcon />
         <FormattedMessage {...declineLabel} />
       </Button>
+      {isPhone ? accept : null}
       <FormDialog
         open={declining}
         onOpenChange={(next) => {

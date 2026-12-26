@@ -30,11 +30,7 @@ export function GoogleDriveConnectionPanel({
   folders: ReactNode;
 }) {
   return (
-    <SignedInConnectionRow
-      {...props}
-      messages={googleDriveConnectionPanelMessages}
-      iconMuted={!props.connection.isConnected}
-    >
+    <SignedInConnectionRow {...props} messages={googleDriveConnectionPanelMessages}>
       {props.connection.isConnected ? folders : null}
     </SignedInConnectionRow>
   );

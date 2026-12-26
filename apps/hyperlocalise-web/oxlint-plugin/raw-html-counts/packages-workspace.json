@@ -1,6 +1,5 @@
 {
   "src/packages/workspace/browsing-settings/settings-layout.tsx": 2,
-  "src/packages/workspace/browsing-settings/settings-nav.tsx": 2,
   "src/packages/workspace/connecting-agents/connect-agent-card.tsx": 1,
   "src/packages/workspace/connecting-agents/developer-resources.tsx": 1,
   "src/packages/workspace/connecting-slack/slack-invite-card.tsx": 2,

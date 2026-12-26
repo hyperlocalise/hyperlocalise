@@ -16,9 +16,9 @@ import { defineMessages } from "react-intl";
 
 export const jobSourceFilesMessages = defineMessages({
   noTargetLocaleForTaskFile: {
-    defaultMessage: "No target locale is available for this task file.",
-    id: "6euABf86mn",
-    description: "Error when opening CAT without a target locale for a task file",
+    defaultMessage: "No target language is available for this job file.",
+    id: "515N3w0v5X",
+    description: "Error when opening CAT without a target locale for a job file",
   },
   fileCantOpenInContentEditor: {
     defaultMessage: "This file can’t be opened in the Content Editor.",
@@ -41,13 +41,13 @@ export const jobSourceFilesMessages = defineMessages({
     description: "Fallback error when source files fail to load",
   },
   contentEditorWorkspaceHintWithLocale: {
-    defaultMessage: "Double-click a file or use Open Editor to edit {targetLocale}.",
-    id: "U1nd6V4lHp",
+    defaultMessage: "Double-click a file or use Open editor to edit {targetLocale}.",
+    id: "JsJ2gJVtsz",
     description: "Hint explaining how to open the Content Editor for the selected file and locale",
   },
   openEditor: {
-    defaultMessage: "Open Editor",
-    id: "x5IFswpz2S",
+    defaultMessage: "Open editor",
+    id: "1zuIUDatLY",
     description: "Button to open the selected source file in the Content Editor",
   },
   jobSourceFilesAriaLabel: {

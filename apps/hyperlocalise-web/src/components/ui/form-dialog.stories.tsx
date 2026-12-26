@@ -196,3 +196,55 @@ export const WithSteps: Story = {
     await expect(steps[2]).toHaveAttribute("aria-current", "step");
   },
 };
+
+const AI_CREDIT = {
+  level: "left",
+  enough: true,
+  leftUsd: 14.3,
+  grantedUsd: 50,
+  resetAt: Date.UTC(2027, 0, 1, 12),
+  changePlanHref: "/org/acme/settings/billing/plans",
+} as const;
+
+/** A dialog that starts AI work says what it costs and what is left. */
+export const AiWork: Story = {
+  args: {
+    submitLabel: "Translate",
+    aiCost: { state: "ready", costUsd: 1.86, credit: AI_CREDIT },
+  },
+};
+
+/** The work may cost more than what is left, so the button says that people know. */
+export const AiWorkOverCredit: Story = {
+  args: {
+    submitLabel: "Translate",
+    aiCost: { state: "ready", costUsd: 18.4, credit: { ...AI_CREDIT, enough: false } },
+  },
+  play: async () => {
+    await waitFor(() =>
+      expect(screen.getByText(/more than your workspace has left/)).toBeVisible(),
+    );
+    await expect(screen.getByRole("button", { name: "Start anyway" })).toHaveAccessibleDescription(
+      /Other AI work will stop until Jan 1/,
+    );
+  },
+};
+
+/** Nothing can start, so the way out takes the place of the button. */
+export const AiWorkWithoutCredit: Story = {
+  args: {
+    submitLabel: "Translate",
+    aiCost: {
+      state: "ready",
+      costUsd: 1.86,
+      credit: { ...AI_CREDIT, level: "none", enough: false, leftUsd: 0 },
+    },
+  },
+  play: async () => {
+    await expect(await screen.findByRole("link", { name: "Change plan" })).toHaveAttribute(
+      "href",
+      "/org/acme/settings/billing/plans",
+    );
+    await expect(screen.queryByRole("button", { name: "Translate" })).toBeNull();
+  },
+};

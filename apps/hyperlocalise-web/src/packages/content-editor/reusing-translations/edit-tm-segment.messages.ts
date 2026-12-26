@@ -77,8 +77,8 @@ export const editTmSegmentMessages = defineMessages({
     description: "Confirm button for deleting one locale from a TM segment",
   },
   deleteTmLocaleFailed: {
-    defaultMessage: "Couldn't delete this locale from the TM",
-    id: "dp+pz60G2T",
+    defaultMessage: "Couldn't delete this language from the TM",
+    id: "mg0i6Z2nT/",
     description: "Fallback error when deleting a TM locale from the content editor fails",
   },
 });

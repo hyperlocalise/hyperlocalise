@@ -465,6 +465,15 @@ func (p *irisGatewayProvider) transcribeGateway(ctx context.Context, req irisPro
 			"google": map[string]any{"wordTimestamp": true},
 		}
 	}
+	body, err := p.transcriptionModel(ctx, req.Model.GatewayID, payload)
+	if err != nil {
+		return nil, err
+	}
+	return []irisProviderOutput{{Bytes: normalizeTranscript(body), Filename: "transcript.json", ContentType: "application/json"}}, nil
+}
+
+// transcriptionModel asks a Gateway speech-to-text model, and returns its answer as JSON.
+func (p *irisGatewayProvider) transcriptionModel(ctx context.Context, gatewayID string, payload map[string]any) ([]byte, error) {
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, p.transcriptionModelURL(), bytes.NewReader(mustJSON(payload)))
 	if err != nil {
 		return nil, err
@@ -474,12 +483,8 @@ func (p *irisGatewayProvider) transcribeGateway(ctx context.Context, req irisPro
 	httpReq.Header.Set("ai-gateway-protocol-version", irisGatewayProtocolVersion)
 	httpReq.Header.Set("ai-transcription-model-specification-version", irisTranscriptionSpecVersion)
 	httpReq.Header.Set("ai-gateway-auth-method", "api-key")
-	httpReq.Header.Set("ai-model-id", p.modelID(req.Model.GatewayID))
-	body, err := p.do(httpReq)
-	if err != nil {
-		return nil, err
-	}
-	return []irisProviderOutput{{Bytes: normalizeTranscript(body), Filename: "transcript.json", ContentType: "application/json"}}, nil
+	httpReq.Header.Set("ai-model-id", p.modelID(gatewayID))
+	return p.do(httpReq)
 }
 
 func (p *irisGatewayProvider) transcribeOpenAI(ctx context.Context, req irisProviderRequest, audio irisProviderInput) ([]irisProviderOutput, error) {

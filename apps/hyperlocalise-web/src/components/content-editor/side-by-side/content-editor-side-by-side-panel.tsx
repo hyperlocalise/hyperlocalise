@@ -30,6 +30,7 @@ import {
   type ContentEditorQueueFilter,
 } from "@/packages/content-editor/filtering-strings/queue-filter";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { selectFilteredWordCount } from "@/components/content-editor/workspace/views/content-editor-workspace-view-model";
 import type { ContentEditorQueuePagination } from "@/packages/content-editor/browsing-strings/string-list-panel";
 import { stringListMessages } from "@/packages/content-editor/browsing-strings/string-list.messages";
 import { isSourceFileIngestInProgress } from "@/lib/projects/files/source-file-ingest-state";
@@ -39,6 +40,9 @@ import type {
   ContentEditorSegmentIntelligence,
   ContentEditorTranslationMemoryMatch,
 } from "@/packages/strings/describing-strings/string-types";
+import type { NearbyStrings } from "@/packages/content-editor/browsing-strings/nearby-strings";
+import type { StringScreenshot } from "@/packages/content-editor/previewing-strings/string-screenshot-thumbnail";
+import { isNativeContentEditorProviderKind } from "@/components/content-editor/shared/content-editor-native-project";
 import { ContentEditorWorkspaceNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorDensityPrompt } from "@/components/content-editor/workspace/content-editor-density-prompt";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
@@ -88,6 +92,9 @@ export const ContentEditorSideBySidePanelSkeleton = observer(
           compact={ui.density === "compact"}
           showSegmentNumbers={ui.showSegmentNumbers}
           showTmMatch={ui.showTmMatchColumn}
+          showScreenshots={
+            ui.showScreenshotColumn && isNativeContentEditorProviderKind(fileContext.providerKind)
+          }
         />
         <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
           <ContentEditorQueueSkeletonList className="px-4 py-3" />
@@ -99,6 +106,7 @@ export const ContentEditorSideBySidePanelSkeleton = observer(
 
 export const ContentEditorSideBySidePanel = observer(function ContentEditorSideBySidePanel({
   segments,
+  nearbyStrings,
   focusedSegmentId,
   dirtySegmentIds,
   loadingSegmentIds,
@@ -124,6 +132,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   queueFilterQualifier,
   queueAdvanced,
   onResetFilters,
+  onSearchComments,
   organizationSlug,
   projectId,
   isFetchingPage = false,
@@ -156,11 +165,14 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onUseTmMatch,
   showTmMatchColumn,
   tmMatchPercentBySegmentId,
+  screenshotBySegmentId,
   primaryActionLabel,
   segmentShareUrl = null,
   className,
 }: {
   segments: ContentEditorSegment[];
+  /** The strings of the file around those that the filters keep. */
+  nearbyStrings?: NearbyStrings;
   focusedSegmentId: string;
   dirtySegmentIds?: ReadonlySet<string>;
   loadingSegmentIds?: ReadonlySet<string>;
@@ -188,6 +200,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   queueAdvanced?: ContentEditorAdvancedQueueFilter;
   /** Turns off the filter, search and tags, from the empty state. */
   onResetFilters?: () => void;
+  /** Looks for the search in comments instead, from the empty state. */
+  onSearchComments?: () => void;
   /** Name the member or job of a "Translated by" filter in the empty state. */
   organizationSlug?: string;
   projectId?: string;
@@ -223,6 +237,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
   onUseTmMatch?: (segmentId: string, match: ContentEditorTranslationMemoryMatch) => void;
   showTmMatchColumn?: boolean;
   tmMatchPercentBySegmentId?: ReadonlyMap<string, number>;
+  /** Shows the screenshot column when set. */
+  screenshotBySegmentId?: ReadonlyMap<string, StringScreenshot>;
   primaryActionLabel?: string;
   segmentShareUrl?: string | null;
   className?: string;
@@ -273,6 +289,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         rowSizeMenu={<ContentEditorRowSizeMenu />}
         filename={fileContext.filename || fileContext.sourcePath}
         totalCount={totalSegments}
+        filteredWordCount={selectFilteredWordCount(store)}
         position={segmentPosition}
         onPrevious={hasPreviousSegment ? onPreviousSegment : undefined}
         onNext={hasNextSegment ? onNextSegment : undefined}
@@ -286,6 +303,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
         compact={store.ui.density === "compact"}
         showSegmentNumbers={store.ui.showSegmentNumbers}
         showTmMatch={showTmMatch}
+        showScreenshots={screenshotBySegmentId !== undefined}
       />
 
       <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
@@ -298,6 +316,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
             showSpinner={showExtractingSpinner}
             filters={activeFilters}
             onReset={onResetFilters}
+            onSearchComments={onSearchComments}
             organizationSlug={organizationSlug}
             projectId={projectId}
           />
@@ -308,6 +327,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
           >
             <ContentEditorSideBySideVirtualList
               segments={segments}
+              nearbyStrings={nearbyStrings}
               focusedSegmentId={focusedSegmentId}
               dirtySegmentIds={dirtySegmentIds}
               canEdit={canEditTranslations}
@@ -355,9 +375,13 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               onNearEnd={onLoadMoreQueue}
               density={store.ui.density}
               oneLine={store.ui.oneLine}
+              textSize={store.ui.textSize}
               showSegmentNumbers={store.ui.showSegmentNumbers}
               showTmMatchColumn={showTmMatch}
               tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}
+              showScreenshotColumn={screenshotBySegmentId !== undefined}
+              screenshotBySegmentId={screenshotBySegmentId}
+              showContextNotes={store.ui.showContextNotes}
               renderRow={renderRow}
             />
           </ContentEditorPanelErrorBoundary>

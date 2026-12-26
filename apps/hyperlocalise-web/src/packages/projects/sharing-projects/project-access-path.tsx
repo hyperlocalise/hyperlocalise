@@ -79,7 +79,7 @@ export function ProjectAccessPathList({
           minWidth="0"
         >
           <StatusDot tone={ACCESS_KIND_DOT[path.kind]} />
-          <Text tagName="span" lineClamp={1} size="inherit">
+          <Text tagName="span" minWidth="0" breakBehavior="word" size="inherit">
             {formatProjectAccessPath(path, intl)}
           </Text>
         </Row>
@@ -101,9 +101,12 @@ export function projectAccessLocales(paths: readonly ProjectAccessPath[]): strin
 
 export function ProjectAccessLanguages({
   paths,
+  limit,
   className,
 }: {
   paths: readonly ProjectAccessPath[];
+  /** How many to show before "+3". All of them when left out. */
+  limit?: number;
   className?: string;
 }) {
   const intl = useIntl();
@@ -117,7 +120,7 @@ export function ProjectAccessLanguages({
   }
   return (
     <span className={className}>
-      <LanguageList locales={locales} />
+      <LanguageList locales={locales} limit={limit} />
     </span>
   );
 }

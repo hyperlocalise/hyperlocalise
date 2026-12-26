@@ -41,29 +41,32 @@ type OverviewMetric = {
 
 function DailySparkline({ label, series }: { label: string; series: readonly number[] }) {
   const intl = useIntl();
-  const days = dailySeriesDays(undefined, series.length);
+  const days = dailySeriesDays(undefined, series.length).map((day) =>
+    intl.formatDate(day, { day: "numeric", month: "short", timeZone: "UTC" }),
+  );
   return (
     <Sparkline
       shape="bars"
       values={series}
+      ends={[days[0] ?? "", days.at(-1) ?? ""]}
       label={intl.formatMessage(messages.sparklineChartAriaLabel, {
         metric: label,
-        values: series.map((value) => intl.formatNumber(value)).join(", "),
+        values: intl.formatList(
+          series.map((value) => intl.formatNumber(value)),
+          { type: "unit" },
+        ),
       })}
-      pointLabels={series.map((value, index) => {
-        const day = days[index];
-        return intl.formatMessage(messages.sparklineBarTooltip, {
-          date: day
-            ? intl.formatDate(day, { day: "numeric", month: "short", timeZone: "UTC" })
-            : "",
+      pointLabels={series.map((value, index) =>
+        intl.formatMessage(messages.sparklineBarTooltip, {
+          date: days[index] ?? "",
           count: intl.formatNumber(value),
-        });
-      })}
+        }),
+      )}
     />
   );
 }
 
-/** Bars have a minimum height, so a week with nothing in it gets no chart. */
+/** A week with nothing in it gets no chart: its 0 says it all. */
 function chartSeries(metric: OverviewMetricSeries) {
   return metric.count > 0 ? metric.series : undefined;
 }

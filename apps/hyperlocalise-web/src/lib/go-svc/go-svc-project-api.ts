@@ -127,6 +127,19 @@ export class GoSvcProjectApi {
     });
   }
 
+  /** Pins a project for the person, or unpins it. Also takes the ID of a connected TMS's project. */
+  setPinned(
+    organizationSlug: string,
+    projectId: string,
+    isPinned: boolean,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ pin: { projectId: string; isPinned: boolean } }>(
+      orgPath(organizationSlug, "projects", projectId, "pin"),
+      { method: "PUT", body: { isPinned }, ...options },
+    );
+  }
+
   /** Progress per target locale on one branch; the default branch when `branch` is omitted. */
   localeProgress(
     organizationSlug: string,

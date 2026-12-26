@@ -37,8 +37,8 @@ export const dictionariesEmptyStateMessages = defineMessages({
     description: "Description of the first dictionary setup step",
   },
   wordsTitle: {
-    defaultMessage: "Add words by locale",
-    id: "UT5+5RH7i5",
+    defaultMessage: "Add words by language",
+    id: "hpR4I21QcH",
     description: "Title of the second dictionary setup step",
   },
   wordsDescription: {

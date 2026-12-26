@@ -198,13 +198,13 @@ function QaFailureStatus({
             <Text tagName="span" tone="subtle" size="inherit">
               {intl.formatMessage(qaScanMessages.failureCode)}
             </Text>
-            <code className="break-all">{report.errorCode ?? "qa_scan_failed"}</code>
+            <code className="wrap-anywhere">{report.errorCode ?? "qa_scan_failed"}</code>
           </Row>
           <Row spacing="1.5u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <Text tagName="span" tone="subtle" size="inherit">
               {intl.formatMessage(qaScanMessages.runId)}
             </Text>
-            <code className="select-all break-all">{report.id}</code>
+            <code className="select-all wrap-anywhere">{report.id}</code>
             <CopyButton value={report.id}>
               {intl.formatMessage(qaScanMessages.copyRunId)}
             </CopyButton>
@@ -400,6 +400,7 @@ export function QaRunStatus({
     summary.guidelineCheckHaltCode ||
     summary.guidelineChecksIncomplete ||
     summary.estimationIncomplete ||
+    summary.grammarIncomplete ||
     summary.uncheckedSegmentCount ||
     summary.carryIncomplete ||
     summary.scoreUnavailable ||
@@ -424,6 +425,9 @@ export function QaRunStatus({
           intent="warning"
           message={intl.formatMessage(qaScanMessages.qualityEstimateIncomplete)}
         />
+      ) : null}
+      {report.summary.grammarIncomplete ? (
+        <QaNotice intent="warning" message={intl.formatMessage(qaScanMessages.grammarIncomplete)} />
       ) : null}
       {report.summary.uncheckedSegmentCount ? (
         <QaNotice

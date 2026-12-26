@@ -17,10 +17,12 @@ import { createRoot, type Root } from "react-dom/client";
 import type { IntlShape } from "react-intl";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 
+import { TeamsIcon } from "@/components/ui/app-icons";
+import { IconTile } from "@/components/ui/icon-tile";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,6 +44,7 @@ export type MentionListLabels = {
   name: string;
   empty: string;
   users: string;
+  groups: string;
   issues: string;
   /** Badge on people who are agents. */
   agent: string;
@@ -52,6 +55,7 @@ export function getMentionListLabels(intl: IntlShape): MentionListLabels {
     name: intl.formatMessage(mentioningMessages.mentionListName),
     empty: intl.formatMessage(mentioningMessages.mentionEmpty),
     users: intl.formatMessage(mentioningMessages.mentionUsersSection),
+    groups: intl.formatMessage(mentioningMessages.mentionGroupsSection),
     issues: intl.formatMessage(mentioningMessages.mentionIssuesSection),
     agent: intl.formatMessage(mentioningMessages.mentionAgent),
   };
@@ -63,15 +67,6 @@ type MentionListProps = {
   labels: MentionListLabels;
   command: (item: MarkdownMentionSuggestion) => void;
 };
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 function MentionListSkeleton() {
   return (
@@ -100,8 +95,19 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
   ref,
 ) {
   const { listRef, selectedIndex, setSelectedIndex, moveSelection } = useSuggestionHighlight(items);
-  const users = useMemo(() => items.filter((item) => item.kind !== "issue"), [items]);
-  const issues = useMemo(() => items.filter((item) => item.kind === "issue"), [items]);
+  // In the order of the items, so that the arrow keys follow the list.
+  const sections = useMemo(
+    () =>
+      [
+        {
+          label: labels.users,
+          items: items.filter((item) => item.kind === "user" || item.kind === "agent"),
+        },
+        { label: labels.groups, items: items.filter((item) => item.kind === "group") },
+        { label: labels.issues, items: items.filter((item) => item.kind === "issue") },
+      ].filter((section) => section.items.length > 0),
+    [items, labels.groups, labels.issues, labels.users],
+  );
 
   useImperativeHandle(ref, () => ({
     onKeyDown: (event: globalThis.KeyboardEvent) => {
@@ -163,10 +169,7 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
       >
         {item.kind === "user" ? (
           <>
-            <Avatar size="sm">
-              {item.avatarUrl ? <AvatarImage src={item.avatarUrl} alt="" /> : null}
-              <AvatarFallback>{initials(item.displayName)}</AvatarFallback>
-            </Avatar>
+            <PersonAvatar userId={item.userId} name={item.displayName} avatarUrl={item.avatarUrl} />
             <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
               <Text tagName="span" display="block" lineClamp={1} size="inherit" weight="medium">
                 {item.displayName}
@@ -205,6 +208,20 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
               {labels.agent}
             </Badge>
           </>
+        ) : item.kind === "group" ? (
+          <>
+            <IconTile size="xs" shape="circle">
+              <TeamsIcon />
+            </IconTile>
+            <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+              <Text tagName="span" display="block" lineClamp={1} size="inherit" weight="medium">
+                {item.displayName}
+              </Text>
+              <Text tagName="span" display="block" lineClamp={1} size="xsmall" tone="subtle">
+                {item.description}
+              </Text>
+            </Text>
+          </>
         ) : (
           <>
             <span className="flex size-6 shrink-0 items-center justify-center">{item.icon}</span>
@@ -239,34 +256,23 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
           </Box>
         ) : (
           <>
-            {users.length > 0 ? (
-              <Box paddingBottom="0.5u">
+            {sections.map((section, sectionIndex) => (
+              <Box
+                key={section.label}
+                paddingBottom={sectionIndex < sections.length - 1 ? "0.5u" : undefined}
+              >
                 <Box paddingX="1u" paddingY="0.5u">
                   <Text size="xxsmall" weight="medium" capitalization="label" tone="subtle">
-                    {labels.users}
+                    {section.label}
                   </Text>
                 </Box>
-                {users.map((item) => {
+                {section.items.map((item) => {
                   const index = runningIndex;
                   runningIndex += 1;
                   return renderItem(item, index);
                 })}
               </Box>
-            ) : null}
-            {issues.length > 0 ? (
-              <Box>
-                <Box paddingX="1u" paddingY="0.5u">
-                  <Text size="xxsmall" weight="medium" capitalization="label" tone="subtle">
-                    {labels.issues}
-                  </Text>
-                </Box>
-                {issues.map((item) => {
-                  const index = runningIndex;
-                  runningIndex += 1;
-                  return renderItem(item, index);
-                })}
-              </Box>
-            ) : null}
+            ))}
           </>
         )}
       </Box>

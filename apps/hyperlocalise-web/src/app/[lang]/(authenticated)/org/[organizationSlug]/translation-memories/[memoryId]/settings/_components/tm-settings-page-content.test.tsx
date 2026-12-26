@@ -116,7 +116,7 @@ describe("TmSettingsPageContent", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Add fallback rule" }));
     fireEvent.click(saveButton());
-    expect(await screen.findByText(/Choose at least one locale/)).toBeTruthy();
+    expect(await screen.findByText(/Choose at least one language/)).toBeTruthy();
     expect(updateSettingsMock).not.toHaveBeenCalled();
   });
 

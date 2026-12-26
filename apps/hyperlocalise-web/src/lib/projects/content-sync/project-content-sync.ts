@@ -466,7 +466,11 @@ export async function deleteProjectContentSync(input: {
   }
   return db.transaction(async (tx) => {
     await lockContentSyncRuns(tx, sync.id);
-    await failStaleContentSyncRuns({ executor: tx, syncId: sync.id, now: input.now ?? new Date() });
+    await failStaleContentSyncRuns({
+      executor: tx,
+      syncIds: [sync.id],
+      now: input.now ?? new Date(),
+    });
     if (await hasRunningContentSyncRun(tx, sync.id)) {
       return err({ code: "content_sync_in_progress" as const });
     }
@@ -484,7 +488,7 @@ export async function listProjectContentSyncRuns(input: {
   // A run whose workflow died shows as failed at once instead of holding Sync now until the cron runs.
   await failStaleContentSyncRuns({
     executor: db,
-    syncId: input.syncId,
+    syncIds: [input.syncId],
     now: input.now ?? new Date(),
   });
   return db
@@ -498,6 +502,29 @@ export async function listProjectContentSyncRuns(input: {
     )
     .orderBy(desc(schema.projectContentSyncRuns.createdAt))
     .limit(input.limit);
+}
+
+/** The last run of each sync. A sync that never ran is left out. */
+export async function latestContentSyncRuns(input: {
+  organizationId: string;
+  syncIds: string[];
+  now?: Date;
+}): Promise<Map<string, ProjectContentSyncRunRow>> {
+  if (input.syncIds.length === 0) {
+    return new Map();
+  }
+  await failStaleContentSyncRuns({
+    executor: db,
+    syncIds: input.syncIds,
+    now: input.now ?? new Date(),
+  });
+  const runs = schema.projectContentSyncRuns;
+  const rows = await db
+    .selectDistinctOn([runs.syncId])
+    .from(runs)
+    .where(and(eq(runs.organizationId, input.organizationId), inArray(runs.syncId, input.syncIds)))
+    .orderBy(runs.syncId, desc(runs.createdAt));
+  return new Map(rows.map((run) => [run.syncId, run]));
 }
 
 /** When each sync last brought content in. A sync that never did is left out. */
@@ -529,7 +556,7 @@ export async function lastSyncedTimes(input: {
 
 async function failStaleContentSyncRuns(input: {
   executor: DatabaseTransaction | typeof db;
-  syncId?: string;
+  syncIds?: string[];
   now: Date;
 }) {
   const cutoff = new Date(input.now.getTime() - STALE_CONTENT_SYNC_RUN_MS);
@@ -537,8 +564,8 @@ async function failStaleContentSyncRuns(input: {
     eq(schema.projectContentSyncRuns.status, "running"),
     lt(schema.projectContentSyncRuns.startedAt, cutoff),
   ];
-  if (input.syncId) {
-    filters.push(eq(schema.projectContentSyncRuns.syncId, input.syncId));
+  if (input.syncIds) {
+    filters.push(inArray(schema.projectContentSyncRuns.syncId, input.syncIds));
   }
   const failed = await input.executor
     .update(schema.projectContentSyncRuns)
@@ -614,7 +641,7 @@ export async function claimProjectContentSyncRun(input: {
   const now = input.now ?? new Date();
   return db.transaction(async (tx) => {
     await lockContentSyncRuns(tx, input.sync.id);
-    await failStaleContentSyncRuns({ executor: tx, syncId: input.sync.id, now });
+    await failStaleContentSyncRuns({ executor: tx, syncIds: [input.sync.id], now });
     if (await hasRunningContentSyncRun(tx, input.sync.id)) {
       if (input.trigger === "push") {
         await setPushWaiting(tx, input.sync.id, now);

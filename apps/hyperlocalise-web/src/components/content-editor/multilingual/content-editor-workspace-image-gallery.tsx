@@ -18,6 +18,7 @@ import { useIntl } from "react-intl";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { useContentEditorSegmentTarget } from "@/components/content-editor/project-file/use-content-editor-segment-target";
 import { isCatImageFileSegment } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
+import { useAiActionCost } from "@/components/ai-cost/use-ai-action-cost";
 import { ContentEditorMultilingualImageGallery } from "@/packages/content-editor/translating-images/image-gallery";
 import {
   ContentEditorLocaleImageCard,
@@ -42,7 +43,7 @@ export function ContentEditorWorkspaceImageGallery({
   ...props
 }: Omit<
   ComponentProps<typeof ContentEditorMultilingualImageGallery>,
-  "config" | "loadImage" | "renderImage"
+  "config" | "loadImage" | "renderImage" | "aiCost"
 > & { config: ContentEditorMultilingualConfig }) {
   const images = useMemo(
     () =>
@@ -54,9 +55,15 @@ export function ContentEditorWorkspaceImageGallery({
       ),
     [segments],
   );
+  const makesImages =
+    config.canEdit !== false &&
+    images.length > 0 &&
+    Boolean(config.onRegenerateImage ?? config.onEditImage);
+  const aiCost = useAiActionCost("image", { enabled: makesImages });
   return (
     <ContentEditorMultilingualImageGallery
       {...props}
+      aiCost={aiCost}
       config={config}
       segments={images}
       loadImage={loadImage}

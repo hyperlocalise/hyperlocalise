@@ -144,7 +144,7 @@ export const LoadError: Story = {
 
 export const FilterByStatus: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Paused 1" }));
+    await userEvent.click(await canvas.findByRole("radio", { name: "Paused 1" }));
     await expect(await canvas.findByText("Manual release checklist")).toBeInTheDocument();
     await expect(canvas.queryByText("Weekly translation sync")).not.toBeInTheDocument();
   },

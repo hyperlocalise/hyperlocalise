@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { randomUUID } from "node:crypto";
+
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Page, Response } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -20,9 +22,11 @@ import { jobActionsMessages } from "@/packages/jobs/completing-jobs/job-actions.
 import { fileMoveDialogMessages } from "@/packages/files/changing-files/file-move-dialog.messages";
 import { projectFileTreeContextMenuMessages } from "@/packages/files/browsing-files/project-file-tree-context-menu.messages";
 import { db, schema } from "@/lib/database/client";
+import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
 import { ensureDefaultWorkspaceTeam } from "@/lib/teams/default-workspace-team";
 
+import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -44,6 +48,7 @@ import {
   submitCreateJob,
   switchTo,
 } from "../helpers/job-template-fixture";
+import { FILE_JOB_WORK, PIPELINE_RUN } from "../helpers/file-job-fixture";
 import {
   chooseFileAction,
   fileRow,
@@ -53,6 +58,7 @@ import {
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
 import { expectFailure } from "../helpers/failure-notice";
+import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const PAGE_TIMEOUT_MS = 60_000;
 /** Time for a click to reach the database. */
@@ -309,6 +315,57 @@ describe("creating a job from files with steps picked by hand", () => {
       expect(new Set(notices.map(({ recipientUserId }) => recipientUserId))).toEqual(
         new Set([proofreader.userId]),
       );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey start.brief
+  it.each([
+    { engine: "the workflow", pipeline: false },
+    { engine: "the queued pipeline", pipeline: true },
+  ])(
+    "tells the AI what a job on $engine is about, in that job only",
+    async ({ pipeline }) => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      if (pipeline) {
+        await enableWorkspaceFlag(admin, WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG);
+      }
+      const project = await provisionNativeProjectFixture(admin, "Create job brief E2E", {
+        targetLocales: ["fr-FR"],
+      });
+      await uploadSources(page, project, [CHECKOUT, SHIPPING]);
+      const brief = `Buttons of a till in a flower shop, ${randomUUID().slice(0, 8)}`;
+
+      for (const { name, description } of [
+        { name: CHECKOUT.name, description: brief },
+        { name: SHIPPING.name, description: null },
+      ]) {
+        const dialog = await openCreateJobDialog(page, project, [name]);
+        await fillTitle(dialog, `Translate ${name}`);
+        if (description) {
+          await dialog
+            .getByRole("textbox", {
+              name: uiText(createJobDialogMessages.descriptionLabel),
+              exact: true,
+            })
+            .fill(description);
+        }
+        await submitCreateJob(dialog);
+        await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
+      }
+      await vi.waitFor(async () => {
+        const statuses = (await readJobs(project.projectId)).map(({ status }) => status);
+        expect(statuses).toEqual(["succeeded", "succeeded"]);
+      }, FILE_JOB_WORK);
+
+      const runs = await db
+        .select({ runId: schema.jobs.workflowRunId })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.projectId, project.projectId));
+      expect(runs.map(({ runId }) => PIPELINE_RUN.test(runId ?? ""))).toEqual([pipeline, pipeline]);
+      expect(await aiRequestsWithText(brief, "Pay now")).not.toEqual([]);
+      expect(await aiRequestsWithText(brief, "Ship today")).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

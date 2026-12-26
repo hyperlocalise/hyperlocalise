@@ -39,6 +39,8 @@ const displayClassNames = {
   flex: "flex",
   "inline-flex": "inline-flex",
   grid: "grid",
+  /** Takes no part in the layout, as if only its children were there. */
+  contents: "contents",
   none: "hidden",
 } as const;
 
@@ -68,9 +70,11 @@ const heightClassNames = {
 const maxWidthClassNames = {
   step: "max-w-[460px]",
   form: "max-w-xl",
+  setup: "max-w-[40rem]",
   article: "max-w-3xl",
   detail: "max-w-4xl",
   wide: "max-w-5xl",
+  report: "max-w-[70rem]",
   page: "max-w-7xl",
   workspace: "max-w-[96rem]",
   document: "max-w-[46rem]",
@@ -121,6 +125,7 @@ const backgroundClassNames = {
   positive: "bg-success-muted",
   warn: "bg-warning-muted",
   critical: "bg-destructive-muted",
+  field: "bg-input/30",
   transparent: "bg-transparent",
 } as const;
 
@@ -138,6 +143,7 @@ const borderToneClassNames = {
   faint: "border-border-faint",
   critical: "border-destructive",
   primary: "border-primary-border",
+  field: "border-input",
 } as const;
 
 const borderRadiusClassNames = {
@@ -293,7 +299,10 @@ export type BoxProps = LayoutProps & {
   width?: BoxSize;
   /** `list` is for a list in a dialog that scrolls and measures itself, such as a tree of files. */
   height?: keyof typeof heightClassNames;
-  /** `info`, `positive`, `warn` and `critical` are the tints behind a status, `primary` a selection. */
+  /**
+   * `info`, `positive`, `warn` and `critical` are the tints behind a status, `primary` a selection.
+   * `field` looks like an `Input`, with the `field` border, for a value made of several parts.
+   */
   background?: BoxBackground;
   border?: BoxBorder;
   /** `faint` is for dividers and cards inside another bordered area, `critical` for invalid input,
@@ -306,7 +315,7 @@ export type BoxProps = LayoutProps & {
   /** Stacks a flex row vertically below this breakpoint, for a row that is also a card. */
   collapseBelow?: LayoutBreakpoint;
   /** Leaves the box out below this breakpoint. */
-  hideBelow?: LayoutBreakpoint;
+  hideBelow?: LayoutBreakpoint | "extraLarge";
   /** Leaves the box out from this breakpoint up. */
   hideAbove?: LayoutBreakpoint;
   /** Moves the box to the end of its flex row, and keeps it there when the row wraps. */

@@ -33,7 +33,7 @@ const FOUNDATION = [
   // Which regions and clusters the products we connect to have.
   /^src\/lib\/(braze|customer-io|iterable|storyblok)\/constants$/,
   /^src\/lib\/sanity\/auth-mode$/,
-  /^src\/components\/settings\/settings-(item|section)$/,
+  /^src\/components\/settings\/settings-(item|menu|section)$/,
   // A command to copy, which uses only the design system.
   /^src\/components\/ai-elements\/snippet$/,
   /^src\/components\/role-icons\/role-icons$/,

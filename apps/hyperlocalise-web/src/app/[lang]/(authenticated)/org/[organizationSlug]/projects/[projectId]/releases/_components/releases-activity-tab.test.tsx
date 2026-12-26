@@ -110,7 +110,7 @@ describe("ReleasesActivityTab", () => {
   it("shows who did what, with links to the release, distribution and experiment", async () => {
     activityMock.mockResolvedValue(page([RELEASED, MOVED, EXPERIMENT]));
     renderTab();
-    expect(await screen.findByText("4 translations changed · 2 locales")).toBeTruthy();
+    expect(await screen.findByText("4 translations changed · 2 languages")).toBeTruthy();
     expect(screen.getByText("From Hyperlocalise CDN to Own bucket")).toBeTruthy();
     expect(screen.getByText("Unknown member")).toBeTruthy();
     expect(screen.getByText("Times in UTC")).toBeTruthy();
@@ -123,8 +123,8 @@ describe("ReleasesActivityTab", () => {
   it("offers the experiments filter only to members who can read them", async () => {
     activityMock.mockResolvedValue(page([RELEASED], { experimentsIncluded: false }));
     renderTab();
-    expect(await screen.findByRole("button", { name: "Publishing" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Experiments" })).toBeNull();
+    expect(await screen.findByRole("radio", { name: "Publishing" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "Experiments" })).toBeNull();
   });
 
   it("filters on the server and can clear filters that match nothing", async () => {
@@ -134,11 +134,11 @@ describe("ReleasesActivityTab", () => {
     );
     const user = userEvent.setup();
     renderTab();
-    await screen.findByText("4 translations changed · 2 locales");
+    await screen.findByText("4 translations changed · 2 languages");
     expect(activityMock.mock.lastCall?.[0].query.distributionId).toBe("dist_1");
-    await user.click(screen.getByRole("button", { name: "Distributions" }));
+    await user.click(screen.getByRole("radio", { name: "Distributions" }));
     await user.click(await screen.findByRole("button", { name: "Clear filters" }));
-    expect(await screen.findByText("4 translations changed · 2 locales")).toBeTruthy();
+    expect(await screen.findByText("4 translations changed · 2 languages")).toBeTruthy();
     expect(activityMock.mock.lastCall?.[0].query).not.toHaveProperty("distributionId");
   });
 
@@ -154,7 +154,7 @@ describe("ReleasesActivityTab", () => {
     renderTab();
     await user.click(await screen.findByRole("button", { name: "Load older activity" }));
     expect(await screen.findByText("Couldn't load older activity.")).toBeTruthy();
-    expect(screen.getByText("4 translations changed · 2 locales")).toBeTruthy();
+    expect(screen.getByText("4 translations changed · 2 languages")).toBeTruthy();
     olderFails = false;
     await user.click(screen.getByRole("button", { name: "Load older activity" }));
     expect(await screen.findByText("From Hyperlocalise CDN to Own bucket")).toBeTruthy();

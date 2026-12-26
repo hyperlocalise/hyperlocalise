@@ -34,9 +34,8 @@ export const aiSwitchMessages = defineMessages({
     description: "What switching AI off does for the projects of a team, under the switch",
   },
   projectDescription: {
-    defaultMessage:
-      "When this is off, nothing in this project is sent to AI models, or to DeepL, Google Translate or Lara. Translation memory, glossaries, checks and people's work go on as before.",
-    id: "lF9rn4Jtwy",
+    defaultMessage: "Off, nothing in this project goes to AI or machine translation.",
+    id: "ofeSn8xadp",
     description: "What switching AI off does for one project, under the switch",
   },
   offForWorkspace: {

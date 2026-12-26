@@ -39,6 +39,7 @@ import {
   ArrowUUpLeftIcon,
   CaretRightIcon,
   CheckCircleIcon,
+  EnvelopeIcon,
   EyeSlashIcon,
   GlobeIcon,
   KeyIcon,
@@ -140,6 +141,7 @@ const eventActions = {
   job_released: messages.jobReleasedAction,
   job_accepted: messages.jobAcceptedAction,
   job_declined: messages.jobDeclinedAction,
+  job_reference_file_opened: messages.jobReferenceFileOpenedAction,
   automation_created: messages.automationCreatedAction,
   automation_deleted: messages.automationDeletedAction,
   automation_run_started: messages.automationRunStartedAction,
@@ -191,6 +193,7 @@ const eventActions = {
   webhook_endpoint_updated: messages.webhookEndpointUpdatedAction,
   webhook_endpoint_deleted: messages.webhookEndpointDeletedAction,
   webhook_endpoint_secret_rotated: messages.webhookEndpointSecretRotatedAction,
+  notification_email_updated: messages.notificationEmailUpdatedAction,
   cdn_destination_created: messages.cdnDestinationCreatedAction,
   cdn_destination_updated: messages.cdnDestinationUpdatedAction,
   cdn_destination_deleted: messages.cdnDestinationDeletedAction,
@@ -323,6 +326,9 @@ function activityVisual(eventType: ImplementedActivityEventType): ActivityVisual
   if (eventType.startsWith("guideline_")) {
     return { icon: GuidelineIcon, tone: "info" };
   }
+  if (eventType.startsWith("notification_email_")) {
+    return { icon: EnvelopeIcon, tone: "info" };
+  }
   if (
     eventType.startsWith("webhook_endpoint_") ||
     eventType.startsWith("cdn_destination_") ||
@@ -417,7 +423,9 @@ function activityActionMessage({ eventType, payload }: ActivityLogItem): Message
   ) {
     return AI_SWITCH_ACTIONS[eventType][payload.aiDisabled ? "off" : "on"];
   }
-  return eventActions[eventType];
+  // A newer go-svc can send an event type that this web app doesn't know yet.
+  const known: Partial<Record<string, MessageDescriptor>> = eventActions;
+  return known[eventType] ?? messages.unknownEventAction;
 }
 
 function DetailRow({
@@ -432,7 +440,7 @@ function DetailRow({
   return (
     <div className="contents">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className={cn("min-w-0 break-all text-foreground", mono && "font-mono")}>{value}</dd>
+      <dd className={cn("min-w-0 wrap-anywhere text-foreground", mono && "font-mono")}>{value}</dd>
     </div>
   );
 }

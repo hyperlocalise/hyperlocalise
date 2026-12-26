@@ -601,6 +601,31 @@ func TestVendorEditorIsHeldToTheTask(t *testing.T) {
 		}
 		require.Equal(t, http.StatusOK, f.cat(http.MethodPost, "/visual-context", body(f.path, f.keyID)).Code)
 		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/visual-context", body(f.otherPath, f.otherKey)).Code)
+
+		mustLibraryBinding(t, f.scope, mustReadyVisualContextScreenshot(t, f.scope), f.otherKey, "manual")
+		rows := func(path, key string) string {
+			return `{"sourcePath":"` + path + `","externalStringIds":["` + key + `"]}`
+		}
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/visual-context/strings", rows(f.otherPath, f.otherKey)).Code)
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/visual-context/strings", rows("*", f.otherKey)).Code)
+		// Naming the task's file does not reach the screenshot of a string of another file.
+		rec := f.cat(http.MethodPost, "/visual-context/strings", rows(f.path, f.otherKey))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.JSONEq(t, `{"screenshots":[],"strings":[]}`, rec.Body.String())
+	})
+
+	t.Run("nearby strings", func(t *testing.T) {
+		rows := func(path, locale, key string) string {
+			return `{"sourcePath":"` + path + `","targetLocale":"` + locale + `","externalStringIds":["` + key + `"]}`
+		}
+		require.Equal(t, http.StatusOK, f.cat(http.MethodPost, "/queue/nearby", rows(f.path, "fr", f.keyID)).Code)
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/queue/nearby", rows(f.path, "de", f.keyID)).Code)
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/queue/nearby", rows(f.otherPath, "fr", f.otherKey)).Code)
+		require.Equal(t, http.StatusForbidden, f.cat(http.MethodPost, "/queue/nearby", rows("*", "fr", f.otherKey)).Code)
+		// Naming the task's file does not reach the strings around a string of another file.
+		rec := f.cat(http.MethodPost, "/queue/nearby", rows(f.path, "fr", f.otherKey))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.JSONEq(t, `{"nearby":[],"strings":[]}`, rec.Body.String())
 	})
 
 	t.Run("every other editor route refuses a vendor", func(t *testing.T) {
@@ -1086,7 +1111,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 	callers := map[string]bool{}
 	naming := map[string]bool{}
 	var opened []string
-	openRoute := regexp.MustCompile(`^\s*(?:routeAllowingVendor|taskRoute)\("([A-Z]+) "\+([a-zA-Z]+)(?:\+"([^"]*)")?`)
+	openRoute := regexp.MustCompile(`^\s*(?:routeAllowingVendor|taskRoute|taskRouteWithLimits)\("([A-Z]+) "\+([a-zA-Z]+)(?:\+"([^"]*)")?`)
 	for _, file := range files {
 		if strings.HasSuffix(file, "_test.go") {
 			continue
@@ -1141,7 +1166,10 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"project-job-create.go", "project-jobs.go",
 		// A declined task's notice leaves out localization managers who are vendors.
 		"project-org-job-answers.go",
-		"project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
+		"project-org-job-bulk.go",
+		// Nobody can give a quality check to a vendor.
+		"project-quality-sample.go",
+		"team-handlers.go", "vendor-access.go",
 		"vendor-team-members.go",
 	}, keys(naming), "vendor teams are read only where a vendor is refused or held to a task, and by the team rules")
 	// The two helpers above are the only ways a route is opened: nothing else may ask a wrapper
@@ -1176,6 +1204,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 
 	sort.Strings(opened)
 	require.Equal(t, []string{
+		// Leave a comment thread of the task, so that its replies are no longer news.
+		"DELETE cat/comments/{commentId}/follow",
 		// A vendor team's manager removing someone they brought in (vendor-team-members.go).
 		"DELETE vendorTeamMembers/{workosUserId}",
 		// The editor, held to the file and languages of an open task the person owns.
@@ -1186,6 +1216,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// Where the next untranslated string of that queue is.
 		"GET cat/queue/next-untranslated",
 		"GET cat/segments/{externalStringId}/comments",
+		// Which of those comment threads the person follows.
+		"GET cat/segments/{externalStringId}/comments/following",
 		// The person's own questions about a string of the task, and the answers.
 		"GET cat/segments/{externalStringId}/questions",
 		"GET cat/segments/{externalStringId}/revisions",
@@ -1198,13 +1230,22 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"GET orgRoutePrefix/jobs",
 		"GET orgRoutePrefix/jobs/{jobId}",
 		// Who a vendor team's manager can hand a task of the team to.
-		"GET orgRoutePrefix/jobs/{jobId}/assignable-owners", "GET orgRoutePrefix/jobs/{jobId}/reference-files",
+		"GET orgRoutePrefix/jobs/{jobId}/assignable-owners",
+		// The errors a quality check marked in the person's own task, once it is open again.
+		"GET orgRoutePrefix/jobs/{jobId}/quality-sample",
+		"GET orgRoutePrefix/jobs/{jobId}/quality-samples",
+		"GET orgRoutePrefix/jobs/{jobId}/reference-files",
 		"GET orgRoutePrefix/jobs/{jobId}/reference-files/{fileId}/download-url",
 		// A vendor team's manager listing their own team's people.
 		"GET vendorTeamMembers",
 		"POST cat/comments",
+		"POST cat/comments/images",
+		// Speak a translation of the task and get it back as text. Nothing is written.
+		"POST cat/dictation",
 		// Undo of the person's own operation, when every string it wrote is in the task.
 		"POST cat/operations/{operationId}/undo",
+		// The strings before and after strings of the task's file.
+		"POST cat/queue/nearby",
 		"POST cat/replace",
 		"POST cat/replace/preview",
 		// Ask a question about a string of the task.
@@ -1215,6 +1256,7 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST cat/targets",
 		"POST cat/translations",
 		"POST cat/visual-context",
+		"POST cat/visual-context/strings",
 		"POST m/leave",
 		// Claim a task given to a group the vendor is in, or give back one they claimed
 		// (project-org-job-tasks.go).
@@ -1228,6 +1270,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST orgRoutePrefix/jobs/{jobId}/release",
 		// A vendor team's manager inviting a translator or reviewer into their team.
 		"POST vendorTeamMembers",
+		// Follow a comment thread of the task without writing in it.
+		"PUT cat/comments/{commentId}/follow",
 	}, opened, "the routes a vendor may call")
 }
 

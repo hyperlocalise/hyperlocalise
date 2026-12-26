@@ -27,8 +27,8 @@ export const jobCatPageContentMessages = defineMessages({
   },
   unableToLoadTaskFiles: {
     defaultMessage: "Couldn't load this job's files. Refresh the page to try again.",
-    id: "zBNuwOTP+A",
-    description: "Fallback error when job CAT task files fail to load",
+    id: "Tlb/9a7Qhx",
+    description: "Fallback error when job CAT job files fail to load",
   },
   noTargetLocaleSpecified: {
     defaultMessage: "This job has no target language.",
@@ -56,8 +56,8 @@ export const jobCatPageContentMessages = defineMessages({
     description: "Empty state when a provider job CAT file has no target locale",
   },
   projectMissingSourceLocale: {
-    defaultMessage: "This project does not have a source locale.",
-    id: "DQ07Hv8A9f",
+    defaultMessage: "This project does not have a source language.",
+    id: "HG7/NQ/M4Y",
     description: "Error when the project has no configured source locale for CAT",
   },
   repositoriesLoadFailed: {
@@ -90,8 +90,8 @@ export const jobCatPageContentMessages = defineMessages({
   },
   fileFormatFallback: {
     defaultMessage: "file",
-    id: "B9aG0nitRg",
-    description: "Fallback label when a provider task file has no format metadata",
+    id: "2/E6FJiCVh",
+    description: "Fallback label when a provider job file has no format metadata",
   },
   backToJob: {
     defaultMessage: "Back to job",

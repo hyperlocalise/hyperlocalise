@@ -16,14 +16,13 @@ import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { slackIntegrationRowMessages } from "@/packages/integrations/connecting-conversations/slack-integration-row.messages";
 import { slackConnectChannelPurpose } from "@/lib/agents/slack/connect-channel-name";
 
 import { e2eUrl } from "../constants";
 import { waitForDone } from "./done-mark";
 import type { EmulatorIdentity } from "./emulator-identity";
-import { openIntegrations } from "./pipes-fixture";
+import { openIntegrations, serviceRow } from "./pipes-fixture";
 import { uiText } from "./ui-text";
 
 /** docker/slack-mock-e2e/server.mjs, published on the host: Slack itself, and the test controls. */
@@ -56,6 +55,8 @@ export type SlackMessage = {
   text: string;
   ts: string;
   files?: { name: string; url_private: string }[];
+  /** Rich text, such as the updates that the app sends to one person. */
+  blocks?: unknown[];
 };
 
 /** A file that a person adds to a message. */
@@ -100,16 +101,9 @@ async function callSlack<T>(person: SlackPerson, method: string, body: Record<st
   return result;
 }
 
-/** Slack's row on the Integrations page, with the button that connects it and the one that opens it. */
+/** Slack on the Integrations page, see `serviceRow`. */
 export function slackRow(page: Page) {
-  const row = page
-    .getByTestId("integration-row")
-    .filter({ has: page.getByText(uiText(slackIntegrationRowMessages.name), { exact: true }) });
-  return {
-    row,
-    connect: row.getByRole("button", { name: uiText(integrationRowMessages.connect) }),
-    manage: row.getByRole("button", { name: uiText(integrationRowMessages.manage) }),
-  };
+  return serviceRow(page, uiText(slackIntegrationRowMessages.name));
 }
 
 /**
@@ -141,10 +135,12 @@ export async function connectSlack(
   }
 }
 
-/** Turns the bot off with the button on the Integrations page, which `connectSlack` left open. */
+/** Turns the bot off with the switch on the Integrations page, which `connectSlack` left open. */
 export async function disableSlack(page: Page) {
   await slackRow(page)
-    .row.getByRole("button", { name: uiText(slackIntegrationRowMessages.disable), exact: true })
+    .settings.getByRole("switch", {
+      name: uiText(slackIntegrationRowMessages.enableSlackAgentAriaLabel),
+    })
     .click({ timeout: UI_TIMEOUT });
   await waitForDone(page, doneMarkMessages.saved);
 }
@@ -187,6 +183,18 @@ export async function readSlackChannel(person: SlackPerson, channelId: string) {
     { channel: channelId },
   );
   return messages.toReversed();
+}
+
+/** The direct messages of this person, oldest first. They see no one else's. */
+export async function readSlackDirectMessages(person: SlackPerson) {
+  const { channels } = await callSlack<{ channels: { id: string }[] }>(
+    person,
+    "conversations.list",
+    { types: "im" },
+  );
+  const messages: SlackMessage[] = [];
+  for (const { id } of channels) messages.push(...(await readSlackChannel(person, id)));
+  return messages.toSorted((a, b) => Number(a.ts) - Number(b.ts));
 }
 
 /** Posts files with a message as this person, as Slack's apps do, and returns its `ts`. */

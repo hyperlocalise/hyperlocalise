@@ -1,0 +1,9 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "workosflags",
+    srcs = ["flags.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/workosflags",
+    visibility = ["//:__subpackages__"],
+    deps = ["@com_github_workos_workos_go_v11//:workos-go"],
+)

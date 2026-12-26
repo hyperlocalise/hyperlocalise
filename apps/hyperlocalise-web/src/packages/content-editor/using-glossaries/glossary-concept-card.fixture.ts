@@ -16,10 +16,12 @@ export const matchedGlossaryConceptFixture: ContentEditorGlossaryConcept = {
   id: "concept-reseller",
   glossaryId: "glossary-partner",
   glossaryName: "Partner Program",
+  glossaryIcon: { type: "icon", name: "storefront", color: "peach" },
   glossaryUrl: "/org/acme/glossaries/glossary-partner",
   conceptUrl: "/org/acme/glossaries/glossary-partner/concepts/concept-reseller",
   primaryTerm: "Reseller",
   definition: "A company or individual authorized to resell our product.",
+  note: "Never use it for a customer who buys for their own team.",
   translatable: true,
   sourceTerms: [
     {
@@ -37,6 +39,7 @@ export const matchedGlossaryConceptFixture: ContentEditorGlossaryConcept = {
       text: "Đại lý",
       status: "preferred",
       preferred: true,
+      note: "Lower case in the middle of a sentence.",
     },
     {
       id: "reseller-vi-alternate",
@@ -52,6 +55,7 @@ export const untranslatableGlossaryConceptFixture: ContentEditorGlossaryConcept 
   id: "concept-brand",
   glossaryId: "glossary-brand",
   glossaryName: "Brand terms",
+  glossaryIcon: { type: "emoji", emoji: "🎨", color: "blush" },
   glossaryUrl: "/org/acme/glossaries/glossary-brand",
   conceptUrl: "/org/acme/glossaries/glossary-brand/concepts/concept-brand",
   primaryTerm: "Hyperlocalise",

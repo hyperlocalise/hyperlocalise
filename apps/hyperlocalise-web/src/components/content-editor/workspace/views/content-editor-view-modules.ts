@@ -23,6 +23,7 @@ export const CONTENT_EDITOR_VIEW_MODULES: Record<
   () => Promise<ContentEditorViewModule>
 > = {
   files: () => import("./surfaces/content-editor-files-view"),
+  "reference-files": () => import("./tools/content-editor-reference-files-view"),
   strings: () => import("./surfaces/content-editor-strings-view"),
   segment: () => import("./surfaces/content-editor-segment-view"),
   grid: () => import("./surfaces/content-editor-grid-view"),
@@ -34,6 +35,9 @@ export const CONTENT_EDITOR_VIEW_MODULES: Record<
   source: () => import("./tools/content-editor-source-view"),
   qa: () => import("./tools/content-editor-qa-view"),
   comments: () => import("./tools/content-editor-comments-view"),
+  queries: () => import("./tools/content-editor-queries-view"),
+  guideline: () => import("./tools/content-editor-guideline-view"),
+  "style-guide": () => import("./tools/content-editor-style-guide-view"),
   glossary: () => import("./tools/content-editor-glossary-view"),
   unicode: () => import("./tools/content-editor-unicode-view"),
   activity: () => import("./tools/content-editor-activity-view"),

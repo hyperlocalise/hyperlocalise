@@ -17,7 +17,6 @@ import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel.messages";
-import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 
 import { e2eUrl } from "../constants";
 import { loginAsAdmin } from "../fixtures/browser";
@@ -34,7 +33,7 @@ import {
 import type { EmulatorIdentity } from "./emulator-identity";
 import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issue-sheet-fixture";
 import { gatewayRequests } from "./mock-gateway";
-import { openIntegrations } from "./pipes-fixture";
+import { openIntegrations, serviceRow } from "./pipes-fixture";
 import { uiText } from "./ui-text";
 
 /** The test controls of docker/gitlab-mock-e2e/server.mjs, published on the host. */
@@ -187,16 +186,12 @@ export async function gitlabWrites({ token }: GitLabAccount) {
 /** Connects the workspace to GitLab.com on the Integrations page, as an admin does. */
 export async function connectGitLab(page: Page, identity: EmulatorIdentity, gitlab: GitLabAccount) {
   await openIntegrations(page, identity);
-  const row = page
-    .getByTestId("integration-row")
-    .filter({ has: page.getByText(uiText(connectionMessages.name), { exact: true }) });
-  await row
-    .getByRole("button", { name: uiText(integrationRowMessages.connect), exact: true })
-    .click({ timeout: UI_TIMEOUT });
-  await row
+  const { connect, settings } = serviceRow(page, uiText(connectionMessages.name));
+  await connect.click({ timeout: UI_TIMEOUT });
+  await settings
     .getByRole("button", { name: uiText(connectionMessages.addConnection), exact: true })
     .click();
-  const form = row.getByRole("form", { name: uiText(connectionMessages.addConnection) });
+  const form = settings.getByRole("form", { name: uiText(connectionMessages.addConnection) });
   await form
     .getByRole("textbox", { name: uiText(connectionMessages.nameLabel), exact: true })
     .fill("Storefront repositories");
@@ -207,7 +202,7 @@ export async function connectGitLab(page: Page, identity: EmulatorIdentity, gitl
   // A password field has no role.
   await form.getByLabel(uiText(connectionMessages.tokenLabel), { exact: true }).fill(gitlab.token);
   await form.getByRole("button", { name: uiText(connectionMessages.save), exact: true }).click();
-  await row
+  await settings
     .getByText(
       uiText(connectionMessages.connectedDescription, {
         serverUrl: GITLAB_URL,

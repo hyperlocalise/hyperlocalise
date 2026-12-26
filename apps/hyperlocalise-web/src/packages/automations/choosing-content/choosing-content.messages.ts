@@ -16,19 +16,19 @@ import { defineMessages } from "react-intl";
 
 export const choosingContentMessages = defineMessages({
   sourceLocale: {
-    defaultMessage: "Source locale",
-    id: "H3GCPPhLAU",
+    defaultMessage: "Source language",
+    id: "T48qd6jrTA",
     description: "Label of the dropdown that picks the language the original copy is written in",
   },
   chooseSourceLocale: {
-    defaultMessage: "Choose a source locale",
-    id: "lB+REo9iDa",
+    defaultMessage: "Choose a source language",
+    id: "GQ8E4+AeD7",
     description: "Placeholder of the source language dropdown",
   },
-  loadingLibrary: {
-    defaultMessage: "Loading library…",
-    id: "vrhuB9e495",
-    description: "Shown while a list of marketing content loads",
+  loading: {
+    defaultMessage: "Loading…",
+    id: "IgMElkDQIO",
+    description: "Stands beside a list's name, such as Folders, while the list loads",
   },
   search: {
     defaultMessage: "Search",
@@ -200,20 +200,58 @@ export const choosingContentMessages = defineMessages({
     id: "KWLOG1feIp",
     description: "Group of Mailchimp templates in a content tree",
   },
+  translations: {
+    defaultMessage: "Translations",
+    id: "ohjI/3FKeG",
+    description:
+      "Names the list that shows which language of a content system each project language goes to",
+  },
+  whatComesIn: {
+    defaultMessage: "What comes in",
+    id: "xOakxjFRvq",
+    description:
+      "Title above the settings that say which content an automation brings into the project",
+  },
+  languagesTitle: {
+    defaultMessage: "Languages",
+    id: "hQBlzx6vL3",
+    description: "Title above the source language and the matched languages of an automation tool",
+  },
+  whenTranslationExists: {
+    defaultMessage: "When a translation exists",
+    id: "n6ncJ73hcQ",
+    description:
+      "Title above the settings that say whether a translation that is already there is replaced",
+  },
+  sendingBack: {
+    defaultMessage: "Sending back",
+    id: "ESMSJNArQ7",
+    description: "Names the checkboxes about writing translations into the connected service",
+  },
+  drafts: {
+    defaultMessage: "Drafts",
+    id: "Fip2Do3KTV",
+    description: "Names the checkbox that also brings in content that is not published yet",
+  },
+  existingTranslations: {
+    defaultMessage: "Existing translations",
+    id: "RbjwqJDGlo",
+    description: "Names what happens to translations that a connected tool already has",
+  },
   policySeedEmpty: {
-    defaultMessage: "Only empty locales",
-    id: "PK2/olZEb+",
+    defaultMessage: "Only empty languages",
+    id: "i5DLXs4qms",
     description: "Choice about existing translations: import them only where the project has none",
   },
   policyRefreshImported: {
-    defaultMessage: "Refresh imported locales",
-    id: "2BX08B4gB1",
+    defaultMessage: "Refresh imported languages",
+    id: "8hxXGhmzMy",
     description:
       "Choice about existing translations: also update the ones that came from the connected tool",
   },
   policyOverwriteAll: {
-    defaultMessage: "Overwrite all locales",
-    id: "U3WV6ppGKo",
+    defaultMessage: "Overwrite all languages",
+    id: "RnUxavgBSo",
     description: "Choice about existing translations: replace what the project has",
   },
 });

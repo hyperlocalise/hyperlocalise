@@ -45,6 +45,12 @@ describe("OperationProgress", () => {
     vi.useRealTimers();
   });
 
+  it("shows bytes as sizes with the percent", () => {
+    renderProgress({ completed: 512 * 1024, total: 2 * 1024 * 1024, unit: "bytes" });
+    pass(OPERATION_PROGRESS_DELAY_MS);
+    expect(screen.getByText("512 KB of 2 MB · 25%")).toBeInTheDocument();
+  });
+
   it("names the work at once and holds the count back so quick work does not flash", () => {
     renderProgress({ completed: 12, total: 50 });
 

@@ -10,6 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProjectIconPicker } from "@/packages/projects/choosing-project-icons/project-icon-picker";
+import { ProjectIconTile } from "@/packages/projects/choosing-project-icons/project-icon-tile";
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { Fragment, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { ArrowLeftIcon, PlusIcon } from "@phosphor-icons/react";
 import { isComposing } from "@ui-sdk/core";
@@ -43,7 +46,7 @@ export type GlossaryHeaderProject = {
 export type GlossaryLinkContent = { className: string; children: ReactNode };
 
 const projectChipClassName =
-  "inline-flex h-7 items-center rounded-full border border-border bg-muted-faint px-2.5 text-xs font-medium hover:underline";
+  "relative touch-area inline-flex h-7 items-center rounded-full border border-border bg-muted-faint px-2.5 text-xs font-medium hover:underline";
 
 /** A glossary's name, languages and projects, above its tabs. */
 export function GlossaryHeader({
@@ -59,10 +62,15 @@ export function GlossaryHeader({
   projectsMark,
   renderProjectLink,
   onRename,
+  onIconChange,
   onManageProjects,
 }: {
   glossary: {
     name: string;
+    /** The icon picked for it, or its automatic one. */
+    icon: ProjectIcon;
+    /** Whether someone picked the icon, so it can go back to the automatic one. */
+    hasCustomIcon: boolean;
     description: string;
     /** Left out when no language is marked as the source. */
     sourceLocale?: string;
@@ -89,9 +97,20 @@ export function GlossaryHeader({
   renderProjectLink: (project: GlossaryHeaderProject, content: GlossaryLinkContent) => ReactNode;
   /** Rejects when the name can't be saved, with the reason. */
   onRename: (name: string) => Promise<void>;
+  /** Saves at once. Null goes back to the automatic icon. Rejects when it can't be saved. */
+  onIconChange: (icon: ProjectIcon | null) => Promise<void>;
   onManageProjects: () => void;
 }) {
   const intl = useIntl();
+  const iconFailure = useFailureNotice();
+  const saveIcon = async (icon: ProjectIcon | null) => {
+    iconFailure.clear();
+    try {
+      await onIconChange(icon);
+    } catch (error) {
+      iconFailure.show(intl.formatMessage(messages.updateGlossaryIconFailed), error);
+    }
+  };
   const metaLine = [
     intl.formatMessage(messages.targetLanguageCount, { count: glossary.targetLanguageCount }),
     glossary.team,
@@ -110,10 +129,27 @@ export function GlossaryHeader({
           {canManage ? (
             <>
               <PageHeaderTitle visibility="shell">{glossary.name}</PageHeaderTitle>
-              <GlossaryNameField name={glossary.name} onRename={onRename} />
+              <GlossaryNameField
+                name={glossary.name}
+                icon={
+                  <ProjectIconPicker
+                    value={glossary.icon}
+                    isCustom={glossary.hasCustomIcon}
+                    onChange={(icon) => void saveIcon(icon)}
+                    onReset={() => void saveIcon(null)}
+                    size="sm"
+                    label={intl.formatMessage(messages.changeIcon)}
+                  />
+                }
+                onRename={onRename}
+              />
+              {iconFailure.notice}
             </>
           ) : (
-            <PageHeaderTitle visibility="visible">{glossary.name}</PageHeaderTitle>
+            <Row spacing="1u" alignY="center">
+              <ProjectIconTile icon={glossary.icon} />
+              <PageHeaderTitle visibility="visible">{glossary.name}</PageHeaderTitle>
+            </Row>
           )}
           {glossary.description ? (
             <Text maxWidth="48rem" size="small" tone="subtle">
@@ -189,9 +225,12 @@ export function GlossaryHeader({
 /** The name as its own field: Enter or leaving it saves, Escape puts the old name back. */
 function GlossaryNameField({
   name,
+  icon,
   onRename,
 }: {
   name: string;
+  /** Stands before the name. */
+  icon: ReactNode;
   onRename: (name: string) => Promise<void>;
 }) {
   const intl = useIntl();
@@ -225,6 +264,7 @@ function GlossaryNameField({
   return (
     <>
       <Row spacing="1u" alignY="center">
+        {icon}
         <Textarea
           value={draft}
           onChange={(event) => setDraft(event.currentTarget.value)}

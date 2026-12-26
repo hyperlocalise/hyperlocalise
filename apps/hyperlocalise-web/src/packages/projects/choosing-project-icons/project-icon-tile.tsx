@@ -312,6 +312,7 @@ export function ProjectIconGlyph({
 const TILE_SIZES = {
   /** Beside a line of text, such as in a menu. */
   "2xs": { tile: "size-4 rounded-sm", glyph: "size-2.5", emoji: "text-[0.5rem]" },
+  // oxlint-disable-next-line hyperlocalise/small-text -- An emoji, not text.
   xs: { tile: "size-5 rounded-md", glyph: "size-3", emoji: "text-2xs" },
   sm: { tile: "size-8 rounded-lg", glyph: "size-4.5", emoji: "text-base" },
   md: { tile: "size-10 rounded-xl", glyph: "size-5.5", emoji: "text-xl" },

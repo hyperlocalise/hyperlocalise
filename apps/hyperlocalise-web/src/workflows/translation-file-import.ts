@@ -17,7 +17,11 @@ import {
   inferSupportedSegmentedSpreadsheetTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
-import { isXliffFilename } from "@/lib/projects/files/bilingual-file-inspection";
+import {
+  isBilingualDocumentFilename,
+  isXliffFilename,
+} from "@/lib/projects/files/bilingual-file-inspection";
+import { readsExcelHeadersFooters } from "@/lib/projects/files/source-file-import-settings-schema";
 import { NOT_UTF8_REASON } from "@/lib/projects/files/text-file-encoding";
 import { isYamlFilename, yamlLocaleRootAliases } from "@/lib/projects/files/yaml-locale-root";
 import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state";
@@ -27,6 +31,7 @@ import {
   createSourceIngestSandboxStep,
   getProjectSourceLocaleStep,
   getStoredFileMetadataStep,
+  extractWorkbookWithHeadersFootersStep,
   loadSourceFileImportSettingsByPathStep,
   prepareSourceIngestSandboxStep,
   stopSourceIngestSandboxStep,
@@ -39,6 +44,7 @@ import {
   extractTranslationImportEntriesStep,
   extractOfficeTranslationImportEntriesStep,
   getSourceIngestReadinessStep,
+  importBilingualDocumentStep,
   importTranslationsFromEntriesStep,
   readXliffUnitKeyAliasesStep,
   readYamlSourceLocaleRootStep,
@@ -118,6 +124,23 @@ function recordState(event: TranslationFileImportEventData, state: TranslationFi
 }
 
 async function extractAndImport(event: TranslationFileImportEventData) {
+  const bilingualFilename = event.translationFilename ?? event.sourcePath;
+  if (isBilingualDocumentFilename(bilingualFilename)) {
+    const result = await importBilingualDocumentStep({
+      organizationId: event.organizationId,
+      projectId: event.projectId,
+      storedFileId: event.storedFileId,
+      filename: bilingualFilename,
+      sourcePath: event.sourcePath,
+      targetLocale: event.targetLocale,
+      actorUserId: event.actorUserId ?? null,
+      branchName: event.branchName,
+      status: event.importStatus ?? "needs_review",
+      ...(event.protections ? { protections: event.protections } : {}),
+    });
+    return recordImport(event, result);
+  }
+
   // An XLIFF upload names the source keys in its unit ids, so it is read as XLIFF even when
   // the source is JSON, YAML or another format. Anything else is read as the source format.
   const isXliffTranslation = Boolean(
@@ -140,6 +163,27 @@ async function extractAndImport(event: TranslationFileImportEventData) {
     return importAndRecord(event, entries);
   }
 
+  const importSettings = isXliffTranslation
+    ? null
+    : await loadSourceFileImportSettingsByPathStep({
+        organizationId: event.organizationId,
+        projectId: event.projectId,
+        sourcePath: event.sourcePath,
+        branchName: event.branchName,
+      });
+  if (importSettings && readsExcelHeadersFooters(parsePath, importSettings)) {
+    const workbookEntries = await extractWorkbookWithHeadersFootersStep({
+      organizationId: event.organizationId,
+      projectId: event.projectId,
+      storedFileId: event.storedFileId,
+      targetLocale: event.targetLocale,
+      importSettings,
+    });
+    const { entriesByStoredKey, hlEntriesPayloadToStringMap } =
+      await import("@/lib/projects/files/hl-entries");
+    return importAndRecord(event, entriesByStoredKey(hlEntriesPayloadToStringMap(workbookEntries)));
+  }
+
   let sandboxId: string | null = null;
 
   try {
@@ -160,14 +204,6 @@ async function extractAndImport(event: TranslationFileImportEventData) {
           projectId: event.projectId,
         })
       : null;
-    const importSettings = isXliffTranslation
-      ? null
-      : await loadSourceFileImportSettingsByPathStep({
-          organizationId: event.organizationId,
-          projectId: event.projectId,
-          sourcePath: event.sourcePath,
-          branchName: event.branchName,
-        });
     const importSettingsPath = await writeImportSettingsStep(
       sandboxId,
       event.sourcePath,
@@ -230,7 +266,13 @@ async function importAndRecord(
     ...(keyAliases ? { keyAliases } : {}),
     ...(event.protections ? { protections: event.protections } : {}),
   });
+  return recordImport(event, result);
+}
 
+async function recordImport(
+  event: TranslationFileImportEventData,
+  result: Awaited<ReturnType<typeof importTranslationsFromEntriesStep>>,
+) {
   await recordState(event, {
     status: "imported",
     imported: result.imported,

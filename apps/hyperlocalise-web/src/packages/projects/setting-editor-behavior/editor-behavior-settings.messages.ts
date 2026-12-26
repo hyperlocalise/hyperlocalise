@@ -16,14 +16,9 @@ import { defineMessages } from "react-intl";
 
 export const projectContentEditorBehaviorMessages = defineMessages({
   title: {
-    defaultMessage: "Translation & Content Editor behavior",
-    id: "/nKOFEgkYN",
+    defaultMessage: "Strings and delivery",
+    id: "i+e3rtdtYY",
     description: "Content Editor settings section title",
-  },
-  description: {
-    defaultMessage: "How strings are grouped, updated and delivered.",
-    id: "NFQV8kSZyf",
-    description: "Content Editor settings section description",
   },
   settingLabel: {
     defaultMessage: "Automatically merge identical strings",
@@ -31,9 +26,8 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     description: "Identical string merging setting label",
   },
   settingDescription: {
-    defaultMessage:
-      "Merge exact source-text duplicates into one string when the Content Editor refreshes. Translate it once to update every copy.",
-    id: "mRVnNMtRYk",
+    defaultMessage: "Translate repeated text once.",
+    id: "b4yioFtdm5",
     description: "Identical string merging setting description",
   },
   sourceChangeLabel: {
@@ -43,8 +37,8 @@ export const projectContentEditorBehaviorMessages = defineMessages({
       "Label of the setting for approved translations when a string's source text changes",
   },
   sourceChangeDescription: {
-    defaultMessage: "What happens to approved translations when a string's source text changes.",
-    id: "26D7HBTpAx",
+    defaultMessage: "What happens to approved translations.",
+    id: "uS+etatvSV",
     description: "Description of the setting for approved translations when source text changes",
   },
   sourceChangeStayApproved: {
@@ -63,9 +57,8 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     description: "Label of the setting for what a translation needs before it leaves the project",
   },
   deliveryDescription: {
-    defaultMessage:
-      "What a translation needs before downloads, syncs and releases send it. Each reviewer finishes a Proofread task on it.",
-    id: "l9IOleif50",
+    defaultMessage: "What downloads, syncs and releases wait for.",
+    id: "FveYw2IpC1",
     description: "Description of the setting for what a translation needs before it is delivered",
   },
   deliveryAny: {
@@ -146,8 +139,8 @@ export const projectContentEditorBehaviorMessages = defineMessages({
   },
   sourceReviewRequiredDescription: {
     defaultMessage:
-      "New and changed source text waits for an admin, localization manager or developer to approve it. AI, automations and translators can't translate it until then.",
-    id: "+pHHdcaRsj",
+      "Nothing is translated until an admin, manager or developer approves the source.",
+    id: "+OgNgZAjuB",
     description: "Description of the setting that makes source text wait for approval",
   },
   sourceTextEditableLabel: {
@@ -156,9 +149,8 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     description: "Source text editing setting label",
   },
   sourceTextEditableDescription: {
-    defaultMessage:
-      "Works for JSON, JSONC and ARB files. Uploads and syncs keep edits made in Hyperlocalise, and GitLab syncs send them back.",
-    id: "IpqFY41m31",
+    defaultMessage: "JSON, JSONC and ARB files only.",
+    id: "E7AbDqOnpm",
     description: "Source text editing setting description",
   },
   sourceTextEditableDisableTitle: {

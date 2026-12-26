@@ -184,7 +184,7 @@ function BranchSwitcher({
                       </Text>
                     ) : (
                       // oxlint-disable-next-line hyperlocalise/no-raw-html -- shows on the row under the pointer
-                      <span className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">
+                      <span className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100">
                         <Text tagName="span" size="xsmall" weight="medium" tone="info">
                           <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
                             <FormattedMessage {...messages.switchBranch} />

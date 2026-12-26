@@ -330,10 +330,10 @@ export const settingUpStepsMessages = defineMessages({
     description: "Retry non-idempotent acknowledgement checkbox",
   },
   translationAsSourceAnyProject: {
-    defaultMessage: "Send tasks from any project",
-    id: "6dIZQRvuRQ",
+    defaultMessage: "Send jobs from any project",
+    id: "NE2ciNkwdO",
     description:
-      "Checkbox on the Use translation as source step: accept a Job changed trigger with no project, so tasks of every project are sent",
+      "Checkbox on the Use translation as source step: accept a Job changed trigger with no project, so jobs of every project are sent",
   },
   switchExpression: {
     defaultMessage: "Expression",
@@ -591,6 +591,36 @@ export const settingUpStepsMessages = defineMessages({
     id: "nefEZhjUv2",
     description: "Project picker label on the content sync action",
   },
+  issueTracker: {
+    defaultMessage: "Create in",
+    id: "QNcO0IVV+f",
+    description:
+      "Label of the choice between Linear and Jira on a workflow step that creates a Linear or Jira issue",
+  },
+  issueDestination: {
+    defaultMessage: "Team or project",
+    id: "wyE4OodHO8",
+    description:
+      "Name of the setting for the Linear team or Jira project on a workflow step that creates a Linear or Jira issue, used in problems",
+  },
+  issueTitle: {
+    defaultMessage: "Title",
+    id: "5Y2+iVRdcO",
+    description:
+      "Label of the issue's title on a workflow step that creates a Linear or Jira issue",
+  },
+  issueDescription: {
+    defaultMessage: "Description (optional)",
+    id: "G7RyzZBcAI",
+    description:
+      "Label of the issue's description on a workflow step that creates a Linear or Jira issue",
+  },
+  issuePriority: {
+    defaultMessage: "Priority",
+    id: "ueV+DVZwVr",
+    description:
+      "Label of the issue's priority on a workflow step that creates a Linear or Jira issue",
+  },
   contentSyncProvider: {
     defaultMessage: "Source",
     id: "Lti2GaN1c6",
@@ -623,13 +653,13 @@ export const settingUpStepsMessages = defineMessages({
   },
   localizationProjectId: {
     defaultMessage: "Project",
-    id: "frAXBd97L5",
-    description: "Project setting on the translation, task, progress, and QA steps",
+    id: "TIsJES82SW",
+    description: "Project setting on the translation, job, progress, and QA steps",
   },
   localizationSourceFileId: {
     defaultMessage: "Source file ID",
-    id: "bEFIj9nf+a",
-    description: "Source file setting on the translation, task, and progress steps",
+    id: "sntWw6EnT0",
+    description: "Source file setting on the translation, job, and progress steps",
   },
   localizationSourceFileIdOptional: {
     defaultMessage: "Source file ID (optional)",
@@ -658,8 +688,8 @@ export const settingUpStepsMessages = defineMessages({
     description: "File operation encoding field label",
   },
   fileLocale: {
-    defaultMessage: "Locale",
-    id: "ym88cOvbnb",
+    defaultMessage: "Language",
+    id: "cU+o0dbnxZ",
     description: "File operation locale field label",
   },
   fileTargetFormat: {
@@ -668,9 +698,9 @@ export const settingUpStepsMessages = defineMessages({
     description: "File conversion target format field label",
   },
   localizationTargetLocales: {
-    defaultMessage: "Target locales",
-    id: "fPRMssSpBS",
-    description: "Comma-separated target locales on the translation, task, and progress steps",
+    defaultMessage: "Target languages",
+    id: "7aA6KQC9SA",
+    description: "Comma-separated target locales on the translation, job, and progress steps",
   },
   machineTranslateUseMemory: {
     defaultMessage: "Reuse translation memory matches",
@@ -688,8 +718,8 @@ export const settingUpStepsMessages = defineMessages({
     description: "Source text setting on the create translation job step",
   },
   createTranslationJobSourceLocale: {
-    defaultMessage: "Source locale",
-    id: "GzlzhrsNZ6",
+    defaultMessage: "Source language",
+    id: "is7F63cSQS",
     description: "Source locale setting on the create translation job step",
   },
   createTranslationJobInstructions: {
@@ -703,36 +733,36 @@ export const settingUpStepsMessages = defineMessages({
     description: "Context overrides setting on the create translation job step",
   },
   createTaskStep: {
-    defaultMessage: "Task",
-    id: "iVBQQpasX9",
-    description: "Picker for the kind of work on the assign task step",
+    defaultMessage: "Job type",
+    id: "nIPBhFSm86",
+    description: "Picker for the kind of work on the assign job step",
   },
   createTaskAssignTo: {
     defaultMessage: "Assign to",
-    id: "XXnBYhp3yZ",
-    description: "Label of the list of people and teams on the assign task step",
+    id: "fLX0MJttba",
+    description: "Label of the list of people and teams on the assign job step",
   },
   createTaskAssignee: {
     defaultMessage: "Assignee",
-    id: "qlnfAQRHov",
-    description: "Member picker on the assign task step",
+    id: "OyJuxyoGEo",
+    description: "Member picker on the assign job step",
   },
   createTaskTitle: {
-    defaultMessage: "Task title (optional)",
-    id: "wFfOIZj5wX",
-    description: "Title of the job the assign task step creates",
+    defaultMessage: "Job title (optional)",
+    id: "rnNtQSyc1v",
+    description: "Title of the job the assign job step creates",
   },
   createTaskAfterJob: {
     defaultMessage: "Comes after",
-    id: "0d5DFVkzn6",
+    id: "O/WL0gQQc7",
     description:
-      "Label for the Assign task workflow step's setting naming an earlier task that must be finished before this one opens",
+      "Label for the Assign job workflow step's setting naming an earlier job that must be finished before this one opens",
   },
   taskDueAt: {
     defaultMessage: "Due date",
-    id: "upV29iL/j6",
+    id: "n5X3MCPlhC",
     description:
-      "Label for the due date setting of the Assign task, Update job and Crowdin task workflow steps",
+      "Label for the due date setting of the Assign job, Update job and Crowdin task workflow steps",
   },
   listFilesPathPrefix: {
     defaultMessage: "Path starts with (optional)",
@@ -755,8 +785,8 @@ export const settingUpStepsMessages = defineMessages({
     description: "Title setting on the update job step",
   },
   pickAssigneeLocale: {
-    defaultMessage: "Locale",
-    id: "KZChIBQMpx",
+    defaultMessage: "Language",
+    id: "l7wR+vuvvn",
     description: "Pick assignee input: the locale of the work being routed",
   },
   pickAssigneeJobType: {
@@ -827,8 +857,8 @@ export const settingUpStepsMessages = defineMessages({
   },
   crowdinAssigneeIds: {
     defaultMessage: "Assignee user IDs (optional)",
-    id: "lOZKIlYzYj",
-    description: "Comma-separated Crowdin user IDs to assign the task to",
+    id: "8ts0SwLoV1",
+    description: "Comma-separated Crowdin user IDs to assign the job to",
   },
   crowdinTaskTitle: {
     defaultMessage: "Task title",
@@ -877,8 +907,8 @@ export const settingUpStepsMessages = defineMessages({
   },
   tmsAssigneeIds: {
     defaultMessage: "Lokalise user IDs (optional)",
-    id: "9419HSQ5Mh",
-    description: "Comma-separated IDs of the Lokalise users a task goes to",
+    id: "wUh61TJx6G",
+    description: "Comma-separated IDs of the Lokalise users a job goes to",
   },
   tmsJobIds: {
     defaultMessage: "Job IDs",
@@ -911,13 +941,13 @@ export const settingUpStepsMessages = defineMessages({
     description: "Translated text input for inline Translation QA",
   },
   runQaSourceLocale: {
-    defaultMessage: "Source locale",
-    id: "V98dNISM8Q",
+    defaultMessage: "Source language",
+    id: "HUSyzydAyh",
     description: "Source locale input for inline Translation QA",
   },
   runQaTargetLocale: {
-    defaultMessage: "Target locale",
-    id: "WDIsaTgs7G",
+    defaultMessage: "Target language",
+    id: "/UBeiFZJjD",
     description: "Target locale input for inline Translation QA",
   },
   runQaSelectedChecks: {
@@ -947,9 +977,9 @@ export const settingUpStepsMessages = defineMessages({
   },
   taskDueInHours: {
     defaultMessage: "Due in (hours)",
-    id: "XaxUxOrSQ7",
+    id: "F0lRsfahNP",
     description:
-      "Label of the setting that sets a task's due date a number of hours after the step runs",
+      "Label of the setting that sets a job's due date a number of hours after the step runs",
   },
   translationModel: {
     defaultMessage: "Model",

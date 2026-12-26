@@ -694,7 +694,7 @@ describe("GoSvcClient", () => {
     });
 
     expect(fetchMock.mock.calls[0][0]).toBe(
-      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/activity-logs?eventTypes=project_created&eventTypes=project_deleted&range=30d`,
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/activity-logs?eventTypes=project_created&eventTypes=project_deleted&range=30d&newEventTypes=true`,
     );
   });
 
@@ -1315,8 +1315,10 @@ describe("GoSvcClient", () => {
       locale: "fr-FR",
       timezone: "Europe/Paris",
       hourCycle: "h23",
+      weekStart: "monday",
       editorDensity: "compact",
       editorOneLine: false,
+      editorTextSize: 125,
       editorTipsSeen: [],
     });
     await client.account.updateProfile({ firstName: "Ada", lastName: "Lee" });

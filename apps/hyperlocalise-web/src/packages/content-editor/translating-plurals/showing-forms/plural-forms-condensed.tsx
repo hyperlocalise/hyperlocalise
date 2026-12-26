@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { insertTagsOnKey } from "@/packages/content-editor/writing-translations/insert-tags-textarea";
+import { switchLetterCaseOnKey } from "@/packages/content-editor/writing-translations/letter-case-textarea";
 import { contentLang } from "@/lib/i18n/content-language";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
@@ -82,12 +84,15 @@ export function PluralFormLine({
   );
 }
 
-/** The form's name, such as `one` or `few`. */
+/**
+ * The form's name, such as `one` or `few`. It keeps its size when a person enlarges the text, also
+ * inside a source, where `text-2xs` grows: its column is as wide as the longest name.
+ */
 export function PluralFormKey(props: Omit<React.ComponentProps<"span">, "className">) {
   return (
     <span
       {...props}
-      className="w-10 shrink-0 font-mono text-2xs leading-(--editor-line-height) text-muted-foreground"
+      className="w-10 shrink-0 font-mono text-[0.6875rem] leading-(--editor-line-height) text-muted-foreground"
     />
   );
 }
@@ -214,6 +219,10 @@ export function ContentEditorPluralFormsCondensed({
                   aria-describedby={showFindings ? findingsId : undefined}
                   placeholder={formatPluralFormExample(intl, form)}
                   onChange={(event) => state.setFormValue(form.key, event.target.value)}
+                  onKeyDown={(event) => {
+                    if (switchLetterCaseOnKey(event, { locale: state.locale })) return;
+                    insertTagsOnKey(event, { sourceText: form.sourceText, isPluralForm: true });
+                  }}
                   className={cn(
                     "block field-sizing-content min-h-(--editor-line-height) min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
                     status === "error" && "outline-destructive",
@@ -242,7 +251,7 @@ export function ContentEditorPluralFormsCondensed({
               tone={line.error ? "critical" : "warn"}
             >
               {intl.formatMessage(messages.formFinding, {
-                form: line.forms.join(", "),
+                form: intl.formatList(line.forms, { type: "unit" }),
                 finding: label,
               })}
             </Text>

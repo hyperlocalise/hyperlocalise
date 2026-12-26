@@ -17,6 +17,7 @@ import {
   applyProjectTemplate,
   createProjectCopyForm,
   createProjectFormFromRow,
+  createProjectSettingsForm,
   projectFormHasErrors,
   projectSettingsSectionIsDirty,
   reconcileProjectForm,
@@ -56,6 +57,19 @@ describe("project form helpers", () => {
       translationContext: "Use a concise launch voice.",
       sourceLocale: "en-US",
       targetLocales: ["fr-FR", "de-DE"],
+    });
+  });
+
+  it("suggests languages in the dialog, but shows only saved ones in settings", () => {
+    const project = { ...createProject(), sourceLocale: null, targetLocales: [] };
+
+    expect(createProjectFormFromRow(project)).toMatchObject({
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR", "de-DE"],
+    });
+    expect(createProjectSettingsForm(project)).toMatchObject({
+      sourceLocale: "",
+      targetLocales: [],
     });
   });
 
@@ -104,7 +118,7 @@ describe("project form helpers", () => {
       targetLocales: ["fr-FR", "en-us"],
     });
 
-    expect(errors.targetLocales).toBe("Remove the source locale from target locales.");
+    expect(errors.targetLocales).toBe("Remove the source language from target languages.");
   });
 
   it("trims payload fields and canonicalizes locales before sending them to the API", () => {
@@ -261,7 +275,7 @@ describe("project form helpers", () => {
       translationContext: "Translation context must be 20,000 characters or fewer.",
     });
     expect(validateProjectSettingsSection("locales", values)).toEqual({
-      targetLocales: "Remove the source locale from target locales.",
+      targetLocales: "Remove the source language from target languages.",
     });
   });
 

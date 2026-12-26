@@ -40,9 +40,23 @@ export type ContentEditorGroupVariantSaveInput = {
   occurrences: StringCopy[];
   text: string;
   approve: boolean;
+  /** Every text the person was shown for `occurrences`: the server refuses to replace another. */
+  seenTexts: readonly string[];
   /** Checks already shown for this translation, including guideline findings. */
   formatChecks?: readonly ContentEditorFormatCheck[];
 };
+
+/** A save refused because one of the strings holds a text the person had not been shown. */
+export class ContentEditorOtherTextError extends Error {
+  override readonly name = "ContentEditorOtherTextError";
+  constructor(
+    message: string,
+    /** The message says what it is. */
+    readonly theirs: string,
+  ) {
+    super(message);
+  }
+}
 
 type CheckOptions = { signal?: AbortSignal };
 
@@ -257,6 +271,7 @@ export class ContentEditorGroupVariantsController {
         occurrences: store.allUnlocked,
         text,
         approve: false,
+        seenTexts: store.seenTexts,
         formatChecks: store.variants.flatMap((variant) => variant.formatChecks),
       });
       store.reconcileUnlockedDrafts(text);
@@ -273,15 +288,23 @@ export class ContentEditorGroupVariantsController {
     const occurrences = action === "all" ? store.allUnlocked : variant.unlocked;
     if (!saveVariant || occurrences.length === 0) return;
     variant.startAction(action);
-    const write = (text: string) =>
-      saveVariant({
-        segment: store.segment,
-        locale: store.locale,
-        occurrences,
-        text,
-        approve: action === "approve",
-        formatChecks: variant.formatChecks,
-      });
+    const write = async (text: string) => {
+      try {
+        await saveVariant({
+          segment: store.segment,
+          locale: store.locale,
+          occurrences,
+          text,
+          approve: action === "approve",
+          seenTexts: action === "all" ? store.seenTexts : variant.seenTexts,
+          formatChecks: variant.formatChecks,
+        });
+      } catch (error) {
+        // The message under the field quotes this text, so saving again may replace it.
+        if (error instanceof ContentEditorOtherTextError) variant.showTexts([error.theirs]);
+        throw error;
+      }
+    };
     const draft = variant.draft;
     try {
       if (!draft || variant.text === variant.savedText) await write(variant.text);

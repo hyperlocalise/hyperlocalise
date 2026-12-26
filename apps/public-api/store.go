@@ -13,6 +13,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/projecttemplate"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -156,8 +157,11 @@ type resourceStore interface {
 	createCustomField(context.Context, principal, customfield.CreateInput) (customfield.Field, error)
 	updateCustomField(context.Context, principal, string, customfield.UpdateInput) (customfield.Field, error)
 	deleteCustomField(context.Context, principal, string) error
-	getProjectCustomFields(context.Context, principal, string) ([]customfield.ProjectValue, error)
-	setProjectCustomFields(context.Context, principal, string, map[string]json.RawMessage) ([]customfield.ProjectValue, error)
+	getProjectCustomFields(context.Context, principal, string) ([]customfield.Value, error)
+	setProjectCustomFields(context.Context, principal, string, map[string]json.RawMessage) ([]customfield.Value, error)
+	getJobCustomFields(context.Context, principal, string) ([]customfield.Value, error)
+	setJobCustomFields(context.Context, principal, string, map[string]json.RawMessage) ([]customfield.Value, error)
+	checkJobCustomFields(context.Context, principal, map[string]json.RawMessage) error
 	missingStringKeys(context.Context, principal, string, []string) ([]string, error)
 	bulkUpdateJobs(context.Context, principal, []string, jobPatch) ([]job, error)
 	createJob(context.Context, principal, jobCreate, *jobIdempotency) (createdJobResult, bool, error)
@@ -391,18 +395,18 @@ func (s *postgresStore) listQueries(ctx context.Context, actor principal, filter
 	}
 	defer rows.Close()
 
-	queries := make([]queryRecord, 0)
+	records := make([]queryRecord, 0)
 	for rows.Next() {
 		item, scanErr := scanQuery(rows)
 		if scanErr != nil {
 			return nil, 0, scanErr
 		}
-		queries = append(queries, item)
+		records = append(records, item)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, fmt.Errorf("iterate queries: %w", err)
 	}
-	return queries, total, nil
+	return records, total, nil
 }
 
 func (s *postgresStore) getQuery(ctx context.Context, actor principal, queryID string) (queryRecord, error) {
@@ -452,7 +456,7 @@ func buildQueryWhere(actor principal, filters queryFilters) (string, []any) {
 		add("pv.value #>> '{}' = ?", filters.Priority)
 	}
 	if filters.Locale != "" {
-		add("i.target_locale = ?", filters.Locale)
+		add(queries.InLanguageSQL("?"), filters.Locale)
 	}
 	switch filters.Assignee {
 	case "me":

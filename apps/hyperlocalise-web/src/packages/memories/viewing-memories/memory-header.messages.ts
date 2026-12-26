@@ -67,8 +67,8 @@ export const memoryHeaderMessages = defineMessages({
     description: "How many entries the translation memory holds, in the page header",
   },
   noLocaleCoverage: {
-    defaultMessage: "No locales recorded",
-    id: "h6Fr6KBFhO",
+    defaultMessage: "No languages recorded",
+    id: "TNUL2bWgr/",
     description: "Fallback when translation memory has no locale coverage",
   },
   projectUsageCount: {
@@ -86,6 +86,12 @@ export const memoryHeaderMessages = defineMessages({
     defaultMessage: "Languages in this memory",
     id: "16glCqvt/9",
     description: "Title of the popover listing every language a translation memory covers",
+  },
+  analysisAction: {
+    defaultMessage: "Match analysis",
+    id: "GNWAtN+whA",
+    description:
+      "Menu item that opens how much of a file the translation memory already translates",
   },
   settingsAction: {
     defaultMessage: "Memory settings",
@@ -111,5 +117,10 @@ export const memoryHeaderMessages = defineMessages({
     defaultMessage: "Add entry",
     id: "Zb2NG5FzSq",
     description: "Button to add a new translation memory entry",
+  },
+  unreadTitle: {
+    defaultMessage: "Provider memory",
+    id: "YyWr5Dserj",
+    description: "Page heading when the name of a TMS translation memory could not be read",
   },
 });

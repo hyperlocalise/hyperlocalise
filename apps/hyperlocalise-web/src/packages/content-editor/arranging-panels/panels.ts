@@ -14,6 +14,7 @@ import {
   EyeIcon,
   KeyboardIcon,
   ListBulletsIcon,
+  PaperclipIcon,
   PencilSimpleIcon,
   RowsIcon,
   TagIcon,
@@ -25,8 +26,10 @@ import {
   ActivityIcon,
   CommentIcon,
   GlossariesIcon,
+  GuidelineIcon,
   ProjectFilesIcon,
   QaIcon,
+  QueriesIcon,
   ScreenshotsIcon,
   TranslationMemoriesIcon,
 } from "@/components/ui/app-icons";
@@ -39,6 +42,7 @@ import { contentEditorViewTitleMessages as titles } from "./panels.messages";
 /** Every panel the content editor can show. Details tool ids match the Details section ids. */
 export type ContentEditorViewId =
   | "files"
+  | "reference-files"
   | "strings"
   | "segment"
   | "grid"
@@ -46,7 +50,10 @@ export type ContentEditorViewId =
   | "file-preview"
   | "qa"
   | "comments"
+  | "queries"
   | "glossary"
+  | "guideline"
+  | "style-guide"
   | "unicode"
   | "activity"
   | ContentEditorDetailsSectionId;
@@ -64,6 +71,18 @@ export type ContentEditorViewAvailabilityContext = {
    * where the caller can't tell, which keeps the Source text panel available.
    */
   canEditSourceText?: boolean;
+  /**
+   * Whether you can see queries about the project's strings. Unset where the caller can't tell,
+   * which keeps the Queries panel available.
+   */
+  hasQueries?: boolean;
+  /**
+   * What the project's plan has to read beside a translation: its guidelines, or the style guide
+   * alone. Unset where the caller can't tell, which keeps the Guideline panel available.
+   */
+  guidance?: "guideline" | "style-guide" | "none";
+  /** Whether the editor was opened from a job that has files to read, such as a brief. */
+  hasReferenceFiles?: boolean;
 };
 
 export type ContentEditorViewDefinition = {
@@ -93,6 +112,16 @@ export const CONTENT_EDITOR_VIEWS = [
     kind: "tool",
     availableFor: always,
     singleton: true,
+    defaultSlot: "left",
+  },
+  {
+    id: "reference-files",
+    title: titles.referenceFiles,
+    icon: PaperclipIcon,
+    kind: "tool",
+    availableFor: ({ hasReferenceFiles }) => hasReferenceFiles === true,
+    singleton: true,
+    // The panels on the right follow the open string; these files are about the whole job.
     defaultSlot: "left",
   },
   {
@@ -196,11 +225,38 @@ export const CONTENT_EDITOR_VIEWS = [
     defaultSlot: "right",
   },
   {
+    id: "queries",
+    title: titles.queries,
+    icon: QueriesIcon,
+    kind: "tool",
+    availableFor: ({ hasQueries }) => hasQueries !== false,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
     id: "glossary",
     title: titles.glossary,
     icon: GlossariesIcon,
     kind: "tool",
     availableFor: hasEditableText,
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "guideline",
+    title: titles.guideline,
+    icon: GuidelineIcon,
+    kind: "tool",
+    availableFor: ({ guidance = "guideline" }) => guidance === "guideline",
+    singleton: true,
+    defaultSlot: "right",
+  },
+  {
+    id: "style-guide",
+    title: titles.styleGuide,
+    icon: GuidelineIcon,
+    kind: "tool",
+    availableFor: ({ guidance }) => guidance === "style-guide",
     singleton: true,
     defaultSlot: "right",
   },

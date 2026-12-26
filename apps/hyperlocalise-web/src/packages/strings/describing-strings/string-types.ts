@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import type { SourceFileIngestState } from "@/lib/projects/files/source-file-ingest-state";
 import type { ContentEditorVisualContext } from "./visual-context";
@@ -321,17 +322,27 @@ export interface ContentEditorGlossaryConceptTerm {
   termType?: string | null;
   partOfSpeech?: string | null;
   gender?: string | null;
+  /** How to use this term. Left out for people who can't open the glossary. */
+  note?: string | null;
 }
 
 export interface ContentEditorGlossaryConcept {
   id: string;
   glossaryId: string;
   glossaryName: string;
+  /** The icon beside the name. Left out by older services: use the automatic one of `glossaryId`. */
+  glossaryIcon?: ProjectIcon;
   glossaryUrl?: string | null;
   conceptUrl?: string | null;
+  /** The saved concept, for one of our own glossaries. `id` also holds the glossary. */
+  conceptId?: string;
+  /** Whether the person may change its terms, as on the glossary's page. */
+  canEdit?: boolean;
   primaryTerm: string;
   subject?: string | null;
   definition?: string | null;
+  /** What a translator should know about the concept, for every language. */
+  note?: string | null;
   translatable?: boolean;
   sourceTerms: ContentEditorGlossaryConceptTerm[];
   targetTerms: ContentEditorGlossaryConceptTerm[];

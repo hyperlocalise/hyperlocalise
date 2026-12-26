@@ -16,6 +16,23 @@ import {
   type SavedViewFormat,
 } from "@/packages/workspace/saving-views/saved-view";
 
+import type { FieldFilter } from "@/packages/custom-fields/listing-by-fields/field-list";
+import {
+  isFieldId,
+  readFieldSort,
+  writeFieldSort,
+  type FieldSort,
+} from "@/packages/custom-fields/listing-by-fields/field-table-view";
+import {
+  ASSIGNED_TO_AGENT,
+  ASSIGNED_TO_ME,
+  ASSIGNED_TO_NO_ONE,
+  duePeriodOf,
+  hasJobPlanFilter,
+  isDueWord,
+  withDuePeriod,
+  type JobPlanFilter,
+} from "@/packages/jobs/tracking-jobs/job-plan-filter";
 import { JOB_STATUS_FILTERS, type JobStatusFilter } from "@/packages/jobs/tracking-jobs/job-status";
 import type { MyJobsTab } from "@/packages/jobs/tracking-jobs/my-jobs-sections";
 
@@ -32,6 +49,16 @@ const MY_JOBS_TAB_PARAM = "list";
 const AVAILABLE_PARAM = "available";
 /** Workspace list only: Native or TMS jobs. Unset means Native. */
 const SOURCE_PARAM = "source";
+/** Each `<field ID>:<value>`, with commas between them. Neither holds a comma. */
+const FIELDS_PARAM = "fields";
+/** The table only: the custom field it is sorted by, with a minus for descending. */
+const SORT_PARAM = "sort";
+/** The table only: the custom field its rows are grouped by. */
+const GROUP_PARAM = "group";
+/** These three hold several values with commas between them. */
+const LANGUAGE_PARAM = "language";
+const ASSIGNEE_PARAM = "assignee";
+const DUE_PARAM = "due";
 
 export type JobsListUrlState = {
   search: string;
@@ -42,6 +69,12 @@ export type JobsListUrlState = {
   availableOnly?: boolean;
   /** Workspace list only: the open Native or TMS tab. Unset means Native. */
   source?: JobsSource;
+  /** Only jobs with these values of the workspace's own fields. */
+  fieldFilters?: readonly FieldFilter[];
+  fieldSort?: FieldSort;
+  groupFieldId?: string;
+  /** Only jobs in these languages, that these people have, and due then. */
+  plan?: JobPlanFilter;
 };
 
 const DEFAULT_STATE: JobsListUrlState = {
@@ -61,16 +94,48 @@ function isJobsSource(value: string | null): value is JobsSource {
   return value != null && (JOBS_SOURCES as readonly string[]).includes(value);
 }
 
+function parseFieldFilters(text: string | null): FieldFilter[] {
+  return (text ?? "").split(",").flatMap((entry) => {
+    const [fieldId, value, more] = entry.split(":");
+    return isFieldId(fieldId) && value && more === undefined ? [{ fieldId, value }] : [];
+  });
+}
+
+const ASSIGNEE_WORDS: readonly string[] = [ASSIGNED_TO_ME, ASSIGNED_TO_NO_ONE, ASSIGNED_TO_AGENT];
+const USER_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const LANGUAGE = /^[\w-]{1,35}$/;
+
+/** Leaves out what the service would refuse, so a mistyped link still shows a list. */
+function parsePlan(searchParams: URLSearchParams): JobPlanFilter {
+  const values = (param: string) => [...new Set((searchParams.get(param) ?? "").split(","))];
+  const due = values(DUE_PARAM);
+  return {
+    locales: values(LANGUAGE_PARAM).filter((value) => LANGUAGE.test(value)),
+    assignees: values(ASSIGNEE_PARAM).filter(
+      (value) => ASSIGNEE_WORDS.includes(value) || USER_ID.test(value),
+    ),
+    due: withDuePeriod(due.filter(isDueWord), duePeriodOf(due)),
+  };
+}
+
 export function parseJobsListSearchParams(searchParams: URLSearchParams): JobsListUrlState {
   const status = searchParams.get("status");
   const tab = searchParams.get(MY_JOBS_TAB_PARAM);
   const source = searchParams.get(SOURCE_PARAM);
+  const fieldFilters = parseFieldFilters(searchParams.get(FIELDS_PARAM));
+  const fieldSort = readFieldSort(searchParams.get(SORT_PARAM));
+  const groupFieldId = searchParams.get(GROUP_PARAM);
+  const plan = parsePlan(searchParams);
   return {
     search: searchParams.get("search")?.trim() ?? "",
     status: isJobStatusFilter(status) ? status : "all",
     ...(isMyJobsTab(tab) ? { tab } : {}),
     ...(searchParams.get(AVAILABLE_PARAM) === "1" ? { availableOnly: true } : {}),
     ...(isJobsSource(source) && source !== "native" ? { source } : {}),
+    ...(fieldFilters.length > 0 ? { fieldFilters } : {}),
+    ...(fieldSort ? { fieldSort } : {}),
+    ...(isFieldId(groupFieldId) ? { groupFieldId } : {}),
+    ...(hasJobPlanFilter(plan) ? { plan } : {}),
   };
 }
 
@@ -105,6 +170,32 @@ export function buildJobsListSearchParams(
   } else {
     params.delete(SOURCE_PARAM);
   }
+  if (state.fieldFilters?.length) {
+    params.set(
+      FIELDS_PARAM,
+      state.fieldFilters.map(({ fieldId, value }) => `${fieldId}:${value}`).join(","),
+    );
+  } else {
+    params.delete(FIELDS_PARAM);
+  }
+  if (state.fieldSort) {
+    params.set(SORT_PARAM, writeFieldSort(state.fieldSort));
+  } else {
+    params.delete(SORT_PARAM);
+  }
+  if (state.groupFieldId) {
+    params.set(GROUP_PARAM, state.groupFieldId);
+  } else {
+    params.delete(GROUP_PARAM);
+  }
+  for (const [param, values] of [
+    [LANGUAGE_PARAM, state.plan?.locales],
+    [ASSIGNEE_PARAM, state.plan?.assignees],
+    [DUE_PARAM, state.plan?.due],
+  ] as const) {
+    if (values?.length) params.set(param, values.join(","));
+    else params.delete(param);
+  }
   return params;
 }
 
@@ -123,6 +214,8 @@ export function clearJobsListFilters(state: JobsListUrlState): JobsListUrlState 
     search: "",
     status: "all",
     availableOnly: false,
+    fieldFilters: undefined,
+    plan: undefined,
   };
 }
 
@@ -141,15 +234,18 @@ export function jobsSavedViewList(kind: JobsListKind) {
 /** How a view of the jobs is saved: as the fields of the list's address that this list uses. */
 export function jobsListViewFormat(kind: JobsListKind): SavedViewFormat<JobsListUrlState> {
   return {
-    write: ({ search, status, availableOnly, source, tab }) =>
+    write: ({ search, status, availableOnly, source, tab, plan, ...fields }) =>
       Object.fromEntries(
         buildJobsListSearchParams({
           search,
           status,
           ...(kind === "personal"
             ? // Assigned to me is the usual tab.
-              { tab: tab === "created" ? tab : undefined }
-            : { availableOnly }),
+              {
+                tab: tab === "created" ? tab : undefined,
+                plan: plan && { ...plan, assignees: [] },
+              }
+            : { availableOnly, plan, ...fields }),
           ...(kind === "workspace" ? { source } : {}),
         }),
       ),

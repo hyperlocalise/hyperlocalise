@@ -271,7 +271,10 @@ const ProjectsPill = observer(function ProjectsPill({
     ) : selected.length === 0 ? (
       <FormattedMessage {...messages.projectsChooseSummary} />
     ) : selected.length <= MAX_PILL_NAMES ? (
-      selected.map((project) => project.name).join(", ")
+      intl.formatList(
+        selected.map((project) => project.name),
+        { type: "unit" },
+      )
     ) : (
       <FormattedMessage {...messages.projectsCount} values={{ count: selected.length }} />
     );

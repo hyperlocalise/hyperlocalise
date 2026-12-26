@@ -483,6 +483,7 @@ read-side preview.
 | POST | `/projects` | Create a native project (`admin`/`localization_manager`/`developer`) |
 | GET | `/projects/{projectId}` | Project detail. Native ids read Postgres; `ext:{provider}:{id}` reads the connected TMS |
 | PATCH | `/projects/{projectId}` | Update project settings (`admin`/`localization_manager`/`developer`, native only) |
+| PUT | `/projects/{projectId}/pin` | Pin a project for yourself, or unpin it (`isPinned`). Everyone who can read the project. The project lists answer with `isPinned` |
 | DELETE | `/projects/{projectId}` | Delete a native project (`admin`/`localization_manager`/`developer`) |
 | GET | `/projects/{projectId}/locale-progress` | Per-locale word/phrase translation and approval progress (live TMS uses phrase counts from the provider) |
 | GET | `/projects/{projectId}/open-job-count` | Open job count only |
@@ -662,6 +663,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}/projects/{projectId
 | POST, PATCH | `/files/detail/cat/translations/status` | Update translation status |
 | POST | `/files/detail/cat/segments/{id}/send-back` | Reviewer sends a translated string back to its translator: rejected, reason posted as a comment, `sent_back` notification |
 | POST | `/files/detail/cat/comments` | Add a comment |
+| POST | `/files/detail/cat/comments/images` | Store a picture for a comment, before the comment is added |
 | PATCH | `/files/detail/cat/comments/{id}/resolve` | Resolve a legacy native issue comment |
 | POST | `/files/detail/cat/concordance` | Native glossary + TM lookup |
 | POST | `/files/detail/cat/recommendation` | AI translation suggestion + reasoning for one string |
@@ -972,10 +974,11 @@ default 50), `range` (`24h` \| `7d` \| `30d` \| `all`). Response:
 Signed-in WorkOS user profile at `/v1/me`. Notification preferences reuse
 `user_notification_preferences` (`emailEnabled`, `emailFormat` digest|immediate).
 Appearance preferences reuse `user_preferences` (`theme`, `locale`, `timezone`,
-`hourCycle`, `editorDensity` comfortable|compact, `editorOneLine`). `GET /v1/me`
-returns `preferences: null` until the first `PATCH /v1/me/preferences`. The
-editor fields are optional on `PATCH`: when omitted, the stored values stay, and
-a first save starts at `compact` and `false`. `editorTipsSeen` (content editor
+`hourCycle`, `weekStart` auto or monday to sunday, `editorDensity` comfortable|compact, `editorOneLine`,
+`editorTextSize` in percent: 100, 110, 125, 150, 175 or 200). `GET /v1/me`
+returns `preferences: null` until the first `PATCH /v1/me/preferences`. `weekStart`
+and the editor fields are optional on `PATCH`: when omitted, the stored values stay,
+and a first save starts at `auto`, `compact`, `false` and `100`. `editorTipsSeen` (content editor
 tips and tours already shown, lowercase slugs such as `nudge:grid+qa`) is merged
 into the stored list rather than replacing it, so two browsers never drop each
 other's tips. `DELETE /v1/me` does not remove WorkOS users or

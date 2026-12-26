@@ -147,6 +147,10 @@ const AI_CALL_SITES: Record<string, AiCallSite> = {
     lineItemId: "ai.translate.tokens",
     billed: "AI credit tokens",
   },
+  "lib/qa/grammar-check.ts": {
+    lineItemId: "ai.translate.tokens",
+    billed: "AI credit tokens, per page in lib/qa/grammar-page.ts",
+  },
   "lib/qa/quality-estimation.ts": {
     lineItemId: "ai.translate.tokens",
     billed: "AI credit tokens, per QE page in lib/qa/run-project-qa-scan.ts",
@@ -155,6 +159,10 @@ const AI_CALL_SITES: Record<string, AiCallSite> = {
     lineItemId: "ai.translate.tokens",
     billed:
       "tokens returned to callers (translation jobs, chat translate_string, Contentful fields, editor suggestions), which bill them",
+  },
+  "lib/ux-audit/judge-pages.ts": {
+    lineItemId: "ai.agent.tokens",
+    billed: "agent run and tokens, per market",
   },
   "lib/visual-workflows/runtime/ai-agent-node.ts": {
     lineItemId: "ai.agent.tokens",

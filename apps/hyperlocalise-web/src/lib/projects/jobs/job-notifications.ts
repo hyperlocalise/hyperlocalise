@@ -26,6 +26,7 @@ import { vendorTeamMemberSql } from "@/lib/workos/vendor-membership";
 import { readJobTargetLocales } from "./job-target-locales";
 import { taskStepOfJob } from "./person-task";
 import { listEligibleTaskOwnerIds, unclaimedTaskWhere } from "./task-audience";
+import { countTaskWords } from "./task-size";
 
 const logger = createLogger("job-notifications");
 
@@ -58,6 +59,8 @@ export type JobNotificationSnapshot = {
    * `createdByUserId` when not read.
    */
   makerUserId?: string | null;
+  /** The change opened a done task again because a sample of it failed (`quality_samples`). */
+  sentBackByCheck?: boolean;
 };
 
 export type JobNotificationDecision =
@@ -114,7 +117,8 @@ function isOpenStatus(status: string): boolean {
  *
  * A task for people that is marked done or cancelled tells its maker, or the localization
  * managers when it has none; a cancelled one also tells its owner. Whoever did it is not told.
- * A done task that a send back opened again tells nobody: its owner was sent the string.
+ * A done task that a send back of a string opened again tells nobody: its owner was sent the
+ * string. One that a failed quality check sent back is given to its owner again.
  *
  * A job that fails tells whoever started it, or the author of the workflow that did.
  */
@@ -183,8 +187,14 @@ export function decideJobChangeNotification(
   ) {
     // A done task opened again by a reviewer's send back (go-svc `editor-cat-send-back.go`): its
     // owner already has the `sent_back` notification about the string, so this tells nobody.
-    if (event.fromStatus === "succeeded") {
-      return null;
+    if (event.fromStatus === "succeeded" && job.kind !== "review") {
+      if (!job.sentBackByCheck || event.actorUserId === job.ownerUserId) return null;
+      return {
+        type: "job_assigned",
+        recipientUserId: job.ownerUserId,
+        actorUserId: event.actorUserId ?? null,
+        dedupeKey: `job_assigned:${job.id}:${job.ownerUserId}:${event.id}`,
+      };
     }
     // A waiting task opens from queued (`waiting-task.ts`): nothing is waiting for review yet,
     // the earlier task just ended.
@@ -220,7 +230,10 @@ function decideEndedTaskNotification(
   if (!type || event.fromStatus === event.toStatus) {
     return undefined;
   }
-  if (!job.projectId || job.status !== event.toStatus || taskStepOfJob(job) === null) {
+  // A quality check is a person's task too, though it is no step of a translation.
+  const isPersonsTask =
+    taskStepOfJob(job) !== null || (job.kind === "review" && job.assigneeType === "user");
+  if (!job.projectId || job.status !== event.toStatus || !isPersonsTask) {
     return null;
   }
   const actorUserId = event.actorUserId ?? null;
@@ -326,7 +339,7 @@ export function jobNotificationTitle(job: Pick<JobNotificationSnapshot, "kind" |
     return title.trim();
   }
   const kind = job.kind.replaceAll("_", " ");
-  const label = `${kind.charAt(0).toUpperCase()}${kind.slice(1)} task`;
+  const label = `${kind.charAt(0).toUpperCase()}${kind.slice(1)} job`;
   const locales = readJobTargetLocales(job.inputPayload);
   return locales.length > 0 ? `${label} · ${locales.join(", ")}` : label;
 }
@@ -340,6 +353,21 @@ function jobPayload(job: JobNotificationSnapshot): IssueNotificationPayload {
     targetLocales: readJobTargetLocales(job.inputPayload),
   };
 }
+
+/** For a task that is new to its reader, who decides on it by its size and its due date. */
+async function newTaskPayload(
+  job: JobNotificationSnapshot,
+  database: DatabaseClient,
+): Promise<IssueNotificationPayload> {
+  const wordCount = await countTaskWords(job, database);
+  return { ...jobPayload(job), ...(wordCount === null ? {} : { wordCount }) };
+}
+
+const NEW_TASK_NOTIFICATIONS: ReadonlySet<string> = new Set([
+  "job_assigned",
+  "job_ready_for_review",
+  "job_opened",
+]);
 
 const jobSnapshotColumns = {
   id: schema.jobs.id,
@@ -393,7 +421,17 @@ export async function notifyForJobChangeEvent(
   }
 
   const [job] = await database
-    .select({ ...jobSnapshotColumns, makerUserId: taskMakerUserIdSql })
+    .select({
+      ...jobSnapshotColumns,
+      makerUserId: taskMakerUserIdSql,
+      // The check saves its outcome in the same transaction, just before it opens the task.
+      sentBackByCheck: sql<boolean>`exists (
+        select 1 from ${schema.qualitySamples} s
+        join ${schema.jobChangeEvents} e on e.id = ${event.id}
+        where s.checked_job_id = ${event.jobId} and s.outcome = 'sent_back'
+          and e.occurred_at between s.acted_at and s.acted_at + interval '1 minute'
+      )`,
+    })
     .from(schema.jobs)
     .where(
       and(eq(schema.jobs.id, event.jobId), eq(schema.jobs.organizationId, event.organizationId)),
@@ -436,7 +474,7 @@ export async function notifyForJobChangeEvent(
       recipientUserIds: recipients,
       type: "job_available",
       dedupeKeyFor: (userId) => `job_available:${job.id}:${userId}:${event.id}`,
-      payload: jobPayload(job),
+      payload: await newTaskPayload(job, database),
       deferEmail: true,
       database,
     });
@@ -473,7 +511,9 @@ export async function notifyForJobChangeEvent(
     });
   }
 
-  const payload = jobPayload(job);
+  const payload = NEW_TASK_NOTIFICATIONS.has(decision.type)
+    ? await newTaskPayload(job, database)
+    : jobPayload(job);
   if (decision.type === "job_due_changed") {
     const known = await lastKnownDueDate(job.id, decision.recipientUserId, database);
     // Moved away and back, or several times at once: the owner already has this date.
@@ -970,7 +1010,7 @@ export async function notifyTaskNobodyCouldTake(input: {
         recipientUserIds: available,
         type: "job_available",
         dedupeKeyFor: (userId) => `job_available:${job.id}:${userId}:${occurrence}`,
-        payload: jobPayload(job),
+        payload: await newTaskPayload(job, database),
         deferEmail: true,
         database,
       })),

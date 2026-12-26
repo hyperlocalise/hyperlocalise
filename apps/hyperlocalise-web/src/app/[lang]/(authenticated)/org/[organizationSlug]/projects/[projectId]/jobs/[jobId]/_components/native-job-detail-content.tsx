@@ -14,17 +14,22 @@
  */
 import {
   CheckCircleIcon,
+  CoinsIcon,
   CubeIcon,
   LinkIcon,
   PlugIcon,
   UsersIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
+import { CustomFieldsSection } from "@/components/custom-fields/custom-fields-section";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { StatusPanel } from "@/components/ui/status-panel";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { JobAiCredit } from "@/packages/jobs/viewing-jobs/job-ai-credit";
+import { jobAiCreditMessages } from "@/packages/jobs/viewing-jobs/job-ai-credit.messages";
+import { useJobAiSpend } from "./use-job-ai-spend";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import Link from "next/link";
@@ -111,10 +116,13 @@ import {
 } from "./native-job-detail-helpers";
 import { reportsQueryKey } from "@/components/reports/reports-queries";
 import { isUnansweredTask, isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
+import { readSampledJobId } from "@/lib/projects/jobs/quality-sample-job";
 import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
 import { isClosedJobStatus, type JobStatus } from "@/packages/jobs/tracking-jobs/job-status";
 import { urgentBadgeMessages } from "@/packages/jobs/tracking-jobs/urgent-badge.messages";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
+import { WorkspaceJobManagerNote } from "./workspace-job-manager-note";
+import { WorkspaceJobQualityCheck } from "./workspace-job-quality-check";
 import { WorkspaceJobReferenceFiles } from "./workspace-job-reference-files";
 import { WorkspaceJobOpenQueriesNotice } from "./workspace-job-open-queries-notice";
 import type { TaskAnswerState } from "@/packages/jobs/completing-jobs/task-answer-actions";
@@ -213,7 +221,7 @@ export function NativeJobDetailContent({
   canHandOutTask?: boolean;
   /** Whether a task owner may finish their own task: a vendor, or a role that works on jobs. */
   canMarkOwnTaskDone?: boolean;
-  /** Managers reopen any done task; others only a task they created. */
+  /** Managers reopen any done task; others only a task they created. Only managers see its note. */
   canManageAnyJobs?: boolean;
   currentUserId?: string;
 }) {
@@ -606,6 +614,15 @@ export function NativeJobDetailContent({
     (job.status === "queued" || job.status === "running" || job.status === "waiting_for_review")
       ? readJobTargetLocales(job.inputPayload)
       : [];
+  const isQualityCheck = Boolean(job && readSampledJobId(job));
+  // Also on a task that a check sent back, for the errors in it.
+  const showQualityCheck = Boolean(
+    job &&
+    !isProviderBacked &&
+    (isQualityCheck ||
+      ((job.kind === "translation" || job.kind === "proofread") &&
+        (job.status === "succeeded" || job.status === "waiting_for_review"))),
+  );
   const isNativeEditable = Boolean(job && canEditJobFields && !isProviderBacked);
   const description = job
     ? isProviderBacked
@@ -768,6 +785,29 @@ export function NativeJobDetailContent({
           },
         ]
       : [];
+  const aiSpend = useJobAiSpend({
+    organizationSlug,
+    projectId,
+    jobId,
+    status: job?.status,
+    enabled: job?.assigneeType === "agent" && !isProviderBacked,
+  });
+  const aiCreditProperties = aiSpend
+    ? [
+        {
+          id: "ai-credit",
+          icon: CoinsIcon,
+          label: intl.formatMessage(jobAiCreditMessages.label),
+          value: (
+            <JobAiCredit
+              usedUsd={aiSpend.usedUsd}
+              estimatedUsd={aiSpend.estimatedUsd}
+              finished={aiSpend.finished}
+            />
+          ),
+        },
+      ]
+    : [];
   const jobName = layout?.title ?? jobId;
   const laterOpenJobCount = job?.laterOpenJobCount ?? 0;
   // A manager may make an open or waiting proofread or edit task wait for another task of the
@@ -1012,7 +1052,7 @@ export function NativeJobDetailContent({
           />
         }
         metrics={layout?.metrics ?? []}
-        properties={[...properties, ...modelProperties].filter(
+        properties={[...properties, ...modelProperties, ...aiCreditProperties].filter(
           ({ id }) => !id || !panelPropertyIds.includes(id),
         )}
         statusPanel={
@@ -1055,6 +1095,11 @@ export function NativeJobDetailContent({
                   <MarkdownPreview value={fieldDescription} variant="minimal" />
                 )
               : undefined
+        }
+        managerNote={
+          job && !isProviderBacked && canManageAnyJobs ? (
+            <WorkspaceJobManagerNote organizationSlug={organizationSlug} jobId={jobId} />
+          ) : null
         }
         referenceFiles={
           job && !isProviderBacked && job.projectId ? (
@@ -1107,15 +1152,35 @@ export function NativeJobDetailContent({
         }
         renderExtraMain={
           showFailureNotice ||
+          showQualityCheck ||
           openQueryLocales.length > 0 ||
-          (job && (isProviderBackedJob(job) || hasActivity))
+          (job && (isProviderBackedJob(job) || hasActivity || !taskOwnerOnly))
             ? () => (
                 <>
+                  {showQualityCheck ? (
+                    <WorkspaceJobQualityCheck
+                      organizationSlug={organizationSlug}
+                      projectId={projectId}
+                      jobId={jobId}
+                      jobName={jobName}
+                      isOwnPage={isQualityCheck}
+                      jobQueryKey={jobQueryKey}
+                    />
+                  ) : null}
                   {openQueryLocales.length > 0 ? (
                     <WorkspaceJobOpenQueriesNotice
                       organizationSlug={organizationSlug}
                       projectId={projectId}
                       targetLocales={openQueryLocales}
+                    />
+                  ) : null}
+                  {job && !isProviderBackedJob(job) && !taskOwnerOnly ? (
+                    <CustomFieldsSection
+                      organizationSlug={organizationSlug}
+                      target="job"
+                      id={jobId}
+                      values={job.customFieldValues}
+                      canEdit={canManageThisJob}
                     />
                   ) : null}
                   {job && hasActivity ? (

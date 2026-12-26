@@ -267,8 +267,8 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
   },
   gitlabComSignIn: {
     defaultMessage:
-      "Your own GitLab.com account, for chat and for automations you create. To sync files, connect GitLab for the workspace above.",
-    id: "r0YvO5Z1tm",
+      "Your own GitLab.com account, for chat and for automations you create. To sync files, connect GitLab for the whole workspace.",
+    id: "+kZNyqam1x",
     description:
       "Description of the per-member GitLab.com sign-in row, shown while the workspace has no GitLab connection",
   },

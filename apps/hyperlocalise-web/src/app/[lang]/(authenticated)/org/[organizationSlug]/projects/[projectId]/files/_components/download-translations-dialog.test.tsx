@@ -30,6 +30,16 @@ vi.mock("@/lib/projects/files/translation-build-client", () => ({
   translationBuildDownloadHref: () => "/zip",
 }));
 
+const updatePreferences = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+
+vi.mock("@/components/user-preferences/user-preferences-provider", () => ({
+  useOptionalUserPreferences: () => ({
+    isLoading: false,
+    preferences: { editorTipsSeen: [] },
+    update: updatePreferences,
+  }),
+}));
+
 function renderDialog(ui: ReactElement) {
   return render(
     <IntlProvider locale="en" messages={{}}>
@@ -108,6 +118,10 @@ describe("DownloadTranslationsDialog", () => {
       "/api/orgs/acme/projects/proj_1/files/translations/download?sourcePath=marketing%2Fhome.json&locale=fr-FR",
     );
     expect(clickSpy).toHaveBeenCalled();
+    // Ends Get started on Overview: the service has no record of a single file.
+    expect(updatePreferences).toHaveBeenCalledWith({
+      editorTipsSeen: ["getstarted:downloaded:acme"],
+    });
     expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 0);
     expect(revokeObjectUrlMock).not.toHaveBeenCalled();
 
@@ -155,12 +169,12 @@ describe("DownloadTranslationsDialog", () => {
       </IntlProvider>
     );
     const { rerender } = render(dialog());
-    choose("Target locale", "de-DE");
+    choose("Target language", "de-DE");
     choose("Source files", "pricing.json");
 
     rerender(dialog());
 
-    expect(field("Target locale")).toHaveTextContent("German (Germany)");
+    expect(field("Target language")).toHaveTextContent("German (Germany)");
     expect(screen.getByText("2 files in one zip")).toBeInTheDocument();
   });
 
@@ -231,9 +245,9 @@ describe("DownloadTranslationsDialog", () => {
       />,
     );
 
-    expect(field("Target locale")).toHaveTextContent("Pseudo-translation (en-XC)");
+    expect(field("Target language")).toHaveTextContent("Pseudo-translation (en-XC)");
     expect(screen.queryByRole("group", { name: "Strings" })).toBeNull();
-    choose("Target locale", "en-XB");
+    choose("Target language", "en-XB");
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
 
     await waitFor(() =>
@@ -293,7 +307,7 @@ describe("DownloadTranslationsDialog", () => {
         targetLocales={["fr-FR", "de-DE"]}
       />,
     );
-    choose("Target locale", "All 2 target locales");
+    choose("Target language", "All 2 target languages");
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
 
     const leftOut = (await screen.findByText(/^7 files were left out/)).closest("li")!;

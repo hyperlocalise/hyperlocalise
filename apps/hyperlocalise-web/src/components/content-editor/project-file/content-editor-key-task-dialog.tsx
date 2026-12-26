@@ -26,6 +26,7 @@ import { LocalesMenu } from "@/components/locale-menu/locales-menu";
 import { useJobModel } from "@/components/model-picker/use-job-model";
 import { JobsIcon } from "@/components/ui/app-icons";
 import { DatePickerButton } from "@/components/ui/date-input";
+import { usePassedDueDay } from "@/components/ui/due-date";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useContentEditorResults } from "@/packages/content-editor/showing-results/use-results";
 import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
@@ -40,7 +41,8 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { taskCreateErrorMessage } from "@/lib/projects/jobs/task-overlap-error";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
-import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
+import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
+import { FIRST_DUE_DAY } from "@/lib/time-zone/due-urgency";
 
 import { contentEditorKeyTaskDialogMessages as messages } from "./content-editor-key-task-dialog.messages";
 import { invalidateProjectContentEditorData } from "./use-key-translation-job-refresh";
@@ -103,6 +105,7 @@ export function ContentEditorKeyTaskDialog({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const passedDueDay = usePassedDueDay(dueDate);
   const [locales, setLocales] = useState<string[]>(targetLocales);
   const [jobId, setJobId] = useState("");
   const [pending, setPending] = useState(false);
@@ -242,6 +245,7 @@ export function ContentEditorKeyTaskDialog({
         kind: "translation",
         assignToAgent: true,
         ...(model ? { model } : {}),
+        ...jobModel.estimate,
         title: intl.formatMessage(messages.aiTaskTitle, { count: stringIds.length }),
         keysInput: aiKeysInput,
       },
@@ -304,13 +308,10 @@ export function ContentEditorKeyTaskDialog({
     if (mode !== "existing" && locales.length === 0)
       return <FormattedMessage {...messages.needLanguage} />;
     return (
-      <>
-        <FormattedMessage
-          {...(isAi ? messages.stringCount : messages.stringCountHidden)}
-          values={{ count: stringIds.length }}
-        />
-        {jobModel.cost ? <> · {jobModel.cost}</> : null}
-      </>
+      <FormattedMessage
+        {...(isAi ? messages.stringCount : messages.stringCountHidden)}
+        values={{ count: stringIds.length }}
+      />
     );
   }
 
@@ -351,6 +352,7 @@ export function ContentEditorKeyTaskDialog({
         </SegmentedControl>
       }
       errors={[jobModel.error]}
+      warning={mode === "new" ? passedDueDay : undefined}
       failure={failure.notice}
       properties={
         mode === "new" ? (
@@ -359,7 +361,7 @@ export function ContentEditorKeyTaskDialog({
             <DatePickerButton
               label={intl.formatMessage(messages.dueDate)}
               value={dueDate}
-              min={calendarDay(new Date(), timeZone)}
+              min={FIRST_DUE_DAY}
               disabled={pending}
               onValueChange={setDueDate}
               trigger={<PropertyPill icon={<CalendarBlankIcon />} empty={!dueDate} />}
@@ -377,6 +379,7 @@ export function ContentEditorKeyTaskDialog({
         ) : null
       }
       note={footerNote()}
+      aiCost={jobModel.cost}
       submitLabel={
         <FormattedMessage
           {...(isAi ? messages.translate : mode === "new" ? messages.create : messages.add)}

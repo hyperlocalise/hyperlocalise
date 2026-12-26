@@ -90,15 +90,17 @@ export function HyperlabExperimentsPage({
     </Button>
   ) : null;
 
+  const isEmpty = !loaded.error && loaded.data?.length === 0;
+
   return (
     <HyperlabPageShell
       testId="page-hyperlab-experiments"
       title={intl.formatMessage(experimentPageMessages.experimentsTitle)}
-      actions={createAction}
+      actions={isEmpty ? null : createAction}
     >
       {loaded.error ? <HyperlabLoadError error={loaded.error} onRetry={loaded.onRetry} /> : null}
       {loaded.isPending ? <HyperlabLoadingRows /> : null}
-      {!loaded.error && loaded.data?.length === 0 ? (
+      {isEmpty ? (
         <HyperlabEmptyState
           scene="files"
           title={<FormattedMessage {...messages.experimentsEmptyTitle} />}
@@ -221,6 +223,7 @@ function ExperimentsTable({
   const intl = useIntl();
   return (
     <HyperlabTable
+      rows="stack"
       headers={[
         intl.formatMessage(experimentWordsMessages.experimentNameLabel),
         intl.formatMessage(messages.columnControl),
@@ -248,7 +251,7 @@ function ExperimentsTable({
               )}
             </TypographyP>
           </HyperlabTableCell>
-          <HyperlabTableCell>
+          <HyperlabTableCell label={intl.formatMessage(messages.columnControl)}>
             {experiment.controlDistributionName ??
               (experiment.projectIds.length === 0 ? (
                 <Text tagName="span" tone="subtle" size="inherit">
@@ -258,12 +261,12 @@ function ExperimentsTable({
                 <NoValue />
               ))}
           </HyperlabTableCell>
-          <HyperlabTableCell>
+          <HyperlabTableCell label={intl.formatMessage(messages.columnAudience)}>
             {experiment.audienceName ?? (
               <FormattedMessage {...audienceSelectorMessages.audienceEveryone} />
             )}
           </HyperlabTableCell>
-          <HyperlabTableCell>
+          <HyperlabTableCell label={intl.formatMessage(messages.columnSplit)}>
             <Text tagName="span" numeric="tabular" size="inherit">
               {(experiment.kind === "toggle"
                 ? [experiment.rolloutPercentage]
@@ -277,7 +280,7 @@ function ExperimentsTable({
                 .join(" / ")}
             </Text>
           </HyperlabTableCell>
-          <HyperlabTableCell>
+          <HyperlabTableCell label={intl.formatMessage(messages.experimentStatusLabel)}>
             <HyperlabStatusBadge experiment={experiment} />
           </HyperlabTableCell>
         </HyperlabTableRow>

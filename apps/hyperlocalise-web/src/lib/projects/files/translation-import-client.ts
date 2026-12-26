@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
 import { uploadProjectFile } from "./project-upload-client";
@@ -33,6 +34,8 @@ export async function startTranslationImport(
     protections?: TranslationImportProtections;
     branch?: string | null;
     fallbackMessage: string;
+    /** Called as the bytes leave the browser. */
+    onSent?: SentBytes;
   },
 ): Promise<{ id: string }> {
   const uploadId = await uploadProjectFile(client, {
@@ -41,6 +44,7 @@ export async function startTranslationImport(
     purpose: "translation_import",
     file: input.file,
     fallbackMessage: input.fallbackMessage,
+    onSent: input.onSent,
   });
   const body = await client.project.importTranslations(input.organizationSlug, input.projectId, {
     uploadId,

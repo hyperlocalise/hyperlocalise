@@ -10,13 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
+
 /** A project that uses the glossary. */
 export type GlossaryProject = {
   projectId: string;
   projectName: string;
   targetLocales: string[];
   /** All glossaries of that project, the most important one first. */
-  glossaries: { glossaryId: string; name: string }[];
+  glossaries: { glossaryId: string; name: string; icon?: ProjectIcon | null }[];
 };
 
 /** What to change about the projects of a glossary. */

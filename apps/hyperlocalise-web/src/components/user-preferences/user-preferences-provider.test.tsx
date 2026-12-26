@@ -14,9 +14,11 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { Calendar } from "@/components/ui/calendar";
 import type { UserPreferences } from "@/lib/user-preferences/user-preferences";
 
 import { UserPreferencesProvider, useUserPreferences } from "./user-preferences-provider";
@@ -40,8 +42,10 @@ const SAVED: UserPreferences = {
   locale: "en",
   timezone: "UTC",
   hourCycle: "h12",
+  weekStart: "auto",
   editorDensity: "comfortable",
   editorOneLine: false,
+  editorTextSize: 100,
   editorTipsSeen: [],
 };
 const accountWith = (preferences: UserPreferences) => ({ id: "user", preferences });
@@ -72,13 +76,14 @@ function holdSaves() {
   return answers;
 }
 
-function renderProbe() {
+function renderProbe(children?: ReactNode) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" onError={() => undefined}>
         <UserPreferencesProvider>
           <Probe />
+          {children}
         </UserPreferencesProvider>
       </IntlProvider>
     </QueryClientProvider>,
@@ -89,6 +94,9 @@ async function renderProvider() {
   renderProbe();
   await waitFor(() => expect(screen.getByRole("status").textContent).toBe("comfortable "));
 }
+
+/** The calendar's first column, by its short name. */
+const firstWeekday = () => screen.getAllByRole("columnheader")[0]?.textContent;
 
 describe("UserPreferencesProvider", () => {
   beforeEach(() => {
@@ -123,6 +131,16 @@ describe("UserPreferencesProvider", () => {
       editorTipsSeen: ["density_prompt"],
       editorDensity: "compact",
     });
+  });
+
+  it("starts the weeks of every calendar on the chosen day, at once", async () => {
+    renderProbe(<Calendar value={null} onValueChange={() => undefined} />);
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("comfortable "));
+    expect(firstWeekday()).toMatch(/^Su/);
+
+    mocks.updatePreferences.mockImplementation(async (body: UserPreferences) => accountWith(body));
+    await act(() => update({ weekStart: "monday" }));
+    await waitFor(() => expect(firstWeekday()).toMatch(/^Mo/));
   });
 
   it("undoes only the change whose save failed", async () => {

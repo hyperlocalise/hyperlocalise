@@ -59,6 +59,8 @@ import { createJobChangeEventsCronRoutes } from "./routes/cron/job-change-events
 import { createLocalisationAuditRoutes } from "./routes/localisation-audit/localisation-audit.route";
 import {
   createLocalisationAuditQueue,
+  createProjectContentSyncQueue,
+  createTranslationBuildQueue,
   createTranslationFileImportQueue,
   createTranslationQaScanQueue,
   createIssueAgentReplyQueue,
@@ -67,6 +69,7 @@ import type {
   EngineSetupQueue,
   LocalisationAuditQueue,
   LocalisationDeepAuditQueue,
+  UxAuditQueue,
   ProjectContentSyncQueue,
   TranslationQaScanQueue,
 } from "@/lib/workflow/types";
@@ -76,6 +79,7 @@ import { createInternalFigmaRoutes } from "@/api/routes/internal-figma/internal-
 import { createInternalTmsRoutes } from "./routes/internal-tms/internal-tms.route";
 import { createIrisProjectActionRoutes } from "./routes/internal-iris/iris-project-action.route";
 import { createInternalDeepAuditRoutes } from "./routes/internal-deep-audits/internal-deep-audits.route";
+import { createInternalUxAuditRoutes } from "./routes/internal-ux-audits/internal-ux-audits.route";
 import { createInternalWebhookRoutes } from "./routes/internal-webhooks/internal-webhooks.route";
 
 export type CreateAppOptions = {
@@ -90,6 +94,7 @@ export type CreateAppOptions = {
   projectContentSyncQueue?: ProjectContentSyncQueue;
   engineSetupQueue?: EngineSetupQueue;
   localisationDeepAuditQueue?: LocalisationDeepAuditQueue;
+  uxAuditQueue?: UxAuditQueue;
 };
 
 export function createApp(options: CreateAppOptions = {}): Hono<EvlogVariables> {
@@ -148,6 +153,8 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
         qaQueue: options.translationQaScanQueue ?? createTranslationQaScanQueue(),
         importQueue: options.translationFileImportQueue ?? createTranslationFileImportQueue(),
         issueAgentReplyQueue: createIssueAgentReplyQueue(),
+        translationBuildQueue: createTranslationBuildQueue(),
+        projectContentSyncQueue: options.projectContentSyncQueue ?? createProjectContentSyncQueue(),
       }),
     )
     .route("/internal/webhooks", createInternalWebhookRoutes())
@@ -155,6 +162,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
       "/internal/deep-audits",
       createInternalDeepAuditRoutes({ queue: options.localisationDeepAuditQueue }),
     )
+    .route("/internal/ux-audits", createInternalUxAuditRoutes({ queue: options.uxAuditQueue }))
     .route(
       "/cron/github-repository-automation-dispatch",
       createGithubRepositoryAutomationDispatchRoutes(),

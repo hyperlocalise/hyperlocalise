@@ -12,19 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SettingsSection } from "@/components/settings/settings-section";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { Box } from "@/components/ui/layout/box";
-import { LockedNote } from "@/components/ui/locked";
 import { Spinner } from "@/components/ui/spinner";
 import { ViewOnlyFields } from "@/components/ui/view-only-fields";
 import { useAction } from "@/hooks/use-action";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
-import { ProjectSettingsSectionHeading } from "@/packages/projects/editing-project-settings/project-settings-section-heading";
 
 import { projectContentEditorBehaviorMessages } from "./editor-behavior-settings.messages";
 import { PretranslationFields } from "./pretranslation-fields";
@@ -42,6 +39,7 @@ export function PretranslationSettings({
   isLoading: boolean;
   /** `EditorBehaviorSettings` above it says so, since both load together. */
   isError: boolean;
+  /** `EditorBehaviorSettings` says who may, too. */
   canManage: boolean;
   onChange: (change: Partial<PretranslationPolicy>) => Promise<unknown>;
 }) {
@@ -58,26 +56,10 @@ export function PretranslationSettings({
   });
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2u"
+    <SettingsSection
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
     >
-      <ProjectSettingsSectionHeading
-        icon={TranslationMemoriesIcon}
-        tone="beam"
-        title={<FormattedMessage {...messages.title} />}
-        description={<FormattedMessage {...messages.description} />}
-      />
-      {canManage ? null : (
-        <LockedNote kind="viewOnly">
-          <FormattedMessage {...projectContentEditorBehaviorMessages.managerOnly} />
-        </LockedNote>
-      )}
       {isLoading || !policy ? (
         isError ? null : (
           <Spinner />
@@ -94,6 +76,6 @@ export function PretranslationSettings({
         </ViewOnlyFields>
       )}
       {failure.notice}
-    </Box>
+    </SettingsSection>
   );
 }

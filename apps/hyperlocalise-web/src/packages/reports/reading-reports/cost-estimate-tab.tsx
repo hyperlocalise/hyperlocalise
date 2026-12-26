@@ -12,7 +12,8 @@
  */
 "use client";
 
-import { UsdAmount } from "@/packages/reports/showing-figures/usd-amount";
+import { EstimatedUsd } from "@/packages/reports/showing-figures/usd-amount";
+import { NumberSource } from "@/components/ui/estimate";
 import { NoValue } from "@/components/ui/no-value";
 import { useState } from "react";
 import { useIntl } from "react-intl";
@@ -212,6 +213,13 @@ function EstimateBody({
     Number(totals.costUsd) === 0 &&
     (totals.unpricedUnits === totals.units ||
       data.rows.every((row) => row.pricing === "none" || row.unestimated));
+  const costDetail = totals.incomplete
+    ? intl.formatMessage(messages.incomplete)
+    : pricingCards.size > 1
+      ? intl.formatMessage(messages.estimatedCostCards, { count: pricingCards.size })
+      : pricingCards.size === 1
+        ? intl.formatMessage(messages.estimatedCostDetail, { card: [...pricingCards][0] })
+        : intl.formatMessage(messages.estimatedCostNoCard);
   return (
     <>
       <StatGroup>
@@ -245,16 +253,14 @@ function EstimateBody({
           featured
           label={intl.formatMessage(messages.estimatedCost)}
           value={
-            nothingPriced ? intl.formatMessage(messages.notPriced) : formatUsd(intl, totals.costUsd)
+            nothingPriced ? (
+              intl.formatMessage(messages.notPriced)
+            ) : (
+              <EstimatedUsd value={totals.costUsd} />
+            )
           }
           detail={
-            totals.incomplete
-              ? intl.formatMessage(messages.incomplete)
-              : pricingCards.size > 1
-                ? intl.formatMessage(messages.estimatedCostCards, { count: pricingCards.size })
-                : pricingCards.size === 1
-                  ? intl.formatMessage(messages.estimatedCostDetail, { card: [...pricingCards][0] })
-                  : intl.formatMessage(messages.estimatedCostNoCard)
+            nothingPriced ? costDetail : <NumberSource kind="estimated">{costDetail}</NumberSource>
           }
         />
         <Stat
@@ -334,7 +340,7 @@ function EstimateBody({
               row.unestimated && row.costUsd === null ? (
                 intl.formatMessage(messages.noEstimate)
               ) : (
-                <UsdAmount value={row.costUsd} />
+                <EstimatedUsd value={row.costUsd} />
               ),
             numeric: true,
           },
@@ -346,7 +352,7 @@ function EstimateBody({
             totals.weighted === null ? null : formatCount(intl, totals.weighted),
             null,
             null,
-            formatUsd(intl, totals.costUsd),
+            <EstimatedUsd key="cost" value={totals.costUsd} />,
           ],
         }}
       />

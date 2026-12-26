@@ -13,6 +13,7 @@
 import type { IntlShape } from "react-intl";
 
 import { isMarkableTask } from "@/lib/projects/jobs/person-task";
+import type { CustomFieldValues } from "@/packages/custom-fields/defining-fields/custom-field";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 export type JobFile = {
@@ -115,6 +116,8 @@ export type JobDetailRecord = {
   completedAt: string | null;
   sourceFilename?: string | null;
   sourcePath?: string | null;
+  /** Values of the workspace's own fields, by field ID. Native jobs only. */
+  customFieldValues?: CustomFieldValues;
 };
 
 export type ProviderSourceFile = {

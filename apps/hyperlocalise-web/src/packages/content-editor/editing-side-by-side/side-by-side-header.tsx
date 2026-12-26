@@ -16,7 +16,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { ScreenshotsIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { Language } from "@/components/ui/language";
@@ -27,13 +27,15 @@ import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 
+import { ListSize } from "@/packages/content-editor/filtering-strings/list-size";
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
   SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME,
+  SIDE_BY_SIDE_SCREENSHOT_AREA_CLASS_NAME,
   SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME,
   SIDE_BY_SIDE_STATUS_AREA_CLASS_NAME,
   SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
-  sideBySideGridClassName,
+  sideBySideGrid,
   sideBySideMatchAreaClassName,
 } from "./columns";
 import { sideBySideMessages } from "./side-by-side.messages";
@@ -58,6 +60,7 @@ export function ContentEditorSideBySideColumnHeader({
   compact = false,
   showSegmentNumbers = false,
   showTmMatch = false,
+  showScreenshots = false,
 }: {
   sourceLocale?: string;
   targetLocale?: string;
@@ -65,18 +68,23 @@ export function ContentEditorSideBySideColumnHeader({
   compact?: boolean;
   showSegmentNumbers?: boolean;
   showTmMatch?: boolean;
+  showScreenshots?: boolean;
 }) {
+  const intl = useIntl();
+  const grid = sideBySideGrid({
+    compact,
+    selection: showSelection,
+    index: showSegmentNumbers,
+    match: showTmMatch,
+    screenshot: showScreenshots,
+  });
   return (
     <div
       className={cn(
-        sideBySideGridClassName({
-          compact,
-          selection: showSelection,
-          index: showSegmentNumbers,
-          match: showTmMatch,
-        }),
+        grid.className,
         "shrink-0 border-b border-border bg-muted-faint px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
       )}
+      style={grid.style}
     >
       {showSelection ? <span className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME} /> : null}
       {showSegmentNumbers ? (
@@ -103,6 +111,14 @@ export function ContentEditorSideBySideColumnHeader({
           <FormattedMessage {...sideBySideMessages.matchColumn} />
         </p>
       ) : null}
+      {/* The column is too narrow for its name in many languages. */}
+      {showScreenshots ? (
+        <ScreenshotsIcon
+          className={cn(SIDE_BY_SIDE_SCREENSHOT_AREA_CLASS_NAME, "size-3.5 self-center")}
+          role="img"
+          aria-label={intl.formatMessage(sideBySideMessages.screenshotColumn)}
+        />
+      ) : null}
       <p className={cn(SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
         <Text tagName="span" size="inherit">
           <FormattedMessage {...sideBySideMessages.sourceColumn} />
@@ -123,6 +139,7 @@ export function ContentEditorSideBySideColumnHeader({
 export function ContentEditorSideBySideToolbar({
   filename,
   totalCount,
+  filteredWordCount,
   position,
   rowSizeMenu,
   onPrevious,
@@ -130,6 +147,8 @@ export function ContentEditorSideBySideToolbar({
 }: {
   filename?: string;
   totalCount: number | null;
+  /** The words of the filtered list. Undefined when nothing narrows it or nobody counts them. */
+  filteredWordCount?: number;
   position: number;
   /** Changes how tall the rows are. */
   rowSizeMenu?: ReactNode;
@@ -155,11 +174,7 @@ export function ContentEditorSideBySideToolbar({
           </Text>
         </>
       ) : null}
-      {totalCount !== null ? (
-        <Badge variant="outline" font="mono" numeric="tabular">
-          <FormattedMessage {...sideBySideMessages.stringCount} values={{ count: totalCount }} />
-        </Badge>
-      ) : null}
+      <ListSize strings={totalCount} words={filteredWordCount} leavesOutStringsWhenNarrow />
       <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
         {rowSizeMenu}
         <Button

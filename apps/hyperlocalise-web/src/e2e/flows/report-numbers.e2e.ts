@@ -19,6 +19,7 @@ import { contributorsTabMessages } from "@/packages/reports/reading-reports/cont
 import { reportsFiltersMessages } from "@/packages/reports/filtering-reports/reports-filters.messages";
 import { reportFormatMessages } from "@/packages/reports/showing-figures/report-format.messages";
 import { taskReportMessages } from "@/packages/reports/reporting-on-tasks/task-report.messages";
+import { wordCountsTabMessages } from "@/packages/reports/reading-reports/word-counts-tab.messages";
 import { timeTabMessages } from "@/packages/reports/reading-reports/time-tab.messages";
 import { logTimeDialogMessages } from "@/packages/reports/logging-time/log-time-dialog.messages";
 
@@ -43,13 +44,19 @@ import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { openJobPage } from "../helpers/job-page-fixture";
 import { addTeammate, switchTo } from "../helpers/job-template-fixture";
-import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
+import { attachMemory, localIds, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
+import {
+  choosePreference,
+  openPreferences,
+  waitForPreferences,
+} from "../helpers/preferences-fixture";
 import { openMembersPage, removeMember } from "../helpers/members";
 import { requestAs } from "../helpers/person-task-fixture";
 import { createApiKey, publicApiJson } from "../helpers/public-api";
 import {
   captureWork,
   downloadPeople,
+  downloadRows,
   downloadTime,
   downloadWords,
   expectFigure,
@@ -451,6 +458,78 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
           { exact: true },
         )
         .waitFor({ state: "visible" });
+    },
+    TIMEOUT,
+  );
+
+  // @journey home.week > report.words.volume
+  it(
+    "counts a Sunday's and a Monday's work in weeks that start on the day the person chose",
+    async () => {
+      const { page, admin, project } = await openWorkspace();
+      const { userId } = await localIds(admin);
+      const ana = await addTeammate(admin, project.organizationId, "translator", ANA);
+      const file = await seedSourceFile(project, "locales/shop.json", [
+        { key: "sunday", sourceText: "Close the window" }, // 3 words
+        { key: "monday", sourceText: "Open the front door" }, // 4 words
+      ]);
+      // The last Sunday whose Monday is over too: 2 to 8 days ago.
+      const sundayAgo = utcTime(utcDay(2)).getUTCDay() + 2;
+      const [sunday, monday] = [utcDay(sundayAgo), utcDay(sundayAgo - 1)];
+      await seedSaves(project, [
+        { userId: ana.userId, keyId: file.keyIds.sunday!, at: utcTime(sunday) },
+        { userId: ana.userId, keyId: file.keyIds.monday!, at: utcTime(monday) },
+      ]);
+      await captureWork();
+
+      const weekOf = (day: string) =>
+        uiText(wordCountsTabMessages.weekOf, {
+          date: new Intl.DateTimeFormat("en", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(utcTime(day)),
+        });
+      const expectWeeks = async (
+        weekday: string,
+        weeks: readonly [day: string, words: number][],
+      ) => {
+        await openReport(page, project.organizationSlug, "words", {
+          mode: "finished",
+          group: "week",
+          per: "week",
+        });
+        await page
+          .getByText(uiText(wordCountsTabMessages.chartWeeks, { weekday }))
+          .waitFor({ state: "visible", timeout: SHOWN.timeout });
+        const table = page.getByRole("table", {
+          name: uiText(wordCountsTabMessages.tableLabel),
+          exact: true,
+        });
+        for (const [day, words] of weeks) {
+          await table
+            .getByRole("row")
+            .filter({ hasText: weekOf(day) })
+            .getByRole("cell", { name: String(words), exact: true })
+            .first()
+            .waitFor({ state: "visible", timeout: SHOWN.timeout });
+        }
+        expect(await table.getByText(/^Week of /).count()).toBe(weeks.length);
+      };
+
+      // Without a choice the weeks of Reports start on Monday, though English calendars do not.
+      await expectWeeks("Monday", [
+        [monday, 4],
+        [utcDay(sundayAgo + 6), 3],
+      ]);
+
+      await openPreferences(page, project.organizationSlug);
+      await choosePreference(page, "weekStartLabel", "Sunday");
+      await waitForPreferences(userId, { weekStart: "sunday" });
+      await expectWeeks("Sunday", [[sunday, 7]]);
+      const rows = await downloadRows(page);
+      expect(rows.map((row) => row.week)).toEqual([sunday]);
     },
     TIMEOUT,
   );

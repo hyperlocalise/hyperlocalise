@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { NoValue, ValueLoadError } from "@/components/ui/no-value";
 import { useState, type ReactElement, type ReactNode } from "react";
 import { DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
@@ -21,8 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { Column } from "@/components/ui/layout/column";
-import { Columns } from "@/components/ui/layout/columns";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
 import {
@@ -34,7 +33,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { DoneMarkState } from "@/components/ui/done-mark";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -47,7 +45,6 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
-import { identityInitials } from "@/lib/primitives/identity-visuals";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
@@ -65,23 +62,6 @@ import {
   type WorkspaceRole,
 } from "./members";
 import { WorkspaceRoleSelect } from "./workspace-role-select";
-
-function MemberAvatar({
-  displayName,
-  avatarUrl,
-  identity,
-}: {
-  displayName: string;
-  avatarUrl: string | null | undefined;
-  identity: string;
-}) {
-  return (
-    <Avatar>
-      {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-      <AvatarFallback identity={identity}>{identityInitials(displayName)}</AvatarFallback>
-    </Avatar>
-  );
-}
 
 function StatusText({
   status,
@@ -488,25 +468,17 @@ export function MembersPageView({
       <PageHeader
         title={intl.formatMessage(membersPageContentMessages.pageTitle)}
         actions={
-          <Columns spacing="1u" alignY="center" collapseBelow="small">
-            <Column width="containedContent">
-              <Button variant="ghost" render={permissionsLink} width="full-on-mobile">
-                <FormattedMessage {...membersPageContentMessages.rolePermissions} />
-              </Button>
-            </Column>
+          <>
+            <Button variant="ghost" render={permissionsLink}>
+              <FormattedMessage {...membersPageContentMessages.rolePermissions} />
+            </Button>
             {canInvite ? (
-              <Column width="containedContent">
-                <Button
-                  type="button"
-                  onClick={() => onInviteOpenChange(true)}
-                  width="full-on-mobile"
-                >
-                  <PlusIcon />
-                  <FormattedMessage {...membersPageContentMessages.inviteMember} />
-                </Button>
-              </Column>
+              <Button type="button" onClick={() => onInviteOpenChange(true)}>
+                <PlusIcon />
+                <FormattedMessage {...membersPageContentMessages.inviteMember} />
+              </Button>
             ) : null}
-          </Columns>
+          </>
         }
       />
 
@@ -597,10 +569,11 @@ export function MembersPageView({
                     >
                       <TableRowHeader>
                         <Row spacing="1.5u" alignY="center" minWidth="0">
-                          <MemberAvatar
-                            displayName={member.displayName}
+                          <PersonAvatar
+                            userId={member.userId ?? member.workosUserId}
+                            name={member.displayName}
                             avatarUrl={member.avatarUrl}
-                            identity={member.workosUserId}
+                            size="default"
                           />
                           <Rows spacing="0.5u" minWidth="0">
                             <Row

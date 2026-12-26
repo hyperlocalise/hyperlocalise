@@ -63,6 +63,15 @@ describe("reportEmailView", () => {
     expect(query("words")).toMatchObject({ step: "translation" });
   });
 
+  it("counts weeks from the person's own day, only in reports that have weeks", () => {
+    const query = (report: "words" | "ai" | "activity" | "costs") =>
+      reportEmailQuery("acme", report, reportEmailState(report, ""), "2026-10-19", "sunday");
+    for (const report of ["words", "ai", "activity"] as const) {
+      expect(query(report)).toMatchObject({ weekStart: "sunday" });
+    }
+    expect(query("costs")).not.toHaveProperty("weekStart");
+  });
+
   it("asks for what the page asks for, on the email's days", () => {
     const view = reportEmailView(
       "ai",

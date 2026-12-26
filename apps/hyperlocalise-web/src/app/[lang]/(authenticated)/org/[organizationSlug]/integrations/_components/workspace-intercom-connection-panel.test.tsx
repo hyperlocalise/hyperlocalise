@@ -132,7 +132,7 @@ describe("WorkspaceIntercomConnectionPanel", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
 
-    expect(screen.getByText("Connected")).toBeVisible();
+    expect(within(screen.getByRole("dialog")).getByText("Connected")).toBeVisible();
     expect(screen.getByText("Token ending in abcd")).toBeVisible();
     expect(
       screen.getByText(
@@ -176,7 +176,7 @@ describe("WorkspaceIntercomConnectionPanel", () => {
     mocks.tokenLoading = true;
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
-    expect(screen.getByText("Connected")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByText("Connected")).toBeInTheDocument();
     expect(mocks.helpCentersGet).not.toHaveBeenCalled();
   });
 

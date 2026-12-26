@@ -167,7 +167,6 @@ export function FailedJobSheet({
   const progress = summarizeJobProgress([events]);
   const remaining = Math.max(0, progress.total - progress.translated);
   const localeIds = getJobTargetLocaleIds(job);
-  const locales = localeIds.map((locale) => formatLocaleDisplayName(intl, locale));
   const localesLeft = remainingJobLocales(localeIds, events);
   // With nothing finished, or nothing left, only the whole job can be retried.
   const canRetryLeft = localesLeft.length > 0 && localesLeft.length < localeIds.length;
@@ -201,10 +200,10 @@ export function FailedJobSheet({
         file ? (
           <FormattedMessage
             {...messages.failedSheetDescription}
-            values={{ file, locales: intl.formatList(locales) }}
+            values={{ file, locales: <LanguageList locales={localeIds} show="name" /> }}
           />
         ) : (
-          intl.formatList(locales)
+          <LanguageList locales={localeIds} show="name" />
         )
       }
       footer={

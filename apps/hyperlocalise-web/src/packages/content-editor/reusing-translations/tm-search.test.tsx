@@ -86,12 +86,12 @@ describe("ContentEditorTmSearchBody", () => {
 
     await user.type(screen.getByLabelText("Word or phrase"), "vos{Enter}");
     await screen.findByText("1 entry");
-    await user.click(screen.getByRole("button", { name: "Glossary" }));
+    await user.click(screen.getByRole("radio", { name: "Glossary" }));
 
     expect(screen.queryByText("1 entry")).not.toBeInTheDocument();
     expect(search).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole("button", { name: "TM" }));
+    await user.click(screen.getByRole("radio", { name: "TM" }));
     expect(screen.getByText("1 entry")).toBeInTheDocument();
   });
 

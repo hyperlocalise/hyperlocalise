@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  resolveProjectIcon,
+  type ProjectIcon,
+} from "@/packages/projects/choosing-project-icons/project-icon";
 import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
@@ -92,8 +96,9 @@ export type ContentEditorSegmentConcordance = {
 };
 
 /**
- * The same matches for someone who may only look things up: no links into the glossaries, and
- * no editing or deleting of memory entries.
+ * The same matches for someone who may only look things up: no links into the glossaries, no notes
+ * on single terms, which were written for people who can open the glossary, and no editing or
+ * deleting of memory entries.
  */
 export function toLookupOnlyConcordance(
   concordance: ContentEditorSegmentConcordance,
@@ -104,6 +109,10 @@ export function toLookupOnlyConcordance(
       ...concept,
       glossaryUrl: undefined,
       conceptUrl: undefined,
+      conceptId: undefined,
+      canEdit: undefined,
+      sourceTerms: concept.sourceTerms.map(withoutNote),
+      targetTerms: concept.targetTerms.map(withoutNote),
     })),
     translationMemoryMatches: concordance.translationMemoryMatches.map((match) => ({
       ...match,
@@ -112,6 +121,10 @@ export function toLookupOnlyConcordance(
       segmentRef: undefined,
     })),
   };
+}
+
+function withoutNote(term: ContentEditorGlossaryConceptTerm): ContentEditorGlossaryConceptTerm {
+  return { ...term, note: undefined };
 }
 
 function toCatGlossaryTerm(match: NormalizedGlossaryMatch): ContentEditorGlossaryTerm {
@@ -256,6 +269,19 @@ function toCatSegmentGlossaryTerms(
   return [...terms, ...toCatOutsideSourceForbiddenTerms(forbidden, terms)];
 }
 
+/**
+ * The icon beside a glossary's name. A glossary of a connected TMS gets the automatic one of the
+ * id it has in the list of glossaries, so it looks the same in both places.
+ */
+function catGlossaryIcon(match: NormalizedGlossaryMatch): ProjectIcon {
+  const livePrefix = `${match.providerKind}:glossary:`;
+  const seed =
+    match.providerKind && !match.glossaryId.startsWith(livePrefix)
+      ? `${livePrefix}${match.externalResourceId ?? match.glossaryId}`
+      : match.glossaryId;
+  return resolveProjectIcon(match.glossaryIcon, seed);
+}
+
 function toCatGlossaryConcept(
   match: NormalizedGlossaryMatch,
   organizationSlug?: string,
@@ -267,11 +293,14 @@ function toCatGlossaryConcept(
       id: `${match.glossaryId}:${concept.id}`,
       glossaryId: match.glossaryId,
       glossaryName: match.glossaryName,
+      glossaryIcon: catGlossaryIcon(match),
       glossaryUrl: navigationUrls.glossaryUrl,
       conceptUrl: navigationUrls.conceptUrl,
+      ...(match.providerKind === null ? { conceptId: concept.id } : {}),
       primaryTerm: concept.primaryTerm || match.sourceTerm,
       subject: concept.subject,
       definition: concept.definition ?? match.description,
+      note: concept.note,
       translatable: concept.translatable ?? true,
       sourceTerms: concept.sourceTerms.map(toCatGlossaryConceptTerm),
       targetTerms: concept.targetTerms.map(toCatGlossaryConceptTerm),
@@ -282,6 +311,7 @@ function toCatGlossaryConcept(
     id: `${match.glossaryId}:${match.sourceLocale}:${match.sourceTerm}`,
     glossaryId: match.glossaryId,
     glossaryName: match.glossaryName,
+    glossaryIcon: catGlossaryIcon(match),
     glossaryUrl: navigationUrls.glossaryUrl,
     conceptUrl: navigationUrls.conceptUrl,
     primaryTerm: match.sourceTerm,

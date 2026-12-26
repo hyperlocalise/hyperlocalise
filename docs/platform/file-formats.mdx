@@ -18,6 +18,7 @@ projects follow the [provider's capabilities](/platform/tms).
 | --- | --- | --- | --- | --- |
 | Application messages | `.json`, `.jsonc`, `.yaml`, `.yml`, `.arb`, `.strings`, `.stringsdict`, `.xcstrings`, `.ini`, `.toml`, `.xml`, `.resx`, `.resw`, `.properties`, `.php`, `.ftl`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.tsx`, `.mts`, `.cts` | File translation jobs | Segment views | Reconstructed target file |
 | Exchange and tabular catalogs | `.xlf`, `.xlif`, `.xliff`, `.po`, `.pot`, `.ts`, `.csv`, `.tsv` | File translation jobs | Segment views | Reconstructed target file |
+| Trados Studio and memoQ files | `.sdlxliff`, `.mqxliff`, `.mqxlz` | File translation jobs | Segment views | The same file, with status and locks |
 | HTML | `.html`, `.htm` | File translation jobs | Segment queue and File view | Reconstructed target file |
 | Liquid and SVG | `.liquid`, `.svg` | File translation jobs | Segment views | Reconstructed target file |
 | Documentation | `.md`, `.markdown`, `.mdown`, `.mkdn`, `.mdwn`, `.mkd`, `.mdx`, `.adoc`, `.asciidoc`, `.asc`, `.txt` | Document translation | File view | Stored target document |
@@ -30,6 +31,37 @@ projects follow the [provider's capabilities](/platform/tms).
 
 Translation workflows require an enabled provider and the relevant workspace
 access. A listed extension still needs valid content for its parser or viewer.
+
+CSV files that Unity's Localization package exports can be uploaded as they are.
+See [Unity string tables](/cli/reference/formats/csv#unity-string-tables).
+
+## Trados Studio and memoQ files
+
+Upload one `.sdlxliff`, `.mqxliff` or `.mqxlz` file like any other source file.
+Each segment becomes one string. Segments that hold only tags are left out.
+
+- **Translations in the file.** When you upload the file, choose to import its
+  translations too. Only segments that are confirmed in Trados or memoQ can be
+  approved on import. Drafts and rejected segments go to review. For a file you
+  uploaded before, use [Import translations](/platform/translation/import).
+- **Locks.** Importing the translations also locks the segments that are locked
+  in the file, for that language. A download never changes a locked segment.
+- **Status.** In a download, an approved translation is confirmed in the file
+  (**Translated** in Trados, **Confirmed** in memoQ), and one in review is a
+  draft. A segment whose text did not change keeps its status, comments and
+  tracked changes. An untranslated segment stays empty.
+- **Other languages.** The file names one target language. When you download
+  another language, the translations and locks for the file's own language are
+  taken out first.
+
+Export a file from the target language folder of a Trados project. A file from
+the source language folder can have no segments yet, and is refused.
+
+The downloaded file has the language in its name. Give it its original name before
+you put it back in the Trados project.
+
+Packages (`.sdlppx`, `.sdlrpx`, `.mqout`, `.mqback`) are not supported. Open the
+package in Trados or memoQ and upload the files inside it.
 
 ## Text encoding and line endings
 
@@ -76,6 +108,27 @@ Translations already in the workbook are not imported on upload; use
 
 Legacy `.xls` workbooks are read with the same rules. Their translated download
 is an `.xlsx` workbook, so `strings.xls` downloads as `strings-fr.xlsx`.
+
+### Page headers and footers
+
+The text Excel prints at the top and bottom of each page is not translated until
+you ask for it. Open the file's **Import filters** and check **Translate the text
+printed at the top and bottom of each page**. Each left, center, and right part
+of a header or footer then becomes a segment after the cells of its sheet, with
+a key such as `Pricing!header:left` or `Pricing!footer:center`.
+
+- Codes such as the page number, date, file name, and picture are placeholders,
+  so they stay in the translation. Fonts, sizes, and colors around the text are
+  kept as they are.
+- Different first-page and even-page headers have their own segments when the
+  sheet uses them.
+- Each downloaded workbook holds the header and footer in its own language, also
+  when the sheet has a column per language.
+- Excel allows 255 characters per header or footer, codes included. If the
+  translated parts together are longer, that header or footer keeps its source
+  text.
+- Legacy `.xls` workbooks lose their headers and footers when they are converted.
+  Save them as `.xlsx` first.
 
 ## Word and PowerPoint files
 
@@ -163,7 +216,7 @@ the source, such as the page in the reader's language. Hyperlocalise keeps that
 address when you edit, approve, or download the translation. AI translation
 always keeps the address of the source.
 
-If you change a paragraph that is locked, outside your tasks, or approved when
+If you change a paragraph that is locked, outside your jobs, or approved when
 you cannot approve that language, the save says so and the file keeps its
 earlier text.
 

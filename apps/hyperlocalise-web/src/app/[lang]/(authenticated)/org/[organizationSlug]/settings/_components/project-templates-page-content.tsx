@@ -75,6 +75,7 @@ export function ProjectTemplatesPageContent({
           id: glossary.id,
           name: glossary.name,
           sourceLocale: glossary.sourceLocale,
+          icon: glossary.icon,
         })),
       };
     },

@@ -32,6 +32,7 @@ import {
   type StatusPanelStatus,
 } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
+import { useIsPhone } from "@/components/ui/use-is-phone";
 import { LanguageFlag } from "@/components/ui/language";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
@@ -46,7 +47,9 @@ import {
   issueStatusValues,
   issueTypeLabel,
   issueTypeValues,
+  isForAllLanguages,
 } from "@/packages/queries/tracking-queries/issue-labels";
+import { issueLabelMessages } from "@/packages/queries/tracking-queries/issue-labels.messages";
 import { IssueExternalLinkRow } from "./linking/issue-external-link-row";
 import { buildIssueLocaleOptions } from "@/packages/queries/tracking-queries/issue-locale-picker";
 import { IssuePanelLink } from "./issue-panel-link";
@@ -233,6 +236,7 @@ export function IssueStatusPanel({
   onPriorityChange?: (priority: string) => void;
 }) {
   const intl = useIntl();
+  const isPhone = useIsPhone();
   const [openMenu, setOpenMenu] = useState<OpenMenu | null>(null);
   const menu = (id: OpenMenu) => ({
     open: openMenu === id,
@@ -268,7 +272,12 @@ export function IssueStatusPanel({
   );
 
   const agentWorking = agentReply?.status === "queued" || agentReply?.status === "running";
-  const localeLabel = issue.targetLocale ? formatLocaleOptionLabel(intl, issue.targetLocale) : null;
+  const noLocaleLabel = isForAllLanguages(issue)
+    ? intl.formatMessage(issueLabelMessages.allLanguages)
+    : null;
+  const localeLabel = issue.targetLocale
+    ? formatLocaleOptionLabel(intl, issue.targetLocale)
+    : noLocaleLabel;
   const localeIcon = issue.targetLocale ? (
     <LanguageFlag locale={issue.targetLocale} />
   ) : (
@@ -279,12 +288,14 @@ export function IssueStatusPanel({
     issue.linkUrl && issue.linkUrl !== contentEditorHref && isHttpOrHttpsUrl(issue.linkUrl)
       ? { url: issue.linkUrl, label: issue.linkLabel }
       : null;
-  // The editor opens a file in one locale, so a query about a whole file can go there too.
-  const editorLink = contentEditorHref ? (
-    <IssuePanelLink href={contentEditorHref} newTab>
-      <FormattedMessage {...messages.openInEditor} />
-    </IssuePanelLink>
-  ) : null;
+  // The editor opens a file in one locale, so a query about a whole file can go there too. On a
+  // phone it is the button at the bottom.
+  const editorLink =
+    contentEditorHref && !isPhone ? (
+      <IssuePanelLink href={contentEditorHref} newTab>
+        <FormattedMessage {...messages.openInEditor} />
+      </IssuePanelLink>
+    ) : null;
   const linkRow = (
     <IssueExternalLinkRow
       link={externalLink}
@@ -304,7 +315,7 @@ export function IssueStatusPanel({
   );
 
   return (
-    <StatusPanel aria-label={intl.formatMessage(messages.panel)}>
+    <StatusPanel phoneLayout="pills" aria-label={intl.formatMessage(messages.panel)}>
       <StatusPanelGroup title={intl.formatMessage(issueDetailPanelMessages.properties)}>
         {canEdit ? (
           <>
@@ -455,7 +466,10 @@ export function IssueStatusPanel({
                       options: [
                         {
                           value: "__no_locale__",
-                          label: intl.formatMessage(messages.noLocale),
+                          label:
+                            issue.key || issue.translationKeyId
+                              ? intl.formatMessage(issueLabelMessages.allLanguages)
+                              : intl.formatMessage(messages.noLocale),
                           checked: !issue.targetLocale,
                           onSelect: () => {
                             if (issue.targetLocale) onChange({ targetLocale: null });

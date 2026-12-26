@@ -32,6 +32,7 @@ import {
   SettingsIcon,
   SyncIcon,
   TranslationMemoriesIcon,
+  UxAuditIcon,
 } from "@/components/ui/app-icons";
 import type { Icon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -48,6 +49,7 @@ import {
   WORKSPACE_DOMAIN_SEARCH_DATA_FLAG,
   WORKSPACE_KNOWLEDGE_FLAG,
   WORKSPACE_QUERIES_BOARD_FLAG,
+  WORKSPACE_UX_AUDIT_FLAG,
 } from "@/lib/flags/workos-flag-entities";
 import { supportsContentEditorAllFilesProvider } from "@/lib/projects/content-editor-all-files";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -71,6 +73,8 @@ export type NavigationItem = {
   icon: NavigationIcon;
   description?: string;
   badge?: string;
+  /** The page's section, when it can carry a New mark (`whats-new/product-updates.ts`). */
+  newPage?: string;
   /** Keys that open the page from anywhere: `"g>i"` is G, then I. */
   shortcut?: string;
   /** When true, only the exact href is active (not nested paths). */
@@ -80,6 +84,7 @@ export type NavigationItem = {
     | typeof WORKSPACE_DOMAIN_SEARCH_DATA_FLAG
     | typeof WORKSPACE_KNOWLEDGE_FLAG
     | typeof WORKSPACE_QUERIES_BOARD_FLAG
+    | typeof WORKSPACE_UX_AUDIT_FLAG
     | typeof RELEASE_CAT_ALL_FILES_FLAG;
   /** When true, the feature flag is off and the nav item links to a teaser page. */
   preview?: boolean;
@@ -286,6 +291,17 @@ export function buildGlobalNavigationGroups(
         },
         {
           label: intl.formatMessage({
+            defaultMessage: "UX audit",
+            id: "AZFm+vVXA5",
+            description:
+              "Sidebar navigation item for checking a website as visitors from several markets",
+          }),
+          href: org("ux-audit"),
+          icon: UxAuditIcon,
+          featureFlagKey: WORKSPACE_UX_AUDIT_FLAG,
+        },
+        {
+          label: intl.formatMessage({
             defaultMessage: "Automations",
             id: "87mk4HgY5S",
             description: "Sidebar navigation item for workspace automations",
@@ -384,6 +400,7 @@ export function buildProjectNavigationGroups(
       description: "Project sidebar navigation item for what feeds the project",
     }),
     href: project("sync"),
+    newPage: "sync",
     icon: SyncIcon,
   };
   const contentEditor: NavigationItem = {

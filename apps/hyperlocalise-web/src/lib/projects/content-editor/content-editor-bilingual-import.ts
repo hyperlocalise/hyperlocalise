@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
+import type { SentBytes } from "@/lib/file-storage/fetch-reporting-sent";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { uploadProjectFile } from "@/lib/projects/files/project-upload-client";
 
@@ -83,6 +84,8 @@ export async function postCatBilingualImport(
     /** What the import does with each row; rows wait for review when omitted. */
     status?: TranslationImportStatus;
     protections?: TranslationImportProtections;
+    /** Called as the bytes leave the browser. */
+    onSent?: SentBytes;
   },
   fetchImpl?: typeof fetch,
 ): Promise<CatBilingualImportCounts> {
@@ -94,6 +97,7 @@ export async function postCatBilingualImport(
       purpose: "bilingual_import",
       file: input.file,
       fallbackMessage: input.fallbackMessage,
+      onSent: input.onSent,
     },
     fetchImpl,
   );

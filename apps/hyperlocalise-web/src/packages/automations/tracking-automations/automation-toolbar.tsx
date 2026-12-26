@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } fro
 import { AutomationsIcon, ProjectsIcon } from "@/components/ui/app-icons";
 import { Row } from "@/components/ui/layout/row";
 import { SearchField } from "@/components/ui/search-field";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import {
   ViewToolbarActiveFilters,
   ViewToolbarFilterMenu,
@@ -188,29 +188,25 @@ export function AutomationStatusFilter({
   );
 
   return (
-    <div className="-m-1 overflow-x-auto p-1">
-      <ToggleGroup<AutomationFilters["status"]>
-        value={[filters.status]}
-        size="sm"
+    <div className="-mx-1 -my-2 overflow-x-auto px-1 py-2">
+      <SegmentedControl<AutomationFilters["status"]>
+        variant="pill"
+        value={filters.status}
         aria-label={intl.formatMessage(messages.filterStatusLabel)}
-        onValueChange={([status]) => {
-          if (status) {
-            onFiltersChange({ ...filters, status });
-          }
-        }}
+        onValueChange={(status) => onFiltersChange({ ...filters, status })}
       >
         {statusFilters.map((status) => (
-          <ToggleGroupItem<AutomationFilters["status"]> key={status} value={status}>
+          <SegmentedControlItem key={status} value={status}>
             <FormattedMessage
               {...messages.filterCount}
               values={{
                 label: intl.formatMessage(STATUS_FILTER_MESSAGES[status]),
-                count: <span className="tabular-nums opacity-80">{counts[status]}</span>,
+                count: <span className="tabular-nums">{counts[status]}</span>,
               }}
             />
-          </ToggleGroupItem>
+          </SegmentedControlItem>
         ))}
-      </ToggleGroup>
+      </SegmentedControl>
     </div>
   );
 }

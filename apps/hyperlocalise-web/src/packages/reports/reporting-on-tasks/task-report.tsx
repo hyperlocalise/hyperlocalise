@@ -12,7 +12,7 @@
  */
 "use client";
 
-import { UsdAmount } from "@/packages/reports/showing-figures/usd-amount";
+import { EstimatedUsd } from "@/packages/reports/showing-figures/usd-amount";
 import { NoValue } from "@/components/ui/no-value";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { type ReactElement, type ReactNode, useState } from "react";
@@ -268,11 +268,32 @@ function TaskCards({
         return [
           intl.formatMessage(messages.stepCost, {
             step: stepLabel(intl, costStep),
-            amount: priced ? formatUsd(intl, cost.toFixed(8)) : intl.formatMessage(messages.noRate),
+            amount: !priced ? (
+              intl.formatMessage(messages.noRate)
+            ) : lines.length > 0 ? (
+              <EstimatedUsd key={costStep} value={cost.toFixed(8)} />
+            ) : (
+              formatUsd(intl, cost.toFixed(8))
+            ),
           }),
         ];
       })
     : [];
+  const costNote =
+    estimate?.totals.incomplete || data.stillToCome?.incomplete
+      ? intl.formatMessage(messages.incomplete)
+      : data.stillToCome && !nothingPriced
+        ? intl.formatMessage(messages.stillToCome, {
+            amount: <EstimatedUsd key="stillToCome" value={data.stillToCome.amountUsd} />,
+          })
+        : null;
+  const costDetail = (
+    <>
+      {stepCosts.length > 1 ? intl.formatList(stepCosts, { type: "unit" }) : null}
+      {stepCosts.length > 1 && costNote ? " · " : null}
+      {costNote}
+    </>
+  );
   return (
     <StatGroup>
       <Stat
@@ -310,22 +331,13 @@ function TaskCards({
         <Stat
           label={intl.formatMessage(messages.estimatedCost)}
           value={
-            nothingPriced
-              ? intl.formatMessage(messages.notPriced)
-              : formatUsd(intl, estimate.totals.costUsd)
+            nothingPriced ? (
+              intl.formatMessage(messages.notPriced)
+            ) : (
+              <EstimatedUsd value={estimate.totals.costUsd} />
+            )
           }
-          detail={[
-            ...(stepCosts.length > 1 ? [intl.formatList(stepCosts, { type: "unit" })] : []),
-            estimate.totals.incomplete || data.stillToCome?.incomplete
-              ? intl.formatMessage(messages.incomplete)
-              : data.stillToCome && !nothingPriced
-                ? intl.formatMessage(messages.stillToCome, {
-                    amount: formatUsd(intl, data.stillToCome.amountUsd),
-                  })
-                : null,
-          ]
-            .filter((part): part is string => part !== null)
-            .join(" · ")}
+          detail={costDetail}
         />
       ) : null}
     </StatGroup>
@@ -484,7 +496,7 @@ function MatchAnalysis({
                     row.fixed && row.costUsd === null ? (
                       intl.formatMessage(messages.fixedFeeCell)
                     ) : (
-                      <UsdAmount value={row.costUsd} />
+                      <EstimatedUsd value={row.costUsd} />
                     ),
                   numeric: true,
                 },
@@ -506,9 +518,11 @@ function MatchAnalysis({
               ? [
                   null,
                   weightedTotal === null ? <NoValue /> : formatCount(intl, weightedTotal),
-                  costTotal === null
-                    ? intl.formatMessage(messages.notPriced)
-                    : formatUsd(intl, costTotal.toFixed(8)),
+                  costTotal === null ? (
+                    intl.formatMessage(messages.notPriced)
+                  ) : (
+                    <EstimatedUsd key="cost" value={costTotal.toFixed(8)} />
+                  ),
                 ]
               : []),
           ],
@@ -562,7 +576,12 @@ function TimeSection({
       {deletedRow.rows.length === 0 ? (
         <ReportEmpty description={intl.formatMessage(messages.noTime)} />
       ) : (
-        <Table density="compact" rowHover aria-label={intl.formatMessage(messages.timeLabel)}>
+        <Table
+          density="compact"
+          stackBelow="small"
+          rowHover
+          aria-label={intl.formatMessage(messages.timeLabel)}
+        >
           <TableHeader>
             <TableRow>
               <TableHead>{intl.formatMessage(messages.dayColumn)}</TableHead>
@@ -578,13 +597,24 @@ function TimeSection({
             {deletedRow.rows.map((entry) => (
               <TableRow key={entry.id}>
                 <TableCell>{utcDay(intl, entry.workDate)}</TableCell>
-                <TableCell>{entry.person ?? <NoValue />}</TableCell>
-                <TableCell>{stepLabel(intl, entry.step as ReportStep)}</TableCell>
-                <TableCell>
+                <TableCell label={intl.formatMessage(messages.personColumn)}>
+                  {entry.person ?? <NoValue />}
+                </TableCell>
+                <TableCell label={intl.formatMessage(messages.stepColumn)}>
+                  {stepLabel(intl, entry.step as ReportStep)}
+                </TableCell>
+                <TableCell label={intl.formatMessage(messages.languageColumn)}>
                   <Language locale={entry.targetLocale} />
                 </TableCell>
-                <TableCell numeric>{formatDuration(intl, entry.minutes)}</TableCell>
-                <TableCell maxWidth="medium" overflow="truncate" tone="subtle">
+                <TableCell label={intl.formatMessage(messages.timeColumn)} numeric>
+                  {formatDuration(intl, entry.minutes)}
+                </TableCell>
+                <TableCell
+                  label={intl.formatMessage(messages.noteColumn)}
+                  maxWidth="medium"
+                  overflow="truncate"
+                  tone="subtle"
+                >
                   {entry.note}
                 </TableCell>
                 <TableCell align="end">
@@ -657,7 +687,12 @@ function PricingSection({
       title={intl.formatMessage(messages.pricing)}
       description={intl.formatMessage(messages.pricingDetail)}
     >
-      <Table density="compact" rowHover aria-label={intl.formatMessage(messages.pricingLabel)}>
+      <Table
+        stickyFirstColumn
+        density="compact"
+        rowHover
+        aria-label={intl.formatMessage(messages.pricingLabel)}
+      >
         <TableHeader>
           <TableRow>
             <TableHead>{intl.formatMessage(messages.stepColumn)}</TableHead>

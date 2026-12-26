@@ -193,6 +193,7 @@ describe("personal preferences", () => {
   );
 
   // @journey home.time
+  // @journey home.overview.done
   it(
     "shows a job's times and days in the chosen time zone and format, and Reports in UTC days",
     async () => {
@@ -338,6 +339,63 @@ describe("personal preferences", () => {
       await waitForPreferences(userId, { timezone: PAGO_PAGO, hourCycle: "h23" });
       // The day before the one in UTC.
       await expectTimes({ entry: "Jan 4, 2026, 21:30", glossary: "Jan 4, 2026" });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.week
+  it(
+    "starts the weeks of a calendar on the chosen day, in this browser and in another",
+    async () => {
+      const { page, identity, slug, userId } = await signInAdmin();
+      const { project, file } = await provisionEditorFixture(identity, [
+        { key: "checkout.pay", sourceText: "Pay now", text: "Payer", status: "needs_review" },
+      ]);
+      const jobId = await seedStringsTask(project, {
+        ownerUserId: userId,
+        keyIds: Object.values(file.keyIds),
+        title: "Checkout strings",
+      });
+      // The columns of the due date's calendar are headed by the days of the week.
+      const expectWeeksFrom = async (on: Page, day: string) => {
+        await openJobPage(on, project, jobId);
+        await on
+          .getByRole("button", { name: uiText(jobDueDateInputMessages.dueDateAriaLabel) })
+          .click();
+        const days = on.getByRole("columnheader");
+        await days.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await days.count()).toBe(7);
+        expect(await days.first().getAttribute("aria-label")).toBe(day);
+      };
+
+      // The app is in English, whose weeks start on Sunday.
+      await openPreferences(page, slug);
+      expect(await preferenceSelect(page, "weekStartLabel").textContent()).toContain(
+        uiText(preferencesFormMessages.weekStartAuto, { weekday: "Sunday" }),
+      );
+      await expectWeeksFrom(page, "Sunday");
+
+      await openPreferences(page, slug);
+      await choosePreference(page, "weekStartLabel", "Monday");
+      await waitForPreferences(userId, { weekStart: "monday", locale: "en" });
+      await expectWeeksFrom(page, "Monday");
+
+      const second = await openSecondBrowser(page);
+      try {
+        await loginAsIdentity(second.page, identity);
+        await expectWeeksFrom(second.page, "Monday");
+      } finally {
+        await second.close();
+      }
+
+      await openPreferences(page, slug);
+      await choosePreference(
+        page,
+        "weekStartLabel",
+        uiText(preferencesFormMessages.weekStartAuto, { weekday: "Sunday" }),
+      );
+      await waitForPreferences(userId, { weekStart: "auto" });
+      await expectWeeksFrom(page, "Sunday");
     },
     TEST_TIMEOUT_MS,
   );

@@ -229,7 +229,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 
 	// The pipeline always translates on Hyperlocalise's AI Gateway, whatever the workspace's model
 	// preference is now, so the job is charged as managed and its AI credit is always checked.
-	if err := joblifecycle.CheckAIFeatures(ctx, p.pool, p.autumn, organizationID, job.ProjectID, joblifecycle.ModelSourceManaged); err != nil {
+	if err := joblifecycle.CheckAIFeatures(ctx, p.pool, p.autumn, organizationID, job.ProjectID, joblifecycle.ModelSourceManaged, nil); err != nil {
 		var gate *joblifecycle.AIFeaturesError
 		if errors.As(err, &gate) && gate.Code == joblifecycle.CodeAIFeaturesCheckFailed {
 			// The check itself failed: try again, and fail as the web app does on the last try.
@@ -278,7 +278,7 @@ func (p *preparer) prepareClaimed(ctx context.Context, job jobRef, input fileJob
 		content = applyEditedSourceText(content, edited)
 	}
 
-	assembled, err := p.assembleContext(ctx, job, project, input, content)
+	assembled, err := p.assembleContext(ctx, job, project, input, contextSourceText(record.Filename, content))
 	if err != nil {
 		return prepareOutcome{}, transient("context", err)
 	}

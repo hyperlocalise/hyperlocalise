@@ -12,11 +12,10 @@
  */
 "use client";
 
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
-import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { hasCapability } from "@/api/auth/policy";
-import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import {
   workspacePipesCmsSlugs,
@@ -54,12 +53,13 @@ import { WorkspaceZernioConnectionPanel } from "./workspace-zernio-connection-pa
 export function IntegrationsPageContent({
   organizationSlug,
   membershipRole,
-  canManageProviderIntegrations,
+  canSeeConnections,
   errorCode,
 }: {
   organizationSlug: string;
   membershipRole: OrganizationMembershipRole;
-  canManageProviderIntegrations: boolean;
+  /** Without it, the services of the workspace stay out: their status is refused. */
+  canSeeConnections: boolean;
   errorCode?: string | null;
 }) {
   const intl = useIntl();
@@ -68,7 +68,7 @@ export function IntegrationsPageContent({
   const categories = [
     {
       id: "source-control",
-      name: <FormattedMessage {...agentIntegrationsSectionMessages.sourceControlCategory} />,
+      name: intl.formatMessage(agentIntegrationsSectionMessages.sourceControlCategory),
       rows: (
         <SourceControlIntegrationsSection
           organizationSlug={organizationSlug}
@@ -79,20 +79,22 @@ export function IntegrationsPageContent({
     },
     {
       id: "collaboration",
-      name: <FormattedMessage {...agentIntegrationsSectionMessages.collaborationCategory} />,
+      // Reviewers connect their own Linear and Jira accounts here.
+      shownWithoutConnections: true,
+      name: intl.formatMessage(agentIntegrationsSectionMessages.collaborationCategory),
       rows: (
         <CollaborationIntegrationsSection
           organizationSlug={organizationSlug}
           userCanManage={userCanManageAgents}
           userIsAdmin={userIsAdmin}
+          userCanSeeConnections={canSeeConnections}
           userCanConnectIssueTrackers={hasCapability(membershipRole, "reviews:approve")}
         />
       ),
     },
     {
       id: "tms",
-      name: <FormattedMessage {...integrationsPageContentMessages.tmsCategory} />,
-      forProviders: true,
+      name: intl.formatMessage(integrationsPageContentMessages.tmsCategory),
       rows: (
         <WorkspaceTranslationSystemsList
           organizationSlug={organizationSlug}
@@ -102,8 +104,7 @@ export function IntegrationsPageContent({
     },
     {
       id: "cms",
-      name: <FormattedMessage {...integrationsPageContentMessages.cmsCategory} />,
-      forProviders: true,
+      name: intl.formatMessage(integrationsPageContentMessages.cmsCategory),
       rows: (
         <>
           <IntegrationRow
@@ -111,8 +112,7 @@ export function IntegrationsPageContent({
             description={intl.formatMessage(
               integrationsPageContentMessages.contentPublishingFilesDetail,
             )}
-            icon={<IntegrationLogo src={brandLogomarkSrc} />}
-            iconMuted
+            icon={<BrandLogomark alt="" width={20} height={20} />}
             action="coming-soon"
           />
           <WorkspaceContentfulConnectionPanel
@@ -156,7 +156,7 @@ export function IntegrationsPageContent({
     },
     {
       id: "guidelines",
-      name: <FormattedMessage {...agentIntegrationsSectionMessages.guidelinesCategory} />,
+      name: intl.formatMessage(agentIntegrationsSectionMessages.guidelinesCategory),
       rows: (
         <GuidelineIntegrationsSection
           organizationSlug={organizationSlug}
@@ -166,40 +166,34 @@ export function IntegrationsPageContent({
     },
     {
       id: "customer-engagement",
-      name: <FormattedMessage {...agentIntegrationsSectionMessages.customerEngagementCategory} />,
+      name: intl.formatMessage(agentIntegrationsSectionMessages.customerEngagementCategory),
       rows: (
         <>
-          {canManageProviderIntegrations ? (
-            <WorkspaceZernioConnectionPanel
-              organizationSlug={organizationSlug}
-              disabled={!userIsAdmin}
-            />
-          ) : null}
+          <WorkspaceZernioConnectionPanel
+            organizationSlug={organizationSlug}
+            disabled={!userIsAdmin}
+          />
           <CustomerEngagementIntegrationsSection
             organizationSlug={organizationSlug}
             userIsAdmin={userIsAdmin}
-            showPipes={canManageProviderIntegrations}
           />
         </>
       ),
     },
     {
       id: "experimentation",
-      name: <FormattedMessage {...integrationsPageContentMessages.experimentationCategory} />,
-      forProviders: true,
+      name: intl.formatMessage(integrationsPageContentMessages.experimentationCategory),
       rows: <ExperimentationIntegrationsSection organizationSlug={organizationSlug} />,
     },
     {
       id: "seo-tools",
-      name: <FormattedMessage {...integrationsPageContentMessages.seoToolsCategory} />,
-      forProviders: true,
+      name: intl.formatMessage(integrationsPageContentMessages.seoToolsCategory),
       rows: (
         <>
           <IntegrationRow
             name={intl.formatMessage(integrationsPageContentMessages.hyperSeoName)}
             description={intl.formatMessage(integrationsPageContentMessages.hyperSeoDetail)}
-            icon={<IntegrationLogo src={brandLogomarkSrc} />}
-            iconMuted
+            icon={<BrandLogomark alt="" width={20} height={20} />}
             action="coming-soon"
           />
           <WorkspaceSemrushConnectionPanel
@@ -220,8 +214,7 @@ export function IntegrationsPageContent({
     },
     {
       id: "mcp-servers",
-      name: <FormattedMessage {...integrationsPageContentMessages.mcpServersCategory} />,
-      forProviders: true,
+      name: intl.formatMessage(integrationsPageContentMessages.mcpServersCategory),
       rows: (
         <WorkspaceMcpServerConnectionPanel
           organizationSlug={organizationSlug}
@@ -231,7 +224,8 @@ export function IntegrationsPageContent({
     },
     {
       id: "storage",
-      name: <FormattedMessage {...cdnDestinationsPageContentMessages.sectionTitle} />,
+      shownWithoutConnections: true,
+      name: intl.formatMessage(cdnDestinationsPageContentMessages.sectionTitle),
       rows: (
         <StorageIntegrationsSection
           organizationSlug={organizationSlug}
@@ -244,10 +238,11 @@ export function IntegrationsPageContent({
   return (
     <IntegrationsOverview
       categories={
-        canManageProviderIntegrations
+        canSeeConnections
           ? categories
-          : categories.filter((category) => !category.forProviders)
+          : categories.filter((category) => category.shownWithoutConnections)
       }
+      hidesConnections={!canSeeConnections}
       failure={getTmsUserOAuthErrorCopy(errorCode ?? null)}
     />
   );

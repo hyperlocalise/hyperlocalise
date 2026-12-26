@@ -25,6 +25,7 @@ import { TypographyP } from "@/components/ui/typography";
 import { useAction } from "@/hooks/use-action";
 import type { AccountSyncs } from "@/packages/integrations/browsing-integrations/connection-state";
 import { IntegrationRow } from "@/packages/integrations/browsing-integrations/integration-row";
+import { PanelActions } from "@/packages/integrations/browsing-integrations/panel-actions";
 import { SignInWindowBlocked } from "@/packages/integrations/browsing-integrations/sign-in-window-blocked";
 
 import { bitbucketConnectionPanelMessages as messages } from "./bitbucket-connection-panel.messages";
@@ -115,7 +116,7 @@ export function BitbucketConnectionPanel({
       loadFailed={isError}
       failure={failure.notice}
       done={done.markAt()}
-      icon={<SimpleBrandIcon icon={siBitbucket} colored={isConnected} />}
+      icon={<SimpleBrandIcon icon={siBitbucket} colored />}
       state={connection?.needsReconnect ? "sign-in-expired" : isConnected ? "connected" : null}
       action={!canManage ? "view-only" : isConnected ? "manage" : "connect"}
       expanded={expanded}
@@ -128,21 +129,22 @@ export function BitbucketConnectionPanel({
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.sharedHint} />
         </TypographyP>
-        <Rows spacing="1u" align="start">
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.disconnectHint} />
-          </TypographyP>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            pending={disconnect.isPending}
-            pendingLabel={<FormattedMessage {...messages.disconnecting} />}
-            onClick={() => disconnect.start()}
-          >
-            <FormattedMessage {...messages.disconnect} />
-          </Button>
-        </Rows>
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...messages.disconnectHint} />
+        </TypographyP>
+        <PanelActions
+          disconnect={
+            <Button
+              type="button"
+              variant="outline"
+              pending={disconnect.isPending}
+              pendingLabel={<FormattedMessage {...messages.disconnecting} />}
+              onClick={() => disconnect.start()}
+            >
+              <FormattedMessage {...messages.disconnect} />
+            </Button>
+          }
+        />
       </Rows>
     </IntegrationRow>
   );

@@ -25,6 +25,7 @@ In **General**, turn **Use AI** off under **AI** to keep the project's content a
 Give a native project one date for all of its work. Set it under the project's name on its overview, or in **Edit project** and **Create project** on **Projects**. A copy of a project starts without a date.
 
 - **Create job** starts with the project's date while it is still ahead. Change or clear it for each job.
+- A date in the past shows a warning, and you can still save it.
 - When you move the project's date, open jobs that are due on the old date move with it. Jobs with a date of their own keep it, and so do finished jobs. If you remove the date, jobs keep theirs.
 - **Projects** lists each date. It turns red once it has passed while the project still has open jobs. The workspace overview shows the project's date or the next job's, whichever is sooner.
 
@@ -70,21 +71,21 @@ Under **Translation & Content Editor behavior**, set **Deliver translations** on
 | --- | --- |
 | **Any time** (the default) | Nothing extra is needed. Each download or sync keeps its own rules: file downloads include text that is not approved unless you ask for approved only, while repository syncs, integrations and releases send approved text. |
 | **Once approved** | It is approved. |
-| **After one review** | It is approved, and one person has finished a review task on it. |
-| **After two reviews** | It is approved, and two different people have each finished a review task on it. |
+| **After one review** | It is approved, and one person has finished a review job on it. |
+| **After two reviews** | It is approved, and two different people have each finished a review job on it. |
 
 The choice applies to **Download translations** and zip downloads, `hl sync pull`, GitHub, GitLab and Bitbucket syncs, integrations and design tools, [CDN releases](/platform/developers/cdn-distributions), the public API and MCP downloads. A string that is not ready counts as untranslated there: most files keep its source text, and a repository sync or integration leaves it out as it does any string without an approved translation.
 
 ### Which reviews count
 
-- A review counts when a person finishes a **Proofread** task that covers the string in that language. A task on a whole file covers every string in the file, and a task on part of a file covers only its own strings.
-- A **Post-edit** task counts when it comes after a **Translate** task that a different person finished, as in translate, edit, proofread (TEP). A post-edit of AI translation does not count.
-- Tasks done by an agent, tasks in a connected TMS and tasks without an owner do not count. Two tasks finished by one person count once.
-- The latest review must be finished after the last approval. If someone changes a reviewed translation and approves it again, it needs one more review task before it is delivered.
+- A review counts when a person finishes a **Proofread** job that covers the string in that language. A job on a whole file covers every string in the file, and a job on part of a file covers only its own strings.
+- A **Post-edit** job counts when it comes after a **Translate** job that a different person finished, as in translate, edit, proofread (TEP). A post-edit of AI translation does not count.
+- Jobs done by an agent, jobs in a connected TMS and jobs without an owner do not count. Two jobs finished by one person count once.
+- The latest review must be finished after the last approval. If someone changes a reviewed translation and approves it again, it needs one more review job before it is delivered.
 - When a string's source text changes and its translation is approved again, its reviews start over. Translations you keep approved through a source change keep their reviews.
 - Images, videos and documents saved as whole files follow the same rules. A new source file starts their reviews over.
-- Reopening or deleting a review task takes its review away.
-- Strings merged from a [version branch](/platform/projects/branches) need review tasks on the main branch's file.
+- Reopening or deleting a review job takes its review away.
+- Strings merged from a [version branch](/platform/projects/branches) need review jobs on the main branch's file.
 
 To give each language two reviews by different people, use the **Two-step review** [job template](/platform/translation/job-templates) or [workflow template](/platform/visual-workflows). If people translate, use the **TEP** workflow template: its edit and its proofread are two reviews. A TEP job template needs a **Translate** step first. Without one, its edit does not count, because Hyperlocalise can't tell who translated the text, and **After two reviews** then never delivers it. **MTPE** gives one review.
 

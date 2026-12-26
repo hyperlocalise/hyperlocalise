@@ -151,7 +151,7 @@ function renderQaChars(value: string, visibleWhitespace: boolean, nbspLabel: str
             render={
               <mark
                 aria-label={nbspLabel}
-                className="rounded-sm bg-warning-solid/50 px-0.5 text-warning-foreground"
+                className="rounded-sm bg-warning-muted-hover px-0.5 text-foreground"
               />
             }
           >

@@ -82,6 +82,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
+  parameters: { phone: { firstRow: "[data-slot=record-line]" } },
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByRole("heading", { name: "Queries" })).toBeInTheDocument();
     await expect(
@@ -180,7 +181,7 @@ export const WithActions: Story = {
     }),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Issue" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Query" })).toBeInTheDocument();
     await waitFor(() => expect(canvas.getByRole("button", { name: "Import" })).toBeEnabled());
     await userEvent.click(canvas.getByRole("button", { name: "Import" }));
     const menu = within(document.body);
@@ -337,7 +338,7 @@ export const QueryCreated: Story = {
           <Row spacing="1u" alignX="end" alignY="center">
             <Button size="compact" done={created.labelAt()} onClick={() => created.show("Created")}>
               <PlusIcon data-icon="inline-start" />
-              Issue
+              Query
             </Button>
           </Row>
         }
@@ -345,7 +346,7 @@ export const QueryCreated: Story = {
     );
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Issue" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Query" }));
     await waitFor(() => expect(canvas.getByText("Created")).toBeVisible());
   },
 };

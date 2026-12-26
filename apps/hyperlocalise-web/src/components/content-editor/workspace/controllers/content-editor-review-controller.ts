@@ -63,6 +63,8 @@ export interface ContentEditorReviewControllerPorts {
   loadConcordance?: (
     segmentId: string,
   ) => Promise<ContentEditorSegmentConcordanceResult | undefined>;
+  /** The string was approved, so the memory has its translation now. */
+  onMemoryLearned?: (segmentId: string, sourceText: string) => void;
 }
 
 /** Workspace surface the review controller may read and change. */
@@ -84,6 +86,7 @@ export type ContentEditorReviewWorkspace = Pick<
   | "failComment"
   | "fileScopeGeneration"
   | "filteredQueueSegments"
+  | "firstStrings"
   | "getSegmentView"
   | "hasHydratedTarget"
   | "intelligenceState"
@@ -135,6 +138,8 @@ export class ContentEditorReviewController {
   private guidelineExplainAbortController: AbortController | null = null;
   private segmentValidationControllers = new Map<string, AbortController>();
   private lastVisibleCheckFingerprint = new Map<string, string>();
+  /** How many problems the checks found in each string's saved text. */
+  private savedTextProblems = new Map<string, number>();
   /** Rows whose checks were committed, so a later wipe (row evicted and back) re-runs them. */
   private committedCheckSegmentIds = new Set<string>();
 
@@ -300,6 +305,7 @@ export class ContentEditorReviewController {
     this.abortPendingValidation();
     this.lastVisibleCheckFingerprint.clear();
     this.committedCheckSegmentIds.clear();
+    this.savedTextProblems.clear();
     this.workspace.clearFormatCheckLoading();
     this.selectedSegmentDisposer?.();
     this.selectedSegmentDisposer = undefined;
@@ -311,6 +317,7 @@ export class ContentEditorReviewController {
     this.abortPendingValidation();
     this.lastVisibleCheckFingerprint.clear();
     this.committedCheckSegmentIds.clear();
+    this.savedTextProblems.clear();
     this.workspace.clearFormatCheckLoading();
   }
 
@@ -422,6 +429,7 @@ export class ContentEditorReviewController {
       this.segmentValidationControllers.delete(segment.id);
       this.workspace.setFormatCheckLoading(segment.id, false);
       this.commitFormatChecks(segment.id, serverChecks);
+      this.noteFixedCheck(segment.id, value, serverChecks);
       return;
     }
 
@@ -466,7 +474,9 @@ export class ContentEditorReviewController {
       ) {
         return;
       }
-      this.commitFormatChecks(segment.id, mergeLiveAndScanFormatChecks(formatChecks, scanChecks));
+      const checks = mergeLiveAndScanFormatChecks(formatChecks, scanChecks);
+      this.commitFormatChecks(segment.id, checks);
+      this.noteFixedCheck(segment.id, value, checks);
     } catch (error) {
       if (!abortController.signal.aborted && (error as Error)?.name !== "AbortError") {
         throw error;
@@ -566,6 +576,23 @@ export class ContentEditorReviewController {
 
   private formatChecksFor(segmentId: string) {
     return this.workspace.intelligenceState.segmentFormatChecks[segmentId] ?? [];
+  }
+
+  /**
+   * Reports a fixed QA check: the saved text had more problems than the text someone has now
+   * written. Problems that come and go while a new translation is typed don't count.
+   */
+  private noteFixedCheck(segmentId: string, value: string, checks: ContentEditorFormatCheck[]) {
+    const problems = checks.filter((check) => check.status !== "pass").length;
+    const isDirty = this.workspace.segments.drafts.get(segmentId)?.isDirty ?? false;
+    if (value.trim() === "") {
+      return;
+    }
+    if (!isDirty) {
+      this.savedTextProblems.set(segmentId, problems);
+    } else if (problems < (this.savedTextProblems.get(segmentId) ?? 0)) {
+      this.workspace.firstStrings.complete("qa-check");
+    }
   }
 
   private commitFormatChecks(segmentId: string, checks: ContentEditorFormatCheck[]) {
@@ -815,6 +842,7 @@ export class ContentEditorReviewController {
     const fileScopeGeneration = this.workspace.fileScopeGeneration;
     if (!this.workspace.beginWrite(segmentId, "approve")) return;
     const draftAtSubmission = this.workspace.segments.drafts.get(segmentId)?.targetText;
+    const sourceText = this.workspace.getSegmentView(segmentId)?.sourceText;
     try {
       // Resolve the next row before the status change so Needs Review (and other
       // filters) can drop the approved segment without losing navigation.
@@ -858,6 +886,8 @@ export class ContentEditorReviewController {
               : (this.workspace.queue.segments[0]?.id ?? "")),
         );
       }
+      // After moving on, so that only a string that stays open is looked up again at once.
+      if (sourceText !== undefined) this.ports.onMemoryLearned?.(segmentId, sourceText);
     } catch (error) {
       if (!this.isCurrentFileScope(fileScopeGeneration)) {
         return;
@@ -892,6 +922,7 @@ export class ContentEditorReviewController {
         targetText,
         nextStatus as ContentEditorSegmentStatus,
       );
+      this.workspace.firstStrings.complete("draft");
       if (currentText !== undefined && currentText !== draftAtSubmission) {
         this.workspace.setTargetText(segmentId, currentText);
       }
@@ -1058,6 +1089,7 @@ export class ContentEditorReviewController {
             ) {
               this.workspace.removeQueueSegmentIfClean(segmentId);
             }
+            this.ports.onMemoryLearned?.(segmentId, segment.sourceText);
           } catch (error) {
             if (this.isCurrentFileScope(fileScopeGeneration)) {
               counts.failed += 1;

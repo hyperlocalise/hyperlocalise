@@ -216,7 +216,7 @@ async function expectFileShown(sourcePath: string) {
     expect(store.queuePanelSegments.map((segment) => segment.id)).toEqual(SEGMENT_IDS[sourcePath]);
     expect(commentRequests).toContain(`${sourcePath}/${firstSegmentId}`);
   });
-  expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
+  expect(screen.queryByText("No strings in queue.")).not.toBeInTheDocument();
 }
 
 /** The notice with this title. A panel whose request fails here has an alert of its own. */
@@ -265,13 +265,30 @@ describe("ProjectFileContentEditorWorkspace file switching", () => {
     await waitFor(() => expect(reads()).toBeGreaterThan(before));
   });
 
+  it("opens each file on the string that was open last in it", async () => {
+    window.localStorage.clear();
+    const view = renderWithContentEditorProviders(page("a.json"));
+    await expectFileShown("a.json");
+    act(() => store.setSelectedSegmentId("a-2"));
+
+    view.rerender(page("b.json"));
+    await expectFileShown("b.json");
+    expect(store.queue.selectedSegmentId).toBe("b-1");
+    view.rerender(page("a.json"));
+    await waitFor(() => expect(store.queue.selectedSegmentId).toBe("a-2"));
+    view.unmount();
+
+    // A reload starts with a new store and an empty query cache.
+    renderWithContentEditorProviders(page("a.json"));
+    await waitFor(() => expect(store.queue.selectedSegmentId).toBe("a-2"));
+    window.localStorage.clear();
+  });
+
   it.each([true, false])("offers bilingual import only to a role that may: %s", async (allowed) => {
     window.localStorage.clear();
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json", allowed));
     await expectFileShown("a.json");
-    // The first-run card is modal, so the page behind it takes no clicks.
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
 
     // The panel layout measures nothing here, so it hides the queue from the role queries.
     await user.click(await screen.findByLabelText("More actions"));
@@ -299,7 +316,6 @@ describe("ProjectFileContentEditorWorkspace bulk hide and lock", () => {
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json"));
     await waitFor(() => expect(store.queuePanelSegments.map((segment) => segment.id)).toEqual(ids));
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
     act(() => store.selectAllVisible(ids));
     // The panel layout measures nothing here, so it hides the queue from the role queries.
     const bar = await screen.findByLabelText("Bulk actions");
@@ -346,7 +362,6 @@ describe("ProjectFileContentEditorWorkspace filtered download", () => {
     const user = userEvent.setup();
     renderWithContentEditorProviders(page("a.json"));
     await expectFileShown("a.json");
-    await user.click(await screen.findByRole("button", { name: "Skip" }));
     await user.click(await screen.findByLabelText("More actions"));
     await user.click(await screen.findByRole("menuitem", { name: "Download filtered view…" }));
     await user.click(await screen.findByRole("button", { name: "Download" }));
@@ -365,11 +380,11 @@ describe("ProjectFileContentEditorWorkspace filtered download", () => {
 
   it("says why no file came", async () => {
     vi.spyOn(contentEditorExport, "downloadProjectFileContentEditorExport").mockRejectedValue(
-      new Error("No segments match the current filters."),
+      new Error("No strings match the current filters."),
     );
     await download();
     const failure = await failureCalled("Couldn't download the filtered view");
-    expect(failure).toHaveTextContent("No segments match the current filters.");
+    expect(failure).toHaveTextContent("No strings match the current filters.");
   });
 });
 
@@ -396,6 +411,7 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
       edit: () => Promise.reject(new Error("Not stored")),
       dismiss: () => Promise.resolve(),
       watchEdits: () => () => {},
+      wake: () => {},
       onSettled: () => () => {},
     };
     const first = renderWithContentEditorProviders(page("a.json"));

@@ -116,7 +116,7 @@ export const Default: Story = {
       /^Scan: /,
     );
     await expect(await canvas.findByText("Showing 4 of 4 findings")).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: /Create issues/ })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: /Create queries/ })).not.toBeInTheDocument();
   },
 };
 
@@ -127,7 +127,7 @@ export const ReadOnly: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: /Create issues/ })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: /Create queries/ })).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Ignore" })).not.toBeInTheDocument();
   },
 };
@@ -225,7 +225,7 @@ export const NotScanned: Story = {
     await expect(
       await canvas.findByText("Not checked yet. Run a scan to review translation quality."),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Run QA check" })).toBeEnabled();
+    await expect(canvas.queryByRole("button", { name: "Run QA check" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Run first scan" })).toBeEnabled();
     await expect(canvas.queryByRole("combobox", { name: "Scan" })).not.toBeInTheDocument();
   },
@@ -479,9 +479,11 @@ export const SettingsLocked: Story = {
     await expect(canvas.queryByRole("button", { name: "Run QA check" })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
-    await expect(dialog.getByRole("combobox", { name: "Scan" })).toBeDisabled();
+    // The settings stand there as plain values.
+    await waitFor(() => expect(dialog.getAllByText("Scan")[0]).toBeVisible());
+    await expect(dialog.queryByRole("combobox")).not.toBeInTheDocument();
     await expect(
-      dialog.getByText("You don't have permission to change these settings."),
+      dialog.getByText("Ask an admin or localization manager to change these settings."),
     ).toBeInTheDocument();
     await expect(dialog.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
   },
@@ -567,10 +569,10 @@ export const PromoteFindings: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await userEvent.click(await canvas.findByRole("checkbox", { name: "Select all open (3)" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Create issues (2)" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Create queries (2)" }));
     // Each row names its new issue.
-    await waitFor(() => expect(canvas.getByText("Issue WEB-21")).toBeInTheDocument());
-    await expect(await canvas.findByText("Issue WEB-22")).toBeInTheDocument();
+    await waitFor(() => expect(canvas.getByText("Query WEB-21")).toBeInTheDocument());
+    await expect(await canvas.findByText("Query WEB-22")).toBeInTheDocument();
   },
 };
 
@@ -588,7 +590,7 @@ export const MqmScoring: Story = {
         name: "Mark an error",
       }),
     );
-    await expect(await details.findByText("Whole segment")).toBeInTheDocument();
+    await expect(await details.findByText("Whole string")).toBeInTheDocument();
     await userEvent.click(details.getByRole("radio", { name: /Major/ }));
     await userEvent.type(details.getByLabelText("Comment"), "Wrong number of days");
     await userEvent.click(details.getByRole("button", { name: "Add error · −5 points" }));

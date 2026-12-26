@@ -14,6 +14,7 @@
  */
 import {
   ArrowLeftIcon,
+  CaretDownIcon,
   CaretRightIcon,
   CheckIcon,
   FunnelSimpleIcon,
@@ -32,6 +33,7 @@ import {
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -39,11 +41,12 @@ import { Button } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { Shortcut, ShortcutHint } from "@/components/ui/shortcuts/shortcut";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useFocusAfterRemoval } from "@/components/ui/use-focus-after-removal";
 import { cn } from "@/lib/primitives/cn";
 
 import type {
@@ -621,6 +624,8 @@ export type ViewToolbarFilterMenuProps<TField extends string = string> = {
   activeLabel?: string;
   shortcutKey?: string | null;
   ariaLabel?: string;
+  /** The menu's button, for `filterButtonRef` of `ViewToolbarActiveFilters`. */
+  buttonRef?: RefObject<HTMLButtonElement | null>;
 };
 
 /**
@@ -640,6 +645,7 @@ export const ViewToolbarFilterMenu = observer(function ViewToolbarFilterMenu<
   activeLabel,
   shortcutKey = "f",
   ariaLabel,
+  buttonRef,
 }: ViewToolbarFilterMenuProps<TField>) {
   const intl = useIntl();
   const [ui] = useState(() => new ViewToolbarFilterMenuUiStore());
@@ -670,6 +676,7 @@ export const ViewToolbarFilterMenu = observer(function ViewToolbarFilterMenu<
         <TooltipTrigger
           render={
             <PopoverTrigger
+              ref={buttonRef}
               render={
                 <Button
                   type="button"
@@ -749,7 +756,7 @@ const AddFilterButton = observer(function AddFilterButton<TField extends string>
 ) => ReactElement;
 
 const CHIP_PART_CLASS =
-  "h-5 rounded-full px-1.5 outline-none transition-colors duration-feedback ease-out-quint focus-visible:ring-2 focus-visible:ring-ring";
+  "relative touch-area h-5 rounded-full px-1.5 outline-none transition-colors duration-feedback ease-out-quint focus-visible:ring-2 focus-visible:ring-ring";
 const CHIP_BUTTON_CLASS = cn(
   CHIP_PART_CLASS,
   "aria-expanded:bg-background [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background",
@@ -778,7 +785,7 @@ function FilterChip<TField extends string>({
   return (
     <span
       data-slot="view-toolbar-filter"
-      className="inline-flex h-7 max-w-full min-w-0 items-center rounded-full border border-primary-border bg-primary-muted ps-1 pe-1 text-xs text-primary sm:max-w-96"
+      className="inline-flex h-7 max-w-full min-w-0 items-center rounded-full border border-primary-border bg-primary-muted ps-1 pe-px text-xs text-primary sm:max-w-96"
     >
       <span className="shrink-0 px-1.5">{filter.fieldLabel}</span>
       {category && category.operator !== "none" ? (
@@ -860,8 +867,9 @@ function FilterChip<TField extends string>({
         aria-label={intl.formatMessage(viewToolbarMessages.removeFilter, {
           field: filter.fieldLabel,
         })}
+        data-slot="view-toolbar-filter-remove"
         onClick={() => onRemove(filter.field)}
-        className="relative inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none after:absolute after:-inset-0.5 focus-visible:ring-2 focus-visible:ring-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background"
+        className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2.5 focus-visible:ring-2 focus-visible:ring-ring [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background"
       >
         <XIcon className="size-3" aria-hidden />
       </button>
@@ -869,10 +877,65 @@ function FilterChip<TField extends string>({
   );
 }
 
+/** Whether an item has to match all of the filters or any of them. */
+export type ViewToolbarFilterMatch = {
+  value: "all" | "any";
+  onChange: (value: "all" | "any") => void;
+};
+
+/** Before the filters it is about. */
+function FilterMatchButton({ match }: { match: ViewToolbarFilterMatch }) {
+  const intl = useIntl();
+  const [open, setOpen] = useState(false);
+  const labels = {
+    all: intl.formatMessage(viewToolbarMessages.matchAllFilters),
+    any: intl.formatMessage(viewToolbarMessages.matchAnyFilter),
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="compact"
+            shape="pill"
+            weight="regular"
+            aria-label={intl.formatMessage(viewToolbarMessages.changeFilterMatch, {
+              match: labels[match.value],
+            })}
+          />
+        }
+      >
+        {labels[match.value]}
+        <CaretDownIcon data-icon="inline-end" aria-hidden />
+      </PopoverTrigger>
+      <PopoverContent align="start" sideOffset={6} width="auto" padding="0" spacing="0">
+        <div role="menu" className="flex min-w-40 flex-col p-1.5" onKeyDown={moveFocus}>
+          {(["all", "any"] as const).map((value) => (
+            <OptionRow
+              key={value}
+              option={{ value, label: labels[value] }}
+              checked={value === match.value}
+              one
+              onToggle={() => {
+                match.onChange(value);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export type ViewToolbarActiveFiltersProps<TField extends string = string> = {
   filters: readonly ViewToolbarActiveFilter<TField>[];
   onRemove: (field: TField) => void;
   onClearAll: () => void;
+  /** The Filter menu's `buttonRef`: it gets focus when the last filter goes, and this row with it. */
+  filterButtonRef?: RefObject<HTMLButtonElement | null>;
   /**
    * The menu's fields, values and handler. With them each filter can be changed in place, and
    * another added, without going back to the menu.
@@ -880,8 +943,12 @@ export type ViewToolbarActiveFiltersProps<TField extends string = string> = {
   categories?: readonly ViewToolbarFilterCategory<TField>[];
   selectedValues?: SelectedValues<TField>;
   onToggleValue?: (field: TField, value: string) => void;
+  /** Lets people choose between all and any of the filters. Shown once there are two. */
+  match?: ViewToolbarFilterMatch | null;
   /** At the end of the row, before Clear. Use it for the number of results. */
   trailing?: ReactNode;
+  /** The shortcut that clears the filters, such as `"alt+shift+F"`, shown while Ctrl or Cmd is held. */
+  clearKeys?: string;
   /** Match the `ViewToolbar` above. */
   variant?: ViewToolbarVariant;
 };
@@ -894,13 +961,23 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
   filters,
   onRemove,
   onClearAll,
+  filterButtonRef,
   categories,
   selectedValues,
   onToggleValue,
+  match,
   trailing,
+  clearKeys,
   variant = "bar",
 }: ViewToolbarActiveFiltersProps<TField>) {
   const intl = useIntl();
+  const chipsRef = useRef<HTMLDivElement>(null);
+  const focusAfterRemoval = useFocusAfterRemoval({
+    listRef: chipsRef,
+    buttonSelector: "[data-slot=view-toolbar-filter-remove]",
+    count: filters.length,
+    fallback: filterButtonRef,
+  });
   if (filters.length === 0) return null;
   const selection: SelectedValues<TField> = selectedValues ?? ({} as SelectedValues<TField>);
 
@@ -912,15 +989,23 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
         variant === "bar" ? "px-4" : "px-2",
       )}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        {filters.map((filter) => (
+      {/* Lines lie far enough apart on touch screens for the buttons' touch areas not to overlap. */}
+      <div
+        ref={chipsRef}
+        className="flex min-w-0 flex-wrap items-center gap-1.5 pointer-coarse:gap-y-4"
+      >
+        {match && filters.length > 1 ? <FilterMatchButton match={match} /> : null}
+        {filters.map((filter, index) => (
           <FilterChip
             key={filter.id}
             filter={filter}
             category={categories?.find((category) => category.id === filter.field)}
             selected={selection[filter.field] ?? []}
             onToggleValue={onToggleValue}
-            onRemove={onRemove}
+            onRemove={(field) => {
+              focusAfterRemoval(index);
+              onRemove(field);
+            }}
           />
         ))}
         {categories && onToggleValue ? (
@@ -933,8 +1018,18 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
       </div>
       <div className="flex min-h-7 shrink-0 items-center gap-2 text-xs">
         {trailing}
-        <Button type="button" variant="ghost" size="compact" weight="regular" onClick={onClearAll}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="compact"
+          weight="regular"
+          onClick={() => {
+            focusAfterRemoval(0);
+            onClearAll();
+          }}
+        >
           {intl.formatMessage(viewToolbarMessages.clearFilters)}
+          {clearKeys ? <ShortcutHint keys={clearKeys} placement="below" /> : null}
         </Button>
       </div>
     </div>

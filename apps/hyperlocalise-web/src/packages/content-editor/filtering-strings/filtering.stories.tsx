@@ -18,7 +18,10 @@ import { expect, fn, screen, userEvent, within } from "storybook/test";
 
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { ViewToolbarExtensionActiveFilters } from "@/components/ui/view-toolbar-connected";
 import { ViewToolbarStore } from "@/components/ui/view-toolbar-store";
+
+import { noMatchingStringsMessages } from "@/packages/content-editor/browsing-strings/no-strings-reason.messages";
 
 import type { ContentEditorQueueFilters } from "./filter-fields";
 import { filterNameMessages } from "./filter-names.messages";
@@ -62,6 +65,7 @@ function Filters({ initial }: { initial: ContentEditorQueueFilters }) {
         />
         <ContentEditorQueueFilterMenu toolbar={toolbar} />
       </Row>
+      <ViewToolbarExtensionActiveFilters store={toolbar} />
     </Box>
   );
 }
@@ -78,6 +82,114 @@ export const Menu: Story = {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Translated by" }));
     await expect(await screen.findByRole("menuitemradio", { name: "Ada Lovelace" })).toBeVisible();
     await userEvent.click(screen.getByRole("menuitemradio", { name: "Spring launch" }));
+  },
+};
+
+/** Several statuses, and strings that match any of the filters. */
+export const MatchAnyFilter: Story = {
+  render: () => (
+    <Filters initial={{ filter: "untranslated", advanced: { includeLabelIds: ["checkout"] } }} />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Status: Untranslated. Change" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Not approved" }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await canvas.findByRole("button", { name: "Match all filters. Change" }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Match any filter" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Match any filter. Change" }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Status: Untranslated, Not approved. Change" }),
+    ).toBeVisible();
+  },
+};
+
+/** Leaves out strings that repeat, and strings that are only numbers. */
+export const RepetitionsAndNumbers: Story = {
+  render: () => <Filters initial={{ filter: "all", advanced: { numbers: "not_only" } }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /^Filter queue/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Repetitions" }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Not repeated" }));
+    await expect(
+      await canvas.findByRole("button", { name: /Not repeated/, hidden: true }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: /Not only numbers/, hidden: true }),
+    ).toBeVisible();
+  },
+};
+
+/** Finds strings by the words in their comments, in the same menu as With comments. */
+export const WordsInComments: Story = {
+  render: () => <Filters initial={{ filter: "all" }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /^Filter queue/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Comments" }));
+    const words = await screen.findByRole("searchbox", { name: "Words in comments" });
+    // The pause after "wrong " applies the filter, and the space must still be there for "price".
+    await userEvent.type(words, "wrong ");
+    await expect(
+      await screen.findByRole("menuitemradio", { name: "Containing “wrong”" }),
+    ).toBeChecked();
+    await userEvent.type(words, "price{Enter}");
+    await expect(words).toHaveValue("wrong price");
+    await expect(
+      await canvas.findByRole("button", { name: /Containing “wrong price”/, hidden: true }),
+    ).toBeVisible();
+  },
+};
+
+/** Clear empties the field too, so the words don't come back. */
+export const ClearWordsInComments: Story = {
+  tags: ["!autodocs"],
+  render: () => <Filters initial={{ filter: "all", advanced: { commentText: "wrong price" } }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: /Containing “wrong price”/ }));
+    const words = await screen.findByRole("searchbox", { name: "Words in comments" });
+    await expect(words).toHaveValue("wrong price");
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "With comments" }));
+    await expect(words).toHaveValue("");
+  },
+};
+
+export const NothingFoundInText: Story = {
+  render: () => (
+    <Box padding="3u">
+      <ContentEditorQueueEmptyState
+        copy={{ message: noMatchingStringsMessages.emptySearchResults }}
+        filters={{ queueFilter: "all", search: "wrong price", tagsShown: true }}
+        onSearchComments={fn()}
+        onReset={fn()}
+      />
+    </Box>
+  ),
+};
+
+export const NoWholeWordOfAnyStatus: Story = {
+  render: () => (
+    <Box padding="3u">
+      <ContentEditorQueueEmptyState
+        copy={{ message: noMatchingStringsMessages.emptySearchResults }}
+        filters={{
+          queueFilter: "all",
+          search: "cat",
+          queueAdvanced: { statuses: ["untranslated", "needs_review"], wholeWord: true },
+          tagsShown: true,
+        }}
+        onReset={fn()}
+      />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Status: Untranslated or Not approved")).toBeVisible();
+    await expect(canvas.getByText("Whole word: “cat”")).toBeVisible();
   },
 };
 

@@ -21,6 +21,7 @@ import {
   UserIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
+import { Box } from "@/components/ui/layout/box";
 import { Separator } from "@/components/ui/separator";
 import { type ReactNode } from "react";
 import { useIntl } from "react-intl";
@@ -378,7 +379,9 @@ export function IssueListToolbar({
 
           {actions ? (
             <>
-              <Separator orientation="vertical" length="short" aria-hidden />
+              <Box hideBelow="small">
+                <Separator orientation="vertical" length="short" aria-hidden />
+              </Box>
               {actions}
             </>
           ) : null}

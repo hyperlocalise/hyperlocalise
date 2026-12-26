@@ -17,91 +17,91 @@ import { defineMessages } from "react-intl";
 export const jobComesAfterFieldMessages = defineMessages({
   label: {
     defaultMessage: "Comes after",
-    id: "WDLvPq44w7",
+    id: "1A1uTSnbIX",
     description:
-      "Label of the row on a task's page naming the earlier task that must be finished before this one can start",
+      "Label of the row on a job's page naming the earlier job that must be finished before this one can start",
   },
   earlierTask: {
-    defaultMessage: "Earlier task",
-    id: "N9QT573W/v",
+    defaultMessage: "Earlier job",
+    id: "Vc7fB7a3SL",
     description:
-      "Link text on a task's page for the task it comes after, shown when that task's title cannot be read",
+      "Link text on a job's page for the job it comes after, shown when that job's title cannot be read",
   },
   waiting: {
-    defaultMessage: "This task opens when that one is marked done.",
-    id: "ENcX8x40/s",
-    description: "Note on a waiting task's page, under the link to the earlier task it comes after",
+    defaultMessage: "This job opens when that one is marked done.",
+    id: "Afhjp3eNZx",
+    description: "Note on a waiting job's page, under the link to the earlier job it comes after",
   },
   none: {
     defaultMessage: "None",
-    id: "bm9u/IDJ7F",
+    id: "6RB2AM7V4B",
     description:
-      "Value of the Comes after row on a task's page when the task does not wait for another task",
+      "Value of the Comes after row on a job's page when the job does not wait for another job",
   },
   change: {
     defaultMessage: "Change",
-    id: "ZyUEWbVDMm",
+    id: "b9kGPi5PPk",
     description:
-      "Button next to the Comes after row on a task's page that opens a list of tasks to pick the earlier task from",
+      "Button next to the Comes after row on a job's page that opens a list of jobs to pick the earlier job from",
   },
   set: {
     defaultMessage: "Set",
-    id: "kV/9KA+9NK",
+    id: "WsnUWQYLk0",
     description:
-      "Button in the Comes after row on a task's page, when the task waits for no other task, that opens a list of tasks to pick one from",
+      "Button in the Comes after row on a job's page, when the job waits for no other job, that opens a list of jobs to pick one from",
   },
   pickerAria: {
-    defaultMessage: "Choose the task this one comes after",
-    id: "E6O8ECI+aV",
+    defaultMessage: "Choose the job this one comes after",
+    id: "W8KXoXll27",
     description:
-      "Accessible name of the button on a task's page that opens the list of tasks this task can come after",
+      "Accessible name of the button on a job's page that opens the list of jobs this job can come after",
   },
   searchPlaceholder: {
-    defaultMessage: "Search tasks…",
-    id: "5Y33kpcIv3",
-    description: "Placeholder of the search field in the list of tasks a task can come after",
+    defaultMessage: "Search jobs…",
+    id: "8CK2l62vkP",
+    description: "Placeholder of the search field in the list of jobs a job can come after",
   },
   loading: {
-    defaultMessage: "Loading tasks…",
-    id: "+dPqYMj0IK",
-    description: "Shown in the list of tasks a task can come after while it loads",
+    defaultMessage: "Loading jobs…",
+    id: "jdDqMB/u9n",
+    description: "Shown in the list of jobs a job can come after while it loads",
   },
   empty: {
-    defaultMessage: "No open tasks in this project",
-    id: "M0Bj6qhigI",
+    defaultMessage: "No open jobs in this project",
+    id: "+e/p4EO6+X",
     description:
-      "Shown in the list of tasks a task can come after when the project has no other open task it can wait for",
+      "Shown in the list of jobs a job can come after when the project has no other open job it can wait for",
   },
   noneOption: {
-    defaultMessage: "Does not come after another task",
-    id: "EG7PCqGq0W",
+    defaultMessage: "Does not come after another job",
+    id: "Bl7AvdHAZM",
     description:
-      "Option at the top of the list of tasks a task can come after, which clears it so the task opens now",
+      "Option at the top of the list of jobs a job can come after, which clears it so the job opens now",
   },
   tasksGroup: {
-    defaultMessage: "Open tasks in this project",
-    id: "BifGzaPdX7",
-    description: "Heading of the list of tasks a task can come after",
+    defaultMessage: "Open jobs in this project",
+    id: "igyJQ+bs1y",
+    description: "Heading of the list of jobs a job can come after",
   },
   saveFailed: {
-    defaultMessage: "Couldn't change what this task comes after",
-    id: "ZbJa1+jSxu",
-    description: "Toast when changing the task a task comes after failed for an unexpected reason",
+    defaultMessage: "Couldn't change what this job comes after",
+    id: "s/I2aPHOm6",
+    description: "Toast when changing the job a job comes after failed for an unexpected reason",
   },
   cycleError: {
-    defaultMessage: "That task already comes after this one. Pick another task.",
-    id: "il/Mvb7l26",
+    defaultMessage: "That job already comes after this one. Pick another job.",
+    id: "5nzkrSRAe7",
     description:
-      "Toast when a manager picks, as the earlier task, a task that itself waits for this task",
+      "Toast when a manager picks, as the earlier job, a job that itself waits for this job",
   },
   notOpenError: {
-    defaultMessage: "That task is failed or cancelled, so this task would never open.",
-    id: "LWx+d9QyfW",
-    description: "Toast when a manager picks a failed or cancelled task as the earlier task",
+    defaultMessage: "That job is failed or cancelled, so this job would never open.",
+    id: "1VwvJhiIkn",
+    description: "Toast when a manager picks a failed or cancelled job as the earlier job",
   },
   unsupportedError: {
-    defaultMessage: "Only a proofread or edit task can wait for another task.",
-    id: "4HsXUMx9Nc",
-    description: "Toast when a task cannot be made to wait for another task",
+    defaultMessage: "Only a proofread or edit job can wait for another job.",
+    id: "etuWSsPYiU",
+    description: "Toast when a job cannot be made to wait for another job",
   },
 });

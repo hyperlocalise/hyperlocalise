@@ -222,9 +222,10 @@ export const glossaryConceptEditorMessages = defineMessages({
     description: "Placeholder for a term reference URL",
   },
   termNotePlaceholder: {
-    defaultMessage: "Internal note visible only to editors",
-    id: "HKQdop1A9u",
-    description: "Placeholder for a term-level editor note",
+    defaultMessage: "How to use this term. Shown beside the string, but not to vendors",
+    id: "LzahwfdDVf",
+    description:
+      "Placeholder of the note on a glossary term. Translators see the note in the Content Editor; vendors, who can't open the glossary, don't",
   },
   pronunciationLabel: {
     defaultMessage: "Pronunciation",

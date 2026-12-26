@@ -51,6 +51,28 @@ describe("mergeLiveAndScanFormatChecks", () => {
     ]);
   });
 
+  it("keeps every grammar mistake that the scan found in a string", () => {
+    const grammar = (message: string) => ({
+      id: `qa-grammar:${message}`,
+      label: "Grammar",
+      status: "warn" as const,
+      message,
+      category: "qa" as const,
+    });
+    const live = [
+      {
+        id: "length",
+        label: "Length",
+        status: "pass" as const,
+        message: "",
+        category: "length" as const,
+      },
+    ];
+    expect(
+      mergeLiveAndScanFormatChecks(live, [grammar("Wrong case."), grammar("Wrong tense.")]),
+    ).toHaveLength(3);
+  });
+
   it("prefers live checks for the same family", () => {
     const merged = mergeLiveAndScanFormatChecks(
       [

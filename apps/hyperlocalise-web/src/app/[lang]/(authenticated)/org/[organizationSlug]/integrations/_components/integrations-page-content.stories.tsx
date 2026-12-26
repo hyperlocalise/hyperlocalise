@@ -38,7 +38,7 @@ const meta = {
   args: {
     organizationSlug: integrationsOrganizationSlug,
     membershipRole: "admin",
-    canManageProviderIntegrations: true,
+    canSeeConnections: true,
     errorCode: null,
   },
 } satisfies Meta<typeof IntegrationsPageContent>;
@@ -54,7 +54,8 @@ export const Default: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Integrations" })).toBeInTheDocument();
-    await expect(await canvas.findByRole("tab", { name: "All" })).toBeInTheDocument();
+    const inUse = within(await canvas.findByRole("region", { name: "In use" }));
+    await expect((await inUse.findAllByRole("group"))[0]).toHaveAccessibleName("Contentful");
     await expect(
       await canvas.findByRole("heading", { name: "Source control" }),
     ).toBeInTheDocument();
@@ -111,74 +112,31 @@ export const Default: Story = {
   },
 };
 
-export const FilteredCategory: Story = {
-  parameters: {
-    msw: {
-      handlers: integrationsConnectedMswHandlers,
-    },
-  },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "MCP servers" }));
-    await expect(canvas.getByRole("heading", { name: "MCP servers" })).toBeInTheDocument();
-    await expect(canvas.getByText("MCP Server")).toBeInTheDocument();
-    await expect(canvas.queryByRole("heading", { name: "Source control" })).not.toBeInTheDocument();
-  },
-};
+async function search(canvas: ReturnType<typeof within>, text: string) {
+  await userEvent.type(await canvas.findByRole("searchbox", { name: "Search integrations" }), text);
+}
 
-export const CustomerEngagement: Story = {
-  parameters: {
-    msw: {
-      handlers: integrationsConnectedMswHandlers,
-    },
-  },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Customer engagement" }));
+/** The name of a category finds its products, also those that are in use. */
+export const SearchCategory: Story = {
+  parameters: Default.parameters,
+  play: async ({ canvas }) => {
+    await search(canvas, "customer engagement");
+    await waitFor(() => expect(canvas.queryByText("Semrush")).not.toBeInTheDocument());
     await expect(canvas.getByRole("heading", { name: "Customer engagement" })).toBeInTheDocument();
     await expect(canvas.getByText("Zernio")).toBeInTheDocument();
     await expect(canvas.getByText("Intercom")).toBeInTheDocument();
-    await expect(canvas.queryByText("Semrush")).not.toBeInTheDocument();
-    await expect(canvas.queryByText("Ahrefs")).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("heading", { name: "SEO tools" })).not.toBeInTheDocument();
   },
 };
 
-export const ExperimentationComingSoon: Story = {
-  parameters: {
-    msw: {
-      handlers: integrationsConnectedMswHandlers,
-    },
-  },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Experimentation" }));
-    await expect(canvas.getByRole("heading", { name: "Experimentation" })).toBeInTheDocument();
-    await expect(canvas.getByText("Hyperlab")).toBeInTheDocument();
-    await expect(canvas.getByText("Statsig")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Coming soon" })).toBeInTheDocument();
+export const SearchComingSoon: Story = {
+  parameters: Default.parameters,
+  play: async ({ canvas }) => {
+    await search(canvas, "experimentation");
+    await waitFor(() => expect(canvas.queryByText("Semrush")).not.toBeInTheDocument());
     await expect(canvas.getByRole("link", { name: "Open" })).toBeInTheDocument();
-    await expect(canvas.queryByRole("heading", { name: "SEO tools" })).not.toBeInTheDocument();
-  },
-};
-
-export const GuidelinesComingSoon: Story = {
-  parameters: {
-    msw: {
-      handlers: integrationsConnectedMswHandlers,
-    },
-  },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(await canvas.findByRole("tab", { name: "Guidelines" }));
-    await expect(await canvas.findByRole("heading", { name: "Guidelines" })).toBeInTheDocument();
-    await expect(await canvas.findByText("Google Drive")).toBeInTheDocument();
-    await expect(await canvas.findByText("SharePoint")).toBeInTheDocument();
-    await expect(await canvas.findByText("Notion")).toBeInTheDocument();
-    await waitFor(async () =>
-      expect(await canvas.findAllByRole("button", { name: "Coming soon" })).toHaveLength(1),
-    );
-    await waitFor(async () =>
-      expect(await canvas.findAllByRole("button", { name: "Connect" })).toHaveLength(2),
-    );
-    await expect(canvas.queryByRole("heading", { name: "Source control" })).not.toBeInTheDocument();
-    await expect(canvas.queryByText("Contentful")).not.toBeInTheDocument();
+    const soon = within(canvas.getByRole("region", { name: "Coming soon" }));
+    await expect(soon.getByText("Statsig")).toBeInTheDocument();
+    await expect(soon.queryByRole("button")).not.toBeInTheDocument();
   },
 };
 
@@ -231,14 +189,14 @@ export const ReadOnly: Story = {
       handlers: integrationsConnectedMswHandlers,
     },
   },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Integrations" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Manage" })).not.toBeInTheDocument();
     await expect(
       (await canvas.findAllByRole("button", { name: "View only" })).length,
     ).toBeGreaterThan(0);
 
-    await userEvent.click(await canvas.findByRole("tab", { name: "Customer engagement" }));
+    await search(canvas, "customer engagement");
     await expect(await canvas.findByText("Intercom")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Manage" })).not.toBeInTheDocument();
@@ -248,10 +206,11 @@ export const ReadOnly: Story = {
   },
 };
 
-export const WithoutProviderIntegrations: Story = {
+/** Reviewers may not see the workspace's connections. They connect their own Linear and Jira. */
+export const Reviewer: Story = {
   args: {
-    canManageProviderIntegrations: false,
-    membershipRole: "developer",
+    canSeeConnections: false,
+    membershipRole: "reviewer",
   },
   parameters: {
     msw: {
@@ -259,18 +218,19 @@ export const WithoutProviderIntegrations: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("heading", { name: "Integrations" })).toBeInTheDocument();
-    await expect(
-      await canvas.findByRole("heading", { name: "Source control" }),
-    ).toBeInTheDocument();
-    await expect(await canvas.findByRole("heading", { name: "Collaboration" })).toBeInTheDocument();
-    await expect(await canvas.findByRole("heading", { name: "Guidelines" })).toBeInTheDocument();
-    await expect(
-      await canvas.findByRole("heading", { name: "Customer engagement" }),
-    ).toBeInTheDocument();
-    await expect(canvas.queryByText("Zernio")).not.toBeInTheDocument();
-    await expect(canvas.queryByText("Translation Management System")).not.toBeInTheDocument();
-    await expect(canvas.queryByText("Model provider")).not.toBeInTheDocument();
+    const linear = within(await canvas.findByRole("group", { name: "Linear" }));
+    await expect(await linear.findByRole("button", { name: "Connect" })).toBeInTheDocument();
+    const jira = within(canvas.getByRole("group", { name: "Jira" }));
+    await expect(await jira.findByRole("button", { name: "Connect" })).toBeInTheDocument();
+    await expect(canvas.getByRole("heading", { name: "Collaboration" })).toBeInTheDocument();
+    await expect(await canvas.findByText(/what the workspace has connected/)).toBeInTheDocument();
+    await expect(canvas.queryByText(/Nothing is connected yet/)).not.toBeInTheDocument();
+    for (const name of ["Slack", "Email", "GitHub", "GitLab", "Google Drive", "Zernio"]) {
+      await expect(canvas.queryByText(name)).not.toBeInTheDocument();
+    }
+    for (const name of ["Source control", "Guidelines", "Customer engagement"]) {
+      await expect(canvas.queryByRole("heading", { name })).not.toBeInTheDocument();
+    }
   },
 };
 
@@ -289,12 +249,14 @@ export const OAuthError: Story = {
   },
 };
 
-/** Opens the question of a connected service in its row. */
+/** Opens the question in the settings of a connected service. */
 async function askToDisconnect(canvas: ReturnType<typeof within>, name: string) {
-  const title: HTMLElement = await canvas.findByText(name);
-  const row = title.closest<HTMLElement>("[data-testid='integration-row']")!;
-  await userEvent.click(await within(row).findByRole("button", { name: "Manage" }));
-  await userEvent.click(await within(row).findByRole("button", { name: "Disconnect" }));
+  // The row moves under In use once everything is loaded.
+  const inUse = within(await canvas.findByRole("region", { name: "In use" }));
+  const row = within(await inUse.findByRole("group", { name }));
+  await userEvent.click(row.getByRole("button", { name: "Manage" }));
+  const settings = within(await screen.findByRole("dialog", { name }));
+  await userEvent.click(await settings.findByRole("button", { name: "Disconnect" }));
   return within(await screen.findByRole("alertdialog", { name: `Disconnect ${name}?` }));
 }
 

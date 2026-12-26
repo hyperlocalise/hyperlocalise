@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useSearchParams } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -21,7 +21,8 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { PageHeader } from "@/components/ui/page-header";
 import { TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -31,7 +32,7 @@ import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 
 import {
   applyProjectSettingsSection,
-  createProjectFormFromRow,
+  createProjectSettingsForm,
   mergeProjectSettingsSectionErrors,
   projectFormHasErrors,
   projectSettingsSectionIsDirty,
@@ -50,8 +51,6 @@ import { useUnsavedChangesLeaveGuard } from "../../../../_components/unsaved-cha
 import { WorkspaceProjectAvatar } from "../../../_components/workspace-project-avatar";
 import type { ProjectListRow } from "@/packages/projects/tracking-projects/project-list";
 import {
-  ProjectPageShell,
-  ProjectSectionHeader,
   translationProjectQueryKey,
   useProjectPageQuery,
 } from "../../_components/project-page-shell";
@@ -70,6 +69,11 @@ import {
   ProjectSettingsNav,
   type ProjectSettingsNavItemId,
 } from "@/packages/projects/editing-project-settings/project-settings-nav";
+import { projectSettingsNavMessages } from "@/packages/projects/editing-project-settings/project-settings-nav.messages";
+import {
+  SettingsLayoutFrame,
+  SettingsPageBody,
+} from "@/packages/workspace/browsing-settings/settings-layout";
 import { projectSettingsPageContentMessages } from "@/packages/projects/editing-project-settings/project-settings.messages";
 import { ProjectPeoplePanel } from "./project-people-panel";
 import { removedTargetLocales } from "@/packages/projects/editing-project-settings/project-target-locale-removal";
@@ -231,7 +235,7 @@ export function ProjectSettingsPageContent({
       setValues(reconciled.values);
       setBaseline(reconciled.baseline);
     } else {
-      const next = createProjectFormFromRow(project);
+      const next = createProjectSettingsForm(project);
       setValues(next);
       setBaseline(next);
       setErrors({});
@@ -385,21 +389,21 @@ export function ProjectSettingsPageContent({
 
   if (projectQuery.isLoading || !values || !baseline) {
     return (
-      <ProjectPageShell>
+      <SettingsMessage>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...projectSettingsPageContentMessages.loading} />
         </TypographyP>
-      </ProjectPageShell>
+      </SettingsMessage>
     );
   }
 
   if (!project) {
     return (
-      <ProjectPageShell>
+      <SettingsMessage>
         <TypographyP tone="critical" size="small">
           <FormattedMessage {...projectSettingsPageContentMessages.loadError} />
         </TypographyP>
-      </ProjectPageShell>
+      </SettingsMessage>
     );
   }
 
@@ -441,18 +445,18 @@ export function ProjectSettingsPageContent({
   }
 
   return (
-    <ProjectPageShell data-testid="page-project-settings">
-      <ProjectSectionHeader section="Settings" />
-
-      <Row spacing="3u" alignY="start" collapseBelow="medium" width="auto">
+    <SettingsLayoutFrame
+      nav={
         <ProjectSettingsNav
           visibleItems={visibleNavItems}
           activeItem={activeNavItem}
           dirtyItems={dirtyNavItems}
           onSelect={selectNavItem}
         />
-
-        <Box display="grid" maxWidth="article" flexSize="grow" spacing="3u">
+      }
+    >
+      <SettingsPageBody width="settings" data-testid="page-project-settings">
+        <Rows spacing="4u">
           {activeNavItem === "general" ? (
             <>
               <GeneralSettings
@@ -483,6 +487,13 @@ export function ProjectSettingsPageContent({
                   organizationSlug={organizationSlug}
                   projectId={projectId}
                   defaultJobTemplateId={project.defaultJobTemplateId ?? null}
+                />
+              ) : null}
+              {metadataEditable ? (
+                <ProjectAiSwitch
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  canManage={canManageCatBehavior}
                 />
               ) : null}
               <ProjectSourceDetails
@@ -525,14 +536,6 @@ export function ProjectSettingsPageContent({
             />
           ) : null}
 
-          {metadataEditable && activeNavItem === "general" ? (
-            <ProjectAiSwitch
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              canManage={canManageCatBehavior}
-            />
-          ) : null}
-
           {hasPersistedProjectRow ? (
             <Box hidden={activeNavItem !== "issue-templates"}>
               <ProjectIssueTemplatesPanel
@@ -551,7 +554,11 @@ export function ProjectSettingsPageContent({
           ) : null}
 
           {activeNavItem === "content-editor" ? (
-            <Box display="grid" spacing="3u">
+            <>
+              <PageHeader
+                titleVisibility="visible"
+                title={<FormattedMessage {...projectSettingsNavMessages.contentEditor} />}
+              />
               <ProjectContentEditorBehaviorSettings
                 organizationSlug={organizationSlug}
                 projectId={projectId}
@@ -569,7 +576,7 @@ export function ProjectSettingsPageContent({
                   canManage={canManageCatBehavior}
                 />
               ) : null}
-            </Box>
+            </>
           ) : null}
 
           {metadataEditable ? (
@@ -603,10 +610,19 @@ export function ProjectSettingsPageContent({
           {activeNavItem === "people" ? (
             <ProjectPeoplePanel organizationSlug={organizationSlug} projectId={projectId} />
           ) : null}
-        </Box>
-      </Row>
+        </Rows>
+      </SettingsPageBody>
 
       {leaveGuardDialog}
-    </ProjectPageShell>
+    </SettingsLayoutFrame>
+  );
+}
+
+/** Loading or a failure, where the page will be. */
+function SettingsMessage({ children }: { children: ReactNode }) {
+  return (
+    <SettingsLayoutFrame nav={null}>
+      <SettingsPageBody width="settings">{children}</SettingsPageBody>
+    </SettingsLayoutFrame>
   );
 }

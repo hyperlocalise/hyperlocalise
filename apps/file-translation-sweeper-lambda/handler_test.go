@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
@@ -19,6 +20,7 @@ type fakeStore struct {
 	stuck    []stuckRun
 	chunkErr error
 	marked   map[string]string
+	failed   []failedJobs
 }
 
 func (s *fakeStore) CloseAbandonedRuns(context.Context) (int64, error) { return 2, nil }
@@ -32,6 +34,10 @@ func (s *fakeStore) FinishesToResend(context.Context) ([]pipeline.RunRef, error)
 	return s.resend, nil
 }
 func (s *fakeStore) RunsToFail(context.Context) ([]stuckRun, error) { return s.stuck, nil }
+func (s *fakeStore) FailedJobs(context.Context, time.Duration) ([]failedJobs, error) {
+	return s.failed, nil
+}
+
 func (s *fakeStore) MarkRun(_ context.Context, jobID, _ string, status string) error {
 	if s.marked == nil {
 		s.marked = map[string]string{}

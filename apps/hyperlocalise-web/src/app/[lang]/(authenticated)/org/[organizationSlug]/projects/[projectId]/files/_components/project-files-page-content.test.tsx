@@ -18,6 +18,11 @@ import { useEffect, type ReactElement, type ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import {
+  AppUploadsSign,
+  FollowedUploadsProvider,
+} from "@/components/app-shell/uploads/followed-uploads";
+import { stubUploadRequests } from "@/test/mocks/stub-upload-requests";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import { createProjectFileRecord } from "./project-files.fixture";
@@ -326,7 +331,7 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
     renderWithIntl(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />);
 
     expect(
-      screen.getByText(/Double-click a file or use Open Editor to edit vi/i),
+      screen.getByText(/Double-click a file or use Open editor to edit vi/i),
     ).toBeInTheDocument();
   });
 
@@ -396,7 +401,7 @@ describe("ProjectFilesPageContent CAT entry UX", () => {
 
     expect(
       screen.getByText(
-        "ja-JP is not a target locale for this file. Double-click a file or use Open Editor to edit vi.",
+        "ja-JP is not a target language for this file. Double-click a file or use Open editor to edit vi.",
       ),
     ).toBeInTheDocument();
   });
@@ -573,6 +578,8 @@ describe("ProjectFilesPageContent uploads", () => {
     project.uploadFile.mockReset();
     project.uploadFile.mockResolvedValue({});
     project.importTranslations.mockReset();
+    stubUploadRequests();
+    // The translation imports send their files without reporting how far they are.
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(null, { status: 200 })),
@@ -611,11 +618,52 @@ describe("ProjectFilesPageContent uploads", () => {
     expect(recorded[0]?.workflowRunId).toBe(recorded[1]?.workflowRunId);
   });
 
-  it("names the file when storage or the network fails", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => new Response(null, { status: 403 })),
+  it("goes on in the header once the page is left, with the reason of a file that failed", async () => {
+    cleanup();
+    const app = (page: ReactNode) => (
+      <IntlProvider locale="en" messages={{}}>
+        <FollowedUploadsProvider>
+          <AppUploadsSign />
+          {page}
+        </FollowedUploadsProvider>
+      </IntlProvider>
     );
+    const { rerender } = render(
+      app(<ProjectFilesPageContent organizationSlug="acme" projectId="proj_1" />),
+    );
+    let refuse = (_error: Error) => {};
+    goSvcClientMock.project.uploadFile.mockImplementationOnce(
+      () => new Promise((_, reject) => (refuse = reject)),
+    );
+    let run: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      run = uploadMutation.run({
+        files: [new File(["{}"], "en-US.json")],
+        keepApproved: false,
+        deleteMissingKeys: false,
+        translationImports: [],
+      });
+      await vi.waitFor(() => expect(goSvcClientMock.project.uploadFile).toHaveBeenCalled());
+    });
+    expect(screen.queryByRole("button", { name: /Finishing/ })).toBeNull();
+
+    rerender(app(null));
+    await userEvent.click(screen.getByRole("button", { name: /Finishing/ }));
+    await act(async () => {
+      refuse(
+        new GoSvcClientError({ code: "empty", message: "The file has no strings", status: 422 }),
+      );
+      await run;
+    });
+    expect(await screen.findByText("The file has no strings")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Files" })).toHaveAttribute(
+      "href",
+      "/org/acme/projects/proj_1/files?branch=main",
+    );
+  });
+
+  it("names the file when storage or the network fails", async () => {
+    stubUploadRequests({ status: 403 });
     await expect(uploadMutation.run(variables)).resolves.toMatchObject({
       result: { failed: [en, home], firstError: new Error("Couldn't upload en.json") },
     });
@@ -665,7 +713,19 @@ describe("ProjectFilesPageContent uploads", () => {
     expect(screen.queryByText("home.json")).not.toBeInTheDocument();
     expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["project-files"] });
     expect(screen.getByText("File uploaded")).toBeInTheDocument();
-    expect(screen.getByText("Couldn't upload en.json: offline")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't upload 1 file")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't upload: offline")).toBeInTheDocument();
+  });
+
+  it("names the files that one upload has no room for", () => {
+    const files = Array.from({ length: 16 }, (_, index) => new File(["{}"], `${index + 1}.json`));
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files },
+    });
+    expect(screen.getByText("Couldn't add 6 files")).toBeInTheDocument();
+    expect(
+      screen.getByText(/then add 11\.json, 12\.json, 13\.json, and 3 more\./),
+    ).toBeInTheDocument();
   });
 
   it("says on the row that one file uploaded, and at the list's title that several did", async () => {

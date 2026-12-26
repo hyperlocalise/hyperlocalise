@@ -23,8 +23,8 @@ export const projectTranslationMemoriesMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Working memories get translations as they're approved. A Master memory gets approved translations only when they're promoted, so unreviewed work never reaches it. Set a match penalty on a memory you trust less, and its matches score lower.",
-    id: "2KZkKuAsPK",
+      "Approved translations reach Working memories right away, and the Master once promoted.",
+    id: "9sGNv2DrN3",
     description: "Description of the project translation memories settings section",
   },
   loadError: {

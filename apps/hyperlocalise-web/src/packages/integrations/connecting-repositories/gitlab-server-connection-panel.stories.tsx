@@ -41,10 +41,10 @@ const app = {
   syncCount: 0,
 };
 
-async function askToDisconnect(canvas: ReturnType<typeof within>) {
-  await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
+async function askToDisconnect() {
+  await userEvent.click(screen.getByRole("button", { name: "Manage" }));
   await userEvent.click(
-    await canvas.findByRole("button", { name: "Disconnect Website repositories" }),
+    await screen.findByRole("button", { name: "Disconnect Website repositories" }),
   );
   return within(
     await screen.findByRole("alertdialog", { name: "Disconnect Website repositories?" }),
@@ -82,9 +82,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Connected: Story = {
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Manage" }));
-    const mobile = within(await canvas.findByRole("listitem", { name: "Mobile app" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Manage" }));
+    const mobile = within(await screen.findByRole("listitem", { name: "Mobile app" }));
     await userEvent.click(mobile.getByRole("button", { name: "Use for chat and automations" }));
     await expect(args.onMakeDefault).toHaveBeenCalledWith(app.id);
   },
@@ -92,8 +92,8 @@ export const Connected: Story = {
 
 /** The question says which connection takes over, because this one is the default. */
 export const Disconnect: Story = {
-  play: async ({ args, canvas }) => {
-    const question = await askToDisconnect(canvas);
+  play: async ({ args }) => {
+    const question = await askToDisconnect();
     await expect(question.getByText(/will use Mobile app instead/)).toBeInTheDocument();
     await userEvent.click(question.getByRole("button", { name: "Disconnect GitLab" }));
     await expect(args.onDisconnect).toHaveBeenCalledWith(website.id);
@@ -106,8 +106,8 @@ export const DisconnectFailed: Story = {
       throw new Error("The server did not answer.");
     }),
   },
-  play: async ({ canvas }) => {
-    const question = await askToDisconnect(canvas);
+  play: async () => {
+    const question = await askToDisconnect();
     await userEvent.click(question.getByRole("button", { name: "Disconnect GitLab" }));
     await expect(await question.findByRole("alert")).toHaveTextContent(
       "Couldn't disconnect Website repositories",
@@ -118,17 +118,17 @@ export const DisconnectFailed: Story = {
 /** Your company's own server needs its address, and shows ours for its allowlist. */
 export const AddOwnServer: Story = {
   args: { connections: [] },
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Connect" }));
-    await userEvent.click(await canvas.findByRole("button", { name: "Add connection" }));
-    await userEvent.click(await canvas.findByRole("combobox", { name: "Connect to" }));
+  play: async ({ args }) => {
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add connection" }));
+    await userEvent.click(await screen.findByRole("combobox", { name: "Connect to" }));
     await userEvent.click(
       await screen.findByRole("option", { name: "Your company's GitLab server" }),
     );
-    await waitFor(() => expect(canvas.getByText("203.0.113.10")).toBeVisible());
-    await userEvent.type(canvas.getByLabelText("Server address"), "https://git.acme.example");
-    await userEvent.type(canvas.getByLabelText("Access token"), "a-token");
-    await userEvent.click(canvas.getByRole("button", { name: "Check and save" }));
+    await waitFor(() => expect(screen.getByText("203.0.113.10")).toBeVisible());
+    await userEvent.type(screen.getByLabelText("Server address"), "https://git.acme.example");
+    await userEvent.type(screen.getByLabelText("Access token"), "a-token");
+    await userEvent.click(screen.getByRole("button", { name: "Check and save" }));
     await expect(args.onSave).toHaveBeenCalledWith(null, {
       name: "",
       serverUrl: "https://git.acme.example",
@@ -140,9 +140,9 @@ export const AddOwnServer: Story = {
 /** The test of an open row said that GitLab no longer accepts the token. */
 export const TokenRefused: Story = {
   args: { state: "key-refused" },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Key refused")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Reconnect" })).toBeVisible();
+  play: async () => {
+    await expect(screen.getByText("Key refused")).toBeVisible();
+    await expect(screen.getByRole("button", { name: "Reconnect" })).toBeVisible();
   },
 };
 

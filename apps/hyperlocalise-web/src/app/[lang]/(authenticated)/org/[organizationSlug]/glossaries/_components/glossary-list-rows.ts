@@ -63,9 +63,9 @@ export type MappedGlossary = GlossaryListRow & {
 const PROVIDER_LOGO_SOURCES: Record<string, string> = {
   native: brandLogomarkSrc,
   crowdin: "/images/tms/crowdin.png",
-  smartling: "/images/tms/smartling.png",
-  phrase: "/images/tms/phrase.png",
-  lokalise: "/images/tms/lokalise.webp",
+  smartling: "/images/tms/smartling-mark.svg",
+  phrase: "/images/tms/phrase-mark.png",
+  lokalise: "/images/tms/lokalise-mark.svg",
 };
 
 export function providerLogoSource(kind: string | null | undefined) {
@@ -142,6 +142,7 @@ export function mapGlossaryToListRow(
     id: glossary.id,
     detailId: glossary.id,
     name: glossary.name,
+    icon: glossary.icon ?? null,
     description:
       glossary.description.trim() || resolveMessage(intl, glossaryListRowsMessages.noDescription),
     source: glossary.source,
@@ -208,6 +209,7 @@ export function mapLiveTmsProviderGlossaryToListRow(
     id: glossary.id,
     detailId: glossary.providerKind === "crowdin" ? glossary.id : null,
     name: glossary.name,
+    icon: null,
     description:
       glossary.description?.trim() || resolveMessage(intl, glossaryListRowsMessages.noDescription),
     source: "external_tms",

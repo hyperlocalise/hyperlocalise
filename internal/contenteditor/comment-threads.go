@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -120,7 +121,18 @@ func (api *Editor) SetCommentThreadResolved(r *http.Request, actor Actor, projec
 	var authorUserID *string
 	var resolvedAt *time.Time
 	var mentionedRaw []byte
+	var target CommentTarget
+	var wasResolved bool
 	err := synctag.InTx(r.Context(), api.Pool, actor.syncTags(), func(tx pgx.Tx) error {
+		// Read on its own first, so that resolving a resolved thread again tells nobody.
+		if err := tx.QueryRow(r.Context(), `
+            select resolved_at is not null, coalesce(translation_key_id::text, ''), coalesce(repository_source_file_id::text, '')
+            from project_translation_comments
+            where id=$1 and organization_id=$2 and project_id=$3
+            for update`, commentID, actor.OrganizationID, project.ID,
+		).Scan(&wasResolved, &target.KeyID, &target.FileID); err != nil {
+			return err
+		}
 		return tx.QueryRow(r.Context(), `
             update project_translation_comments
             set resolved_at = case when $4 then now() else null end,
@@ -158,6 +170,19 @@ func (api *Editor) SetCommentThreadResolved(r *http.Request, actor Actor, projec
 		email = nil
 	}
 	comment.Author = FormatAuthor(first, last, email)
+	if resolved && !wasResolved {
+		api.notifyStringComment(r, stringCommentNotification{
+			organizationID: actor.OrganizationID,
+			projectID:      project.ID,
+			actorUserID:    actor.UserID,
+			commentID:      commentID,
+			threadRootID:   commentID,
+			target:         target,
+			targetLocale:   locale,
+			text:           comment.Text,
+			resolved:       true,
+		})
+	}
 	return map[string]any{"comment": comment}, 200, nil
 }
 
@@ -172,11 +197,15 @@ type stringCommentNotification struct {
 	targetLocale     string
 	text             string
 	mentionedUserIDs []string
+	mentionedGroups  MentionedGroups
+	// resolved is set when the thread was resolved, and commentID is then its first comment.
+	resolved bool
 }
 
-// notifyStringComment tells people about a new string comment: whoever it mentions, everyone already
-// in the thread, and the person who works on the string (its translator, or else the owner of an open
-// task on it). Best effort: a failure is logged and never fails the comment.
+// notifyStringComment tells people about a new string comment: whoever it mentions by name or in a group, everyone who
+// follows the thread, and the person who works on the string (its translator, or else the owner of an open
+// task on it). A resolved thread is news to its followers only. Best effort: a failure is logged and never fails
+// the comment.
 func (api *Editor) notifyStringComment(r *http.Request, input stringCommentNotification) {
 	if err := api.fanOutStringComment(r.Context(), input); err != nil {
 		slog.WarnContext(r.Context(), "string_comment_notification_failed",
@@ -185,14 +214,15 @@ func (api *Editor) notifyStringComment(r *http.Request, input stringCommentNotif
 }
 
 func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentNotification) error {
-	keyName := FilenameFromSourcePath(input.sourcePath)
-	fileID := input.target.FileID
-	if input.target.KeyID != "" {
-		if err := api.Pool.QueryRow(ctx, `
-            select key, coalesce(repository_source_file_id::text, '') from project_translation_keys where id=$1`,
-			input.target.KeyID).Scan(&keyName, &fileID); err != nil {
-			return err
-		}
+	keyName, fileID, sourcePath, err := commentTargetFile(ctx, api.Pool, input.target)
+	if err != nil {
+		return err
+	}
+	if input.sourcePath == "" {
+		input.sourcePath = sourcePath
+	}
+	if input.target.KeyID == "" {
+		keyName = FilenameFromSourcePath(input.sourcePath)
 	}
 	tasks, err := openTaskOwners(ctx, api.Pool, input, fileID)
 	if err != nil {
@@ -221,13 +251,39 @@ func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentN
 	if err != nil {
 		return err
 	}
+	groupMembers, err := input.mentionedGroups.Members(ctx, api.Pool, input.organizationID, input.projectID)
+	if err != nil {
+		return err
+	}
+	for _, userID := range groupMembers {
+		if !told[userID] {
+			told[userID] = true
+			mentioned = append(mentioned, stringCommentRecipient{userID: userID})
+		}
+	}
+	if input.mentionedGroups.Everyone {
+		// Whoever has the string now is part of everyone, also from a vendor team.
+		owners := make([]string, 0, len(tasks))
+		for _, task := range tasks {
+			owners = append(owners, task.ownerUserID)
+		}
+		working, err := reach(owners)
+		if err != nil {
+			return err
+		}
+		mentioned = append(mentioned, working...)
+	}
 	translator, err := stringTranslator(ctx, api.Pool, input)
 	if err != nil {
 		return err
 	}
 	var others []stringCommentRecipient
-	if input.threadRootID != input.commentID {
+	if input.resolved || input.threadRootID != input.commentID {
 		participants, err := stringCommentThreadParticipants(ctx, api.Pool, input.threadRootID)
+		if err != nil {
+			return err
+		}
+		followers, left, err := threadChoices(ctx, api.Pool, input.threadRootID)
 		if err != nil {
 			return err
 		}
@@ -239,7 +295,9 @@ func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentN
 		if err != nil {
 			return err
 		}
-		others, err = reach(append(participants, workers...))
+		candidates := slices.Concat(participants, followers, workers)
+		candidates = slices.DeleteFunc(candidates, func(userID string) bool { return slices.Contains(left, userID) })
+		others, err = reach(candidates)
 		if err != nil {
 			return err
 		}
@@ -292,7 +350,10 @@ func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentN
                 organization_id, project_id, recipient_user_id, actor_user_id, translation_comment_id, job_id,
                 type, dedupe_key, payload
             ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
-            on conflict (recipient_user_id, dedupe_key) do nothing
+            on conflict (recipient_user_id, dedupe_key) do update set
+                actor_user_id = excluded.actor_user_id, read_at = null, emailed_at = null, slacked_at = null, created_at = now()
+            -- A thread can be resolved, opened again and resolved once more. A comment is news once.
+            where excluded.type = '`+threadResolvedNotification+`'
             returning id::text`,
 			input.organizationID, input.projectID, recipient.userID, input.actorUserID, commentID, taskID,
 			notifType, stringNotificationDedupeKey(notifType, input.commentID, recipient.userID), string(payloadJSON),
@@ -311,8 +372,12 @@ func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentN
 			return err
 		}
 	}
+	news := "comment"
+	if input.resolved {
+		news = threadResolvedNotification
+	}
 	for _, recipient := range others {
-		if err := insert(recipient, "comment"); err != nil {
+		if err := insert(recipient, news); err != nil {
 			return err
 		}
 	}
@@ -326,6 +391,10 @@ func (api *Editor) fanOutStringComment(ctx context.Context, input stringCommentN
 	}
 	return nil
 }
+
+// threadResolvedNotification is the type of the notification that a thread its reader follows was
+// resolved. Keep it in the web app's IssueNotificationType.
+const threadResolvedNotification = "comment_resolved"
 
 // stringNotificationDedupeKey is the dedupe key of a notification about a string comment, a sent
 // back string's reason included.
@@ -396,13 +465,19 @@ func stringTranslator(ctx context.Context, db DB, input stringCommentNotificatio
 	return translator, err
 }
 
+// firstCommentDedupeKeys are the dedupe keys of the notifications that tell someone about a thread's
+// first comment because the string is theirs, or was sent back to them.
+func firstCommentDedupeKeys(rootID, userID string) []string {
+	return []string{stringNotificationDedupeKey("comment", rootID, userID), stringNotificationDedupeKey("sent_back", rootID, userID)}
+}
+
 // toldAboutStringComment keeps the people who were told about the thread's first comment because the
 // string is theirs, or who got the string back with it. They hear how the thread goes on.
 func toldAboutStringComment(ctx context.Context, db DB, rootID string, userIDs []string) ([]string, error) {
 	keys := make([]string, 0, 2*len(userIDs))
 	for _, userID := range userIDs {
 		if userID != "" {
-			keys = append(keys, stringNotificationDedupeKey("comment", rootID, userID), stringNotificationDedupeKey("sent_back", rootID, userID))
+			keys = append(keys, firstCommentDedupeKeys(rootID, userID)...)
 		}
 	}
 	if len(keys) == 0 {

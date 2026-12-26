@@ -91,8 +91,8 @@ export const dictionaryWordsPanelMessages = defineMessages({
     description: "Label shown while the selected words move to another locale",
   },
   moveToLocale: {
-    defaultMessage: "Move to locale",
-    id: "r/fxQnQNH3",
+    defaultMessage: "Move to language",
+    id: "PHCI1pgaYD",
     description: "Bulk action that moves the selected words to another locale",
   },
   delete: {

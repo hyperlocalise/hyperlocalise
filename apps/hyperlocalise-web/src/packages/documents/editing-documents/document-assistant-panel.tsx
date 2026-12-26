@@ -19,7 +19,9 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { aiCostHint, isOutOfCredit, NoAiCredit } from "@/components/ui/ai-cost";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
@@ -34,6 +36,7 @@ import {
   type DocumentAssistantServices,
   type DocumentConcordance,
 } from "./document-assistant.types";
+import { useSmallAiCost } from "@/packages/ai/pricing-small-actions/small-ai-costs";
 import { checkDocumentGlossary } from "./document-glossary";
 import { documentEditorMessages as messages } from "./document-editor.messages";
 
@@ -178,6 +181,7 @@ export function DocumentEditorAssistantPanel({
   concordanceSeed?: { query: string; nonce: number } | null;
 }) {
   const intl = useIntl();
+  const cost = useSmallAiCost("passage");
   const sourceText = focus.status === "ok" ? focus.sourceText : null;
   const aiKey =
     focus.status === "ok"
@@ -290,7 +294,7 @@ export function DocumentEditorAssistantPanel({
         paddingY="1u"
       >
         <Row spacing="1u" alignY="center" width="auto">
-          <UnicornIcon className="size-4 text-category-2" weight="fill" />
+          <UnicornIcon className="size-4" />
           <Title tagName="h2" typographyRole="group-title">
             {intl.formatMessage(messages.assistant)}
           </Title>
@@ -344,6 +348,7 @@ export function DocumentEditorAssistantPanel({
                           size="icon-xs"
                           variant="ghost"
                           aria-label={intl.formatMessage(messages.assistantRegenerate)}
+                          disabled={isOutOfCredit(cost)}
                           onClick={suggest}
                         />
                       }
@@ -351,17 +356,39 @@ export function DocumentEditorAssistantPanel({
                       <ArrowClockwiseIcon />
                     </TooltipTrigger>
                     <TooltipContent>
-                      {intl.formatMessage(messages.assistantRegenerate)}
+                      <Rows spacing="0.25u">
+                        {intl.formatMessage(messages.assistantRegenerate)}
+                        {aiCostHint(cost)}
+                      </Rows>
                     </TooltipContent>
                   </Tooltip>
                 ) : null
               }
             >
               {ai.status === "idle" ? (
-                <Button size="sm" variant="outline" onClick={suggest}>
-                  <UnicornIcon data-icon="inline-start" className="text-category-2" />
-                  {intl.formatMessage(messages.translateBlock)}
-                </Button>
+                <Rows spacing="0.5u">
+                  <Row spacing="0">
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isOutOfCredit(cost)}
+                            onClick={suggest}
+                          />
+                        }
+                      >
+                        <UnicornIcon data-icon="inline-start" />
+                        {intl.formatMessage(messages.translateBlock)}
+                      </TooltipTrigger>
+                      <TooltipContent>{aiCostHint(cost)}</TooltipContent>
+                    </Tooltip>
+                  </Row>
+                  <Text tagName="div" size="xsmall">
+                    <NoAiCredit cost={cost} />
+                  </Text>
+                </Rows>
               ) : ai.status === "ok" ? (
                 <div className="flex flex-col gap-2 rounded-lg border border-category-2-border bg-category-2-muted p-2.5">
                   <Text size="small" lineHeight="loose" preserveWhitespace>

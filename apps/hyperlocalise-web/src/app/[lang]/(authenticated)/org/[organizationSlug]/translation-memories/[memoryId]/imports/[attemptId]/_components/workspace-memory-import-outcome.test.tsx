@@ -130,7 +130,11 @@ describe("a finished import", () => {
     );
 
     const file = pickCorrectedFile(container);
-    await waitFor(() => expect(mocks.startImport).toHaveBeenCalledWith({ file, newMemory: false }));
+    await waitFor(() =>
+      expect(mocks.startImport).toHaveBeenCalledWith(
+        expect.objectContaining({ file, newMemory: false }),
+      ),
+    );
   });
 
   it("explains a file that could not be read, and still knows the memory is new", async () => {
@@ -143,7 +147,11 @@ describe("a finished import", () => {
     expect(within(table).getByText("Line 2 has a quote.")).toBeInTheDocument();
 
     const file = pickCorrectedFile(container);
-    await waitFor(() => expect(mocks.startImport).toHaveBeenCalledWith({ file, newMemory: true }));
+    await waitFor(() =>
+      expect(mocks.startImport).toHaveBeenCalledWith(
+        expect.objectContaining({ file, newMemory: true }),
+      ),
+    );
   });
 
   it("offers no import to people who may not write to the memory", async () => {

@@ -22,8 +22,9 @@ import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { formatPercentDone, percentOf } from "@/lib/primitives/percent-done";
 import { cn } from "@/lib/primitives/cn";
-import { UploadDropzone } from "@/components/ui/upload-dropzone";
+import { UploadDropzone, type SentBytes } from "@/components/ui/upload-dropzone";
 import type {
   ContentEditorVisualContext,
   ContentEditorVisualContextScreenshot,
@@ -63,6 +64,7 @@ function VisualContextScreenshotPreview({
       {screenshot.markers.map((marker, index) => (
         <span
           key={`${screenshot.id}-${index}`}
+          // oxlint-disable-next-line hyperlocalise/semantic-colors -- The screenshot shows through.
           className="pointer-events-none absolute rounded-sm border-2 border-success-solid bg-success-solid/15 inset-ring inset-ring-white/35"
           style={{
             left: `${marker.left}%`,
@@ -159,12 +161,13 @@ export function ContentEditorVisualContextAddRow({
   onUpload,
 }: {
   isUploading?: boolean;
-  onUpload: (file: File) => void | Promise<void>;
+  onUpload: (file: File, onSent?: SentBytes) => void | Promise<void>;
 }) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isOver, setIsOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sentPercent, setSentPercent] = useState<number | null>(null);
 
   function accept(file: File | undefined) {
     if (!file) {
@@ -179,7 +182,10 @@ export function ContentEditorVisualContextAddRow({
       return;
     }
     setError(null);
-    void Promise.resolve(onUpload(file)).catch(() =>
+    setSentPercent(null);
+    void Promise.resolve(
+      onUpload(file, (sent, total) => setSentPercent(percentOf(sent, total))),
+    ).catch(() =>
       setError(intl.formatMessage(contentEditorVisualContextPanelMessages.uploadFailed)),
     );
   }
@@ -198,7 +204,7 @@ export function ContentEditorVisualContextAddRow({
         type="button"
         disabled={isUploading}
         className={cn(
-          "flex w-full items-center gap-1.5 rounded-md border border-dashed border-border px-2 py-1 text-start text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-60",
+          "relative touch-area flex w-full items-center gap-1.5 rounded-md border border-dashed border-border px-2 py-1 text-start text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-60",
           isOver && "border-primary bg-primary-muted text-foreground",
         )}
         onClick={() => inputRef.current?.click()}
@@ -211,7 +217,12 @@ export function ContentEditorVisualContextAddRow({
       >
         {isUploading ? <Spinner size="xs" /> : <PlusIcon className="size-3 shrink-0" aria-hidden />}
         <Text tagName="span" lineClamp={1} size="inherit">
-          {isUploading ? (
+          {isUploading && sentPercent !== null && sentPercent < 100 ? (
+            <FormattedMessage
+              {...contentEditorVisualContextPanelMessages.uploadingPercent}
+              values={{ percent: formatPercentDone(intl, sentPercent) }}
+            />
+          ) : isUploading ? (
             <FormattedMessage {...contentEditorVisualContextPanelMessages.uploading} />
           ) : (
             <FormattedMessage {...contentEditorVisualContextPanelMessages.addScreenshot} />
@@ -254,7 +265,7 @@ export function ContentEditorVisualContextPanel({
   showPanel?: boolean;
   canUpload?: boolean;
   isUploading?: boolean;
-  onUpload?: (file: File) => void | Promise<void>;
+  onUpload?: (file: File, onSent?: SentBytes) => void | Promise<void>;
   /**
    * Link to a screenshot's edit mode on the project Screenshots page. Pass it only to
    * people who may upload; linguists keep a read-only view here.

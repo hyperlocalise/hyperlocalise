@@ -88,19 +88,19 @@ export const stepSummaryMessages = defineMessages({
     description: "Card subtitle of a Create translation job step that translates text",
   },
   taskTranslate: {
-    defaultMessage: "Translate task",
-    id: "mracIo4ibT",
-    description: "Card subtitle of an Assign task step that creates a translate task",
+    defaultMessage: "Translate job",
+    id: "E1y4LHhOEC",
+    description: "Card subtitle of an Assign job step that creates a translate job",
   },
   taskEdit: {
-    defaultMessage: "Post-edit task",
-    id: "OJMTZfksmg",
-    description: "Card subtitle of an Assign task step that creates a post-edit task",
+    defaultMessage: "Post-edit job",
+    id: "e1yn2E/u6W",
+    description: "Card subtitle of an Assign job step that creates a post-edit job",
   },
   taskProofread: {
-    defaultMessage: "Proofread task",
-    id: "OtoKLxGaJj",
-    description: "Card subtitle of an Assign task step that creates a proofread task",
+    defaultMessage: "Proofread job",
+    id: "EbaTNCu5zO",
+    description: "Card subtitle of an Assign job step that creates a proofread job",
   },
   jobAndStrings: {
     defaultMessage: "Job and strings",
@@ -215,8 +215,8 @@ export const stepSummaryMessages = defineMessages({
   },
   translate: {
     defaultMessage: "Translate",
-    id: "hRfDHk2g8z",
-    description: "Card subtitle of a Crowdin task step that creates translate tasks",
+    id: "nuoGdoyPSM",
+    description: "Card subtitle of a Crowdin task step that creates translate jobs",
   },
   postEdit: {
     defaultMessage: "Post-edit",
@@ -225,8 +225,8 @@ export const stepSummaryMessages = defineMessages({
   },
   proofread: {
     defaultMessage: "Proofread",
-    id: "XE5FX+tb9u",
-    description: "Card subtitle of a Crowdin task step that creates proofread tasks",
+    id: "Fc1sLHDBQI",
+    description: "Card subtitle of a Crowdin task step that creates proofread jobs",
   },
   tasksAndStrings: {
     defaultMessage: "Tasks and strings",
@@ -252,6 +252,27 @@ export const stepSummaryMessages = defineMessages({
     defaultMessage: "Lokalise",
     id: "bUxWXgPiwr",
     description: "Card subtitle of a TMS step that works with Lokalise",
+  },
+  noTracker: {
+    defaultMessage: "No tracker picked",
+    id: "U/8DE1mFif",
+    description: "Card subtitle of a step that creates an issue, before Linear or Jira is picked",
+  },
+  trackerLinear: {
+    defaultMessage: "Linear",
+    id: "uD3KpLdObx",
+    description: "Card subtitle of a step that creates an issue in Linear",
+  },
+  trackerJira: {
+    defaultMessage: "Jira",
+    id: "jQTR5RkcVj",
+    description: "Card subtitle of a step that creates an issue in Jira",
+  },
+  rowTitle: {
+    defaultMessage: "Title",
+    id: "tz3zdswchW",
+    description:
+      "Label of the row with the issue's title on the card of a step that creates an issue",
   },
   oneCondition: {
     defaultMessage: "1 condition",
@@ -459,14 +480,14 @@ export const stepSummaryMessages = defineMessages({
     description: "Row label on a Notify Slack card",
   },
   rowTask: {
-    defaultMessage: "Task",
-    id: "AE36K6I/Uf",
-    description: "Row label on an Assign task card",
+    defaultMessage: "Job",
+    id: "aLJKyn/NrW",
+    description: "Row label on an Assign job card",
   },
   rowAssignee: {
     defaultMessage: "Assignee",
-    id: "Icq+y8sClD",
-    description: "Row label on an Assign task card",
+    id: "0ZPooHLn0F",
+    description: "Row label on an Assign job card",
   },
   jobTemplateRevision: {
     defaultMessage: "Job template, revision {revision}",
@@ -481,8 +502,8 @@ export const stepSummaryMessages = defineMessages({
   },
   rowDue: {
     defaultMessage: "Due",
-    id: "sWmM7qHT6y",
-    description: "Row label on an Assign task card",
+    id: "uhZ8Zi/dE0",
+    description: "Row label on an Assign job card",
   },
   rowEveryoneElse: {
     defaultMessage: "Everyone else",
@@ -551,18 +572,18 @@ export const stepSummaryMessages = defineMessages({
   },
   chooseSomeone: {
     defaultMessage: "Choose someone",
-    id: "4t2XG62NGc",
-    description: "Row value on an Assign task card with no assignee",
+    id: "OiBt3srqcv",
+    description: "Row value on an Assign job card with no assignee",
   },
   noDueDate: {
     defaultMessage: "No due date",
-    id: "4ZUa0OCwTO",
-    description: "Row value on an Assign task card",
+    id: "QLvSry8aD5",
+    description: "Row value on an Assign job card",
   },
   dueInHours: {
     defaultMessage: "{hours, plural, one {In # hour} other {In # hours}}",
-    id: "Sx16JBIdCa",
-    description: "Row value on an Assign task card due some hours after it runs",
+    id: "PArPnmU1MU",
+    description: "Row value on an Assign job card due some hours after it runs",
   },
   people: {
     defaultMessage: "{count, plural, one {# person} other {# people}}",

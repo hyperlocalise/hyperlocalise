@@ -281,7 +281,11 @@ import {
   listAttachedTeamGlossaries,
   listContributorTeams,
 } from "@/lib/glossary/attached-team-glossaries";
-import { isGlossaryContributorRole, isGlossaryManageAllowed } from "@/lib/glossary/glossary-access";
+import {
+  isGlossaryContributorRole,
+  isGlossaryManageAllowed,
+  markEditableGlossaryConcepts,
+} from "@/lib/glossary/glossary-access";
 import {
   isAiActionAllowed,
   isMemoryWriteAllowed,
@@ -309,8 +313,10 @@ import {
   scopedTranslationBuildLocales,
   translationBuildAccessCoversSource,
 } from "./project-translation-build-access";
+import { createJobAiSpendRoutes } from "./job-ai-spend.route";
 import { createJobRoutes } from "./job.route";
-import { createMachineTranslationEstimateRoutes } from "./machine-translation-estimate.route";
+import { createJobCostEstimateRoutes } from "./job-cost-estimate.route";
+import { createFileMatchAnalysisRoutes } from "./file-match-analysis.route";
 import { createProjectAssetRoutes } from "./project-assets.route";
 import { createTranslationAsSourceRoutes } from "./translation-as-source.route";
 import {
@@ -1311,7 +1317,9 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
       return c.json({ projects }, 200);
     })
     .route("/:projectId/jobs", createJobRoutes({ jobQueue }))
-    .route("/:projectId/machine-translation-estimates", createMachineTranslationEstimateRoutes())
+    .route("/:projectId/job-ai-spend", createJobAiSpendRoutes())
+    .route("/:projectId/job-cost-estimates", createJobCostEstimateRoutes())
+    .route("/:projectId/match-analysis", createFileMatchAnalysisRoutes())
     .route("/:projectId/qa-reports", createProjectQaReportScanRoutes({ translationQaScanQueue }))
     .route(
       "/:projectId/content-sync",
@@ -1993,7 +2001,14 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             found.translationMemoryMatches,
             options.deferAfterResponse,
           );
-          const concordance = lookupOnly ? toLookupOnlyConcordance(found) : found;
+          const concordance = lookupOnly
+            ? toLookupOnlyConcordance(found)
+            : {
+                ...found,
+                glossaryConcepts:
+                  found.glossaryConcepts &&
+                  (await markEditableGlossaryConcepts(c.var.auth, found.glossaryConcepts)),
+              };
 
           return c.json({ concordance }, 200);
         } catch (error) {

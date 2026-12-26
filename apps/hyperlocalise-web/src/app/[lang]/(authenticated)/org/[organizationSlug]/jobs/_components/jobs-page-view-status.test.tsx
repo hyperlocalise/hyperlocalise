@@ -52,7 +52,7 @@ describe("project jobs board status", () => {
     expect(screen.getByRole("button", { name: "Filter 1" })).toBeInTheDocument();
     expect(onStatusFilterChange).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole("button", { name: "Board" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Board" }));
     expect(onStatusFilterChange).toHaveBeenCalledWith("all");
     expect(screen.getByRole("button", { name: "Filter 1" })).toBeInTheDocument();
 

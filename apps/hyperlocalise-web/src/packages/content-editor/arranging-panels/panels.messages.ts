@@ -20,6 +20,12 @@ export const contentEditorViewTitleMessages = defineMessages({
     id: "1PZ8kKYw1E",
     description: "Name of the content editor panel that lists the project's files",
   },
+  referenceFiles: {
+    defaultMessage: "Reference files",
+    id: "Ow/TZc3YXm",
+    description:
+      "Name of the content editor panel with the files a manager gives the people doing a job to read, such as a brief",
+  },
   strings: {
     defaultMessage: "Strings",
     id: "eUiqN+vJuY",
@@ -91,6 +97,21 @@ export const contentEditorViewTitleMessages = defineMessages({
     defaultMessage: "Glossary",
     id: "MGURUyiulz",
     description: "Name of the content editor panel listing glossary terms found in the string",
+  },
+  queries: {
+    defaultMessage: "Queries",
+    id: "EgHY1vc5vr",
+    description: "Name of the content editor panel listing the queries about the string",
+  },
+  guideline: {
+    defaultMessage: "Guideline",
+    id: "X+hYL/vYrv",
+    description: "Name of the content editor panel with the project's guidelines and style guide",
+  },
+  styleGuide: {
+    defaultMessage: "Style guide",
+    id: "0zsSGqCSLu",
+    description: "Name of the content editor panel with the project's style guide",
   },
   unicode: {
     defaultMessage: "Unicode",

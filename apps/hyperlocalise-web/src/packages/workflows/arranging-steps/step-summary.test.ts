@@ -90,6 +90,17 @@ describe("summarizeStep", () => {
     expect(wired.rows[0]).toEqual({ label: "Channel", value: "From Pick assignee" });
   });
 
+  it("names the tracker and the title of a step that creates an issue", () => {
+    const issue = config("action.create_issue");
+    expect(summarizeStep(intl, issue, lookups())).toEqual({
+      subtitle: "No tracker picked",
+      rows: [],
+    });
+    expect(
+      summarizeStep(intl, { ...issue, tracker: "jira", title: "Late files" }, lookups()),
+    ).toEqual({ subtitle: "Jira", rows: [{ label: "Title", value: "Late files" }] });
+  });
+
   it("sums up Pick assignee rules and marks one that gives work to nobody", () => {
     const summary = summarizeStep(
       intl,
@@ -173,7 +184,7 @@ describe("summarizeStep", () => {
     ]);
   });
 
-  it("says how an Assign task step divides its work and who gets it", () => {
+  it("says how an Assign job step divides its work and who gets it", () => {
     const task = {
       ...config("action.create_task"),
       scope: {
@@ -188,7 +199,7 @@ describe("summarizeStep", () => {
     expect(summarizeStep(intl, task, lookups()).rows).toEqual([
       { label: "Files", value: "From this run", needsChoice: false },
       { label: "Languages", value: "All languages", needsChoice: false },
-      { label: "One task for", value: "Each file" },
+      { label: "One job for", value: "Each file" },
       { label: "Assignee", value: "By rules" },
       { label: "Due", value: "No due date" },
     ]);

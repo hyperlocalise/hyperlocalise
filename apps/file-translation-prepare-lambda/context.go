@@ -9,6 +9,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 )
 
 // assembledContext is what assembleFileTranslationContextStep returns.
@@ -18,12 +19,41 @@ type assembledContext struct {
 	GuidelineTrace    *promptctx.GuidelineTrace
 }
 
+// contextSourceText is the text that glossary terms and guidelines are looked up in. A Trados or
+// memoQ file can be a zip, and holds translations and an embedded copy of the original file, so
+// only its source text is used.
+func contextSourceText(filename string, content []byte) string {
+	if translationfileparser.IsBilingualDocumentPath(filename) {
+		if document, err := translationfileparser.ReadBilingualDocument(content); err == nil {
+			texts := make([]string, len(document.Segments))
+			for i, segment := range document.Segments {
+				texts[i] = segment.Source
+			}
+			return strings.Join(texts, "\n")
+		}
+	}
+	return strings.ToValidUTF8(string(content), "\uFFFD")
+}
+
+// jobContext is what the model is told about the job, as fileTranslationJobContext in the web app.
+// People write the description as the job's context in New job, and callers of the API can add
+// `metadata.context`.
+func jobContext(metadata map[string]string) string {
+	description, extra := strings.TrimSpace(metadata["description"]), strings.TrimSpace(metadata["context"])
+	if description == "" || description == extra {
+		return extra
+	}
+	if extra == "" {
+		return description
+	}
+	return description + "\n\n" + extra
+}
+
 // assembleContext ports assembleFileTranslationContextStep for a file on the pipeline: the
 // project's name and translation context, the job's context, the uploaded guidelines (when the
 // workspace has them) and the glossary terms the file's text holds. It records the job's
 // generation provenance and context snapshot.
-func (p *preparer) assembleContext(ctx context.Context, job jobRef, project projectRow, input fileJobInput, content []byte) (assembledContext, error) {
-	sourceText := strings.ToValidUTF8(string(content), "\uFFFD")
+func (p *preparer) assembleContext(ctx context.Context, job jobRef, project projectRow, input fileJobInput, sourceText string) (assembledContext, error) {
 	enabled := autumn.IsBooleanFeatureEnabled(ctx, p.autumn, project.OrganizationID, autumn.Guidelines)
 	pairs, err := promptctx.ListGlossaryTermsForProject(ctx, p.pool, promptctx.ProjectGlossaryQuery{
 		OrganizationID: project.OrganizationID,
@@ -52,7 +82,7 @@ func (p *preparer) assembleContext(ctx context.Context, job jobRef, project proj
 		Context: promptctx.SandboxContext{
 			ProjectName:               project.Name,
 			ProjectTranslationContext: translationContext,
-			JobContext:                input.Metadata["context"],
+			JobContext:                jobContext(input.Metadata),
 			KnowledgeMemory:           guidelines.Text,
 			GlossaryTerms:             glossaryTerms,
 		},

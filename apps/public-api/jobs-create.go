@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/customfield"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
@@ -99,6 +100,8 @@ type jobCreateBody struct {
 	StringInput *stringJobInput    `json:"stringInput"`
 	FileInput   *fileJobInput      `json:"fileInput"`
 	KeysInput   *keysJobInput      `json:"keysInput"`
+	// CustomFields are values of the workspace's own fields, by field key or id.
+	CustomFields map[string]json.RawMessage `json:"customFields"`
 }
 
 type stringJobInput struct {
@@ -159,6 +162,8 @@ type jobCreate struct {
 	String     *stringJobInput
 	File       *fileJobInput
 	Keys       *keysJobInput
+	// CustomFields is nil when the request sets none.
+	CustomFields map[string]json.RawMessage
 }
 
 // jobIdempotency is the Idempotency-Key header and the request's hash.
@@ -226,6 +231,9 @@ func trimmedSourceLocale(value string) (string, bool) {
 // check trims and validates the body as the platform's createPublicJobBodySchema does.
 func (b jobCreateBody) check() (jobCreate, bool) {
 	out := jobCreate{Type: b.Type, ProjectID: normalizeJobProjectID(b.ProjectID)}
+	if len(b.CustomFields) > 0 {
+		out.CustomFields = b.CustomFields
+	}
 	if out.ProjectID == "" || len(out.ProjectID) > 128 {
 		return jobCreate{}, false
 	}
@@ -475,9 +483,11 @@ func (j jobCreate) requestHash() (string, error) {
 		OwnerEmail  *string            `json:"ownerEmail,omitempty"`
 		Assignees   []jobAssignee      `json:"assignees,omitempty"`
 		Assignment  *jobAssignmentRule `json:"assignment,omitempty"`
+		// The platform never sees these (createTranslationJob), so it has no such key.
+		CustomFields map[string]json.RawMessage `json:"customFields,omitempty"`
 	}
 	base := shared{
-		Assignees: hashedAssignees(j.Assignees), Assignment: j.Assignment,
+		Assignees: hashedAssignees(j.Assignees), Assignment: j.Assignment, CustomFields: j.CustomFields,
 		Type: j.Type, ProjectID: j.ProjectID, Title: optionalText(j.Title),
 		Description: optionalText(j.Description), OwnerEmail: optionalText(strings.ToLower(j.OwnerEmail)),
 	}
@@ -592,7 +602,7 @@ func (s apiServer) createJob(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if input.startsTranslation() {
-			s.createTranslationJob(w, r, raw, keys[0])
+			s.createTranslationJob(w, r, p, raw, input.CustomFields, keys[0])
 			return
 		}
 		hash, err := input.requestHash()
@@ -602,11 +612,15 @@ func (s apiServer) createJob(w http.ResponseWriter, r *http.Request) {
 		}
 		idempotency = &jobIdempotency{Key: keys[0], RequestHash: hash}
 	} else if input.startsTranslation() {
-		s.createTranslationJob(w, r, raw, "")
+		s.createTranslationJob(w, r, p, raw, input.CustomFields, "")
 		return
 	}
 	created, replayed, err := s.store.createJob(r.Context(), p, input, idempotency)
 	if err != nil {
+		if errors.As(err, &customfield.ValidationError{}) {
+			writeCustomFieldError(w, err, "create job")
+			return
+		}
 		writeJobCreateError(w, err)
 		return
 	}
@@ -628,9 +642,34 @@ const (
 // jobCreateHeaders are the platform response headers passed back to the caller.
 var jobCreateHeaders = []string{"Content-Type", "Idempotent-Replayed", "Retry-After"}
 
+// withoutCustomFields is a job request body for the platform, which refuses customFields.
+func withoutCustomFields(body []byte) ([]byte, error) {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(body, &fields); err != nil {
+		return nil, err
+	}
+	delete(fields, "customFields")
+	return json.Marshal(fields)
+}
+
 // createTranslationJob sends a checked AI translation job to the platform, which records it and
-// queues it to start.
-func (s apiServer) createTranslationJob(w http.ResponseWriter, r *http.Request, body []byte, idempotencyKey string) {
+// queues it to start. The platform knows nothing of custom fields: they are checked first and set
+// once the job exists. A replay sets them again, so a caller whose fields could not be saved
+// gets them by sending the same request.
+func (s apiServer) createTranslationJob(w http.ResponseWriter, r *http.Request, p principal, body []byte,
+	customFields map[string]json.RawMessage, idempotencyKey string,
+) {
+	if customFields != nil {
+		if err := s.store.checkJobCustomFields(r.Context(), p, customFields); err != nil {
+			writeCustomFieldError(w, err, "check job custom fields")
+			return
+		}
+		var err error
+		if body, err = withoutCustomFields(body); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_body", "Request body must be a valid JSON object")
+			return
+		}
+	}
 	if s.platform == nil {
 		logRequestFailure(w, "platform_request_failed", "configure", errPlatformNotConfigured)
 		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
@@ -661,6 +700,25 @@ func (s apiServer) createTranslationJob(w http.ResponseWriter, r *http.Request, 
 		logPlatformNotAnswered(w, resp)
 		writeError(w, http.StatusServiceUnavailable, "job_queue_unavailable", "AI translation jobs are temporarily unavailable")
 		return
+	}
+	if customFields != nil && (resp.StatusCode == http.StatusCreated || resp.StatusCode == http.StatusOK) {
+		answer, err := io.ReadAll(io.LimitReader(resp.Body, maxJobCreateBodyBytes))
+		if err != nil {
+			writeStoreError(w, err, "read created job")
+			return
+		}
+		var created struct {
+			Job createdJobResult `json:"job"`
+		}
+		if err := json.Unmarshal(answer, &created); err != nil {
+			writeStoreError(w, err, "read created job")
+			return
+		}
+		if _, err := s.store.setJobCustomFields(r.Context(), p, created.Job.ID, customFields); err != nil {
+			writeCustomFieldError(w, err, "set job custom fields")
+			return
+		}
+		resp.Body = io.NopCloser(bytes.NewReader(answer))
 	}
 	relayPlatformResponse(w, resp, jobCreateHeaders)
 }
@@ -731,7 +789,7 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	case errors.Is(err, errIdempotencyKeyReused):
 		writeError(w, http.StatusUnprocessableEntity, "idempotency_key_reused", "Idempotency-Key was already used with a different request")
 	case errors.Is(err, errOwnerDidEarlierStep):
-		writeError(w, http.StatusBadRequest, "assignee_same_as_previous_review", "The owner owns an earlier task this one comes after. Choose someone else.")
+		writeError(w, http.StatusBadRequest, "assignee_same_as_previous_review", "The owner owns an earlier job this one comes after. Choose someone else.")
 	case errors.Is(err, errAfterJobNotFound):
 		writeError(w, http.StatusBadRequest, "after_job_not_found", "after must be a job in the same project")
 	case errors.Is(err, errKeyJobNoStrings):
@@ -741,7 +799,7 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	case errors.Is(err, errKeyJobTooManyStrings):
 		writeError(w, http.StatusBadRequest, "too_many_strings", "A key job holds at most 5,000 strings")
 	case errors.Is(err, errProjectNotNative):
-		writeError(w, http.StatusConflict, "project_not_native", "Tasks made of strings are for native projects")
+		writeError(w, http.StatusConflict, "project_not_native", "Jobs made of strings are for native projects")
 	default:
 		writeBranchStoreError(w, err, "create job")
 	}

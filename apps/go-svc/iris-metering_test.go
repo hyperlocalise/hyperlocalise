@@ -583,3 +583,27 @@ func TestEditorCatImageURLTranslationIsMeteredOnce(t *testing.T) {
 		})
 	}
 }
+
+func TestDictationFollowsTheBillingFlag(t *testing.T) {
+	for metered, want := range map[bool]struct{ charges, records int }{false: {1, 0}, true: {0, 1}} {
+		t.Run(fmt.Sprintf("metered %t", metered), func(t *testing.T) {
+			scope := testenv.Seed(t, testenv.Options{Role: "translator", WithProject: true})
+			tx := meterTestTx(t, scope)
+			meter := &stubIrisMeter{charged: 0.5}
+			api := &irisGenerationAPI{pool: tx, meter: meter, usageBilling: fixedUsageBilling(metered)}
+			if !metered {
+				// The billing service has its own prices, so the meter needs none.
+				api.gatewayCosts = &stubIrisGatewayCosts{prices: map[string]irisGatewayPricing{dictationSpeechModel: {TranscriptionSecond: 0.00005}}}
+			}
+			api.chargeDictation(t.Context(), editorCatActor{UserID: scope.UserID, OrganizationID: scope.OrganizationID}, scope.ProjectID, dictationSpeechModel, 90)
+			require.Len(t, meter.tokenTracks, want.charges)
+			require.Len(t, meterTestRows(t, tx, scope.OrganizationID), 1)
+			records := meterTestOutbox(t, tx, scope.OrganizationID)
+			require.Len(t, records, want.records)
+			for _, record := range records {
+				require.Equal(t, []string{"media.transcription", "minute", "1.5", dictationSpeechModel, scope.ProjectID},
+					[]string{record.GetLineItemId(), record.GetUnit(), record.GetQuantity(), record.GetModelId(), record.GetProjectId()})
+			}
+		})
+	}
+}

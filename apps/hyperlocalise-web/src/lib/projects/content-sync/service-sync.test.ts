@@ -246,6 +246,7 @@ async function createSync(
       syncId: saved.value.id,
       runId: randomUUID(),
       provider: config.provider as ServiceSyncProvider,
+      syncConfig: saved.value.syncConfig as ContentSyncConfig,
     });
 }
 
@@ -362,6 +363,7 @@ describe("executeServiceContentSync", () => {
     const run = await createSync({
       provider: "intercom",
       connectionId: "user_ada",
+      projectFolder: "intercom/harbour-help",
       container: { id: "77", title: "Harbour Help" },
       items: [{ kind: "collection", id: "11", title: "Visits" }],
     });
@@ -372,6 +374,10 @@ describe("executeServiceContentSync", () => {
         pushed: { written: 3, failed: 1, heldBack: 1, kept: 1, missingLocales: ["vi-VN"] },
       },
     });
+    // New articles go where the sync's files are, whatever the Help Center is called by now.
+    expect(importIntercom).toHaveBeenCalledWith(
+      expect.objectContaining({ projectFolder: "intercom/harbour-help" }),
+    );
     const { automation } = pushIntercom.mock.calls[0]![0];
     expect(automation.toolConfig.intercom).toMatchObject({
       restEndpoint: "eu",

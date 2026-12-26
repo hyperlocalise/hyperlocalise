@@ -42,6 +42,9 @@ import { ContentEditorEditorFormatChecksSection } from "@/packages/content-edito
 import { ContentEditorEditorHeader } from "@/packages/content-editor/editing-one-string/string-header";
 import { ContentEditorEditorMqmErrorSection } from "@/packages/content-editor/showing-checks/mark-error-section";
 import { useContentEditorEditorHotkeys } from "@/packages/content-editor/editing-one-string/use-editing-shortcuts";
+import { PageActionsArea } from "@/components/ui/page-actions";
+import { useIsPhone } from "@/components/ui/use-is-phone";
+import { StringArrows } from "@/packages/content-editor/editing-one-string/string-arrows";
 import { ContentEditorEditorShortcutHintBar } from "@/packages/content-editor/using-shortcuts/shortcut-hint-bar";
 import {
   ContentEditorEditorImageSourceSection,
@@ -131,6 +134,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   const intl = useIntl();
   const translationsToCompare = useTranslationsToCompare(segment);
   const isMac = useIsMac();
+  const isPhone = useIsPhone();
   const ui = useOptionalCatWorkspace()?.ui;
   const upgradeHref = useAiFeaturesUpgradeHref();
   const resolvedPrimaryActionLabel =
@@ -199,231 +203,250 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
 
   return (
     <Box display="flex" height="full" minHeight="0" flexDirection="column" background="canvas">
-      <ContentEditorSectionErrorBoundary section="editor.header" resetKeys={sectionResetKeys}>
-        <ContentEditorEditorHeader
-          segment={segment}
-          segmentPosition={segmentPosition}
-          totalSegments={totalSegments}
-          isTargetDirty={isTargetDirty}
-          actionsMenu={
-            <ContentEditorWorkspaceSegmentActionsMenu
-              segment={segment}
-              segmentShareUrl={segmentShareUrl}
-              onAddToIssueSheet={onAddToIssueSheet}
-              isAddToIssueSheetDisabled={isApproving || isSavingDraft}
-              activity={{
-                segmentId: segment.id,
-                sourcePath: segment.sourcePath,
-                targetLocale: segment.targetLocale,
-                label: segment.key,
-              }}
-            />
-          }
-          hasPreviousSegment={hasPreviousSegment}
-          hasNextSegment={hasNextSegment}
-          isMac={isMac}
-          onPrevious={onPrevious}
-          onNext={onNext}
-          isNavigationBlocked={isApproving || isSavingDraft}
-          canEditTranslations={canEditTranslations}
-          onToggleLocked={onToggleLocked}
-        />
-      </ContentEditorSectionErrorBoundary>
-
-      <Box minHeight="0" flexSize="grow" overflow="scrollY" scrollbarGutter="both">
-        <div className="mx-auto max-w-3xl space-y-6 px-4 py-5 sm:px-6 lg:space-y-7 lg:px-8 lg:py-8">
-          <ContentEditorSectionErrorBoundary section="editor.source" resetKeys={sectionResetKeys}>
-            {isVideoEditorSegment(segment) || segment.looksLikeVideoUrl ? (
-              <ContentEditorEditorVideoSourceSection
+      <PageActionsArea>
+        <ContentEditorSectionErrorBoundary section="editor.header" resetKeys={sectionResetKeys}>
+          <ContentEditorEditorHeader
+            segment={segment}
+            segmentPosition={segmentPosition}
+            totalSegments={totalSegments}
+            isTargetDirty={isTargetDirty}
+            actionsMenu={
+              <ContentEditorWorkspaceSegmentActionsMenu
                 segment={segment}
-                canEdit={actionState.canEditTarget}
-                isBusy={isImageBusy}
-                onTreatAsVideo={
-                  onTreatAsVideo ? (treatAsVideo) => onTreatAsVideo(treatAsVideo) : undefined
-                }
-                onRegenerate={onRegenerateImage}
-              />
-            ) : isImageEditorSegment(segment) || segment.looksLikeImageUrl ? (
-              <ContentEditorEditorImageSourceSection
-                segment={segment}
-                canEdit={actionState.canEditTarget}
-                isBusy={isImageBusy}
-                onTreatAsImage={
-                  onTreatAsImage ? (treatAsImage) => onTreatAsImage(treatAsImage) : undefined
-                }
-                onRegenerate={onRegenerateImage}
-              />
-            ) : (
-              <ContentEditorEditorSourceSection
-                sourceText={segment.sourceText}
-                targetText={segment.targetText}
-                translations={translationsToCompare}
-                sourceLocale={segment.sourceLocale}
-                segmentKey={segment.key}
-                sourcePath={segment.sourcePath}
-                placeholderPatterns={segment.placeholderPatterns}
-              />
-            )}
-          </ContentEditorSectionErrorBoundary>
-
-          <ContentEditorSectionErrorBoundary section="editor.target" resetKeys={sectionResetKeys}>
-            {isVideoEditorSegment(segment) ? (
-              <ContentEditorPresenceField
-                segmentIds={[segment.id]}
-                targetLocale={segment.targetLocale}
-                isOpen
-              >
-                <ContentEditorEditorVideoTargetSection
-                  segment={segment}
-                  canEdit={actionState.canEditTarget}
-                  isBusy={isImageBusy}
-                  isLoading={isSegmentTargetLoading}
-                  onUpload={onUploadImage}
-                  onRegenerate={onRegenerateImage}
-                />
-              </ContentEditorPresenceField>
-            ) : isImageEditorSegment(segment) ? (
-              <ContentEditorPresenceField
-                segmentIds={[segment.id]}
-                targetLocale={segment.targetLocale}
-                isOpen
-              >
-                <ContentEditorEditorImageTargetSection
-                  segment={segment}
-                  canEdit={actionState.canEditTarget}
-                  isBusy={isImageBusy}
-                  isGenerating={isImageGenerating}
-                  isLoading={isSegmentTargetLoading}
-                  onUpload={onUploadImage}
-                  onRegenerate={onRegenerateImage}
-                />
-              </ContentEditorPresenceField>
-            ) : (
-              <ContentEditorGroupVariantsGate
-                segment={segment}
-                locale={segment.targetLocale}
-                ai={
-                  canUseAiRecommendation || Boolean(upgradeHref)
-                    ? {
-                        intelligence,
-                        isLoading: isAiSuggestionLoading,
-                        error: aiRecommendationError,
-                        aiCreditExhausted: aiRecommendationCreditExhausted,
-                        onGenerateAiRecommendation,
-                      }
-                    : undefined
-                }
-              >
-                <ContentEditorWorkspaceTranslationSection
-                  segment={segment}
-                  canEditTarget={actionState.canEditTarget}
-                  isLoading={isSegmentTargetLoading}
-                  onTargetChange={onTargetChange}
-                  pluralForms={pluralForms}
-                  onPluralFormFocus={onPluralFormFocus}
-                  onPluralFormChange={onPluralFormChange}
-                  onCopySource={onCopySource}
-                  onClearTarget={onClearTarget}
-                />
-              </ContentEditorGroupVariantsGate>
-            )}
-            <ContentEditorStringFailure
-              segmentId={segment.id}
-              targetLocale={segment.targetLocale}
-              formatChecks={formatChecks}
-            />
-            <Box position="relative">
-              <ContentEditorStringResult segmentId={segment.id} />
-            </Box>
-          </ContentEditorSectionErrorBoundary>
-
-          <ContentEditorSectionErrorBoundary section="editor.actions" resetKeys={sectionResetKeys}>
-            <ContentEditorEditorActions
-              primaryActionLabel={resolvedPrimaryActionLabel}
-              isMac={isMac}
-              canTriggerApprove={actionState.canTriggerApprove}
-              canTriggerSaveDraft={actionState.canTriggerSaveDraft}
-              isApproving={isApproving}
-              isSavingDraft={isSavingDraft}
-              onApprove={onApprove}
-              onSaveDraft={resolvedOnSaveDraft}
-              showApprove={!hasTranslationVariants}
-            />
-          </ContentEditorSectionErrorBoundary>
-
-          {(canUseAiRecommendation || Boolean(upgradeHref)) &&
-          !isAssetEditorSegment(segment) &&
-          !hasTranslationVariants ? (
-            <ContentEditorSectionErrorBoundary
-              section="editor.aiRecommendation"
-              resetKeys={sectionResetKeys}
-            >
-              <ContentEditorWorkspaceAiRecommendation
-                intelligence={intelligence}
-                isLoading={isAiSuggestionLoading}
-                error={aiRecommendationError}
-                aiCreditExhausted={aiRecommendationCreditExhausted}
-                onUseAiSuggestion={onUseAiSuggestion}
-                onGenerateAiRecommendation={onGenerateAiRecommendation}
-                pluralTarget={{
-                  sourceText: segment.sourceText,
-                  messageFormat: segment.messageFormat,
-                  locale: segment.targetLocale,
+                segmentShareUrl={segmentShareUrl}
+                onAddToIssueSheet={onAddToIssueSheet}
+                isAddToIssueSheetDisabled={isApproving || isSavingDraft}
+                activity={{
+                  segmentId: segment.id,
+                  sourcePath: segment.sourcePath,
+                  targetLocale: segment.targetLocale,
+                  label: segment.key,
                 }}
               />
-            </ContentEditorSectionErrorBoundary>
-          ) : null}
+            }
+            hasPreviousSegment={hasPreviousSegment}
+            hasNextSegment={hasNextSegment}
+            isMac={isMac}
+            onPrevious={onPrevious}
+            onNext={onNext}
+            isNavigationBlocked={isApproving || isSavingDraft}
+            canEditTranslations={canEditTranslations}
+            onToggleLocked={onToggleLocked}
+          />
+        </ContentEditorSectionErrorBoundary>
 
-          {!isAssetEditorSegment(segment) ? (
+        <Box minHeight="0" flexSize="grow" overflow="scrollY" scrollbarGutter="both">
+          <div className="mx-auto max-w-3xl space-y-6 px-4 py-5 sm:px-6 lg:space-y-7 lg:px-8 lg:py-8">
+            <ContentEditorSectionErrorBoundary section="editor.source" resetKeys={sectionResetKeys}>
+              {isVideoEditorSegment(segment) || segment.looksLikeVideoUrl ? (
+                <ContentEditorEditorVideoSourceSection
+                  segment={segment}
+                  canEdit={actionState.canEditTarget}
+                  isBusy={isImageBusy}
+                  onTreatAsVideo={
+                    onTreatAsVideo ? (treatAsVideo) => onTreatAsVideo(treatAsVideo) : undefined
+                  }
+                  onRegenerate={onRegenerateImage}
+                />
+              ) : isImageEditorSegment(segment) || segment.looksLikeImageUrl ? (
+                <ContentEditorEditorImageSourceSection
+                  segment={segment}
+                  canEdit={actionState.canEditTarget}
+                  isBusy={isImageBusy}
+                  onTreatAsImage={
+                    onTreatAsImage ? (treatAsImage) => onTreatAsImage(treatAsImage) : undefined
+                  }
+                  onRegenerate={onRegenerateImage}
+                />
+              ) : (
+                <ContentEditorEditorSourceSection
+                  sourceText={segment.sourceText}
+                  targetText={segment.targetText}
+                  translations={translationsToCompare}
+                  sourceLocale={segment.sourceLocale}
+                  segmentKey={segment.key}
+                  sourcePath={segment.sourcePath}
+                  placeholderPatterns={segment.placeholderPatterns}
+                />
+              )}
+            </ContentEditorSectionErrorBoundary>
+
+            <ContentEditorSectionErrorBoundary section="editor.target" resetKeys={sectionResetKeys}>
+              {isVideoEditorSegment(segment) ? (
+                <ContentEditorPresenceField
+                  segmentIds={[segment.id]}
+                  targetLocale={segment.targetLocale}
+                  isOpen
+                >
+                  <ContentEditorEditorVideoTargetSection
+                    segment={segment}
+                    canEdit={actionState.canEditTarget}
+                    isBusy={isImageBusy}
+                    isLoading={isSegmentTargetLoading}
+                    onUpload={onUploadImage}
+                    onRegenerate={onRegenerateImage}
+                  />
+                </ContentEditorPresenceField>
+              ) : isImageEditorSegment(segment) ? (
+                <ContentEditorPresenceField
+                  segmentIds={[segment.id]}
+                  targetLocale={segment.targetLocale}
+                  isOpen
+                >
+                  <ContentEditorEditorImageTargetSection
+                    segment={segment}
+                    canEdit={actionState.canEditTarget}
+                    isBusy={isImageBusy}
+                    isGenerating={isImageGenerating}
+                    isLoading={isSegmentTargetLoading}
+                    onUpload={onUploadImage}
+                    onRegenerate={onRegenerateImage}
+                  />
+                </ContentEditorPresenceField>
+              ) : (
+                <ContentEditorGroupVariantsGate
+                  segment={segment}
+                  locale={segment.targetLocale}
+                  ai={
+                    canUseAiRecommendation || Boolean(upgradeHref)
+                      ? {
+                          intelligence,
+                          isLoading: isAiSuggestionLoading,
+                          error: aiRecommendationError,
+                          aiCreditExhausted: aiRecommendationCreditExhausted,
+                          onGenerateAiRecommendation,
+                        }
+                      : undefined
+                  }
+                >
+                  <ContentEditorWorkspaceTranslationSection
+                    segment={segment}
+                    canEditTarget={actionState.canEditTarget}
+                    canUnlock={canEditTranslations && Boolean(onToggleLocked)}
+                    isLoading={isSegmentTargetLoading}
+                    onTargetChange={onTargetChange}
+                    pluralForms={pluralForms}
+                    onPluralFormFocus={onPluralFormFocus}
+                    onPluralFormChange={onPluralFormChange}
+                    onCopySource={onCopySource}
+                    onClearTarget={onClearTarget}
+                  />
+                </ContentEditorGroupVariantsGate>
+              )}
+              <ContentEditorStringFailure
+                segmentId={segment.id}
+                targetLocale={segment.targetLocale}
+                formatChecks={formatChecks}
+              />
+              <Box position="relative">
+                <ContentEditorStringResult segmentId={segment.id} />
+              </Box>
+            </ContentEditorSectionErrorBoundary>
+
             <ContentEditorSectionErrorBoundary
-              section="editor.formatChecks"
+              section="editor.actions"
               resetKeys={sectionResetKeys}
             >
-              <ContentEditorEditorFormatChecksSection
-                formatChecks={withoutSaveFailureChecks(formatChecks)}
-                scope={`${segment.id}:${segment.targetLocale}`}
-                isLoading={isFormatChecksLoading}
-                explainingCheckId={explainingGuidelineCheckId}
-                onExplain={onExplainGuideline}
+              <ContentEditorEditorActions
+                primaryActionLabel={resolvedPrimaryActionLabel}
+                isMac={isMac}
+                canTriggerApprove={actionState.canTriggerApprove}
+                canTriggerSaveDraft={actionState.canTriggerSaveDraft}
+                isApproving={isApproving}
+                isSavingDraft={isSavingDraft}
+                onApprove={onApprove}
+                onSaveDraft={resolvedOnSaveDraft}
+                showApprove={!hasTranslationVariants}
+                arrows={
+                  <StringArrows
+                    hasPrevious={hasPreviousSegment}
+                    hasNext={hasNextSegment}
+                    isMac={isMac}
+                    disabled={isApproving || isSavingDraft}
+                    onPrevious={onPrevious}
+                    onNext={onNext}
+                  />
+                }
               />
             </ContentEditorSectionErrorBoundary>
-          ) : null}
 
-          {onMarkMqmError &&
-          !isAssetSegment &&
-          !hasTranslationVariants &&
-          !isTargetDirty &&
-          segment.targetText.trim() ? (
+            {(canUseAiRecommendation || Boolean(upgradeHref)) &&
+            !isAssetEditorSegment(segment) &&
+            !hasTranslationVariants ? (
+              <ContentEditorSectionErrorBoundary
+                section="editor.aiRecommendation"
+                resetKeys={sectionResetKeys}
+              >
+                <ContentEditorWorkspaceAiRecommendation
+                  intelligence={intelligence}
+                  isLoading={isAiSuggestionLoading}
+                  error={aiRecommendationError}
+                  aiCreditExhausted={aiRecommendationCreditExhausted}
+                  onUseAiSuggestion={onUseAiSuggestion}
+                  onGenerateAiRecommendation={onGenerateAiRecommendation}
+                  pluralTarget={{
+                    sourceText: segment.sourceText,
+                    messageFormat: segment.messageFormat,
+                    locale: segment.targetLocale,
+                  }}
+                />
+              </ContentEditorSectionErrorBoundary>
+            ) : null}
+
+            {!isAssetEditorSegment(segment) ? (
+              <ContentEditorSectionErrorBoundary
+                section="editor.formatChecks"
+                resetKeys={sectionResetKeys}
+              >
+                <ContentEditorEditorFormatChecksSection
+                  formatChecks={withoutSaveFailureChecks(formatChecks)}
+                  scope={`${segment.id}:${segment.targetLocale}`}
+                  isLoading={isFormatChecksLoading}
+                  explainingCheckId={explainingGuidelineCheckId}
+                  onExplain={onExplainGuideline}
+                />
+              </ContentEditorSectionErrorBoundary>
+            ) : null}
+
+            {onMarkMqmError &&
+            !isAssetSegment &&
+            !hasTranslationVariants &&
+            !isTargetDirty &&
+            segment.targetText.trim() ? (
+              <ContentEditorSectionErrorBoundary
+                section="editor.mqmError"
+                resetKeys={sectionResetKeys}
+              >
+                <ContentEditorEditorMqmErrorSection
+                  key={segment.id}
+                  targetText={segment.targetText}
+                  onSubmit={onMarkMqmError}
+                />
+              </ContentEditorSectionErrorBoundary>
+            ) : null}
+
             <ContentEditorSectionErrorBoundary
-              section="editor.mqmError"
+              section="editor.comments"
               resetKeys={sectionResetKeys}
             >
-              <ContentEditorEditorMqmErrorSection
-                key={segment.id}
-                targetText={segment.targetText}
-                onSubmit={onMarkMqmError}
+              <ContentEditorEditorCommentsSection
+                segment={segment}
+                isLoading={isCommentsLoading}
+                canAddComment={canAddComment}
+                supportsIssueComments={supportsIssueComments}
+                isPostingComment={isPostingComment}
+                isResolvingComment={isResolvingComment}
+                resolvingCommentId={resolvingCommentId}
+                commentPostError={commentPostError}
+                onAddComment={onAddComment}
+                onOpenIssueSheet={onAddToIssueSheet}
+                onResolveComment={onResolveComment}
               />
             </ContentEditorSectionErrorBoundary>
-          ) : null}
-
-          <ContentEditorSectionErrorBoundary section="editor.comments" resetKeys={sectionResetKeys}>
-            <ContentEditorEditorCommentsSection
-              segment={segment}
-              isLoading={isCommentsLoading}
-              canAddComment={canAddComment}
-              supportsIssueComments={supportsIssueComments}
-              isPostingComment={isPostingComment}
-              isResolvingComment={isResolvingComment}
-              resolvingCommentId={resolvingCommentId}
-              commentPostError={commentPostError}
-              onAddComment={onAddComment}
-              onOpenIssueSheet={onAddToIssueSheet}
-              onResolveComment={onResolveComment}
-            />
-          </ContentEditorSectionErrorBoundary>
-        </div>
-      </Box>
-      {showKeyboardHints ? <ContentEditorEditorShortcutHintBar isMac={isMac} /> : null}
+          </div>
+        </Box>
+      </PageActionsArea>
+      {showKeyboardHints && !isPhone ? <ContentEditorEditorShortcutHintBar isMac={isMac} /> : null}
     </Box>
   );
 });

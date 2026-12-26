@@ -23,8 +23,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorConflictNoticeMessages as conflictMessages } from "@/packages/content-editor/working-together/conflict-notice.messages";
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/packages/content-editor/commenting-on-strings/comment-threads.messages";
+import { contentEditorPresenceMessages as presenceMessages } from "@/packages/content-editor/working-together/presence.messages";
 import { contentEditorRejectionMessages } from "@/components/content-editor/project-file/live-sync/content-editor-rejection.messages";
 import { contentEditorSyncStatusMessages as syncMessages } from "@/packages/content-editor/showing-unsent-edits/unsent-edits.messages";
+import { connectionSignMessages } from "@/packages/workspace/showing-connection/showing-connection.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
 
@@ -73,19 +75,22 @@ const shows = (page: Page, sourceText: string, text: string) =>
   visible(editorRow(page, sourceText).filter({ hasText: text }));
 const button = (scope: Page | Locator, message: MessageDescriptor) =>
   scope.getByRole("button", { name: uiText(message), exact: true });
+const connectionSign = (page: Page) => page.getByTestId("connection-sign");
 const syncStatus = (page: Page) => page.getByTestId("content-editor-sync-status");
 
 /** Waits until the header says that the page is offline, with this many changes to send. */
 const waits = (page: Page, count: number) =>
   visible(
-    syncStatus(page).getByRole("button", {
-      name: count ? uiText(syncMessages.offlineUnsynced, { count }) : uiText(syncMessages.offline),
+    connectionSign(page).getByRole("button", {
+      name: count
+        ? `${uiText(connectionSignMessages.offline)} ${uiText(connectionSignMessages.kept, { count })}`
+        : uiText(connectionSignMessages.offline),
       exact: true,
     }),
   );
 /** Waits until the header has nothing to say: the server has every change. */
 const allSent = (page: Page) =>
-  syncStatus(page)
+  connectionSign(page)
     .getByRole("button")
     .waitFor({ state: "detached", ...UI });
 
@@ -128,6 +133,10 @@ async function openForTwo(page: Page) {
         ?.screenshot({ path: "test-results/e2e/content-editor-offline/failed-tess.png" })
         .catch(() => undefined),
   };
+  // Seeing her means that the file has arrived in this browser, so that it can go offline.
+  await visible(
+    page.getByRole("button", { name: uiText(presenceMessages.inFile, { names: TESS }) }),
+  );
   const stored = (key: string, text: string, status = "draft") =>
     vi.waitFor(async () => {
       expect((await readTranslations(project.projectId))[key]).toEqual({ text, status });

@@ -25,6 +25,7 @@ import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import { queryChange, sendQueryEdit, whenOnline } from "@/lib/harmonia/query-edits";
@@ -32,6 +33,8 @@ import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
 import { useSyncedQueryList } from "@/lib/harmonia/use-synced-queries";
 
 import { contentEditorLinkedIssuesDialogMessages as messages } from "@/packages/content-editor/linking-queries/linked-queries-dialog.messages";
+
+type LinkCandidate = Pick<GoSvcIssueSheetIssue, "id" | "targetLocale" | "translationKeyId">;
 
 const issueKey = (issue: { id: string }) => issue.id;
 
@@ -42,6 +45,8 @@ export type ContentEditorLinkedIssueSegmentContext = {
   translationKeyId: string | null;
   targetLocale: string;
   sourcePath: string;
+  /** Tells the editor that opened the dialog about a new query. */
+  onQueryCreated?: () => void;
 };
 
 export function ContentEditorLinkedIssuesDialog({
@@ -156,23 +161,26 @@ export function ContentEditorLinkedIssuesDialog({
 
   const linkIssue = useMutation({
     networkMode,
-    mutationFn: async (issueId: string) => {
+    mutationFn: async ({ id: issueId, targetLocale, translationKeyId }: LinkCandidate) => {
       if (!segment?.translationKeyId) {
         throw new Error(intl.formatMessage(messages.linkingUnavailable));
       }
+      // One that was just unlinked from this string, or was for all the languages of another one.
+      const keepsLanguage =
+        translationKeyId === segment.translationKeyId || (translationKeyId && !targetLocale);
       await saveLink(
         issueId,
         {
           translationKeyId: segment.translationKeyId,
           segmentId: segment.segmentId,
           sourcePath: segment.sourcePath,
-          targetLocale: segment.targetLocale,
+          ...(keepsLanguage ? {} : { targetLocale: segment.targetLocale }),
           linkKind: "content_editor_segment",
         },
         intl.formatMessage(messages.linkFailed),
       );
     },
-    onSuccess: async (_issue, issueId) => {
+    onSuccess: async (_issue, { id: issueId }) => {
       setLinkPickerOpen(false);
       setLinkSearch("");
       await invalidateLinked();
@@ -246,7 +254,11 @@ export function ContentEditorLinkedIssuesDialog({
         isUnlinked={(issueId) => Boolean(unlinked.markAt(issueId))}
         markOf={(issueId) => unlinked.markAt(issueId) ?? done.markAt(issueId)}
         onCreate={segment ? () => setCreateOpen(true) : undefined}
-        onLink={(issueId) => linkIssue.mutate(issueId)}
+        onLink={(issueId) => {
+          // A query that was just unlinked can be linked again.
+          const issue = [...unlinked.rows, ...linkCandidates].find(({ id }) => id === issueId);
+          if (issue) linkIssue.mutate(issue);
+        }}
         isLinking={linkIssue.isPending}
         onUnlink={(issueId) => unlinkIssue.mutate(issueId)}
         unlinkingId={unlinkIssue.isPending ? unlinkIssue.variables : undefined}
@@ -273,6 +285,7 @@ export function ContentEditorLinkedIssuesDialog({
           // swappable or removable in the dialog before creating.
           initialTemplateKey="tpl_context_request"
           onCreated={async (issue) => {
+            segment?.onQueryCreated?.();
             await invalidateLinked();
             done.show(intl.formatMessage(doneMarkMessages.added), issue.id);
           }}

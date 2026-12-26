@@ -14,13 +14,16 @@
 
 import { NoValue } from "@/components/ui/no-value";
 import { RemovableChip } from "@/components/ui/removable-chip";
-import { Fragment, type ReactElement, type ReactNode } from "react";
+import { Fragment, type ReactElement, type ReactNode, type RefObject, useRef } from "react";
 import { useIntl } from "react-intl";
 
-import { List } from "@/components/ui/list";
+import { BarChart } from "@/components/ui/bar-chart";
+import { seriesColor } from "@/components/ui/chart-color";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { useFocusAfterRemoval } from "@/components/ui/use-focus-after-removal";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   Table,
@@ -47,11 +50,8 @@ import {
 } from "@/packages/reports/showing-figures/report-format";
 import {
   chartDayLabel,
-  ChartLegend,
-  seriesConfig,
-  seriesValues,
+  reportBar,
   spansYears,
-  StackedBarChart,
 } from "@/packages/reports/showing-figures/report-chart";
 import {
   ReportEmpty,
@@ -69,6 +69,7 @@ import type {
   TrackedReportRead,
 } from "@/packages/reports/showing-figures/report-read";
 import type { AiUsageReport, AiUsageTotals } from "./ai-usage-report";
+import { EmptyDatesChart } from "./empty-dates-chart";
 import type { ReportView } from "@/packages/reports/filtering-reports/report-dates";
 import {
   AI_USAGE_MEASURES,
@@ -180,9 +181,11 @@ export function AiUsageTab({
   onDownload: () => Promise<ReportFile>;
   onChange: (change: Partial<ReportsUrlState>) => void;
 }) {
+  const tabRef = useRef<HTMLDivElement>(null);
   return (
-    <Rows spacing="5u">
+    <Rows ref={tabRef} tabIndex={-1} spacing="5u">
       <AiFilterChips
+        focusWhenGone={tabRef}
         state={view.state}
         modelName={modelName}
         names={{
@@ -200,7 +203,7 @@ export function AiUsageTab({
           {(data) => <AiUsageCards data={data} renderPlanLink={renderPlanLink} />}
         </ReportSectionState>
       )}
-      <ReportSectionState query={usage} showFailure={false} skeletonHeight={70}>
+      <ReportSectionState query={usage} showFailure={false} chart>
         {(data) => (
           <AiUsageChart data={data} view={view} modelName={modelName} onChange={onChange} />
         )}
@@ -230,6 +233,7 @@ function AiFilterChips({
   names,
   loading,
   modelName,
+  focusWhenGone,
   onChange,
 }: {
   state: ReportsUrlState;
@@ -237,19 +241,29 @@ function AiFilterChips({
   /** A name comes with the usage, so a new choice has none until it loads. */
   loading: boolean;
   modelName: ModelName;
+  /** Gets focus when the last chip is removed. */
+  focusWhenGone: RefObject<HTMLElement | null>;
   onChange: (change: Partial<ReportsUrlState>) => void;
 }) {
   const intl = useIntl();
+  const listRef = useRef<HTMLUListElement>(null);
   const chosen = (
     ["feature", "model", "provider", "automation", "member", "thread"] as const
   ).flatMap((dimension) => {
     const key = state.aiFilters[dimension];
     return key ? [{ dimension, key }] : [];
   });
+  const focusAfterRemoval = useFocusAfterRemoval({
+    listRef,
+    buttonSelector: "[data-slot=removable-chip-remove]",
+    count: chosen.length,
+    fallback: focusWhenGone,
+  });
   if (chosen.length === 0) return null;
   return (
-    <List direction="row" spacing="1u">
-      {chosen.map(({ dimension, key }) => {
+    // Lines lie far enough apart for the touch areas of the remove buttons not to overlap.
+    <Row tagName="ul" ref={listRef} spacing="1u" spacingY="3u" wrap="wrap">
+      {chosen.map(({ dimension, key }, index) => {
         const label = dimensionLabel(intl, dimension);
         const { [dimension]: _dropped, ...rest } = state.aiFilters;
         return (
@@ -257,7 +271,10 @@ function AiFilterChips({
             <RemovableChip
               label={label}
               removeLabel={intl.formatMessage(messages.removeFilter, { dimension: label })}
-              onRemove={() => onChange({ aiFilters: rest })}
+              onRemove={() => {
+                focusAfterRemoval(index);
+                onChange({ aiFilters: rest });
+              }}
             >
               {isNamedFilter(dimension) && !names[dimension] && loading
                 ? "…"
@@ -271,7 +288,7 @@ function AiFilterChips({
           </Box>
         );
       })}
-    </List>
+    </Row>
   );
 }
 
@@ -377,6 +394,17 @@ function formatMeasure(intl: Intl, measure: Measure, value: number) {
     : formatCount(intl, value);
 }
 
+/** Money on the chart's scale and in its legend: short when large, and never $0.00 for a little. */
+function formatShortUsd(intl: Intl, value: number) {
+  return intl.formatNumber(value, {
+    style: "currency",
+    currency: "USD",
+    ...(value >= 10_000
+      ? { notation: "compact", maximumFractionDigits: 1 }
+      : { maximumFractionDigits: value > 0 && value < 0.01 ? 4 : 2 }),
+  });
+}
+
 function AiUsageChart({
   data,
   view,
@@ -398,65 +426,80 @@ function AiUsageChart({
   const measures = AI_USAGE_MEASURES.filter(
     (value) => value !== "characters" || hasCharacters || measure === "characters",
   );
-  const weekly = data.period.interval === "week";
+  const { period } = data;
   const { points } = data.series;
   const field = MEASURE_FIELDS[measure];
   // A group with nothing on this measure, such as images on Tokens, has no bar to show.
   const shown = data.series.groups.flatMap((group, index) =>
     points.some((point) => point[field][index]! > 0) ? [{ group, index }] : [],
   );
-  const config = seriesConfig(
-    shown.map(({ group, index }) => ({
-      label: group.other
-        ? intl.formatMessage(messages.otherGroup)
-        : aiGroupLabel(intl, data.groupBy, group, modelName),
-      other: group.other,
-      slot: index,
-    })),
-  );
-  const withYear = spansYears(data.period);
-  const rows = points.map((point) => ({
-    label: chartDayLabel(intl, point.start, { weekly, withYear }),
-    ...seriesValues(shown.map(({ index }) => point[field][index]!)),
-  }));
+  const withYear = spansYears(period);
   const total = points.reduce(
     (sum, point) => sum + point[field].reduce((part, value) => part + value, 0),
     0,
   );
   return (
     <ReportSection
-      title={intl.formatMessage(weekly ? messages.chartPerWeek : messages.chartPerDay)}
+      title={intl.formatMessage(
+        period.interval === "week" ? messages.chartPerWeek : messages.chartPerDay,
+      )}
       description={intl.formatMessage(messages.chartDetail, {
         dimension: dimensionLabel(intl, data.groupBy),
       })}
       actions={
-        <>
-          <ChartLegend config={config} />
-          <SegmentedSwitch<Measure>
-            label={intl.formatMessage(messages.chartMeasure)}
-            value={measure}
-            options={measures.map((value) => ({
-              value,
-              label: intl.formatMessage(messages[`measure_${value}`]),
-            }))}
-            // The measure is also what the largest groups are by, so the table starts again.
-            onChange={(aiMeasure) => onChange({ aiMeasure })}
-          />
-        </>
+        <SegmentedSwitch<Measure>
+          label={intl.formatMessage(messages.chartMeasure)}
+          value={measure}
+          options={measures.map((value) => ({
+            value,
+            label: intl.formatMessage(messages[`measure_${value}`]),
+          }))}
+          // The measure is also what the largest groups are by, so the table starts again.
+          onChange={(aiMeasure) => onChange({ aiMeasure })}
+        />
       }
     >
-      <StackedBarChart
-        config={config}
-        rows={rows}
-        summary={intl.formatMessage(messages.chartSummary, {
-          measure: intl.formatMessage(messages[`measure_${measure}`]),
-          from: chartDayLabel(intl, data.period.from, { withYear }),
-          to: chartDayLabel(intl, data.period.to, { withYear }),
-          total: formatMeasure(intl, measure, total),
-        })}
-        formatValue={(value) => formatMeasure(intl, measure, value)}
-        allowDecimals={measure === "charge"}
-      />
+      {shown.length === 0 ? (
+        <EmptyDatesChart
+          title={intl.formatMessage(messages[`empty_${measure}`])}
+          range={view.state.range}
+          onChange={onChange}
+        />
+      ) : (
+        <BarChart
+          label={intl.formatMessage(messages.chartSummary, {
+            measure: intl.formatMessage(messages[`measure_${measure}`]),
+            from: chartDayLabel(intl, period.from, { withYear }),
+            to: chartDayLabel(intl, period.to, { withYear }),
+            total: formatMeasure(intl, measure, total),
+          })}
+          legend
+          series={shown.map(({ group, index }) => ({
+            key: `${index}`,
+            label: group.other
+              ? intl.formatMessage(messages.otherGroup)
+              : aiGroupLabel(intl, data.groupBy, group, modelName),
+            // By its place among all groups, so it keeps its color when one before it is left out.
+            color: group.other ? "grey" : seriesColor(index),
+          }))}
+          rows={points.map((point) => ({
+            ...reportBar(intl, point.start, {
+              per: period.interval,
+              period,
+              today: view.today,
+              withYear,
+            }),
+            values: shown.map(({ index }) => point[field][index]!),
+          }))}
+          {...(measure === "charge"
+            ? {
+                fractions: true,
+                formatValue: (value: number) => formatMeasure(intl, measure, value),
+                formatShort: (value: number) => formatShortUsd(intl, value),
+              }
+            : {})}
+        />
+      )}
     </ReportSection>
   );
 }
@@ -584,7 +627,7 @@ function AiUsageTable({
             return (
               <button
                 type="button"
-                className="-mx-1 rounded-sm px-1 text-start underline-offset-4 hover:underline focus-visible:underline focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="relative touch-area -mx-1 rounded-sm px-1 text-start underline-offset-4 hover:underline focus-visible:underline focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 focus-visible:outline-none"
                 aria-label={
                   group
                     ? intl.formatMessage(messages.narrowToUnder, { name: text, group })
@@ -599,6 +642,7 @@ function AiUsageTable({
           return (
             <>
               <Table
+                stickyFirstColumn
                 density="compact"
                 rowHover
                 aria-label={intl.formatMessage(messages.tableTitle)}

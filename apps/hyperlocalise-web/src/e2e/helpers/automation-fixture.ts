@@ -17,6 +17,7 @@ import { expect, vi } from "vite-plus/test";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { automationToolsMessages as toolsMessages } from "@/packages/automations/setting-up-automations/automation-tools.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -211,6 +212,46 @@ export async function chooseFormMenuItem(page: Page, trigger: string, ...path: s
     await submenu.press("ArrowRight");
   }
   await last.click();
+}
+
+/** Adds a tool to the open form. */
+export async function addTool(page: Page, name: string) {
+  await formButton(page, uiText(formMessages.addTool)).click();
+  // The option also says what the tool does.
+  await page
+    .getByRole("option")
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .click({ timeout: 30_000 });
+}
+
+/** Opens the settings of a tool beside the list, changes something in there, and closes them. */
+export async function changeToolSettings<T>(page: Page, tool: string, change: () => Promise<T>) {
+  await formButton(page, uiText(toolsMessages.settingsOf, { tool })).click();
+  const result = await change();
+  await formButton(page, uiText(toolsMessages.done)).click();
+  await page.getByRole("dialog", { name: tool }).waitFor({ state: "hidden" });
+  return result;
+}
+
+/** Changes a value of a tool in its row, such as its connection. */
+export async function chooseToolValue(page: Page, value: string, option: string) {
+  await page.getByRole("button", { name: new RegExp(`^${value}:`) }).click();
+  await page
+    .getByRole("option")
+    .filter({ has: page.getByText(option, { exact: true }) })
+    .click({ timeout: 30_000 });
+}
+
+/** Ticks something in a list of a tool's settings, such as a folder, and closes the list. */
+export async function tickToolContent(page: Page, list: string, item: string) {
+  // The tool's row behind the settings has a button with the same name.
+  const settings = page.getByRole("dialog");
+  await settings.getByRole("button", { name: new RegExp(`^${list}:`) }).click({ timeout: 30_000 });
+  await page
+    .getByRole("option")
+    .filter({ has: page.getByText(item, { exact: true }) })
+    .click({ timeout: 30_000 });
+  await page.keyboard.press("Escape");
 }
 
 /** The history row of the automation's newest run with this status, on the Run History tab. */

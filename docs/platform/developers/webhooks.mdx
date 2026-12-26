@@ -1,7 +1,7 @@
 ---
 title: "Webhooks"
 sidebarTitle: "Webhooks"
-description: "Receive a signed HTTP POST when a job changes, a source file or string changes, a translation is updated or approved, or a file or project reaches 100% in a language."
+description: "Receive a signed HTTP POST when a job changes, a source file or string changes, a translation is updated or approved, someone writes a comment or a query, or a file or project reaches 100% in a language."
 ---
 
 Webhooks tell your systems about job and content changes, so you do not have to poll the API. Hyperlocalise Platform records each change immediately and sends one signed `POST` per event to each endpoint you register, usually within a minute.
@@ -68,12 +68,14 @@ Content events are sent only to endpoints that list them. They cover native proj
 | `translation.updated` | Translations' text or status changed, other than to approved. |
 | `translation.approved` | Translations were approved. |
 | `translation.deleted` | Translations were deleted. |
+| `comment.added` | Someone, or the agent, wrote a comment or a reply on a string, a file, or a query. |
+| `query.added` | Queries were created or imported. |
 | `file.translated` | Every string of a file has a translation in a language. |
 | `file.approved` | Every string of a file is approved in a language. |
 | `project.translated` | Every string of a project branch has a translation in a language. |
 | `project.approved` | Every string of a project branch is approved in a language. |
 
-String and translation events group one write: each event names one file (and one language for translations) and at most 100 strings or translations. A larger write sends several events.
+String and translation events group one write: each event names one file (and one language for translations) and at most 100 strings or translations. A larger write sends several events. Comment and query events are grouped in the same way. A later edit, a resolved thread, and a new query status send nothing.
 
 Progress events count strings as the project's progress bars do: hidden strings are left out, a translation counts when it has visible text and is not rejected, and approved means approved. An event is sent each time a file or project reaches 100% again, for example after new strings are added and translated. Use `file.translated` or `project.translated` to pull translated files from CI.
 
@@ -119,7 +121,28 @@ The payload holds IDs and statuses only. Call the [jobs API](/platform/api#read-
 }
 ```
 
-String events hold `strings`, a list of `{ "id" }`, instead of `translations`, and have no `locale`. `source_file.uploaded` also holds the file's `versionId`. Events about a whole project have no `file`. The payload holds IDs only, never text, keys, or file names.
+String events hold `strings`, a list of `{ "id" }`, instead of `translations`, and have no `locale`. `source_file.uploaded` also holds the file's `versionId`. Events about a whole project have no `file`.
+
+`comment.added` holds `comments`, and `query.added` holds `queries`. Each entry has an `id`, and a `stringId` when it is about a string. For comments on a query, `query` names that query:
+
+```json
+{
+  "id": "5b1f0a86-7c1d-4d0c-9a53-0c9f1d7be2a4",
+  "type": "comment.added",
+  "createdAt": "2026-12-26T08:15:30.120Z",
+  "data": {
+    "project": { "id": "proj_...", "branch": "main" },
+    "file": { "id": "..." },
+    "locale": "fr-FR",
+    "query": { "id": "..." },
+    "comments": [{ "id": "...", "stringId": "..." }]
+  }
+}
+```
+
+A comment or query that is not about a string or a file has no `file` and a `branch` of `null`. Call `GET /v1/queries/{queryId}` with a query's ID for its details.
+
+The payload holds IDs only, never text, keys, file names, or who wrote it.
 
 ## Verify signatures
 
@@ -181,6 +204,6 @@ A delivery still waiting for an attempt, a test event, and a delivery of a disab
 
 ## Start automations on job changes
 
-To act on job changes inside Hyperlocalise Platform, use the **Job changed** trigger in a [visual automation](/platform/automations). It takes the same filters for project, job kind, change type, and new status, with one more job kind: **Post-edit**. A post-edit task's kind reads `proofread` in webhooks and the API, but on this trigger it matches **Post-edit** and not **Proofread**, so a workflow that acts on finished proofread tasks does not start when a post-edit task is marked done.
+To act on job changes inside Hyperlocalise Platform, use the **Job changed** trigger in a [visual automation](/platform/automations). It takes the same filters for project, job kind, change type, and new status, with one more job kind: **Post-edit**. A post-edit job's kind reads `proofread` in webhooks and the API, but on this trigger it matches **Post-edit** and not **Proofread**, so a workflow that acts on finished proofread jobs does not start when a post-edit job is marked done.
 
-Later steps get the job's ID, kind, project, and new and previous status. When the job has them, they also get its task step (`taskStep`: `edit` for post-edit, `proofread`, or `translate`), source file (`sourceFileId`), version branch (`branchName`), languages (`targetLocales`), owner (`assigneeId`) and due date (`dueAt`), as they are when the run starts. A task that covers several files also lists them as `files`, each with its `sourceFileId`, `path` and `name`; `sourceFileId` is then the first of them.
+Later steps get the job's ID, kind, project, and new and previous status. When the job has them, they also get its job step (`taskStep`: `edit` for post-edit, `proofread`, or `translate`), source file (`sourceFileId`), version branch (`branchName`), languages (`targetLocales`), owner (`assigneeId`) and due date (`dueAt`), as they are when the run starts. A job that covers several files also lists them as `files`, each with its `sourceFileId`, `path` and `name`; `sourceFileId` is then the first of them.

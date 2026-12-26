@@ -149,7 +149,7 @@ export const InboxList = memo(function InboxList({
   ]);
 
   return (
-    <section className="flex max-h-[40svh] min-h-0 shrink-0 flex-col overflow-hidden border-border lg:h-full lg:max-h-none lg:shrink lg:border-e">
+    <section className="flex h-full min-h-0 flex-col overflow-hidden border-border lg:border-e">
       <InboxListToolbar
         filters={filters}
         savedViews={savedViews}

@@ -27,7 +27,8 @@ import { notionPushUiMessages as pushMessages } from "@/lib/notion/notion-push-u
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
-  chooseFormMenuItem,
+  addTool,
+  changeToolSettings,
   formButton,
   readAutomation,
   startNewAutomation,
@@ -98,16 +99,14 @@ async function createNotionAutomation(
   kind?: "databases",
 ) {
   await startNewAutomation(page, project, "Translate pages");
-  await chooseFormMenuItem(
-    page,
-    uiText(formMessages.addTool),
-    uiText(formMessages.syncNotionTitle),
-  );
-  await formButton(page, uiText(settingsMessages.choose)).click();
-  const picker = page.getByRole("dialog", { name: uiText(settingsMessages.dialogTitle) });
-  if (kind) await picker.getByRole("radio", { name: uiText(settingsMessages[kind]) }).click();
-  await picker.getByRole("checkbox", { name: title }).click({ timeout: UI_TIMEOUT_MS });
-  await picker.getByRole("button", { name: uiText(settingsMessages.submit) }).click();
+  await addTool(page, uiText(formMessages.syncNotionTitle));
+  await changeToolSettings(page, uiText(formMessages.syncNotionTitle), async () => {
+    await formButton(page, uiText(settingsMessages.choose)).click();
+    const picker = page.getByRole("dialog", { name: uiText(settingsMessages.dialogTitle) });
+    if (kind) await picker.getByRole("radio", { name: uiText(settingsMessages[kind]) }).click();
+    await picker.getByRole("checkbox", { name: title }).click({ timeout: UI_TIMEOUT_MS });
+    await picker.getByRole("button", { name: uiText(settingsMessages.submit) }).click();
+  });
   await formButton(page, uiText(newPageMessages.createAutomation)).click();
   await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   return new URL(page.url()).pathname.split("/").at(-1)!;

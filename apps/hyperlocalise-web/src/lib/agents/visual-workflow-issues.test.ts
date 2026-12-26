@@ -178,7 +178,7 @@ describe("describeVisualWorkflowIssues", () => {
         [next("trigger", "send")],
       ),
     ).toContain(
-      "destinationProjectId on Use translation as source [send] is the Job changed trigger's project, so every finished task would be sent to the project it is already in. The person picks another project to send to.",
+      "destinationProjectId on Use translation as source [send] is the Job changed trigger's project, so every finished job would be sent to the project it is already in. The person picks another project to send to.",
     );
   });
 

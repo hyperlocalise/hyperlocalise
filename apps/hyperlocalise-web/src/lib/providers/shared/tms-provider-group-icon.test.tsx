@@ -32,7 +32,7 @@ describe("TmsProviderGroupIcon", () => {
   it("shows the provider's logo", () => {
     const { container } = render(<TmsProviderGroupIcon providerKind="phrase" />);
 
-    expect(container.querySelector('img[src*="phrase.png"]')).toHaveAttribute("alt", "");
+    expect(container.querySelector('img[src*="phrase-mark.png"]')).toHaveAttribute("alt", "");
   });
 
   it("shows a plug for a provider without a logo", () => {

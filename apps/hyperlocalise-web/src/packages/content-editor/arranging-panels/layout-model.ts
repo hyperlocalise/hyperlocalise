@@ -57,6 +57,11 @@ export type ContentEditorLayoutTabsetData = {
    * does, and is never saved: the saved layout keeps the area as it was.
    */
   autoTucked?: true;
+  /**
+   * The open panel only applies on some pages and not on this one, so `shown` is open in its place.
+   * Never saved either.
+   */
+  standIn?: { shown: ContentEditorViewId; for: ContentEditorViewId };
 };
 
 export type ContentEditorLayoutModel = WorkspaceModel<
@@ -103,16 +108,20 @@ export const CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS = [
   "key",
   "qa",
   "comments",
+  "queries",
   "visual",
   "source",
   "glossary",
+  "guideline",
+  "style-guide",
   "unicode",
   "activity",
 ] as const satisfies readonly ContentEditorViewId[];
 
-/** The left sidebar's tabs: the file tree, as today's files panel. */
+/** The left sidebar's tabs: the file tree, as today's files panel, and the job's files to read. */
 export const CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS = [
   "files",
+  "reference-files",
 ] as const satisfies readonly ContentEditorViewId[];
 
 /** The surfaces each family's centre starts with, the first one selected. */
@@ -179,6 +188,7 @@ const SIDEBAR_FLAGS = {
     collapsible: true,
     tabPlacement: "left",
     keepWhenEmpty: true,
+    maxWidth: "40rem",
   },
   [CONTENT_EDITOR_LAYOUT_RIGHT_TABSET_ID]: { collapsible: true, tabPlacement: "right" },
 } as const satisfies Record<string, Partial<ContentEditorLayoutTabset>>;
@@ -187,17 +197,19 @@ function isSidebarId(id: string): id is keyof typeof SIDEBAR_FLAGS {
   return Object.hasOwn(SIDEBAR_FLAGS, id);
 }
 
-function createLeftSidebar(collapsed = false): ContentEditorLayoutTabset {
+function createLeftSidebar(
+  collapsed = false,
+  views: readonly ContentEditorViewId[] = CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS,
+): ContentEditorLayoutTabset {
   return {
     type: "tabset",
     id: CONTENT_EDITOR_LAYOUT_LEFT_TABSET_ID,
     size: "16rem",
     minWidth: "12rem",
-    maxWidth: "32rem",
     ...SIDEBAR_FLAGS.left,
     collapsed,
-    selectedId: CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS[0],
-    tabs: CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS.map(createContentEditorLayoutViewTab),
+    selectedId: views[0],
+    tabs: views.map(createContentEditorLayoutViewTab),
   };
 }
 
@@ -358,12 +370,12 @@ function restoreMissingTools(
   // Panels the person hid stay hidden; they're listed in the Layout menu.
   const present = new Set([...collectLayoutViewIds(saved), ...hidden]);
   let model = saved;
-  // Layouts saved before the files panel joined the workspace get a left sidebar for it.
+  // Layouts saved before these panels joined the workspace get a left sidebar for them.
   const missingLeft = CONTENT_EDITOR_LAYOUT_LEFT_SIDEBAR_VIEWS.filter((view) => !present.has(view));
   if (missingLeft.length > 0) {
     model = findLayoutTabset(model.root, CONTENT_EDITOR_LAYOUT_LEFT_TABSET_ID)
       ? missingLeft.reduce((next, view) => placeLayoutView(next, view, { open: false }), model)
-      : insertLayoutTabsetAtEdge(model, createLeftSidebar(), "left");
+      : insertLayoutTabsetAtEdge(model, createLeftSidebar(false, missingLeft), "left");
   }
   const missing = CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS.filter((view) => !present.has(view));
   if (missing.length === 0) {
@@ -726,8 +738,69 @@ export function syncContentEditorEditorWithPreview(
   );
 }
 
+/**
+ * Panels that depend on the page the editor was opened from. People leave one open and come back
+ * another way, so a neighbor takes its place instead of a note that says it isn't available.
+ */
+const PAGE_VIEWS: ReadonlySet<ContentEditorViewId> = new Set(["reference-files"]);
+
 function tabsetViews(tabset: ContentEditorLayoutTabset): ContentEditorViewId[] {
   return tabset.tabs.flatMap((tab) => (tab.data?.view ? [tab.data.view] : []));
+}
+
+type LayoutSize = ContentEditorLayoutNode["size"];
+
+/** The sizes of the side area a view is docked in, and of the part with the centre beside it. */
+export type ContentEditorLayoutSideSizes = { side: LayoutSize; center: LayoutSize };
+
+/** Where the way to a view and the way to the centre part, when they part sideways. */
+function findSideSplit(model: ContentEditorLayoutModel, view: ContentEditorViewId) {
+  const tabset = findLayoutViewTabset(model, view);
+  const slot = tabset ? selectLayoutSlotOf(model, tabset.id) : null;
+  if (!tabset || (slot !== "left" && slot !== "right")) return null;
+  let node = model.root;
+  while (node.type === "split") {
+    const side = node.children.find((child) => findLayoutTabset(child, tabset.id));
+    const center = node.children.find((child) =>
+      findLayoutTabset(child, CONTENT_EDITOR_LAYOUT_CENTER_TABSET_ID),
+    );
+    if (!side || !center) return null;
+    if (side !== center) return { side, center };
+    node = side;
+  }
+  return null;
+}
+
+/** Null for a view that isn't docked beside the centre. */
+export function readContentEditorLayoutSideSizes(
+  model: ContentEditorLayoutModel,
+  view: ContentEditorViewId,
+): ContentEditorLayoutSideSizes | null {
+  const split = findSideSplit(model, view);
+  return split ? { side: split.side.size, center: split.center.size } : null;
+}
+
+/**
+ * Resizes the side area a view is docked in and the centre beside it. The other side keeps its
+ * size. A part without a size takes what is left.
+ */
+export function resizeContentEditorLayoutSide(
+  model: ContentEditorLayoutModel,
+  view: ContentEditorViewId,
+  sizes: ContentEditorLayoutSideSizes,
+): ContentEditorLayoutModel {
+  const split = findSideSplit(model, view);
+  if (!split) return model;
+  const withSize = (node: ContentEditorLayoutNode, size: LayoutSize): ContentEditorLayoutNode => {
+    const { size: _size, ...rest } = node;
+    return size === undefined ? rest : { ...rest, size };
+  };
+  const visit = (node: ContentEditorLayoutNode): ContentEditorLayoutNode => {
+    if (node === split.side) return withSize(node, sizes.side);
+    if (node === split.center) return withSize(node, sizes.center);
+    return node.type === "split" ? { ...node, children: node.children.map(visit) } : node;
+  };
+  return { ...model, root: visit(model.root) };
 }
 
 /**
@@ -741,7 +814,8 @@ export function tuckUnavailableContentEditorLayoutAreas(
 ): ContentEditorLayoutModel {
   const appliesNow = (tabset: ContentEditorLayoutTabset) =>
     tabsetViews(tabset).some((view) => !unavailable.has(view));
-  const update = (tabset: ContentEditorLayoutTabset): ContentEditorLayoutTabset => {
+  const update = (current: ContentEditorLayoutTabset): ContentEditorLayoutTabset => {
+    const tabset = standInForPageView(current, unavailable);
     if (tabset.data?.autoTucked) {
       return appliesNow(tabset) ? untuck(tabset) : tabset;
     }
@@ -766,9 +840,45 @@ export function tuckUnavailableContentEditorLayoutAreas(
 }
 
 function untuck(tabset: ContentEditorLayoutTabset): ContentEditorLayoutTabset {
+  return { ...withoutData(tabset, "autoTucked"), collapsed: false };
+}
+
+function withoutData(
+  tabset: ContentEditorLayoutTabset,
+  key: keyof ContentEditorLayoutTabsetData,
+): ContentEditorLayoutTabset {
   const { data: tabsetData, ...rest } = tabset;
-  const { autoTucked: _autoTucked, ...data } = tabsetData ?? {};
-  return { ...rest, collapsed: false, ...(Object.keys(data).length > 0 ? { data } : {}) };
+  const { [key]: _removed, ...data } = tabsetData ?? {};
+  return { ...rest, ...(Object.keys(data).length > 0 ? { data } : {}) };
+}
+
+/** Opens a neighbor in place of a page's panel while the page has none, and then goes back. */
+function standInForPageView(
+  tabset: ContentEditorLayoutTabset,
+  unavailable: ReadonlySet<ContentEditorViewId>,
+): ContentEditorLayoutTabset {
+  const standIn = tabset.data?.standIn;
+  if (standIn && (tabset.selectedId !== standIn.shown || !unavailable.has(standIn.for))) {
+    return endStandIn(tabset);
+  }
+  const selected = tabsetViews(tabset).find((view) => view === tabset.selectedId);
+  if (!selected || !PAGE_VIEWS.has(selected) || !unavailable.has(selected)) return tabset;
+  const shown = tabsetViews(tabset).find((view) => !unavailable.has(view));
+  if (!shown) return tabset;
+  return {
+    ...tabset,
+    selectedId: shown,
+    data: { ...tabset.data, standIn: { shown, for: selected } },
+  };
+}
+
+/** Back to the panel its owner left open, unless they picked another one since. */
+function endStandIn(tabset: ContentEditorLayoutTabset): ContentEditorLayoutTabset {
+  const standIn = tabset.data?.standIn;
+  if (!standIn) return tabset;
+  const ended = withoutData(tabset, "standIn");
+  const goesBack = tabset.selectedId === standIn.shown && tabsetViews(tabset).includes(standIn.for);
+  return goesBack ? { ...ended, selectedId: standIn.for } : ended;
 }
 
 /** The layout to save: areas tucked away for the open file are as their owner left them. */
@@ -777,11 +887,12 @@ export function untuckContentEditorLayoutAreas(
 ): ContentEditorLayoutModel {
   let changed = false;
   const next = replaceLayoutTabsets(model, (tabset) => {
-    if (!tabset.data?.autoTucked) {
+    if (!tabset.data?.autoTucked && !tabset.data?.standIn) {
       return tabset;
     }
     changed = true;
-    return untuck(tabset);
+    const own = endStandIn(tabset);
+    return own.data?.autoTucked ? untuck(own) : own;
   });
   return changed ? next : model;
 }

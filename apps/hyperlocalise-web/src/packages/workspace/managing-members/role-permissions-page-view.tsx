@@ -144,6 +144,7 @@ export function RolePermissionsPageView({
       </Rows>
 
       <Table
+        stickyFirstColumn
         layout="fixed"
         minWidth="xlarge"
         frame="outline"

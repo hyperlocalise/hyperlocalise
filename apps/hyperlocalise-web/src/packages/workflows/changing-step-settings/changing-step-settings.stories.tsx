@@ -12,11 +12,13 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Text } from "@/components/ui/typography";
 import { createDefaultConfig } from "@/lib/visual-workflows/catalog/node-catalog";
 import type { VisualCatalogType, VisualWorkflowRfNode } from "@/lib/visual-workflows/schema/types";
+
+import { StepIssueDestinationField } from "@/packages/workflows/setting-up-steps/step-issue-destination-field";
 
 import type { StepResources } from "./step-resources";
 import { StepSettings, type ConnectedStepFields, type WebhookUrl } from "./step-settings";
@@ -49,6 +51,19 @@ const RESOURCES: StepResources = {
 
 const CONNECTED_FIELDS: ConnectedStepFields = {
   channelField: () => null,
+  issueDestinationField: (field) => (
+    <StepIssueDestinationField
+      {...field}
+      destinations={{
+        kind: "ready",
+        options: [
+          { value: "team-1", key: "LOC", name: "Localization" },
+          { value: "team-2", key: "WEB", name: "Website" },
+        ],
+      }}
+      onConnect={fn()}
+    />
+  ),
   workWhatLine: () => null,
   taskSplitField: () => null,
   sourceUploadFields: () => null,
@@ -148,4 +163,20 @@ export const WebhookNotSaved: Story = {
 /** Any task can be applied from the workspace's templates; here there are none yet. */
 export const NoJobTemplates: Story = {
   render: () => <SettingsStory type="action.apply_job_template" />,
+};
+
+/** The teams or projects to choose from show once Linear or Jira is picked. */
+export const CreateIssue: Story = {
+  render: () => <SettingsStory type="action.create_issue" />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("combobox", { name: "Create in" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Linear" }));
+    await userEvent.click(await canvas.findByRole("combobox", { name: "Team" }));
+    await userEvent.click(await screen.findByRole("option", { name: /Localization/ }));
+    await waitFor(() =>
+      expect(onChangeConfig).toHaveBeenLastCalledWith(
+        expect.objectContaining({ tracker: "linear", destination: "team-1" }),
+      ),
+    );
+  },
 };

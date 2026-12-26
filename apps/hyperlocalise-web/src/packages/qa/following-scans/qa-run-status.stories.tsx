@@ -100,6 +100,23 @@ export const GuidelineHalted: Story = {
   },
 };
 
+/** AI credit ran out, or AI was switched off, before the grammar check was done. */
+export const GrammarIncomplete: Story = {
+  args: {
+    report: {
+      ...qaWebsiteReport,
+      summary: { ...qaWebsiteReport.summary, grammarIncomplete: true },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(
+        "The grammar check did not reach every string. Older grammar findings stay open.",
+      ),
+    ).toBeInTheDocument();
+  },
+};
+
 /** Some checks don't support a language. */
 export const SkippedAndLegacy: Story = {
   args: {

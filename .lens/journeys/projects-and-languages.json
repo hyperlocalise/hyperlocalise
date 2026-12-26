@@ -20,6 +20,11 @@
               "who": "Manager"
             },
             {
+              "id": "project.create.fields",
+              "title": "Fill in the required fields of your own",
+              "who": "Manager"
+            },
+            {
               "id": "project.create.leave",
               "title": "The form asks before it drops what was typed",
               "who": "Manager"
@@ -70,7 +75,18 @@
             }
           ]
         },
-        { "id": "project.find", "title": "Find a project, or open a recent one", "who": "Anyone" }
+        {
+          "id": "project.find",
+          "title": "Find a project, or open a recent one",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "project.find.pin",
+              "title": "Pin projects to the top of your own list",
+              "who": "Anyone"
+            }
+          ]
+        }
       ]
     },
     {
@@ -127,7 +143,14 @@
             {
               "id": "project.edit.fields",
               "title": "Label projects with fields of your own",
-              "who": "Manager"
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "project.edit.fields.table",
+                  "title": "Fill them in down the table of projects",
+                  "who": "Manager"
+                }
+              ]
             },
             {
               "id": "project.edit.leave",
@@ -144,6 +167,11 @@
             {
               "id": "project.due.jobs",
               "title": "New jobs start with that date, and open jobs follow when it moves",
+              "who": "Manager"
+            },
+            {
+              "id": "project.due.passed",
+              "title": "A project date in the past warns, and can still be saved",
               "who": "Manager"
             }
           ]

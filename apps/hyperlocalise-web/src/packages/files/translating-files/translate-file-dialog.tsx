@@ -15,6 +15,7 @@ import { DatabaseIcon, ProhibitIcon, SlidersHorizontalIcon } from "@phosphor-ico
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
+import type { AiCost } from "@/components/ui/ai-cost";
 import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
@@ -66,8 +67,8 @@ export function TranslateFileDialog({
     error?: string;
     /** What the chosen model leaves out. */
     note?: ReactNode;
-    /** What the job costs, if that is known before it runs. */
-    cost?: ReactNode;
+    /** What the job costs before it runs. */
+    cost?: AiCost | null;
   };
   creating?: boolean;
   /** Why the job was not created. */
@@ -101,10 +102,9 @@ export function TranslateFileDialog({
       note={
         noTargetLocales || fileProblem ? null : selectedLocales.length === 0 ? (
           <FormattedMessage {...messages.localesRequired} />
-        ) : (
-          model.cost
-        )
+        ) : null
       }
+      aiCost={noTargetLocales || fileProblem ? null : model.cost}
       submitLabel={<FormattedMessage {...messages.submit} />}
       submitIcon={<UnicornIcon data-icon="inline-start" />}
       submitDisabled={Boolean(fileProblem) || selectedLocales.length === 0}

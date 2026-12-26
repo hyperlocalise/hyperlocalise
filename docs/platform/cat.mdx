@@ -16,9 +16,11 @@ Native projects: upload with **Add files**, then **Upload**, if the list is empt
 
 If the project supports it, **Content Editor** in the project sidebar opens an all-files queue instead of one file at a time.
 
+A file opens on the string you had open last in it, in that language, so a reload or a new day starts where you stopped. Your filter, search and order don't change: when they hide the string, or it was deleted, the file opens at the top. Your browser remembers the place, so another computer starts at the top, and so does a string more than 1,000 rows down the list. A link to a string always opens that string.
+
 ### Hide files from the files panel
 
-On a native project, administrators and localization managers can hide a file nobody works on. In the editor's files panel, point at the file, select **⋯**, then **Hide file**. The file is hidden for everyone on the project; its strings stay as they are, so it still counts in progress and can still be downloaded from **Files**. Its strings are left out of the all-files queue, and of merged rows and **Find and replace** there. A task on those strings still shows them. A file whose strings are all hidden counts as hidden too, and so does a file a connected TMS hides.
+On a native project, administrators and localization managers can hide a file nobody works on. In the editor's files panel, point at the file, select **⋯**, then **Hide file**. The file is hidden for everyone on the project; its strings stay as they are, so it still counts in progress and can still be downloaded from **Files**. Its strings are left out of the all-files queue, and of merged rows and **Find and replace** there. A job on those strings still shows them. A file whose strings are all hidden counts as hidden too, and so does a file a connected TMS hides.
 
 Once a file is hidden, the **View** menu offers **Show hidden files**. Turn it off to leave hidden files out of the panel; the file you have open always stays listed. To bring a file back, turn **Show hidden files** on, then select **⋯** and **Unhide file**.
 
@@ -56,6 +58,56 @@ Translators can prepare drafts; approval requires a reviewer, localization manag
 On native projects, the context panel also shows a string's **Tags** and its design link (**Open design**), such as a Figma frame where the string appears. Admins, localization managers, and developers can add and remove tags and add, change, or remove the link there. To tag many strings at once, tick them, open the selection menu, and choose **Edit tags…**. A tag is up to 64 letters, digits, `_` or `-`.
 
 When a string's source text changes, from a new file upload, a repository sync, an integration import or the API, its approved translations stay approved unless the project's **When source text changes** setting is **Needs review**. Then they go back to **Needs review** with their text kept, so a reviewer can update it to the new source and approve it again. See [Update source content safely](/platform/guides/update-source-content#recheck-approved-wording).
+
+### Dictate a translation
+
+On a native project, you can speak a translation instead of typing it.
+
+1. Open a string and put the cursor where the text should go. Without a cursor, it goes to the end.
+2. Select **Dictate**, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>. The first time, your browser asks for the microphone.
+3. Speak in the target language, for up to two minutes. Press <kbd>Esc</kbd> to throw the recording away.
+4. Select **Stop dictating**, or press the shortcut again.
+
+The text appears in the translation for you to correct. Nothing is saved until you save or approve it. The string's glossary terms help to spell names and terms right, and a full stop is left out when the source has none. Voice commands, such as saying "new line", are not supported.
+
+Dictation uses AI credit for each second recorded, and it is off where [AI is switched off](/platform/workspace/turn-off-ai). Hyperlocalise doesn't store the recording. Plural forms, images and videos, the table of all languages, and merged strings that have different translations have no **Dictate** button.
+
+### See hidden characters
+
+Some characters look like an ordinary space, or like nothing at all. The Content Editor marks them in grey in the source and in the translation, also while you type:
+
+| Mark | Character |
+| --- | --- |
+| `°` | Non-breaking space, or narrow non-breaking space |
+| `·` on grey | Space of another width, such as a thin space |
+| `⇥` | Tab |
+| Thin grey `I` between two letters | Something without a width: a zero-width space, soft hyphen or text direction mark |
+
+Hover over a mark to see the character's name. The marks are only drawn on screen. They don't move the text, and they are never copied or saved.
+
+To mark ordinary spaces (`·`) and line breaks (`↵`) too, for example to find a double space, open **View options** above the strings and turn on **Spaces and line breaks**. Your browser remembers the choice.
+
+In Khmer, Lao, Thai, Burmese, Tibetan and Dzongkha, zero-width spaces are normal between words, so they are marked only while **Spaces and line breaks** is on. The text boxes of plural forms don't show marks.
+
+### See a screenshot on every row
+
+On a native project, open **View options** above the strings and turn on **Screenshot column**. Each string that has a screenshot then shows a small one before its source text, moved in on the place where the string appears. Hover over it to see the whole screenshot, or select it to open it full size. The pictures don't make rows taller, and your browser remembers the choice.
+
+Strings without a screenshot stay blank. To add one, open the string and use **Add screenshot** in the side panel. A string with several screenshots shows the first; the rest are in the side panel. The column isn't in the **All languages** view.
+
+### See nearby strings while a filter is on
+
+On a native project, open **View options** above the strings and turn on **Nearby strings**. While a filter or a search is on, or you work on a job for chosen strings, each string then shows up to two strings that come before it and two that come after it in its file, in grey, with their translations. Your browser remembers the choice.
+
+Nearby strings are there to read. They don't change the number of strings or words in the list, and **Select** and bulk actions leave them out. To work on one, choose the arrow beside it: it opens in a new tab, and your filter stays as it is. In a job for chosen strings they have no arrow.
+
+Without a filter the list shows the whole file, so nothing is added.
+
+### Read context notes in the list
+
+To read each string's context note without opening the string, open **View options** above the strings and turn on **Context notes**. The note shows under the source text. It's on one line in Compact rows and up to two in Comfortable, where the open string shows up to six. Hover over a shortened note to read all of it, or open the string: its side panel always has the whole note.
+
+This works for native projects and connected TMSs. Strings without a note look the same as before, and your browser remembers the choice. Notes aren't shown in the **All languages** view.
 
 ### See what changed in a translation
 
@@ -122,11 +174,17 @@ Nothing is marked until you accept it. You can select **Suggest again** later, f
 
 Use **Filter queue** and **Search key, source, or translation…** to narrow the list.
 
-Pick a field in the **Filter queue** menu, then a value. The list changes at once. You can also type in the menu's search box to find a value directly, such as "plural" or a label. Add more fields to narrow further: a string must match all of them.
+On native projects, select **Whole words only** in the search box to leave out matches inside longer words, so that *cat* doesn't find *catalog*. The button appears once you type.
 
-The filters that are on show in a row above the strings. Select a value to change it, select **+ Filter** to add another, use × to remove one, or choose **Clear** to remove them all. On a task's strings, **Clear** keeps the task.
+Pick a field in the **Filter queue** menu, then a value. The list changes at once. You can also type in the menu's search box to find a value directly, such as "plural" or a label. Add more fields to narrow further.
 
-**Status** values:
+With two or more filters on, a string must match all of them. On native and Crowdin projects, select **Match all filters** at the start of the row and choose **Match any filter** to show the strings that match at least one. The search box and a job's strings always narrow the list, whichever you choose.
+
+The filters that are on show in a row above the strings. Select a value to change it, select **+ Filter** to add another, use × to remove one, or choose **Clear** (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>) to remove them all. On a job's strings, **Clear** keeps the job.
+
+While a filter or a search is on, the count beside the file name also shows the source words of the matching strings, such as **12 strings · 148 words**. It counts every match, including strings further down that have not loaded yet. With **Merge identical strings** on, a merged row counts once. Files in a connected TMS show the strings only.
+
+**Status** values, of which you can tick several to see the strings of any of them:
 
 - **Untranslated**: on native projects, this includes strings whose translation was rejected
 - **Not approved**
@@ -134,18 +192,32 @@ The filters that are on show in a row above the strings. Select a value to chang
 - **Source to review**, in a project that [reviews source text first](/platform/projects/settings#review-the-source-text-first)
 - **Source changed**
 - **New or changed since last sync** (native projects only): source strings the last repository sync or upload added or changed
-- **Unsaved translations**
-- **Skipped**
+- **Unsaved translations** and **Skipped**: known only to your browser, so each takes the place of the other statuses and can't be part of **Match any filter**
 
-Strings with open queries are under **Queries**. Provider-specific filters such as **QA issues** and **Pre-translated** appear when the connected TMS supports them. Native and Crowdin projects can also filter by **Labels**, **Added** and **Updated** dates, **String type**, **Screenshots**, **Comments** and **Visibility**. **Status**, **Queries**, **Translated by**, **Text from** and **Pre-translated** can't be combined with each other yet: choosing one replaces the other.
+Strings with open queries are under **Queries**. Provider-specific filters such as **QA issues** and **Pre-translated** appear when the connected TMS supports them. Native and Crowdin projects can also filter by **Labels**, **Added** and **Updated** dates, **String type**, **Screenshots**, **Comments** and **Visibility**.
 
 On native projects, labels are the strings' tags. Choose them under **Labels**, type `tag:` and the tag's name in the search box and pick it from the suggestions, or click a tag in the context panel. Labels picked in the menu show strings with any of them. To show only strings that carry all of them, select **any of** in the row to change it to **all of**.
 
-To put strings into a task for people, tick them, open the selection menu, and choose **Add to a task…**. The task takes only the ticked strings. The editor loads 50 strings at a time, so for a bigger task scroll to load more, then choose **Select all**. See [Tasks made of strings](/platform/translation/jobs#tasks-made-of-strings). To tick or untick a run of strings, click one tick box, then hold Shift and click another: every string between them is ticked or unticked to match the box you Shift-clicked.
+On native projects, **Repetitions** finds strings by whether their source text appears more than once in the files on show. **Repeated** lists every copy, the first one too, and **Not repeated** lists the strings that appear only once. Two texts repeat when [Merge identical strings](#merge-identical-strings) would merge them, so upper and lower case matter. To see each text once instead, turn on **Merge identical strings**.
+
+On native projects, **Numbers** finds strings that are nothing but numbers. **Only numbers** lists strings that have a digit and no letters, such as `1,200.50`, `25%` or `12:30`, also inside tags. **Not only numbers** leaves them out, so `10 kg`, `Page 2` and placeholders such as `{0}` stay.
+
+On native projects, you can find strings by what people wrote about them: under **Comments**, type in **Words in comments**. It looks at comments and replies in the editor's language, open and resolved, and ignores upper and lower case. The search box above the list doesn't look at comments. When it finds nothing, select **Search in comments** to look for the same words there.
+
+To put strings into a job for people, tick them, open the selection menu, and choose **Add to a job…**. The job takes only the ticked strings. The editor loads 50 strings at a time, so for a bigger job scroll to load more, then choose **Select all**. See [Jobs made of strings](/platform/translation/jobs#jobs-made-of-strings). To tick or untick a run of strings, click one tick box, then hold Shift and click another: every string between them is ticked or unticked to match the box you Shift-clicked.
 
 On a native project, administrators and localization managers also find **Hide selected**, **Unhide selected**, **Lock selected** and **Unlock selected** in the selection menu. The message afterwards counts the strings that changed and leaves out the ones that already were hidden or locked. Hiding applies to every language, and hidden strings don't count in progress. Locking applies to the editor's language only: in the all-languages table the menu names it, as in **Lock in French**, and the string can still be edited in the other languages. A ticked string that a search or filter takes off the list is unticked, so an action never changes a string you can't see.
 
-To translate the ticked strings with AI, choose **Add to a task…** in the selection menu on a native project, set **Task type** to **AI translation** on the **New task** tab, pick the languages (the editor's language is ticked first), and choose **Translate**. The strings are translated in the background and their translations update as each one finishes. By default only missing translations are filled, along with Needs review translations that just repeat the source; tick **Also replace translations that are not approved yet** to redo all unapproved ones. Approved translations, locked strings, and hidden strings are never changed, and every result is **Needs review**. An answer that only repeats the source is not saved; it is sent back once like the problems below (one-word strings such as brand names, strings made only of placeholders, and languages that share the source's language, such as English (UK) from English (US), may stay the same). An answer that is empty, over the string's max length, misses a glossary term, or breaks a placeholder or the file's format is sent back to the AI once with what was wrong. If the second answer still breaks a placeholder or the format or is unusable, that language is left untranslated and listed as failed on the job; one that only misses a glossary term is saved for review. The work runs as a job you can follow from the toast's **Open job** or the project's **Jobs** page, and it is charged like a file translation job.
+To translate the ticked strings with AI, choose **Add to a job…** in the selection menu on a native project, set **Job type** to **AI translation** on the **New job** tab, pick the languages (the editor's language is ticked first), and choose **Translate**. The strings are translated in the background and their translations update as each one finishes. By default only missing translations are filled, along with Needs review translations that just repeat the source; tick **Also replace translations that are not approved yet** to redo all unapproved ones. Approved translations, locked strings, and hidden strings are never changed, and every result is **Needs review**. An answer that only repeats the source is not saved; it is sent back once like the problems below (one-word strings such as brand names, strings made only of placeholders, and languages that share the source's language, such as English (UK) from English (US), may stay the same). An answer that is empty, over the string's max length, misses a glossary term, or breaks a placeholder or the file's format is sent back to the AI once with what was wrong. If the second answer still breaks a placeholder or the format or is unusable, that language is left untranslated and listed as failed on the job; one that only misses a glossary term is saved for review. The work runs as a job you can follow from the toast's **Open job** or the project's **Jobs** page, and it is charged like a file translation job.
+
+### Sort the list
+
+Open **View** in the editor header and choose an order under **Ordering**. The list starts in the order of the file. On native projects you can also sort by key, by date, by the number of QA issues, and by the text itself:
+
+- **Source (A–Z)** and **Translation (A–Z)** put similar texts beside each other, which helps you translate them the same way. Each follows the alphabet of its language, so *Ä* comes after *Z* in Swedish and beside *A* in German.
+- **Shortest translation first** and **Longest translation first** help you find translations that may not fit. The same two orders exist for the source.
+
+When you sort by translation, strings with no translation come last in both directions.
 
 ### Who wrote a translation
 
@@ -201,9 +273,19 @@ For complete target files, use the project’s **Download translations** action.
 
 ## Comments
 
-Open the **Comments** panel to ask about a string. Type `@` to mention someone on the project: they get an Inbox notification that links to the string. Reply to keep the answer in the same thread.
+Open the **Comments** panel to ask about a string. Type `@` to mention someone on the project: they get an Inbox notification that links to the string. You can also mention a team or **Everyone**: each person in it who can open the project is told, and the list shows how many that is. Reply to keep the answer in the same thread.
+
+On a native project, add a picture to a comment or a reply with the image button in its box, or paste or drop the picture there. It can be a PNG, JPEG or WebP of up to 10 MB. Click a picture in a comment to see it at full size. Everyone who can read the comment sees its pictures, vendors with an open job on the file included. Nobody else can open them, even with the address.
+
+On a native project, select **Follow** under a comment to hear about its thread without writing in it. New replies then reach your Inbox, and so does the news that someone resolved it. You follow a thread by itself once you write in it or someone mentions you there. Select **Unfollow** to stop. A comment that mentions you by name still reaches you, and writing in the thread again follows it again. Following is only for you: nobody else sees it, and everyone who can read the comments can do it.
 
 On a native project, select **Resolve** when a thread is answered, and **Reopen** to continue it. You can do this on threads you started. People who can approve translations in that language can do it on any thread.
+
+## Queries
+
+On a native project, open the **Queries** panel to see the queries about a string, and select **New query** to ask one. A query is for the language you are working in. When the question is about the source text, choose **All languages** beside the status: the query and its answer then show beside the string in every language, and resolving it closes it for all of them.
+
+To change this later, open the query and pick a language, or **All languages**, under its status. A query that isn't about one string has **No language** there instead.
 
 ## Board
 

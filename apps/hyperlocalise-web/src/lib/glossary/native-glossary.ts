@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ProjectIcon } from "@/packages/projects/choosing-project-icons/project-icon";
 import { and, asc, count, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -109,6 +110,7 @@ type NativeConceptSourceHit = {
   conceptId: string;
   glossaryId: string;
   glossaryName: string;
+  glossaryIcon: ProjectIcon | null;
   matchedSourceTermId: string;
   matchedSourceTerm: string;
   caseSensitive: boolean;
@@ -146,6 +148,7 @@ function toNativeConcordanceConceptTerm(row: GlossaryTermRow): NormalizedGlossar
     termType: row.termType,
     partOfSpeech: row.partOfSpeech,
     gender: row.gender,
+    note: row.note,
   };
 }
 
@@ -178,6 +181,7 @@ function buildNormalizedConcept(input: {
     primaryTerm: input.concept.primaryTerm,
     subject: input.concept.subject,
     definition: input.concept.definition,
+    note: input.concept.note,
     glossaryUrl: input.glossaryUrl ?? null,
     translatable: input.concept.translatable ?? true,
     sourceTerms: conceptTerms.filter((term) => term.locale === input.sourceLocale),
@@ -1553,6 +1557,7 @@ export class NativeGlossary extends Glossary {
           conceptId: concordanceSourceTerms.conceptId,
           glossaryId: concordanceSourceTerms.glossaryId,
           glossaryName: schema.glossaries.name,
+          glossaryIcon: schema.glossaries.icon,
           matchedSourceTermId: concordanceSourceTerms.id,
           matchedSourceTerm: sql<string>`${concordanceSourceTerms.term}`,
           caseSensitive: concordanceSourceTerms.caseSensitive,
@@ -1608,6 +1613,7 @@ export class NativeGlossary extends Glossary {
           conceptId: row.conceptId,
           glossaryId: row.glossaryId,
           glossaryName: row.glossaryName,
+          glossaryIcon: row.glossaryIcon,
           matchedSourceTermId: row.matchedSourceTermId,
           matchedSourceTerm: row.matchedSourceTerm,
           caseSensitive: row.caseSensitive,
@@ -1698,6 +1704,7 @@ export class NativeGlossary extends Glossary {
               id: `${hit.matchedSourceTermId}:${targetLocale}`,
               glossaryId: hit.glossaryId,
               glossaryName: hit.glossaryName,
+              glossaryIcon: hit.glossaryIcon,
               sourceTerm: hit.matchedSourceTerm,
               targetTerm: hit.matchedSourceTerm,
               sourceLocale,
@@ -1722,6 +1729,7 @@ export class NativeGlossary extends Glossary {
               id: `${hit.matchedSourceTermId}:${targetLocale}`,
               glossaryId: hit.glossaryId,
               glossaryName: hit.glossaryName,
+              glossaryIcon: hit.glossaryIcon,
               sourceTerm: hit.matchedSourceTerm,
               targetTerm: preferredTarget.text,
               sourceLocale,
@@ -1745,6 +1753,7 @@ export class NativeGlossary extends Glossary {
             id: `${hit.matchedSourceTermId}:${targetLocale}`,
             glossaryId: hit.glossaryId,
             glossaryName: hit.glossaryName,
+            glossaryIcon: hit.glossaryIcon,
             sourceTerm: hit.matchedSourceTerm,
             targetTerm: "",
             sourceLocale,

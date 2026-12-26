@@ -48,7 +48,7 @@ export function WorkspaceZernioConnectionPanel({
 
   return (
     <ZernioConnectionPanel
-      logo={<IntegrationLogo src="/images/zernio-logo.svg" muted={connections.length === 0} />}
+      logo={<IntegrationLogo src="/images/zernio-logo.svg" />}
       connections={connections}
       isLoading={connectionsQuery.isLoading}
       isError={connectionsQuery.isError}

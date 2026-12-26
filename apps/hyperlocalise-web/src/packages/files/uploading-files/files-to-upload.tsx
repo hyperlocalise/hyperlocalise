@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { fileKindAndSize, FileRow } from "@/components/ui/file-drop-area";
+import { FileProgressText, isOnItsWay } from "@/components/ui/file-progress-text";
 import { Language, LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -32,6 +33,7 @@ import type {
 import { TranslationImportOptions } from "@/packages/files/importing-translations/translation-import-options";
 
 import { filesToUploadMessages as messages } from "./files-to-upload.messages";
+import { bytesToSend, fileProgress, type FileSending } from "./file-sending";
 import { fileKey, MAX_PICKED_FILES, sourcePathForFile } from "./picked-files";
 import type { TranslatedUpload } from "./translated-upload";
 
@@ -67,6 +69,7 @@ export function FilesToUpload({
   translations,
   uploading = false,
   progress = null,
+  sending,
   stopping = false,
   onStop,
   result,
@@ -90,6 +93,11 @@ export function FilesToUpload({
   uploading?: boolean;
   /** Files uploaded so far. */
   progress?: { completed: number; failed?: number; total: number } | null;
+  /**
+   * How far each file is, by `fileKey`. A file not in here waits for its turn. Files that failed
+   * stay in here after the upload, so that each keeps its reason.
+   */
+  sending?: ReadonlyMap<string, FileSending>;
   /** The upload ends after the file being sent. */
   stopping?: boolean;
   /** The files left stay in the list. */
@@ -100,6 +108,7 @@ export function FilesToUpload({
   onUpload: () => void;
 }) {
   const intl = useIntl();
+  const bytes = bytesToSend(files, sending);
   const hasWrongSource = files.some((file) => wrongSourceLocales?.has(fileKey(file)));
 
   return (
@@ -128,12 +137,20 @@ export function FilesToUpload({
           <FormattedMessage {...messages.upload} />
         </Button>
       </Row>
-      {progress && progress.total > 1 ? (
+      {progress ? (
         <Box paddingTop="1.5u">
           <OperationProgress
-            label={<FormattedMessage {...messages.uploadProgress} />}
-            {...progress}
-            onStop={onStop}
+            label={
+              <FormattedMessage
+                {...(bytes.sent < bytes.total ? messages.uploadProgress : messages.finishing)}
+                values={{ count: progress.total }}
+              />
+            }
+            completed={bytes.sent}
+            total={bytes.total}
+            unit="bytes"
+            failed={progress.failed}
+            onStop={progress.total > 1 ? onStop : undefined}
             isStopping={stopping}
           />
         </Box>
@@ -159,6 +176,8 @@ export function FilesToUpload({
         <List variant="divided" density="compact" frame="card">
           {files.map((file) => {
             const translated = translations?.uploads.get(fileKey(file));
+            const sent = sending?.get(fileKey(file));
+            const progressOfFile = fileProgress(file, sent, uploading);
             const wrongSourceLocale = wrongSourceLocales?.get(fileKey(file));
             return (
               <ListItem key={fileKey(file)}>
@@ -166,6 +185,17 @@ export function FilesToUpload({
                   file={file}
                   path={sourcePathForFile(file)}
                   frame="none"
+                  progress={progressOfFile}
+                  problem={
+                    sent?.state !== "failed" ? null : sent.reason ? (
+                      <FormattedMessage
+                        {...messages.fileFailedWithReason}
+                        values={{ reason: sent.reason }}
+                      />
+                    ) : (
+                      <FormattedMessage {...messages.fileFailed} />
+                    )
+                  }
                   disabled={uploading}
                   onRemove={() => onRemoveFile(file)}
                   detail={
@@ -176,7 +206,11 @@ export function FilesToUpload({
                       wrap="wrap"
                       constrainChildren={false}
                     >
-                      {fileKindAndSize(intl, file)}
+                      {isOnItsWay(progressOfFile) ? (
+                        <FileProgressText size={file.size} progress={progressOfFile} />
+                      ) : (
+                        fileKindAndSize(intl, file)
+                      )}
                       {translated ? (
                         <Badge intent="info" appearance="muted">
                           <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
@@ -301,9 +335,9 @@ function TranslatedUploadOption({
 }) {
   const intl = useIntl();
   const skipped =
-    upload.skippedLocales.length > 0
-      ? intl.formatList(upload.skippedLocales, { type: "conjunction" })
-      : null;
+    upload.skippedLocales.length > 0 ? (
+      <LanguageList locales={upload.skippedLocales} show="code" />
+    ) : null;
 
   if (upload.locales.length === 0) {
     return (

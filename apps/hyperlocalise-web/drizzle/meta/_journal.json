@@ -2479,6 +2479,104 @@
       "when": 1798200173476,
       "tag": "0354_slack_direct_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 355,
+      "version": "7",
+      "when": 1798243638662,
+      "tag": "0355_job_estimated_ai_cost",
+      "breakpoints": true
+    },
+    {
+      "idx": 356,
+      "version": "7",
+      "when": 1798245761842,
+      "tag": "0356_comment_query_webhook_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 357,
+      "version": "7",
+      "when": 1798250744807,
+      "tag": "0357_notification_email_texts",
+      "breakpoints": true
+    },
+    {
+      "idx": 358,
+      "version": "7",
+      "when": 1798254346232,
+      "tag": "0358_user_preferences_editor_text_size",
+      "breakpoints": true
+    },
+    {
+      "idx": 359,
+      "version": "7",
+      "when": 1798256985473,
+      "tag": "0359_giant_nova",
+      "breakpoints": true
+    },
+    {
+      "idx": 360,
+      "version": "7",
+      "when": 1798258630367,
+      "tag": "0360_job_manager_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 361,
+      "version": "7",
+      "when": 1798260795418,
+      "tag": "0361_quality_samples",
+      "breakpoints": true
+    },
+    {
+      "idx": 362,
+      "version": "7",
+      "when": 1798262560486,
+      "tag": "0362_job_custom_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 363,
+      "version": "7",
+      "when": 1798263047387,
+      "tag": "0363_glossary_icon",
+      "breakpoints": true
+    },
+    {
+      "idx": 364,
+      "version": "7",
+      "when": 1798263946644,
+      "tag": "0364_comment_thread_followers",
+      "breakpoints": true
+    },
+    {
+      "idx": 365,
+      "version": "7",
+      "when": 1798266337091,
+      "tag": "0365_user_preferences_week_start",
+      "breakpoints": true
+    },
+    {
+      "idx": 366,
+      "version": "7",
+      "when": 1798268140383,
+      "tag": "0366_project_pins",
+      "breakpoints": true
+    },
+    {
+      "idx": 367,
+      "version": "7",
+      "when": 1798274785725,
+      "tag": "0367_activity_reference_file_opens",
+      "breakpoints": true
+    },
+    {
+      "idx": 368,
+      "version": "7",
+      "when": 1798277648229,
+      "tag": "0368_ux_audits",
+      "breakpoints": true
     }
   ]
 }

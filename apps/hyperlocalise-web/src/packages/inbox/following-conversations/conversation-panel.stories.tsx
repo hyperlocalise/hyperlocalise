@@ -15,6 +15,8 @@ import { expect, fn, waitFor } from "storybook/test";
 
 import { Text } from "@/components/ui/typography";
 
+import { Button } from "@/components/ui/button";
+
 import { ConversationPanel, NewRequestPanel } from "./conversation-panel";
 import { conversationsFixture, linkedJobsFixture } from "./conversations.fixture";
 
@@ -71,9 +73,7 @@ export const NewRequest: Story = {
     <NewRequestPanel
       onDraftChange={onDraftChange}
       renderIntro={(suggest) => (
-        <button type="button" onClick={() => suggest("Find context for ")}>
-          Find context
-        </button>
+        <Button onClick={() => suggest("Find context for ")}>Find context</Button>
       )}
       composer={<textarea aria-label="Message" />}
     />

@@ -67,7 +67,7 @@ export function ImportColumnTable({
   onTargetChange: (header: string, target: GlossaryImportColumnTarget) => void;
 }) {
   return (
-    <Table layout="fixed" minWidth="large" frame="outline">
+    <Table layout="fixed" minWidth="large" stackBelow="small" frame="outline">
       <TableHeader background="muted">
         <TableRow>
           <TableHead width="quarter">

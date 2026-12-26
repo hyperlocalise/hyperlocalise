@@ -195,6 +195,7 @@ function SaveCheckEntry({
   entry: Extract<QaHistoryEntry, { kind: "save_check" }>;
   checkLabel: CheckLabel;
 }) {
+  const intl = useIntl();
   const { check } = entry;
   if (!check) {
     return (
@@ -235,7 +236,7 @@ function SaveCheckEntry({
     <TimelineItem tone={tone} title={title} at={entry.at}>
       {labels.length > 0 ? (
         <Text size="xsmall" tone="subtle">
-          {labels.join(", ")}
+          {intl.formatList(labels, { type: "unit" })}
         </Text>
       ) : null}
     </TimelineItem>

@@ -59,6 +59,11 @@
           "id": "connect.seo.console",
           "title": "Connect Search Console and see its queries",
           "who": "Manager"
+        },
+        {
+          "id": "markets.tips",
+          "title": "Get tips for new markets from what people search for",
+          "who": "Manager"
         }
       ]
     }

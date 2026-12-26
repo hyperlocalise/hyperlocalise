@@ -104,7 +104,7 @@ Reading branches and previewing a merge need `projects:read`. Merging needs `pro
 curl --fail-with-body "https://public-api.hyperlocalise.com/v1/queries?status=open&limit=20&offset=0"     -H "x-api-key: $HYPERLOCALISE_API_KEY"
 ```
 
-Queries support filters including project, status, type, priority, locale, assignee, and search. Follow the API reference for exact fields and allowed values. Use `limit` and `offset` to page through collections.
+Queries support filters including project, status, type, priority, locale, assignee, and search. A `locale` filter also returns the queries that are about a string in every language, which have no `targetLocale` of their own. Follow the API reference for exact fields and allowed values. Use `limit` and `offset` to page through collections.
 
 ## Reference and errors
 

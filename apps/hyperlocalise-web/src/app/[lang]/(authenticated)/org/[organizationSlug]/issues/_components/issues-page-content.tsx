@@ -141,6 +141,7 @@ export function IssuesPageContent({
         title: issue.title,
         status: issue.status,
         targetLocale: issue.targetLocale,
+        key: issue.key,
         assignee: issue.assignee,
         assigneeUserId: issue.assigneeUserId,
         updatedAt: issue.updatedAt,
@@ -204,6 +205,7 @@ export function IssuesPageContent({
       hasMore={hasMore}
       activeStatus={state.status}
       isFiltered={isIssueListFiltered(state)}
+      locales={localeOptions}
       canEditIssues={canEditIssues}
       selectionEnabled={canEditIssues}
       isIssueSelected={(issue) => selection.isIssueSelected(issue)}

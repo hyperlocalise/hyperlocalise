@@ -163,6 +163,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
       "job_released",
       "job_accepted",
       "job_declined",
+      "job_reference_file_opened",
     ],
   },
   {
@@ -259,6 +260,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
       "webhook_endpoint_updated",
       "webhook_endpoint_deleted",
       "webhook_endpoint_secret_rotated",
+      "notification_email_updated",
       "cdn_destination_created",
       "cdn_destination_updated",
       "cdn_destination_deleted",
@@ -355,6 +357,7 @@ const eventTypeLabels = {
   job_released: messages.jobReleasedEventType,
   job_accepted: messages.jobAcceptedEventType,
   job_declined: messages.jobDeclinedEventType,
+  job_reference_file_opened: messages.jobReferenceFileOpenedEventType,
   automation_created: messages.automationCreatedEventType,
   automation_deleted: messages.automationDeletedEventType,
   automation_run_started: messages.automationRunStartedEventType,
@@ -406,6 +409,7 @@ const eventTypeLabels = {
   webhook_endpoint_updated: messages.webhookEndpointUpdatedEventType,
   webhook_endpoint_deleted: messages.webhookEndpointDeletedEventType,
   webhook_endpoint_secret_rotated: messages.webhookEndpointSecretRotatedEventType,
+  notification_email_updated: messages.notificationEmailUpdatedEventType,
   cdn_destination_created: messages.cdnDestinationCreatedEventType,
   cdn_destination_updated: messages.cdnDestinationUpdatedEventType,
   cdn_destination_deleted: messages.cdnDestinationDeletedEventType,
@@ -472,7 +476,7 @@ export function ActivityLogEventTypeFilter({
 
   const formatEventType = (eventType: ImplementedActivityEventType) =>
     intl.formatMessage(eventTypeLabels[eventType]);
-  const selectedPreview = value.slice(0, 2).map(formatEventType).join(", ");
+  const selectedPreview = intl.formatList(value.slice(0, 2).map(formatEventType), { type: "unit" });
   const remainingCount = value.length - 2;
 
   return (

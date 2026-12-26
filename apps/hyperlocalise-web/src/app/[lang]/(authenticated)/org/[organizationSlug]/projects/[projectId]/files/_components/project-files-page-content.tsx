@@ -25,7 +25,6 @@ import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
@@ -53,8 +52,9 @@ import { ProjectFilesBranchFilter, useIsProjectBranchMissing } from "./project-f
 import { AddFilesButton } from "@/packages/files/uploading-files/add-files-button";
 import { FilesToUpload } from "@/packages/files/uploading-files/files-to-upload";
 import { BranchNotFound } from "@/packages/projects/managing-branches/branch-not-found";
+import { ALL_LANGUAGES } from "@/lib/projects/project-file-progress";
 import { useProjectFileUploads } from "./use-project-file-uploads";
-import { ALL_LANGUAGES, ProjectFilesTreePanel, sortFilesByPath } from "./project-files-tree-panel";
+import { ProjectFilesTreePanel, sortFilesByPath } from "./project-files-tree-panel";
 import { projectFilesPageContentMessages as messages } from "./project-files-page-content.messages";
 import {
   buildProjectFileActionCapabilities,
@@ -387,6 +387,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   );
   const { addFiles, filesToUpload } = useProjectFileUploads({
     isProviderProject,
+    projectName: projectQuery.data?.name,
     branch: selectedBranch,
     sourceLocale: projectQuery.data?.sourceLocale,
     targetLocales: projectTargetLocales,
@@ -598,14 +599,13 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           section={intl.formatMessage(messages.sectionTitle)}
           actions={
             projectCapabilities.canUploadFiles && !isBranchMissing ? (
-              <Row spacing="1u" width="auto" collapseBelow="small">
+              <>
                 {canImportTranslations && !isProviderProject ? (
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setImportDialog({})}
                     disabled={filesToUpload.uploading}
-                    width="full-on-mobile"
                   >
                     <TranslateIcon />
                     <FormattedMessage {...messages.importTranslations} />
@@ -618,7 +618,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
                     onAddFiles={addFiles}
                   />
                 ) : null}
-              </Row>
+              </>
             ) : null
           }
         />

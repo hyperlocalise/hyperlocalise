@@ -219,6 +219,22 @@ export const qaMqmReport = createQaReport({
       errorsByDimension: { accuracy: 1, terminology: 1, style: 1 },
       errorsBySeverity: { critical: 1, minor: 1, neutral: 1 },
     },
+    estimation: {
+      segmentCount: 128,
+      estimatedCount: 128,
+      averageScore: 87.4,
+      belowThresholdCount: 12,
+      threshold: 70,
+      domain: "general",
+      byLocale: {
+        "de-DE": {
+          segmentCount: 128,
+          estimatedCount: 128,
+          averageScore: 87.4,
+          belowThresholdCount: 12,
+        },
+      },
+    },
   },
   completedAt: "2026-10-01T08:04:00.000Z",
 });

@@ -14,6 +14,15 @@ import type { MemoryRecord } from "@/api/routes/memory/memory.schema";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 
+/** The id in a memory page's address. A live one, such as `crowdin:tm:42`, arrives encoded. */
+export function decodeMemoryRouteId(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 export function translationMemoryQueryKey(organizationSlug: string, memoryId: string) {
   return ["translation-memory", organizationSlug, memoryId] as const;
 }

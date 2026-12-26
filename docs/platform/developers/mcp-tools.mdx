@@ -65,9 +65,9 @@ Optional filters match the Content Editor queue:
 - `targetLocale` — one locale. When omitted, the tool returns one row per project target locale.
 - `search` — case-insensitive match on key, source text, context, or target text.
 - `queueFilter` — `all`, `untranslated`, `needs_review`, `approved` (same as CAT `reviewed`), `has_issues`, `hidden`, `not_hidden`, plus the other Content Editor filters.
-- `queueSort` — `file_order` (default) or `untranslated_first`.
+- `queueSort` — `file_order` (default), `untranslated_first`, or another order of the Content Editor, such as `source_text_asc`, `target_text_asc` or `target_length_desc`.
 
-`update_translation` uses the same text constraints, segment locks, permissions, and native save/approve path as the Content Editor. It saves drafts by default; pass `approve: true` to save and approve as the authenticated MCP user. Placeholder or ICU failures return `invalid_translation` with structured `issues` and do not save. Text that fails a QA check the project marks as must fix returns `qa_must_fix_failed` and does not save. A translator can save, or send back to `needs_review`, only the strings and languages of [an open task assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team); other strings return `outside_assigned_task`, and in `update_translations` only those rows fail. Provider-only live CAT writes return `provider_cat_unsupported` unless a native overlay is available.
+`update_translation` uses the same text constraints, segment locks, permissions, and native save/approve path as the Content Editor. It saves drafts by default; pass `approve: true` to save and approve as the authenticated MCP user. Placeholder or ICU failures return `invalid_translation` with structured `issues` and do not save. Text that fails a QA check the project marks as must fix returns `qa_must_fix_failed` and does not save. A translator can save, or send back to `needs_review`, only the strings and languages of [an open job assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team); other strings return `outside_assigned_task`, and in `update_translations` only those rows fail. Provider-only live CAT writes return `provider_cat_unsupported` unless a native overlay is available.
 
 Read-only roles may list. Saving translations requires a translator, reviewer, developer, localization manager, or admin; approving requires a reviewer, localization manager, or admin. Missing or inaccessible projects, including cross-team and cross-organization reads, return `project_not_found`.
 
@@ -181,8 +181,8 @@ The response contains `findings`, `passages`, `searchAvailable`, and `model`. Ea
 | `get_job`         | Job status by `jobId`. Poll after `run_workflow` until the job is terminal.                        |
 | `update_job`      | Rename, re-describe, reassign, or set/clear the due date on one native job (`dueAt` ISO 8601 or `null`) |
 | `cancel_job`      | Cancel one active native job                                                                       |
-| `claim_task` | Take a task that was offered to several people (`jobId`) |
-| `release_task` | Give back a task so its other assignees can take it (`jobId`) |
+| `claim_task` | Take a job that was offered to several people (`jobId`) |
+| `release_task` | Give back a job so its other assignees can take it (`jobId`) |
 | `list_project_members` | List people who can work on a project, with the ids that `update_job` needs |
 | `get_report`      | One Reports tab (`activity`, `words`, `time`, `ai`, or `costs`) with the same fields as the UI; requires workspace Reports and billing access |
 

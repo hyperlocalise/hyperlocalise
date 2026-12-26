@@ -17,16 +17,18 @@
 
 import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import { eq } from "drizzle-orm";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { connectionStateMessages } from "@/packages/integrations/browsing-integrations/connection-state.messages";
 import { connectionDisconnectDialogMessages as disconnectMessages } from "@/packages/integrations/browsing-integrations/disconnect-dialog.messages";
 import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/packages/integrations/connecting-repositories/gitlab-server-connection-panel.messages";
-import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { projectContentSyncPanelMessages as syncMessages } from "@/packages/projects/syncing-content/content-sync-panel.messages";
 import { sourceStateMessages } from "@/packages/projects/tracking-syncs/source-state.messages";
 import { db, schema } from "@/lib/database/client";
+import { HUBSPOT_PIPES_SLUG } from "@/lib/hubspot/constants";
 
 import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
@@ -63,8 +65,10 @@ import {
   setGitLabMode,
   syncedPath,
 } from "../helpers/gitlab-fixture";
+import { createEmulatorWorkosClient } from "../helpers/emulator-client";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { openIntegrations } from "../helpers/pipes-fixture";
+import { connectWithToken } from "../helpers/marketing-email-fixture";
+import { hubspotRow, openIntegrations, serviceRow } from "../helpers/pipes-fixture";
 import { openFilesPage, readSourceFiles } from "../helpers/project-files";
 import { uiText } from "../helpers/ui-text";
 
@@ -295,6 +299,54 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     });
   });
 
+  // @journey connect.schedule > connect.schedule.health
+  it("shows on one page how each connection is doing, and when a sync last worked with it", async () => {
+    const world = await provisionGitLabSync(getE2ePage(), FILES);
+    const { page, identity, gitlab } = world;
+    await connectWithToken(identity, HUBSPOT_PIPES_SLUG);
+    const gitlabRow = serviceRow(page, uiText(connectionMessages.name)).row;
+    const { row: hubspot, manage, reconnect } = hubspotRow(page);
+    const state = (row: Locator, message: MessageDescriptor, count = 1) =>
+      row
+        .getByText(uiText(message, { count }), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT });
+    const lastWorked = () =>
+      gitlabRow.locator('time[data-slot="relative-time"]').getAttribute("datetime");
+
+    const first = await runSync(world);
+    expect(first).toMatchObject({ status: "succeeded" });
+    await openIntegrations(page, identity);
+    await state(gitlabRow, connectionStateMessages.connected);
+    expect(await lastWorked()).toBe(first.completedAt);
+    // No sync uses HubSpot, so its row has no time.
+    await state(hubspot, connectionStateMessages.connected);
+    await manage.waitFor({ state: "visible" });
+    expect(await hubspot.locator("time").count()).toBe(0);
+
+    // The connection itself is fine. The page says that a sync is not, and when one last worked.
+    await setGitLabMode(gitlab, "down");
+    expect(await runSync(world)).toMatchObject({ status: "failed" });
+    await openIntegrations(page, identity);
+    await state(gitlabRow, connectionStateMessages.syncsNeedALook);
+    expect(await lastWorked()).toBe(first.completedAt);
+
+    await setGitLabMode(gitlab, "normal");
+    const last = await runSync(world);
+    expect(last).toMatchObject({ status: "succeeded" });
+    // HubSpot stops taking the sign-in. Its own row says so, and offers the way out.
+    await createEmulatorWorkosClient().pipes.updateUserConnectedAccount({
+      userId: identity.workosUserId,
+      slug: HUBSPOT_PIPES_SLUG,
+      organizationId: identity.workosOrganizationId,
+      state: "needs_reauthorization",
+    });
+    await openIntegrations(page, identity);
+    await state(gitlabRow, connectionStateMessages.connected);
+    expect(await lastWorked()).toBe(last.completedAt);
+    await state(hubspot, connectionStateMessages.signInExpired);
+    await reconnect.waitFor({ state: "visible" });
+  });
+
   // @journey connect.schedule > connect.schedule.trouble
   it("stops with a reason when its connection is removed, and goes on with another one", async () => {
     const world = await provisionGitLabSync(getE2ePage(), FILES, { schedule: "hourly" });
@@ -303,13 +355,9 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     await seedTranslations(project, "fr-FR", { signOut: approved("Se déconnecter") });
 
     await openIntegrations(page, identity);
-    const row = page
-      .getByTestId("integration-row")
-      .filter({ has: page.getByText(uiText(connectionMessages.name), { exact: true }) });
-    await row
-      .getByRole("button", { name: uiText(integrationRowMessages.manage), exact: true })
-      .click({ timeout: UI_TIMEOUT });
-    await row
+    const { manage, settings } = serviceRow(page, uiText(connectionMessages.name));
+    await manage.click({ timeout: UI_TIMEOUT });
+    await settings
       .getByRole("button", { name: uiText(connectionMessages.disconnect) })
       .click({ timeout: UI_TIMEOUT });
     const question = page.getByRole("alertdialog");
@@ -374,11 +422,14 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     await signInMember(page, identity, "translator");
     await openSyncSettings(page, project);
     await page
-      .getByText(uiText(syncMessages.readOnly), { exact: true })
+      .locator('[data-slot="locked-note"]')
+      .getByText(uiText(syncMessages.viewOnly))
       .waitFor({ state: "visible", timeout: UI_TIMEOUT });
     await newestSyncRun(page, syncMessages.runScheduled).waitFor({ state: "visible" });
     await (await nextRunLine(page, daily.sync!.nextRunAt!)).waitFor({ state: "visible" });
-    expect(await scheduleField(page).isDisabled()).toBe(true);
+    // The settings show as plain text, with nothing to change them with.
+    await page.getByText(uiText(syncMessages.scheduleDaily), { exact: true }).waitFor();
+    expect(await scheduleField(page).count()).toBe(0);
     for (const label of [syncMessages.syncNow, syncMessages.save, syncMessages.remove]) {
       expect(await page.getByRole("button", { name: uiText(label), exact: true }).count()).toBe(0);
     }

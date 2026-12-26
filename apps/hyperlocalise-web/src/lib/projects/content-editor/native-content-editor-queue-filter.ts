@@ -10,8 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { awaitsSourceReviewSql } from "@/lib/projects/source-review/source-review";
-import { sql, type SQL } from "drizzle-orm";
+import { queriesInLanguages } from "@/lib/projects/issue-sheet/query-languages";
+import { awaitsSourceReviewSql, isMediaKeySql } from "@/lib/projects/source-review/source-review";
+import { and, or, sql, type SQL } from "drizzle-orm";
 
 import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
 import { schema } from "@/lib/database/client";
@@ -165,6 +166,35 @@ function nativeCommentsSql(
 }
 
 /**
+ * Keeps the keys with a comment that contains the text. Mirrors go-svc `searchEditorCatComments`,
+ * so a comment that became a query is left out, and so are the addresses of pictures and mentions,
+ * which nobody sees in the comment.
+ */
+function nativeCommentTextSql(
+  input: { organizationId: string; projectId: string; targetLocale: string },
+  text: string,
+) {
+  const pattern = `%${text.normalize("NFC").replace(/[\\%_]/g, "\\$&")}%`;
+  const words = sql`regexp_replace(${schema.projectTranslationComments.text}, ${"\\]\\((mention:|/api/orgs/)[^)]*\\)"}, ']', 'g')`;
+  return sql`${schema.projectTranslationKeys.id} in (
+    select ${schema.projectTranslationComments.translationKeyId}
+    from ${schema.projectTranslationComments}
+    where ${schema.projectTranslationComments.organizationId} = ${input.organizationId}
+      and ${schema.projectTranslationComments.projectId} = ${input.projectId}
+      and ${schema.projectTranslationComments.targetLocale} = ${input.targetLocale}
+      and normalize(${words}, NFC) ilike ${pattern}
+      and (
+        ${schema.projectTranslationComments.type} = 'comment'
+        or not exists (
+          select 1
+          from ${schema.issueSheetIssues}
+          where ${schema.issueSheetIssues.linkedCommentId} = ${schema.projectTranslationComments.id}
+        )
+      )
+  )`;
+}
+
+/**
  * Keeps the keys in one visual context coverage state. A manual binding covers a key
  * (accepting an automatic match makes it manual); a key with only automatic bindings waits
  * for review. Mirrors go-svc `editorCatScreenshotsSQL`.
@@ -212,7 +242,7 @@ function nativeHasIssuesSql(
       where ${schema.issueSheetIssues.translationKeyId} = ${schema.projectTranslationKeys.id}
         and ${schema.issueSheetIssues.organizationId} = ${input.organizationId}
         and ${schema.issueSheetIssues.projectId} = ${input.projectId}
-        and ${schema.issueSheetIssues.targetLocale} = ${input.targetLocale}
+        and ${queriesInLanguages([input.targetLocale])}
         and ${schema.issueSheetIssues.status} in ('open', 'in_progress')
         ${issueTypeSql}
     )
@@ -417,6 +447,51 @@ function nativeStringTypeSql(stringType: ContentEditorAdvancedQueueFilter["strin
   return undefined;
 }
 
+/**
+ * Keeps the strings whose source text is there more than once in the list's file, or in the branch's
+ * files. Media strings never repeat, and Office strings compare their inline tags too. Mirrors go-svc
+ * `searchEditorCatRepetitions` and `GroupIdentitySQL`.
+ */
+function nativeRepeatedSql(input: NativeQueueFilterInput) {
+  const keys = schema.projectTranslationKeys;
+  const files = schema.repositorySourceFiles;
+  const inFiles = input.repositorySourceFileId
+    ? sql`${keys.repositorySourceFileId} = ${input.repositorySourceFileId}`
+    : sql`${keys.branchName} = ${input.branch ?? DEFAULT_PROJECT_BRANCH_NAME}
+        and exists (
+          select 1 from ${files}
+          where ${files.id} = ${keys.repositorySourceFileId} and not ${files.isHidden}
+        )`;
+  return sql`${keys.id} in (
+    select unnest(array_agg(${keys.id}))
+    from ${keys}
+    where ${keys.organizationId} = ${input.organizationId}
+      and ${keys.projectId} = ${input.projectId}
+      and ${inFiles}
+      and ${keys.hiddenBySyncAt} is null
+      and (not ${keys.pluralTargetOnly} or plural_category_used(${keys.pluralCategory}, ${input.targetLocale}))
+      and not ${isMediaKeySql()}
+    group by ${keys.sourceText},
+      case when strpos(${keys.sourceText}, chr(30) || 'HLOXPH_') > 0 then ${keys.inlineTags}::text end
+    having count(*) > 1
+  )`;
+}
+
+const NUMBER_DIGITS = String.raw`0-9\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef\u0e50-\u0e59\uff10-\uff19`;
+const NUMBER_PART_PATTERN =
+  "[\\s!-/:-@[-`|~\\u00a0-\\u00a9\\u00ab-\\u00b4\\u00b6-\\u00b9\\u00bb-\\u00bf\\u00d7\\u00f7\\u060c\\u061c\\u066a-\\u066d\\u2000-\\u2070\\u2074-\\u207e\\u2080-\\u208e\\u20a0-\\u20cf\\u2116\\u2150-\\u215f\\u2190-\\u27bf\\u3000-\\u3003\\u3008-\\u3011\\ufe0f\\uff01-\\uff0f\\uff1a-\\uff20\\uff3b-\\uff40\\uff5b-\\uff65]|\\u001eHL(MD|HT|OX)PH_[A-Za-z0-9]+_[0-9]+\\u001f|</?[A-Za-z][^<>]*>";
+/**
+ * A source text with a digit and no letter, such as "1,200.50" or "25%". go-svc's
+ * `editorCatNumbersOnlySQL` has the same pattern and says what it holds.
+ */
+const NUMBERS_ONLY_PATTERN = `^(${NUMBER_PART_PATTERN})*[${NUMBER_DIGITS}](${NUMBER_PART_PATTERN}|[${NUMBER_DIGITS}])*$`;
+
+function nativeNumbersSql(numbers: ContentEditorAdvancedQueueFilter["numbers"]) {
+  if (!numbers) return undefined;
+  const onlyNumbers = sql`${schema.projectTranslationKeys.sourceText} ~ ${NUMBERS_ONLY_PATTERN}`;
+  return numbers === "only" ? onlyNumbers : sql`not ${onlyNumbers}`;
+}
+
 /** A valid IANA zone, or UTC. */
 export function nativeQueueFilterTimeZone(value: string | undefined) {
   if (!value) {
@@ -429,7 +504,7 @@ export function nativeQueueFilterTimeZone(value: string | undefined) {
   }
 }
 
-export function nativeQueueFilterCondition(input: {
+type NativeQueueFilterInput = {
   organizationId: string;
   projectId: string;
   targetLocale: string;
@@ -438,106 +513,121 @@ export function nativeQueueFilterCondition(input: {
   advancedFilter?: ContentEditorAdvancedQueueFilter;
   /** The branch whose strings are listed, or a query for it. The default branch when omitted. */
   branch?: string | SQL;
+  /** The one file whose strings are listed. Every file of the branch when omitted. */
+  repositorySourceFileId?: string;
   /** The IANA zone the filter's days are counted in. UTC when missing or unknown. */
   timeZone?: string;
-}) {
-  const fragments: SQL[] = [];
-  const filter = input.queueFilter;
-  const showsHidden = filter === "hidden" || input.advancedFilter?.visibility === "hidden";
+};
+
+/** The condition of one quick filter. `visible` leaves hidden strings out, unless they are asked for. */
+function quickFilterCondition(
+  input: NativeQueueFilterInput,
+  filter: ProjectFileContentEditorQueueFilter | undefined,
+  qualifier: string | undefined,
+  visible: SQL | undefined,
+): SQL | undefined {
+  const translationMatch = translationMatchSql(input);
+  switch (filter) {
+    case "untranslated":
+      return and(
+        sql`not exists (
+        select 1
+        from ${schema.projectTranslations}
+        where ${translationMatch}
+          and ${translatedSql}
+      )`,
+        visible,
+      );
+    case "reviewed":
+      return sql`exists (
+        select 1
+        from ${schema.projectTranslations}
+        where ${translationMatch}
+          and ${schema.projectTranslations.status} = 'approved'
+      )`;
+    case "needs_review":
+      return sql`exists (
+        select 1
+        from ${schema.projectTranslations}
+        where ${translationMatch}
+          and trim(${schema.projectTranslations.text}) != ''
+          and ${schema.projectTranslations.status} != 'approved'
+      )`;
+    case "has_issues":
+      return nativeHasIssuesSql(input, qualifier);
+    case "qa_issues":
+      return nativeQaIssuesSql(input, qualifier);
+    case "hidden":
+      return sql`${schema.projectTranslationKeys.isHidden} = true`;
+    case "not_hidden":
+      return sql`${schema.projectTranslationKeys.isHidden} = false`;
+    case "machine_translated":
+      return nativeMachineTranslatedSql(input, qualifier);
+    case "origin":
+      return nativeOriginSql(input, qualifier);
+    case "translated_by":
+      return nativeTranslatedBySql(input, qualifier);
+    case "with_comments":
+      return nativeCommentsSql(input, "with");
+    case "changed_since_sync":
+      return and(
+        changedSinceSyncSql({ ...input, branch: input.branch ?? DEFAULT_PROJECT_BRANCH_NAME }),
+        visible,
+      );
+    case "source_review":
+      return awaitsSourceReviewSql();
+    case "source_changed":
+      return sql`exists (
+        select 1
+        from ${schema.projectTranslations}
+        where ${translationMatch}
+          and ${schema.projectTranslations.sourceOutdated} = true
+      )`;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Keeps the strings that match all of the filters, or at least one of them when the filter's
+ * `match` is `any`. Mirrors go-svc `appendEditorCatQueueFilterSQL`.
+ */
+export function nativeQueueFilterCondition(input: NativeQueueFilterInput) {
+  const showsHidden =
+    input.queueFilter === "hidden" || input.advancedFilter?.visibility === "hidden";
+  const visible = showsHidden ? undefined : sql`${schema.projectTranslationKeys.isHidden} = false`;
   const translationMatch = translationMatchSql(input);
 
-  if (filter && filter !== "all") {
-    switch (filter) {
-      case "untranslated":
-        fragments.push(sql`not exists (
-          select 1
-          from ${schema.projectTranslations}
-          where ${translationMatch}
-            and ${translatedSql}
-        )`);
-        if (!showsHidden) {
-          fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
-        }
-        break;
-      case "reviewed":
-        fragments.push(sql`exists (
-          select 1
-          from ${schema.projectTranslations}
-          where ${translationMatch}
-            and ${schema.projectTranslations.status} = 'approved'
-        )`);
-        break;
-      case "needs_review":
-        fragments.push(sql`exists (
-          select 1
-          from ${schema.projectTranslations}
-          where ${translationMatch}
-            and trim(${schema.projectTranslations.text}) != ''
-            and ${schema.projectTranslations.status} != 'approved'
-        )`);
-        break;
-      case "has_issues":
-        fragments.push(nativeHasIssuesSql(input, input.queueFilterQualifier));
-        break;
-      case "qa_issues":
-        fragments.push(nativeQaIssuesSql(input, input.queueFilterQualifier));
-        break;
-      case "hidden":
-        fragments.push(sql`${schema.projectTranslationKeys.isHidden} = true`);
-        break;
-      case "not_hidden":
-        fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
-        break;
-      case "machine_translated":
-        fragments.push(nativeMachineTranslatedSql(input, input.queueFilterQualifier));
-        break;
-      case "origin":
-        fragments.push(nativeOriginSql(input, input.queueFilterQualifier));
-        break;
-      case "translated_by":
-        fragments.push(nativeTranslatedBySql(input, input.queueFilterQualifier));
-        break;
-      case "with_comments":
-        fragments.push(nativeCommentsSql(input, "with"));
-        break;
-      case "changed_since_sync":
-        fragments.push(
-          changedSinceSyncSql({ ...input, branch: input.branch ?? DEFAULT_PROJECT_BRANCH_NAME }),
-        );
-        if (!showsHidden) {
-          fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
-        }
-        break;
-      case "source_review":
-        fragments.push(awaitsSourceReviewSql());
-        break;
-      case "source_changed":
-        fragments.push(sql`exists (
-          select 1
-          from ${schema.projectTranslations}
-          where ${translationMatch}
-            and ${schema.projectTranslations.sourceOutdated} = true
-        )`);
-        break;
-      default:
-        break;
-    }
-  }
+  // One condition for each filter that is on.
+  const filters: SQL[] = [];
+  const add = (condition: SQL | undefined) => {
+    if (condition) filters.push(condition);
+  };
+  add(quickFilterCondition(input, input.queueFilter, input.queueFilterQualifier, visible));
 
   const advanced = input.advancedFilter;
   if (advanced) {
     const qualifier = (value: string) => (value === ANY_QUEUE_FILTER_QUALIFIER ? undefined : value);
+    if (advanced.statuses?.length) {
+      add(
+        or(
+          ...advanced.statuses.map((status) =>
+            quickFilterCondition(input, status, undefined, visible),
+          ),
+        ),
+      );
+    }
     if (advanced.queries) {
-      fragments.push(nativeHasIssuesSql(input, qualifier(advanced.queries)));
+      add(nativeHasIssuesSql(input, qualifier(advanced.queries)));
     }
     if (advanced.translatedBy) {
-      fragments.push(nativeTranslatedBySql(input, qualifier(advanced.translatedBy)));
+      add(nativeTranslatedBySql(input, qualifier(advanced.translatedBy)));
     }
     if (advanced.origin) {
-      fragments.push(nativeOriginSql(input, qualifier(advanced.origin)));
+      add(nativeOriginSql(input, qualifier(advanced.origin)));
     }
     if (advanced.machineTranslated) {
-      fragments.push(nativeMachineTranslatedSql(input, qualifier(advanced.machineTranslated)));
+      add(nativeMachineTranslatedSql(input, qualifier(advanced.machineTranslated)));
     }
     const timeZone = nativeQueueFilterTimeZone(input.timeZone);
     const added = nativeDateBoundSql(
@@ -546,47 +636,54 @@ export function nativeQueueFilterCondition(input: {
       advanced.addedTo,
       timeZone,
     );
-    if (added) fragments.push(added);
+    add(added);
     const updated = nativeDateBoundSql(
       schema.projectTranslationKeys.updatedAt,
       advanced.updatedFrom,
       advanced.updatedTo,
       timeZone,
     );
-    if (updated) fragments.push(updated);
+    add(updated);
 
     const stringType = nativeStringTypeSql(advanced.stringType);
-    if (stringType) fragments.push(stringType);
+    add(stringType);
+    if (advanced.repetitions) {
+      const repeated = nativeRepeatedSql(input);
+      add(advanced.repetitions === "repeated" ? repeated : sql`not (${repeated})`);
+    }
+    add(nativeNumbersSql(advanced.numbers));
 
     if (advanced.translationStatus === "untranslated") {
-      fragments.push(sql`not exists (
+      add(
+        and(
+          sql`not exists (
         select 1 from ${schema.projectTranslations}
         where ${translationMatch} and ${translatedSql}
-      )`);
-      if (!showsHidden && filter !== "untranslated") {
-        fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
-      }
+      )`,
+          visible,
+        ),
+      );
     }
     if (advanced.translationStatus === "partially_translated") {
-      fragments.push(nativePartialStatusSql(input, false));
+      add(nativePartialStatusSql(input, false));
     }
     if (advanced.translationStatus === "translated") {
-      fragments.push(sql`exists (
+      add(sql`exists (
         select 1 from ${schema.projectTranslations}
         where ${translationMatch} and ${translatedSql}
       )`);
     }
     if (advanced.approvalStatus === "approved") {
-      fragments.push(sql`exists (
+      add(sql`exists (
         select 1 from ${schema.projectTranslations}
         where ${translationMatch} and ${schema.projectTranslations.status} = 'approved'
       )`);
     }
     if (advanced.approvalStatus === "partially_approved") {
-      fragments.push(nativePartialStatusSql(input, true));
+      add(nativePartialStatusSql(input, true));
     }
     if (advanced.approvalStatus === "not_approved") {
-      fragments.push(sql`exists (
+      add(sql`exists (
         select 1 from ${schema.projectTranslations}
         where ${translationMatch}
           and trim(${schema.projectTranslations.text}) != ''
@@ -594,22 +691,25 @@ export function nativeQueueFilterCondition(input: {
       )`);
     }
     if (advanced.qaIssues === "with") {
-      fragments.push(nativeQaIssuesSql(input, advanced.qaIssueType));
+      add(nativeQaIssuesSql(input, advanced.qaIssueType));
     }
     if (advanced.qaIssues === "without") {
-      fragments.push(sql`not ${nativeQaIssuesSql(input)}`);
+      add(sql`not ${nativeQaIssuesSql(input)}`);
     }
     if (advanced.comments) {
-      fragments.push(nativeCommentsSql(input, advanced.comments));
+      add(nativeCommentsSql(input, advanced.comments));
+    }
+    if (advanced.commentText) {
+      add(nativeCommentTextSql(input, advanced.commentText));
     }
     if (advanced.screenshots) {
-      fragments.push(nativeScreenshotsSql(input, advanced.screenshots));
+      add(nativeScreenshotsSql(input, advanced.screenshots));
     }
     if (advanced.visibility === "hidden") {
-      fragments.push(sql`${schema.projectTranslationKeys.isHidden} = true`);
+      add(sql`${schema.projectTranslationKeys.isHidden} = true`);
     }
     if (advanced.visibility === "visible") {
-      fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
+      add(sql`${schema.projectTranslationKeys.isHidden} = false`);
     }
     // Native labels are the keys' tags.
     const tags = schema.projectTranslationKeys.tags;
@@ -618,48 +718,39 @@ export function nativeQueueFilterCondition(input: {
         advanced.includeLabelIds.map((tag) => sql`${tag}`),
         sql`, `,
       )}]::text[]`;
-      fragments.push(
+      add(
         advanced.includeLabelMode === "include_any"
           ? sql`${tags} && ${include}`
           : sql`${tags} @> ${include}`,
       );
     }
     if (advanced.withoutLabels) {
-      fragments.push(sql`cardinality(${tags}) = 0`);
+      add(sql`cardinality(${tags}) = 0`);
     }
     if (advanced.excludeLabelIds?.length) {
       const exclude = sql`array[${sql.join(
         advanced.excludeLabelIds.map((tag) => sql`${tag}`),
         sql`, `,
       )}]::text[]`;
-      fragments.push(
+      add(
         advanced.excludeLabelMode === "exclude_any"
           ? sql`not (${tags} && ${exclude})`
           : sql`not (${tags} @> ${exclude})`,
       );
     }
-    if (advanced.jobId) {
-      fragments.push(sql`exists (
-        select 1 from ${schema.translationJobKeys}
-        where ${schema.translationJobKeys.jobId} = ${advanced.jobId}
-          and ${schema.translationJobKeys.translationKeyId} = ${schema.projectTranslationKeys.id}
-      )`);
-      // A key job leaves out its hidden strings, as its progress does, unless they are asked for.
-      if (
-        !showsHidden &&
-        filter !== "untranslated" &&
-        advanced.translationStatus !== "untranslated"
-      ) {
-        fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
-      }
-    }
   }
 
-  if (fragments.length === 0) {
-    return undefined;
-  }
-  if (fragments.length === 1) {
-    return fragments[0];
-  }
-  return sql.join(fragments, sql` and `);
+  const matchAny = advanced?.match === "any" && filters.length > 1;
+  const job = advanced?.jobId
+    ? // A key job leaves out its hidden strings, as its progress does, unless they are asked for.
+      and(
+        sql`exists (
+          select 1 from ${schema.translationJobKeys}
+          where ${schema.translationJobKeys.jobId} = ${advanced.jobId}
+            and ${schema.translationJobKeys.translationKeyId} = ${schema.projectTranslationKeys.id}
+        )`,
+        visible,
+      )
+    : undefined;
+  return and(...(matchAny ? [or(...filters)] : filters), job);
 }

@@ -137,6 +137,9 @@ const STACK_BELOW_CLASS_NAMES = {
     "max-sm:[&>tbody]:block",
     "max-sm:[&>tbody>tr]:grid max-sm:[&>tbody>tr]:grid-cols-[minmax(0,1fr)] max-sm:[&>tbody>tr]:gap-3 max-sm:[&>tbody>tr]:px-(--table-cell-px) max-sm:[&>tbody>tr]:py-3",
     "max-sm:[&>thead+tbody>tr:first-child]:border-t-0",
+    "max-sm:[&>tbody>tr[data-slot=table-detail-row]]:p-0",
+    "max-sm:[&>tbody>tr:has(>[data-stack-end])]:grid-cols-[minmax(0,1fr)_auto] max-sm:[&>tbody>tr>[data-stack-end]]:col-start-2 max-sm:[&>tbody>tr>[data-stack-end]]:row-start-1",
+    "max-sm:[&>tbody>tr:has(>[data-stack-end])>:not(:first-child,[data-stack-end])]:col-span-full",
     "max-sm:[&>tbody>tr:has(>[data-stack-start])]:grid-cols-[auto_minmax(0,1fr)] max-sm:[&>tbody>tr:has(>[data-stack-start])>:not([data-stack-start])]:col-start-2",
     "max-sm:[&>tbody>tr>*]:h-auto max-sm:[&>tbody>tr>*]:w-auto max-sm:[&>tbody>tr>*]:max-w-none max-sm:[&>tbody>tr>*]:overflow-visible max-sm:[&>tbody>tr>*]:whitespace-normal",
     "max-sm:[&>tbody>tr>*:not([data-slot=table-state])]:p-0 max-sm:[&>tbody>tr>*:empty]:hidden",
@@ -148,11 +151,97 @@ const STACK_BELOW_CLASS_NAMES = {
     "max-md:[&>tbody]:block",
     "max-md:[&>tbody>tr]:grid max-md:[&>tbody>tr]:grid-cols-[minmax(0,1fr)] max-md:[&>tbody>tr]:gap-3 max-md:[&>tbody>tr]:px-(--table-cell-px) max-md:[&>tbody>tr]:py-3",
     "max-md:[&>thead+tbody>tr:first-child]:border-t-0",
+    "max-md:[&>tbody>tr[data-slot=table-detail-row]]:p-0",
+    "max-md:[&>tbody>tr:has(>[data-stack-end])]:grid-cols-[minmax(0,1fr)_auto] max-md:[&>tbody>tr>[data-stack-end]]:col-start-2 max-md:[&>tbody>tr>[data-stack-end]]:row-start-1",
+    "max-md:[&>tbody>tr:has(>[data-stack-end])>:not(:first-child,[data-stack-end])]:col-span-full",
     "max-md:[&>tbody>tr:has(>[data-stack-start])]:grid-cols-[auto_minmax(0,1fr)] max-md:[&>tbody>tr:has(>[data-stack-start])>:not([data-stack-start])]:col-start-2",
     "max-md:[&>tbody>tr>*]:h-auto max-md:[&>tbody>tr>*]:w-auto max-md:[&>tbody>tr>*]:max-w-none max-md:[&>tbody>tr>*]:overflow-visible max-md:[&>tbody>tr>*]:whitespace-normal",
     "max-md:[&>tbody>tr>*:not([data-slot=table-state])]:p-0 max-md:[&>tbody>tr>*:empty]:hidden",
     "max-md:[&_[data-slot=table-cell-stack]]:flex max-md:[&_[data-slot=table-cell-label]]:block max-md:[&_[data-slot=table-cell-value]]:block",
   ),
+} as const;
+
+/*
+ * Phones only. The first cells need a background of their own, because the other columns pass
+ * behind them, and a line that isn't a border, because collapsed borders slide away. The far edge
+ * fades while there is more to see.
+ */
+const STICKY_FIRST_COLUMN_CLASS_NAMES = {
+  container: cn(
+    "max-sm:ltr:data-more-end:mask-r-from-[calc(100%-2rem)]",
+    "max-sm:rtl:data-more-end:mask-l-from-[calc(100%-2rem)]",
+  ),
+  table: cn(
+    "max-sm:[&>*>tr>:first-child:not([colspan])]:sticky max-sm:[&>*>tr>:first-child:not([colspan])]:start-0 max-sm:[&>*>tr>:first-child:not([colspan])]:z-1",
+    "max-sm:[&>*>tr>:first-child:not([colspan])]:min-w-28 max-sm:[&>*>tr>:first-child:not([colspan])]:max-w-[45vw] max-sm:[&>*>tr>:first-child:not([colspan])]:whitespace-normal max-sm:[&>*>tr>:first-child:not([colspan])]:wrap-break-word",
+    "max-sm:[&>*>tr>:first-child:not([colspan])]:shadow-[1px_0_0_var(--border-faint)] rtl:max-sm:[&>*>tr>:first-child:not([colspan])]:shadow-[-1px_0_0_var(--border-faint)]",
+    // The row's own tint, over the page's color.
+    "max-sm:[&>*>tr>:first-child:not([colspan])]:bg-linear-to-r max-sm:[&>*>tr>:first-child:not([colspan])]:from-(--table-row-tint,transparent) max-sm:[&>*>tr>:first-child:not([colspan])]:to-(--table-row-tint,transparent)",
+    "max-sm:[&_[data-slot=table-group-label]]:sticky max-sm:[&_[data-slot=table-group-label]]:start-(--table-cell-px) max-sm:[&_[data-slot=table-group-label]]:w-fit",
+  ),
+} as const;
+
+const STICKY_CELL_BACKGROUND_CLASS_NAMES = {
+  none: "max-sm:[&>*>tr>:first-child:not([colspan])]:bg-background",
+  outline: "max-sm:[&>*>tr>:first-child:not([colspan])]:bg-background",
+  card: "max-sm:[&>*>tr>:first-child:not([colspan])]:bg-card",
+} as const;
+
+/* The same for the second column, which names the row when the first one holds a checkbox. */
+const STICKY_SECOND_COLUMN_CLASS_NAMES = cn(
+  "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:sticky max-sm:[&>*>tr>:nth-child(2):not([colspan])]:start-0 max-sm:[&>*>tr>:nth-child(2):not([colspan])]:z-1",
+  "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:min-w-28 max-sm:[&>*>tr>:nth-child(2):not([colspan])]:max-w-[45vw] max-sm:[&>*>tr>:nth-child(2):not([colspan])]:whitespace-normal max-sm:[&>*>tr>:nth-child(2):not([colspan])]:wrap-break-word",
+  "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:shadow-[1px_0_0_var(--border-faint)] rtl:max-sm:[&>*>tr>:nth-child(2):not([colspan])]:shadow-[-1px_0_0_var(--border-faint)]",
+  // The row's own tint, over the page's color.
+  "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:bg-linear-to-r max-sm:[&>*>tr>:nth-child(2):not([colspan])]:from-(--table-row-tint,transparent) max-sm:[&>*>tr>:nth-child(2):not([colspan])]:to-(--table-row-tint,transparent)",
+  "max-sm:[&_[data-slot=table-group-label]]:sticky max-sm:[&_[data-slot=table-group-label]]:start-(--table-cell-px) max-sm:[&_[data-slot=table-group-label]]:w-fit",
+);
+
+const STICKY_SECOND_CELL_BACKGROUND_CLASS_NAMES = {
+  none: "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:bg-background",
+  outline: "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:bg-background",
+  card: "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:bg-card",
+} as const;
+
+/*
+ * The same at every width, for tables with more columns than fit on any screen. The row's hover
+ * color needs to reach the cell that stays, because the cell covers the row.
+ */
+const STICKY_AT_EVERY_WIDTH_CLASS_NAMES = {
+  container: cn(
+    "ltr:data-more-end:mask-r-from-[calc(100%-2rem)]",
+    "rtl:data-more-end:mask-l-from-[calc(100%-2rem)]",
+  ),
+  groupLabel:
+    "[&_[data-slot=table-group-label]]:sticky [&_[data-slot=table-group-label]]:start-(--table-cell-px) [&_[data-slot=table-group-label]]:w-fit",
+  first: cn(
+    "[&>*>tr>:first-child:not([colspan])]:sticky [&>*>tr>:first-child:not([colspan])]:start-0 [&>*>tr>:first-child:not([colspan])]:z-1",
+    "[&>*>tr>:first-child:not([colspan])]:shadow-[1px_0_0_var(--border-faint)] rtl:[&>*>tr>:first-child:not([colspan])]:shadow-[-1px_0_0_var(--border-faint)]",
+    // The row's own tint, over the page's color.
+    "[&>*>tr>:first-child:not([colspan])]:bg-linear-to-r [&>*>tr>:first-child:not([colspan])]:from-(--table-row-tint,transparent) [&>*>tr>:first-child:not([colspan])]:to-(--table-row-tint,transparent)",
+    "[&>tbody>tr:hover>:first-child:not([colspan])]:from-(--table-row-tint,var(--table-row-hover)) [&>tbody>tr:hover>:first-child:not([colspan])]:to-(--table-row-tint,var(--table-row-hover))",
+    "max-sm:[&>*>tr>:first-child:not([colspan])]:max-w-[45vw] max-sm:[&>*>tr>:first-child:not([colspan])]:w-[45vw]",
+  ),
+  second: cn(
+    "[&>*>tr>:nth-child(2):not([colspan])]:sticky [&>*>tr>:nth-child(2):not([colspan])]:start-0 [&>*>tr>:nth-child(2):not([colspan])]:z-1",
+    "[&>*>tr>:nth-child(2):not([colspan])]:shadow-[1px_0_0_var(--border-faint)] rtl:[&>*>tr>:nth-child(2):not([colspan])]:shadow-[-1px_0_0_var(--border-faint)]",
+    // The row's own tint, over the page's color.
+    "[&>*>tr>:nth-child(2):not([colspan])]:bg-linear-to-r [&>*>tr>:nth-child(2):not([colspan])]:from-(--table-row-tint,transparent) [&>*>tr>:nth-child(2):not([colspan])]:to-(--table-row-tint,transparent)",
+    "[&>tbody>tr:hover>:nth-child(2):not([colspan])]:from-(--table-row-tint,var(--table-row-hover)) [&>tbody>tr:hover>:nth-child(2):not([colspan])]:to-(--table-row-tint,var(--table-row-hover))",
+    "max-sm:[&>*>tr>:nth-child(2):not([colspan])]:max-w-[45vw] max-sm:[&>*>tr>:nth-child(2):not([colspan])]:w-[45vw]",
+  ),
+  background: {
+    first: {
+      none: "[&>*>tr>:first-child:not([colspan])]:bg-background",
+      outline: "[&>*>tr>:first-child:not([colspan])]:bg-background",
+      card: "[&>*>tr>:first-child:not([colspan])]:bg-card",
+    },
+    second: {
+      none: "[&>*>tr>:nth-child(2):not([colspan])]:bg-background",
+      outline: "[&>*>tr>:nth-child(2):not([colspan])]:bg-background",
+      card: "[&>*>tr>:nth-child(2):not([colspan])]:bg-card",
+    },
+  },
 } as const;
 
 /*
@@ -193,6 +282,28 @@ function useOverflows(ref: React.RefObject<HTMLElement | null>) {
   return overflows;
 }
 
+/** Marks the container while columns wait past its far edge. Off for tables that don't need it. */
+function useMoreAtEnd(ref: React.RefObject<HTMLElement | null>, enabled: boolean) {
+  React.useEffect(() => {
+    const container = ref.current;
+    if (!enabled || !container || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      const { scrollLeft, scrollWidth, clientWidth } = container;
+      // Counts down from zero in right-to-left languages.
+      const hasMore = scrollWidth - clientWidth - Math.abs(scrollLeft) > 1;
+      container.toggleAttribute("data-more-end", hasMore);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(container);
+    if (container.firstElementChild) observer.observe(container.firstElementChild);
+    container.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      container.removeEventListener("scroll", update);
+    };
+  }, [ref, enabled]);
+}
+
 export type TableProps = TableElementProps<"table"> & {
   /** Row height and cell padding. */
   density?: TableDensity;
@@ -208,6 +319,14 @@ export type TableProps = TableElementProps<"table"> & {
    * every `TableCell` a `label`, except cells that need none, such as buttons.
    */
   stackBelow?: keyof typeof STACK_BELOW_CLASS_NAMES;
+  /**
+   * Keeps every column on phones, for numbers to compare. The first column stays in place while the
+   * others slide. For a list of things use `stackBelow`. `after-checkbox` keeps the second column,
+   * which names the row when the first one holds a checkbox.
+   */
+  stickyFirstColumn?: boolean | "after-checkbox";
+  /** Where `stickyFirstColumn` works: on phones, or at every width for a table with many columns. */
+  stickyOn?: "phones" | "all";
   /** The table scrolls inside this height. Pair with `stickyHeader`. */
   maxHeight?: keyof typeof MAX_HEIGHT_CLASS_NAMES;
   /** The element that scrolls, for keeping its position or finding a row in it. */
@@ -231,6 +350,8 @@ function Table({
   layout = "auto",
   minWidth = "none",
   stackBelow,
+  stickyFirstColumn = false,
+  stickyOn = "phones",
   maxHeight = "none",
   scrollRef,
   stickyHeader = false,
@@ -242,6 +363,10 @@ function Table({
   const ownRef = React.useRef<HTMLDivElement>(null);
   const containerRef = scrollRef ?? ownRef;
   const overflows = useOverflows(containerRef);
+  useMoreAtEnd(containerRef, stickyFirstColumn !== false);
+  const stickyColumn = stickyFirstColumn === "after-checkbox" ? "second" : "first";
+  const stickyEverywhere = stickyFirstColumn !== false && stickyOn === "all";
+  const stickyOnPhones = stickyEverywhere ? false : stickyFirstColumn;
   const label = props["aria-label"];
   const labelledBy = props["aria-labelledby"];
   const named = Boolean(label || labelledBy);
@@ -259,6 +384,8 @@ function Table({
           "relative w-full overflow-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
           FRAME_CLASS_NAMES[frame],
           MAX_HEIGHT_CLASS_NAMES[maxHeight],
+          stickyOnPhones && STICKY_FIRST_COLUMN_CLASS_NAMES.container,
+          stickyEverywhere && STICKY_AT_EVERY_WIDTH_CLASS_NAMES.container,
         )}
       >
         <table
@@ -288,6 +415,15 @@ function Table({
             stickyHeader &&
               "[&>thead]:sticky [&>thead]:top-0 [&>thead]:z-10 [&>thead]:bg-background [&>thead]:shadow-[inset_0_-1px_0_var(--border)] [&>thead+tbody>tr:first-child]:border-t-0",
             stackBelow && STACK_BELOW_CLASS_NAMES[stackBelow],
+            stickyOnPhones === true && STICKY_FIRST_COLUMN_CLASS_NAMES.table,
+            stickyOnPhones === true && STICKY_CELL_BACKGROUND_CLASS_NAMES[frame],
+            stickyOnPhones === "after-checkbox" && STICKY_SECOND_COLUMN_CLASS_NAMES,
+            stickyOnPhones === "after-checkbox" && STICKY_SECOND_CELL_BACKGROUND_CLASS_NAMES[frame],
+            stickyEverywhere && [
+              STICKY_AT_EVERY_WIDTH_CLASS_NAMES.groupLabel,
+              STICKY_AT_EVERY_WIDTH_CLASS_NAMES[stickyColumn],
+              STICKY_AT_EVERY_WIDTH_CLASS_NAMES.background[stickyColumn][frame],
+            ],
           )}
         />
       </div>
@@ -305,7 +441,9 @@ function TableHeader({
       role={role}
       {...props}
       data-slot="table-header"
-      className={cn(background === "muted" && "bg-muted-faint")}
+      className={cn(
+        background === "muted" && "bg-muted-faint [--table-row-tint:var(--muted-faint)]",
+      )}
     />
   );
 }
@@ -330,7 +468,7 @@ function TableBody({
 
 const ROW_BACKGROUND_CLASS_NAMES = {
   none: "hover:bg-(--table-row-hover)",
-  muted: "bg-muted-faint",
+  muted: "bg-muted-faint [--table-row-tint:var(--muted-faint)]",
   warning: "bg-warning-muted/40",
   positive: "bg-success-muted",
 } as const;
@@ -365,7 +503,9 @@ function TableRow({
         // Lines sit above body rows, so there is none under the last row or above a first row
         // that has no header.
         "[tbody>&]:border-t [tbody>&]:border-border-faint [table>tbody:first-child>&:first-child]:border-t-0",
-        selected ? "bg-primary-muted/40" : ROW_BACKGROUND_CLASS_NAMES[background],
+        selected
+          ? "bg-primary-muted/40 [--table-row-tint:color-mix(in_oklab,var(--primary-muted)_40%,transparent)]"
+          : ROW_BACKGROUND_CLASS_NAMES[background],
         props.onClick && "cursor-pointer",
         flash && "animate-suggestion-flash motion-reduce:animate-none",
         weight && WEIGHT_CLASS_NAMES[weight],
@@ -397,6 +537,8 @@ export type TableHeadProps = TableElementProps<"th"> &
   TableColumnProps & {
     /** Keeps the column's name for screen readers only, such as over a column of buttons. */
     hideLabel?: boolean;
+    /** Names sit at the bottom, unless some of them are buttons, which are taller. */
+    alignY?: keyof typeof VERTICAL_ALIGN_CLASS_NAMES;
     /** The current sort. Setting it with `onSort` makes the header a button. */
     sort?: TableSortDirection;
     onSort?: () => void;
@@ -407,6 +549,7 @@ function TableHead({
   numeric = false,
   width,
   hideBelow,
+  alignY = "bottom",
   hideLabel = false,
   sort,
   onSort,
@@ -424,7 +567,8 @@ function TableHead({
       {...props}
       data-slot="table-head"
       className={cn(
-        "px-(--table-cell-px) py-(--table-head-py) align-bottom text-xs font-medium break-words hyphens-auto [white-space:var(--table-head-white-space)] text-muted-foreground",
+        "px-(--table-cell-px) py-(--table-head-py) text-xs font-medium break-words hyphens-auto [white-space:var(--table-head-white-space)] text-muted-foreground",
+        VERTICAL_ALIGN_CLASS_NAMES[alignY],
         columnClassName({ align: resolvedAlign, width, hideBelow }),
       )}
     >
@@ -463,7 +607,7 @@ function TableSortButton({
         // end-aligned columns it goes before the label, which stays lined up with the figures.
         "group/sort inline-flex max-w-full align-top items-center gap-1 rounded-sm text-start outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
         // A larger hit area than the text, without changing the header's height.
-        "relative after:absolute after:-inset-x-1 after:-inset-y-2",
+        "relative after:absolute after:-inset-x-1 after:-inset-y-2 pointer-coarse:after:-inset-y-3.5",
         align === "end" && "flex-row-reverse text-end",
         sort !== "none" && "text-foreground",
       )}
@@ -535,6 +679,8 @@ export type TableCellProps = TableElementProps<"td"> &
      * the first cell of a row.
      */
     stackAtStart?: boolean;
+    /** Keeps the cell at the end of the first line when rows stack, such as a menu. */
+    stackAtEnd?: boolean;
   };
 
 function TableCell({
@@ -551,6 +697,7 @@ function TableCell({
   mono,
   label,
   stackAtStart = false,
+  stackAtEnd = false,
   children,
   ...props
 }: TableCellProps) {
@@ -561,6 +708,7 @@ function TableCell({
       {...props}
       data-slot="table-cell"
       data-stack-start={stackAtStart || undefined}
+      data-stack-end={stackAtEnd || undefined}
       className={cellClassName({
         align,
         numeric,
@@ -677,6 +825,7 @@ function TableGroupRow({
             type="button"
             aria-expanded={!collapsed}
             onClick={onToggle}
+            data-slot="table-group-label"
             className="flex max-w-full items-center gap-2 rounded-sm text-start outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <Caret
@@ -686,7 +835,9 @@ function TableGroupRow({
             {label}
           </button>
         ) : (
-          <span className="flex items-baseline gap-2">{label}</span>
+          <span data-slot="table-group-label" className="flex items-baseline gap-2">
+            {label}
+          </span>
         )}
       </th>
     </TableRow>
@@ -695,7 +846,7 @@ function TableGroupRow({
 
 /**
  * More about the row above it, which slides open. Put a button in that row with `aria-expanded`,
- * because the detail row has no control of its own. Not for a table that stacks on phones.
+ * because the detail row has no control of its own.
  */
 function TableDetailRow({
   colSpan,

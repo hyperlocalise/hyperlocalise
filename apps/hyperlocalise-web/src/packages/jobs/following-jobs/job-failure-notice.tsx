@@ -110,7 +110,7 @@ export function JobFailureNotice({
                   <summary className="w-fit cursor-pointer">
                     <FormattedMessage {...messages.technicalDetails} />
                   </summary>
-                  <code className="mt-1 block break-all">
+                  <code className="mt-1 block wrap-anywhere">
                     {[details.code, details.cause].filter(Boolean).join(" · ")}
                   </code>
                 </details>

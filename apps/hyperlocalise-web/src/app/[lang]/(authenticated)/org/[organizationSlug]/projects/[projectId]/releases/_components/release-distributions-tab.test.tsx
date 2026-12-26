@@ -522,7 +522,7 @@ describe("ReleaseDistributionsTab", () => {
       const save = within(dialog).getByRole("button", { name: "Save changes" });
       expect((save as HTMLButtonElement).disabled).toBe(true);
 
-      await tick(user, dialog, /^Locales/, /German/);
+      await tick(user, dialog, /^Languages/, /German/);
       expect(within(dialog).getByText(/^Removed:/)).toHaveTextContent("German (Germany)");
       await tick(user, dialog, /^Source files/, "checkout.json");
 
@@ -578,7 +578,7 @@ describe("ReleaseDistributionsTab", () => {
       expect(await screen.findByText("Saved changes not released yet")).toBeTruthy();
       expect(
         screen.getByText(
-          "Changed since the last release: format and locales. Release the distribution to deliver them.",
+          "Changed since the last release: format and languages. Release the distribution to deliver them.",
         ),
       ).toBeTruthy();
       unmount();
@@ -594,7 +594,7 @@ describe("ReleaseDistributionsTab", () => {
       await user.click(await screen.findByRole("button", { name: "Settings of Mobile JSON" }));
       const dialog = await screen.findByRole("dialog");
       expect(within(dialog).getByText("This distribution is revoked")).toBeTruthy();
-      expect((within(dialog).getByLabelText("Name") as HTMLInputElement).disabled).toBe(true);
+      expect(within(dialog).queryByRole("textbox", { name: "Name" })).toBeNull();
       expect(within(dialog).queryByRole("button", { name: "Save changes" })).toBeNull();
       expect(within(dialog).getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
     });
@@ -611,7 +611,7 @@ describe("ReleaseDistributionsTab", () => {
 
       await user.click(await screen.findByRole("button", { name: "Settings of Mobile JSON" }));
       const dialog = await screen.findByRole("dialog");
-      await tick(user, dialog, /^Locales/, /German/);
+      await tick(user, dialog, /^Languages/, /German/);
 
       // Another member renames the distribution and the list refreshes.
       getMock.mockResolvedValue(settingsBody({ ...liveDistribution, name: "Renamed elsewhere" }));
@@ -624,7 +624,7 @@ describe("ReleaseDistributionsTab", () => {
       expect(patchMock.mock.calls[0]?.[0].json).not.toHaveProperty("name");
 
       expect((within(dialog).getByLabelText("Name") as HTMLInputElement).disabled).toBe(true);
-      expect(within(dialog).getByRole("button", { name: /^Locales/ })).toBeDisabled();
+      expect(within(dialog).getByRole("button", { name: /^Languages/ })).toBeDisabled();
 
       finishSave({ ok: true, json: async () => ({}) });
       await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -931,7 +931,7 @@ describe("release review", () => {
       "/org/acme/projects/project_1/files/content-editor?sourcePath=messages.json&locale=fr-FR&branch=main&segment=key_3",
     );
 
-    await user.click(within(review).getByRole("button", { name: /^Added/ }));
+    await user.click(within(review).getByRole("radio", { name: /^Added/ }));
     expect(await within(review).findByText("greeting")).toBeTruthy();
     expect(window.location.search).toBe("?review=dist_1&reviewChange=added");
     expect(within(review).getByRole("button", { name: "Publish 2 strings" })).toBeTruthy();
@@ -1054,11 +1054,11 @@ describe("release review", () => {
       await user.click(dialog.getByRole("button", { name: "Create distribution" }));
       expect(dialog.getByText("Enter a name.")).toBeTruthy();
       expect(dialog.getByText("Select at least one source file.")).toBeTruthy();
-      expect(dialog.getByText("Select at least one locale.")).toBeTruthy();
+      expect(dialog.getByText("Select at least one language.")).toBeTruthy();
 
       await user.type(dialog.getByLabelText("Name"), "Mobile JSON");
       await tick(user, element, /^Source files/, "messages.json");
-      await tick(user, element, /^Locales/, /French/);
+      await tick(user, element, /^Languages/, /French/);
       await user.click(dialog.getByRole("button", { name: "Create distribution" }));
 
       expect(postMock).toHaveBeenCalledWith(
@@ -1107,7 +1107,7 @@ describe("release review", () => {
       const element = await openCreate(user);
       const dialog = within(element);
       await user.type(dialog.getByLabelText("Name"), "Android");
-      await tick(user, element, /^Locales/, /English/);
+      await tick(user, element, /^Languages/, /English/);
       await user.click(dialog.getByRole("combobox", { name: "Format" }));
       await user.click(await screen.findByRole("option", { name: "Android XML" }));
       await tick(user, element, /^Source files/, "messages.json");
@@ -1482,12 +1482,12 @@ describe("release review", () => {
       await user.click(live.getByRole("button", { name: "View changes in release 24" }));
       const page = within(await screen.findByTestId("release-comparison"));
       expect(await page.findByText("Compared with release 23")).toBeTruthy();
-      expect(page.getByText("2 changes · 1 locale · 1 file")).toBeTruthy();
+      expect(page.getByText("2 changes · 1 language · 1 file")).toBeTruthy();
       expect(page.getByText("Salut")).toBeTruthy();
       expect(page.getByText("Not published")).toBeTruthy();
       expect(window.location.search).toContain("release=release_24");
 
-      await user.click(page.getByRole("button", { name: "Added 1" }));
+      await user.click(page.getByRole("radio", { name: "Added 1" }));
       expect(page.queryByText("Salut")).toBeNull();
       expect(page.getByText("Au revoir")).toBeTruthy();
 

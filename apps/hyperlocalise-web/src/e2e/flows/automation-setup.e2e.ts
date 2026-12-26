@@ -21,13 +21,13 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
-import { slackChannelFieldMessages } from "@/packages/automations/choosing-channels/slack-channel-field.messages";
 import { askingTheAssistantMessages as assistantMessages } from "@/packages/automations/asking-the-assistant/asking-the-assistant.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationUndoMessages as undoMessages } from "@/packages/automations/editing-automations/automation-undo.messages";
 import { automationEditorMessages as formMessages } from "@/packages/automations/setting-up-automations/automation-editor.messages";
+import { toolValuesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-tool-values.messages";
+import { automationToolsMessages as toolsMessages } from "@/packages/automations/setting-up-automations/automation-tools.messages";
 import { choosingTriggersMessages } from "@/packages/automations/choosing-triggers/choosing-triggers.messages";
-import { integrationRowMessages } from "@/packages/integrations/browsing-integrations/integration-row.messages";
 import { mcpServerAllowedToolsMessages as mcpToolsMessages } from "@/packages/integrations/connecting-mcp-servers/mcp-server-allowed-tools.messages";
 import { mcpServerConnectionPanelMessages as mcpMessages } from "@/packages/integrations/connecting-mcp-servers/mcp-server-connection-panel.messages";
 import { automationTimeZoneSelectMessages as timeZoneMessages } from "@/components/automation/automation-time-zone-select.messages";
@@ -47,6 +47,8 @@ import {
 } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import {
+  addTool,
+  chooseToolValue,
   chooseFormMenuItem,
   createAutomation,
   formButton,
@@ -65,7 +67,7 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import { addTeammate, chooseOption, switchTo } from "../helpers/job-template-fixture";
 import { openMembersPage, removeMember } from "../helpers/members";
-import { openIntegrations } from "../helpers/pipes-fixture";
+import { openIntegrations, serviceRow } from "../helpers/pipes-fixture";
 import {
   connectSlack,
   createSlackWorkspace,
@@ -167,12 +169,7 @@ describe("setting up an automation", () => {
       await page
         .getByRole("option", { name: formatAutomationTimeZoneLabel(TIME_ZONE), exact: true })
         .click();
-      await chooseFormMenuItem(
-        page,
-        uiText(formMessages.addTool),
-        uiText(formMessages.issuesToolsMenu),
-        uiText(formMessages.createIssue),
-      );
+      await addTool(page, uiText(formMessages.createIssue));
       const { id, triggerConfig, nextRunAt } = await create(page, name);
       expect(triggerConfig).toMatchObject({
         mode: "scheduled",
@@ -269,9 +266,7 @@ describe("setting up an automation", () => {
       await page
         .getByPlaceholder(uiText(formMessages.instructionsWithSkillsPlaceholder))
         .fill("MOCK_AI_AGENT_ANSWER Green tea sells best in Lyon.");
-      await page
-        .getByLabel(uiText(slackChannelFieldMessages.channelLabel), { exact: true })
-        .fill(channel.id);
+      await chooseToolValue(page, uiText(toolValuesMessages.channel), "research");
       // One more skill, which brings its own tools.
       const skill = getWorkspaceAutomationSkill("file-issues-for-findings")!;
       await formButton(page, uiText(formMessages.addSkill)).click();
@@ -407,13 +402,13 @@ describe("setting up an automation", () => {
       });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      const row = page
-        .getByTestId("integration-row")
-        .filter({ hasText: uiText(mcpMessages.rowDescription) });
-      await row
-        .getByRole("button", { name: uiText(integrationRowMessages.connect), exact: true })
-        .click(SERVER_WORK);
-      const field = (label: string) => row.getByLabel(label, { exact: true });
+      const {
+        connect: connectButton,
+        manage,
+        settings,
+      } = serviceRow(page, uiText(mcpMessages.rowName));
+      await connectButton.click(SERVER_WORK);
+      const field = (label: string) => settings.getByLabel(label, { exact: true });
       await field(uiText(mcpMessages.displayNameLabel)).fill("Term bank");
       await field(uiText(mcpMessages.serverUrlLabel)).fill(server.url);
       await chooseOption(
@@ -421,9 +416,10 @@ describe("setting up an automation", () => {
         field(uiText(mcpMessages.authKindLabel)),
         uiText(mcpMessages.authBearer),
       );
-      await field(uiText(mcpMessages.bearerTokenLabel)).fill(token);
-      await row.getByRole("button", { name: uiText(mcpMessages.save), exact: true }).click();
-      await row
+      // The list of the select before it closes slowly, and is named by its choice "Bearer token".
+      await field(uiText(mcpMessages.bearerTokenLabel)).and(settings.locator("input")).fill(token);
+      await settings.getByRole("button", { name: uiText(mcpMessages.save), exact: true }).click();
+      await settings
         .getByText(uiText(mcpMessages.tokenConfigured, { suffix: `••••${token.slice(-4)}` }))
         .waitFor({ state: "visible", ...SERVER_WORK });
       const listed = await mcpServersRequest(page, project, "GET");
@@ -435,11 +431,11 @@ describe("setting up an automation", () => {
       ).mcpServerConnections;
 
       // The new server's tools open by themselves, and none is ticked.
-      const search = row.getByRole("checkbox", { name: "Search terms", exact: true });
+      const search = settings.getByRole("checkbox", { name: "Search terms", exact: true });
       await search.waitFor({ state: "visible", ...SERVER_WORK });
-      expect(await row.getByRole("checkbox").count()).toBe(2);
-      expect(await row.getByRole("checkbox", { checked: true }).count()).toBe(0);
-      await row
+      expect(await settings.getByRole("checkbox").count()).toBe(2);
+      expect(await settings.getByRole("checkbox", { checked: true }).count()).toBe(0);
+      await settings
         .getByText(uiText(mcpToolsMessages.noneAllowed))
         .waitFor({ state: "visible", ...SERVER_WORK });
 
@@ -488,12 +484,8 @@ describe("setting up an automation", () => {
       // Nothing is ticked yet: the form warns, and the run says why it failed.
       const name = unique("Term check");
       await startNewAutomation(page, project, name);
-      await chooseFormMenuItem(page, uiText(formMessages.addTool), uiText(formMessages.mcpServer));
-      await chooseOption(
-        page,
-        page.getByRole("combobox", { name: uiText(formMessages.selectConnection), exact: true }),
-        "Term bank",
-      );
+      await addTool(page, uiText(formMessages.mcpServer));
+      await chooseToolValue(page, uiText(toolsMessages.connection), "Term bank");
       const warning = page.getByText(uiText(formMessages.mcpServerNoAllowedTools));
       await warning.waitFor({ state: "visible" });
       await page
@@ -516,10 +508,8 @@ describe("setting up an automation", () => {
       // The admin ticks one tool.
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
-      await row
-        .getByRole("button", { name: uiText(integrationRowMessages.manage), exact: true })
-        .click(SERVER_WORK);
-      const termBank = row.getByRole("listitem").filter({ hasText: "Term bank" });
+      await manage.click(SERVER_WORK);
+      const termBank = settings.getByRole("listitem").filter({ hasText: "Term bank" });
       const toggle = termBank.getByRole("button", {
         name: uiText(mcpToolsMessages.chooseTools),
         exact: true,

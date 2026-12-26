@@ -275,6 +275,20 @@ export function summarizeStep(
           (config.from ? config.provider : t(messages.email)),
         rows: [],
       };
+    case "action.create_issue":
+      return {
+        subtitle: t(
+          config.tracker === "linear"
+            ? messages.trackerLinear
+            : config.tracker === "jira"
+              ? messages.trackerJira
+              : messages.noTracker,
+        ),
+        // The place is stored as an ID, which the card cannot name.
+        rows: config.title.trim()
+          ? [{ label: t(messages.rowTitle), value: preview(config.title) }]
+          : [],
+      };
     case "action.machine_translate":
       return {
         subtitle: config.model

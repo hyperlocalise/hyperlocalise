@@ -71,6 +71,54 @@ export const contentEditorQueueFilterCategoryMessages = defineMessages({
     id: "SdGqaIJ7A8",
     description: "Content editor filter menu: option for strings that have no comments",
   },
+  commentsContaining: {
+    defaultMessage: "Containing “{text}”",
+    id: "rtW/kASIAA",
+    description:
+      "Content editor filter menu: option for strings with a comment that contains the text. Also follows the field name, as in Comments: Containing “refund”",
+  },
+  searchComments: {
+    defaultMessage: "Words in comments",
+    id: "rGM8Bm0jMe",
+    description:
+      "Content editor filter menu: name and placeholder of the field that finds strings by the words in their comments",
+  },
+  repetitions: {
+    defaultMessage: "Repetitions",
+    id: "CHGrZHe5Pb",
+    description:
+      "Content editor filter menu: field for whether a string's source text appears more than once in the files on show",
+  },
+  repeated: {
+    defaultMessage: "Repeated",
+    id: "+TUZFnKCgV",
+    description:
+      "Content editor filter menu, under Repetitions: strings whose source text appears more than once",
+  },
+  notRepeated: {
+    defaultMessage: "Not repeated",
+    id: "dszLTFj0nz",
+    description:
+      "Content editor filter menu, under Repetitions: strings whose source text appears only once",
+  },
+  numbers: {
+    defaultMessage: "Numbers",
+    id: "B5JefaO8Fb",
+    description:
+      "Content editor filter menu: field for whether a string's source text is nothing but numbers, such as 1,200 or 25%",
+  },
+  onlyNumbers: {
+    defaultMessage: "Only numbers",
+    id: "+QBoBoJnPk",
+    description:
+      "Content editor filter menu, under Numbers: strings that have a number and no letters, such as 1,200 or 25%",
+  },
+  notOnlyNumbers: {
+    defaultMessage: "Not only numbers",
+    id: "q4nobbBUSU",
+    description:
+      "Content editor filter menu, under Numbers: every string that is not just a number, such as 10 kg or Page 2",
+  },
   anyOf: {
     defaultMessage: "any of",
     id: "wrXralj8wQ",

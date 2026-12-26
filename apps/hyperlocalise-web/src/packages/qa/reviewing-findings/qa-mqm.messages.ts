@@ -43,9 +43,9 @@ export const qaMqmMessages = defineMessages({
     id: "clUYUlt+oa",
   },
   wholeSegment: {
-    defaultMessage: "Whole segment",
+    defaultMessage: "Whole string",
     description: "QA review: the MQM error applies to the whole segment, with no words marked",
-    id: "eD6O6zo790",
+    id: "4j1hZWti/z",
   },
   clearSelection: {
     defaultMessage: "Clear",

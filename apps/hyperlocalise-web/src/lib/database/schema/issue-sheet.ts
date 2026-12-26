@@ -444,6 +444,8 @@ export type IssueNotificationType =
   | "assigned"
   | "mentioned"
   | "comment"
+  /** Someone resolved a comment thread on a string that the reader follows (subject: the comment). */
+  | "comment_resolved"
   | "status_changed"
   | "assignee_changed"
   | "source_mistake_raised"
@@ -546,7 +548,8 @@ export type IssueNotificationPayload = {
   automationId?: string;
   runId?: string;
   errorMessage?: string;
-  /** `content_sync_failed`: the sync and the service it reads. Its reason is in `errorCode`. */
+  /** `content_sync_failed`: the sync and the service it reads. Its reason is in `errorCode` and
+   * `errorMessage`. */
   contentSyncId?: string;
   syncProvider?: string;
   /** `project_due_soon` and `project_overdue`: jobs still open when it was sent. */
@@ -554,6 +557,8 @@ export type IssueNotificationPayload = {
   jobKind?: string;
   /** `job_declined`: why, in the words of the person who declined. */
   declineReason?: string;
+  /** A task that is new to the reader: the source words of its strings, each string once. */
+  wordCount?: number;
   dueAt?: string | null;
   /** `job_due_changed`: the due date the reader was last told, null when there was none. */
   previousDueAt?: string | null;
@@ -773,6 +778,33 @@ export const userNotificationPreferences = pgTable("user_notification_preference
     .defaultNow()
     .$onUpdateFn(() => new Date()),
 });
+
+/**
+ * A workspace's own words for one of its notification emails. go-svc keeps them
+ * (`settings-notification-emails.go`); this app puts them in the emails it sends.
+ */
+export const notificationEmailTexts = pgTable(
+  "notification_email_texts",
+  {
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    type: text("type").$type<IssueNotificationType>().notNull(),
+    /** The language of the readers it is for, or "all" for those whose language has no text. */
+    locale: text("locale").notNull(),
+    /** Blank for our own subject. A row with both blank stays, so that its revision only grows. */
+    subject: text("subject").notNull().default(""),
+    message: text("message").notNull().default(""),
+    /** Goes up with every save, so that two people editing one email don't undo each other. */
+    revision: integer("revision").notNull().default(1),
+    updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.organizationId, table.type, table.locale] })],
+);
 
 /** Projects someone hears less of, in the Inbox and by email. */
 export const userProjectNotificationLevels = pgTable(

@@ -16,7 +16,7 @@ import (
 var errNotUTF8 = errors.New("the file is not saved as UTF-8. Save it as UTF-8 (in Excel, as “CSV UTF-8”) and upload it again")
 
 // binaryExts are the files whose bytes are not text.
-var binaryExts = []string{".xlsx", ".docx", ".pptx", ".pdf", ".lottie"}
+var binaryExts = []string{".xlsx", ".docx", ".pptx", ".pdf", ".lottie", ".mqxlz"}
 
 // checkReadableText refuses a text file saved in an encoding the parsers do not read, such as
 // Windows-1252, when one of its strings lost letters. Saving those strings would damage them for

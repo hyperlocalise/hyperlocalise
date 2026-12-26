@@ -16,13 +16,8 @@ import {
   SOURCE_REVIEW_PENDING_CODE,
   SOURCE_REVIEW_PENDING_FILE_MESSAGE,
 } from "@/lib/projects/source-review/source-review";
-import { modelSettings } from "@/lib/providers/model-preferences";
-import {
-  groupLocalesByPreference,
-  translationModelGroupsMetadata,
-  translationModelGroupsSource,
-  withoutCallerTranslationModel,
-} from "@/lib/translation/translation-model-choice";
+import { pinJobModels } from "@/lib/translation/pin-job-models";
+import { withoutCallerTranslationModel } from "@/lib/translation/translation-model-choice";
 import {
   differentReviewerColumns,
   earlierOwnerUserIds,
@@ -361,7 +356,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         return badRequestResponse(
           c,
           "invalid_job_assignees",
-          "A proofread task is for people, not the agent",
+          "A proofread job is for people, not the agent",
         );
       }
       const forAgent = jobKind === "translation" && payload.assignToAgent === true;
@@ -377,14 +372,14 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         return badRequestResponse(
           c,
           "invalid_job_payload",
-          "A translate task for people is on a file or on chosen strings",
+          "A translate job for people is on a file or on chosen strings",
         );
       }
       if (isTranslateTask && pretranslation && Object.keys(pretranslation).length > 0) {
         return badRequestResponse(
           c,
           "invalid_pretranslation",
-          "A task for people has no pre-translation",
+          "A job for people has no pre-translation",
         );
       }
 
@@ -393,7 +388,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         return badRequestResponse(
           c,
           "translate_task_cannot_wait",
-          "Only a proofread task can come after another job",
+          "Only a proofread job can come after another job",
         );
       }
 
@@ -430,39 +425,23 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
       if (payload.model && (await isUnavailableEngine(payload.model, c.var.auth)))
         return machineTranslationUnavailableResponse(c);
       if (forAgent) {
-        const { connections, engineConnections, preferences } = await modelSettings(
-          c.var.auth.organization.localOrganizationId,
-        );
-        // A model chosen for the job is for all its languages. Otherwise each language has its own.
-        const { targetLocales } = enrichedInputPayload;
-        const models = payload.model
-          ? [{ model: payload.model, locales: targetLocales }]
-          : groupLocalesByPreference(preferences, targetLocales);
-        if (
-          models.some(
-            ({ model }) =>
-              model.source === "byok" &&
-              ![...connections, ...engineConnections].some((k) => k.provider === model.provider),
-          )
-        )
-          return badRequestResponse(
-            c,
-            "translation_model_key_missing",
-            "Connect the provider before creating the job.",
-          );
-        // Pin the models and billing source at submission. Keys are resolved only at execution.
+        const pinned = await pinJobModels({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          model: payload.model,
+          targetLocales: enrichedInputPayload.targetLocales,
+        });
+        if (isErr(pinned)) {
+          return badRequestResponse(c, pinned.error.code, pinned.error.message);
+        }
         enrichedInputPayload = {
           ...enrichedInputPayload,
-          metadata: {
-            ...enrichedInputPayload.metadata,
-            ...translationModelGroupsMetadata(models, preferences.translation),
-          },
+          metadata: { ...enrichedInputPayload.metadata, ...pinned.value.metadata },
         };
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
           project.id,
-          translationModelGroupsSource(models),
+          pinned.value.source,
         );
         if (aiFeaturesDenied) {
           return aiFeaturesDenied;
@@ -473,14 +452,14 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         return badRequestResponse(
           c,
           "invalid_job_assignees",
-          "Name the assignees to give the task to",
+          "Name the assignees to give the job to",
         );
       }
       if (payload.assignees && payload.ownerWorkosUserId) {
         return badRequestResponse(
           c,
           "invalid_job_assignees",
-          "Give the task an owner or assignees, not both",
+          "Give the job an owner or assignees, not both",
         );
       }
       let audience: TaskAudienceEntryInput[] | null = null;
@@ -489,7 +468,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           return badRequestResponse(
             c,
             "invalid_job_assignees",
-            "Only a post-edit or proofread task on a file can be given to several people",
+            "Only a post-edit or proofread job on a file can be given to several people",
           );
         }
         const validated = await validateTaskAudience({
@@ -551,7 +530,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           return badRequestResponse(
             c,
             "assignee_same_as_previous_review",
-            "The assignee owns an earlier task this one comes after. Choose someone else.",
+            "The assignee owns an earlier job this one comes after. Choose someone else.",
           );
         }
       }
@@ -685,6 +664,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
               status: afterStatus ?? (isPersonTask ? "waiting_for_review" : "queued"),
               inputPayload: enrichedInputPayload,
               dueAt: payload.dueAt ? new Date(payload.dueAt) : null,
+              estimatedAiCostUsd: forAgent ? payload.estimatedAiCostUsd?.toFixed(9) : undefined,
               afterJobId: payload.afterJobId ?? null,
               ...(audience
                 ? {

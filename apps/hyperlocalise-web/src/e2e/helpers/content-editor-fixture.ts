@@ -29,8 +29,6 @@ import { contentEditorTargetEditorMessages } from "../../packages/content-editor
 import { contentEditorOutsideTaskMessages } from "../../packages/strings/describing-strings/outside-task-badge.messages";
 import { contentEditorSourceReviewMessages } from "../../packages/strings/describing-strings/source-review.messages";
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
-import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
-import { onboardingMessages } from "@/packages/workspace/onboarding/onboarding.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -388,11 +386,12 @@ export function contentEditorUrl(
 }
 
 /**
- * Opens a seeded file in the editor as a first visit, and leaves its layout question open. The
- * browser and the person's account both remember the questions and tours they saw, and the browser
- * keeps their layout, so both are cleared first. Sign in first.
+ * Opens a seeded file in the editor as a first visit. The browser and the person's account both
+ * remember the tips they saw, and the browser keeps their layout, so both are cleared first: the
+ * same person can open the editor again, and so can the next one. Sign in first. The file is the
+ * one on `main`, or on the version branch named here, in French unless another language is named.
  */
-export async function openContentEditorFirstVisit(
+export async function openContentEditor(
   page: Page,
   project: NativeProjectFixture,
   sourcePath: string,
@@ -408,25 +407,7 @@ export async function openContentEditorFirstVisit(
 }
 
 /**
- * Opens a seeded file in the editor as a first visit, and closes its layout question and tour. The
- * browser and the person's account both remember them, so both are cleared first: the same person
- * can open the editor again, and so can the next one. Sign in first. The file is the one on
- * `main`, or on the version branch named here, in French unless another language is named.
- */
-export async function openContentEditor(
-  page: Page,
-  project: NativeProjectFixture,
-  sourcePath: string,
-  branch?: string,
-  locale?: string,
-) {
-  await openContentEditorFirstVisit(page, project, sourcePath, branch, locale);
-  await skipEditorIntroduction(page);
-}
-
-/**
- * Opens a task's editor as a first visit and closes its layout question and tour, as
- * `openContentEditor` does for a file. Sign in first. French unless another language is named.
+ * Opens a task's editor as a first visit, as `openContentEditor` does for a file. Sign in first. French unless another language is named.
  */
 export async function openTaskContentEditor(
   page: Page,
@@ -481,19 +462,6 @@ export async function openTaskContentEditor(
         `/projects/${project.projectId}/jobs/${jobId}/strings${query}`,
       );
   await page.goto(e2eUrl(path), { waitUntil: "domcontentloaded", timeout: 60_000 });
-  await skipEditorIntroduction(page);
-}
-
-/**
- * Closes the layout question and the tour of an editor's first visit, and waits until each is
- * gone: a click while the tour is still closing does not open the next menu.
- */
-export async function skipEditorIntroduction(page: Page) {
-  for (const message of [onboardingMessages.skip, contentEditorLayoutOnboardingMessages.skipTour]) {
-    const skip = page.getByRole("button", { name: uiText(message), exact: true });
-    await skip.click({ timeout: EDITOR_TIMEOUT_MS });
-    await skip.waitFor({ state: "hidden", timeout: EDITOR_TIMEOUT_MS });
-  }
 }
 
 /** The editor row that shows this text. */
@@ -560,6 +528,7 @@ export async function approveTranslation(row: Locator) {
 export async function approveAllTranslations(page: Page, projectId: string, stringCount: number) {
   // From top to bottom, because the editor opens the next row after it approves one.
   const rows = page.locator("[data-segment-row]");
+  await rows.first().waitFor({ timeout: EDITOR_TIMEOUT_MS });
   expect(await rows.count()).toBe(stringCount);
   for (let index = 0; index < stringCount; index += 1) {
     await approveTranslation(rows.nth(index));
@@ -644,7 +613,7 @@ export async function openSelectionMenu(page: Page, sourceTexts: readonly string
 /** Opens the dialog that puts the rows with these source texts into a task. */
 export async function openKeyTaskDialog(page: Page, sourceTexts: readonly string[]) {
   await openSelectionMenu(page, sourceTexts);
-  await page.getByRole("menuitem", { name: "Add to a task…" }).click();
+  await page.getByRole("menuitem", { name: "Add to a job…" }).click();
   const dialog = page.getByRole("dialog", {
     name: uiText(contentEditorKeyTaskDialogMessages.title),
   });

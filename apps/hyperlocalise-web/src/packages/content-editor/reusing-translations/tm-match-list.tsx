@@ -21,11 +21,12 @@ import {
   type ContentEditorPluralSuggestionTarget,
 } from "./plural-suggestion-coverage";
 import { CaretDownIcon } from "@phosphor-icons/react";
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ContentEditorTmNeedsReviewBadge } from "./tm-needs-review-badge";
-import { diffWords } from "@/lib/primitives/diff-words";
+import { highlightTmDifferences } from "./tm-differences";
+import { ContentEditorTmDiffersBadge } from "./tm-differs-badge";
 import type { ContentEditorShortcutId } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import { ContentEditorShortcutHint } from "@/packages/content-editor/using-shortcuts/shortcut-hints";
 import { formatInternalMarkupForDisplay } from "@/packages/strings/showing-messages/internal-markup";
@@ -63,64 +64,6 @@ function matchKindLabel(match: ContentEditorTranslationMemoryMatch) {
   }
 }
 
-/** Above this share of changed characters the marks say nothing, so none are drawn. */
-const TM_DIFFERENCE_MARK_MAX_SHARE = 0.5;
-
-/**
- * The match's source with the words that differ from the current source marked, so a
- * translator sees what to change after using a fuzzy match. Neighbouring changed words
- * share one mark, and a source that differs almost everywhere is left plain.
- */
-export function highlightTmSourceDifferences(
-  matchSource: string,
-  currentSource: string,
-): ReactNode {
-  const parts = diffWords(currentSource, matchSource).filter((part) => part.kind !== "removed");
-  const changedLength = parts
-    .filter((part) => part.kind === "added")
-    .reduce((total, part) => total + part.text.trim().length, 0);
-  if (
-    changedLength === 0 ||
-    changedLength > matchSource.replace(/\s+/g, "").length * TM_DIFFERENCE_MARK_MAX_SHARE
-  ) {
-    return <MessageText text={matchSource} />;
-  }
-
-  // Runs of changed words, with the spaces between them, become one mark.
-  const runs: { changed: boolean; text: string }[] = [];
-  parts.forEach((part, index) => {
-    const isSpaceBetweenChanges =
-      part.kind !== "added" &&
-      !part.text.trim() &&
-      parts[index - 1]?.kind === "added" &&
-      parts[index + 1]?.kind === "added";
-    const changed = (part.kind === "added" && Boolean(part.text.trim())) || isSpaceBetweenChanges;
-    const last = runs.at(-1);
-    if (last && last.changed === changed) {
-      last.text += part.text;
-    } else {
-      runs.push({ changed, text: part.text });
-    }
-  });
-  return runs.map((run, index) => {
-    if (!run.changed) {
-      return <MessageText key={index} text={run.text} />;
-    }
-    // Spaces at the edges stay outside the mark, so it covers only the words.
-    const [, leading = "", words = "", trailing = ""] =
-      /^(\s*)([\s\S]*?)(\s*)$/.exec(run.text) ?? [];
-    return (
-      <Fragment key={index}>
-        {leading}
-        <mark className="rounded-xs bg-warning-muted text-foreground" data-tm-source-difference="">
-          <MessageText text={words} />
-        </mark>
-        {trailing}
-      </Fragment>
-    );
-  });
-}
-
 type OnTmSegmentMutated = (
   match: ContentEditorTranslationMemoryMatch,
   change: ContentEditorTmSegmentChange,
@@ -129,6 +72,7 @@ type OnTmSegmentMutated = (
 function TranslationMemoryRow({
   match,
   currentSourceText,
+  differentTranslation,
   pluralTarget,
   onUse,
   useShortcut,
@@ -144,6 +88,8 @@ function TranslationMemoryRow({
   targetLocale?: string;
   match: ContentEditorTranslationMemoryMatch;
   currentSourceText?: string;
+  /** The string's translation, given when it says something else than this exact match. */
+  differentTranslation?: string;
   pluralTarget?: ContentEditorPluralSuggestionTarget;
   onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
   useShortcut?: ContentEditorShortcutId;
@@ -171,11 +117,20 @@ function TranslationMemoryRow({
   const sourceNode = useMemo(
     () =>
       showDifferences && currentSourceText !== undefined ? (
-        highlightTmSourceDifferences(match.sourceText, currentSourceText)
+        highlightTmDifferences(match.sourceText, currentSourceText)
       ) : (
         <MessageText text={match.sourceText} />
       ),
     [currentSourceText, showDifferences, match.sourceText],
+  );
+  const targetNode = useMemo(
+    () =>
+      differentTranslation === undefined ? (
+        <MessageText text={match.targetText} />
+      ) : (
+        highlightTmDifferences(match.targetText, differentTranslation, targetLocale)
+      ),
+    [differentTranslation, match.targetText, targetLocale],
   );
   const kindLabel = matchKindLabel(match);
 
@@ -188,6 +143,7 @@ function TranslationMemoryRow({
               <MatchScore percent={match.matchPercent} />
               {mark}
               {match.needsReview ? <ContentEditorTmNeedsReviewBadge /> : null}
+              {differentTranslation !== undefined && !mark ? <ContentEditorTmDiffersBadge /> : null}
               {match.matchLocale ? (
                 <Badge size="xs" intent="info" appearance="muted" data-tm-match-locale="">
                   <FormattedMessage
@@ -252,7 +208,7 @@ function TranslationMemoryRow({
             dir="auto"
             lang={contentLang(match.matchLocale ?? targetLocale)}
           >
-            <MessageText text={match.targetText} />
+            {targetNode}
           </Text>
           <ContentEditorPluralSuggestionCoverage
             target={pluralTarget}
@@ -299,6 +255,8 @@ export const TM_MATCH_SHORTCUTS = ["useSuggestion1", "useSuggestion2", "useSugge
 export function ContentEditorTmMatchList({
   matches,
   currentSourceText,
+  currentTranslation,
+  differentMatchIds,
   onUse,
   renderEditDialog,
   onTmSegmentMutated,
@@ -316,6 +274,10 @@ export function ContentEditorTmMatchList({
   pluralTarget?: ContentEditorPluralSuggestionTarget;
   /** The string's source, to mark how a fuzzy match differs from it. */
   currentSourceText?: string;
+  /** The string's translation, to mark how the matches in `differentMatchIds` differ from it. */
+  currentTranslation?: string;
+  /** The exact matches that say something else than the translation (`useMemoryDifference`). */
+  differentMatchIds?: ReadonlySet<string>;
   onUse?: (match: ContentEditorTranslationMemoryMatch) => void;
   /** The dialog that changes an entry of the memory. Left out where that is not possible. */
   renderEditDialog?: (props: ContentEditorEditTmSegmentDialogProps) => ReactNode;
@@ -341,6 +303,7 @@ export function ContentEditorTmMatchList({
             sourceLocale={sourceLocale}
             targetLocale={targetLocale}
             currentSourceText={currentSourceText}
+            differentTranslation={differentMatchIds?.has(match.id) ? currentTranslation : undefined}
             pluralTarget={pluralTarget}
             onUse={onUse}
             useShortcut={onUse ? TM_MATCH_SHORTCUTS[index] : undefined}

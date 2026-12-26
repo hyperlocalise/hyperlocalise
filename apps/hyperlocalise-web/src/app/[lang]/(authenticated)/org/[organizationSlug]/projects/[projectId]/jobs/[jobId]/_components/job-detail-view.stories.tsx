@@ -10,18 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CoinsIcon } from "@phosphor-icons/react";
+import { JobAiCredit } from "@/packages/jobs/viewing-jobs/job-ai-credit";
 import { IssueAssigneeMenu } from "@/packages/queries/tracking-queries/issue-assignee-menu";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Link from "next/link";
 import { expect, userEvent, within, waitFor, screen } from "storybook/test";
-import {
-  ListBulletsIcon,
-  ArrowSquareOutIcon,
-  ArrowClockwiseIcon,
-  ProhibitIcon,
-  StopCircleIcon,
-} from "@phosphor-icons/react/ssr";
+import { ArrowClockwiseIcon, ProhibitIcon, StopCircleIcon } from "@phosphor-icons/react/ssr";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { WorkspaceTaskReport } from "@/components/reports/workspace-task-report";
@@ -33,6 +29,7 @@ import { getIntlShape } from "@/lib/app-i18n/intl";
 import { buildJobContentEditorHref } from "@/lib/projects/job-content-editor-routing";
 import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 
+import { JobManagerNote } from "@/packages/jobs/editing-jobs/job-manager-note";
 import { JobDescriptionField } from "@/packages/jobs/editing-jobs/job-description-field";
 import {
   createLiveCrowdinJobComments,
@@ -57,6 +54,9 @@ import {
   timedOutJobEvents,
   JOB_ACTIVITY_FIXTURE_START,
 } from "@/packages/jobs/following-jobs/job-activity.fixture";
+import { AppShellStoryFrame } from "@/components/app-shell/app-shell.stories.fixture";
+import { JobActions } from "@/packages/jobs/completing-jobs/job-actions";
+import { JobTmsActions } from "@/packages/jobs/viewing-jobs/job-tms-actions";
 import { JobDetailTaskView } from "@/packages/jobs/viewing-jobs/job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
 import { JobFailureNotice } from "@/packages/jobs/following-jobs/job-failure-notice";
@@ -67,6 +67,13 @@ import { WorkspaceJobSourceFiles } from "./tms/workspace-job-source-files";
 const meta = {
   title: "App/Project/Jobs/Detail",
   component: JobDetailTaskView,
+  decorators: [
+    (Story) => (
+      <AppShellStoryFrame>
+        <Story />
+      </AppShellStoryFrame>
+    ),
+  ],
   parameters: {
     layout: "fullscreen",
     nextjs: { appDirectory: true },
@@ -168,28 +175,11 @@ function taskViewArgsFromLiveJob(job: typeof liveJob) {
 
 function liveCrowdinHeaderActions() {
   return (
-    <>
-      <Button
-        render={
-          <a href={liveJob.externalUrl!} target="_blank" rel="noreferrer noopener">
-            <ArrowSquareOutIcon />
-            Open in crowdin
-          </a>
-        }
-        size="sm"
-        variant="outline"
-      />
-      <Button size="sm" variant="outline">
-        <ArrowClockwiseIcon />
-        Refresh
-      </Button>
-      {liveJobContentEditorHref ? (
-        <Button size="sm" render={<Link href={liveJobContentEditorHref} />}>
-          <ListBulletsIcon />
-          Open Editor
-        </Button>
-      ) : null}
-    </>
+    <JobTmsActions
+      external={{ url: liveJob.externalUrl!, providerName: "Crowdin" }}
+      editorLink={liveJobContentEditorHref ? <Link href={liveJobContentEditorHref} /> : undefined}
+      onRefresh={() => {}}
+    />
   );
 }
 
@@ -234,7 +224,7 @@ export const RunningFileTranslation: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Properties")).toBeInTheDocument();
-    await expect(canvas.getByText("Task type")).toBeInTheDocument();
+    await expect(canvas.getByText("Job type")).toBeInTheDocument();
     await expect(canvas.getByText("Running")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
     await expect(
@@ -265,7 +255,7 @@ export const FailedJob: Story = {
     await expect(
       canvas.getByText("Translation provider timed out after 120 seconds."),
     ).toBeInTheDocument();
-    await expect(canvas.getByText(/^Unfinished locales:/)).toBeInTheDocument();
+    await expect(canvas.getByText(/^Unfinished languages:/)).toBeInTheDocument();
     await expect(canvas.getByText("This job failed")).toBeInTheDocument();
   },
 };
@@ -280,6 +270,35 @@ export const WaitingForReview: Story = {
   args: taskViewArgsFromRecord(waitingForReviewJob),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Waiting for review")).toBeInTheDocument();
+  },
+};
+
+/** What a manager sees: the description says that everyone reads it, and the note that few do. */
+export const NoteForManagers: Story = {
+  args: {
+    ...taskViewArgsFromRecord(waitingForReviewJob),
+    description:
+      "Translate the launch campaign strings for the marketing homepage refresh. Keep product names as they are.",
+    canEditDescription: true,
+    renderDescriptionField: ({ description, editable }) => (
+      <JobDescriptionField maxLength={20_000} description={description} editable={editable} />
+    ),
+    managerNote: (
+      <JobManagerNote
+        note={{
+          text: "The real deadline is Friday noon. Ana was told Thursday, because the last two deliveries were late.\n\nBudget is A$1,200 and the quote was A$1,140.",
+          version: 1,
+          updatedAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
+          updatedBy: { userId: "mia", name: "Mia Tran" },
+        }}
+        maxLength={20_000}
+        onSave={async () => "saved"}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Everyone on this job sees this")).toBeVisible();
+    await expect(canvas.getByText("Only managers see this")).toBeVisible();
   },
 };
 
@@ -324,7 +343,7 @@ export const LiveCrowdinTask: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Translate marketing homepage")).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Open Editor" })).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Open editor" })).toBeInTheDocument();
     await expect(canvas.getByText("68% translated · 24% approved")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("tab", { name: "Files" }));
     await expect(
@@ -496,11 +515,7 @@ export const AgentTimeline: Story = {
         defaultStep="translation"
       />
     ),
-    headerActions: (
-      <Button size="sm" variant="outline">
-        Open Editor
-      </Button>
-    ),
+    headerActions: <JobActions editorLink={<Link href="/editor" />} editorIsSecondary />,
     description:
       "Translate the checkout copy into French and German. Keep {amount} and {currency} unchanged.",
     renderDescriptionField: ({ description }) => (
@@ -549,7 +564,7 @@ export const AgentRunning: Story = {
     ...AgentTimeline.args,
     ...agentViewArgs({ ...timeoutJob, status: "running", outcomePayload: null }),
     statusPanel: agentPanel(timedOutJobEvents.slice(0, -3), "running", "Running"),
-    headerActions: <Button size="sm">Open Editor</Button>,
+    headerActions: <JobActions editorLink={<Link href="/editor" />} />,
     renderExtraMain: () => (
       <JobActivityView
         items={buildJobActivity(timedOutJobEvents.slice(0, -3), { jobStatus: "running" })}
@@ -583,5 +598,29 @@ export const AgentContext: Story = {
     await waitFor(async () =>
       expect(await canvas.findByRole("heading", { name: "Translation context" })).toBeVisible(),
     );
+  },
+};
+
+const finishedJob = { ...timeoutJob, status: "succeeded", lastError: null } as typeof timeoutJob;
+
+/** Once the work has run, the details say what it used beside what was estimated. */
+export const AgentFinished: Story = {
+  args: {
+    ...AgentRunning.args,
+    ...agentViewArgs(finishedJob),
+    properties: [
+      ...agentViewArgs(finishedJob).properties,
+      {
+        id: "ai-credit",
+        icon: CoinsIcon,
+        label: "AI credit",
+        value: <JobAiCredit usedUsd={1.79} estimatedUsd={1.86} finished />,
+      },
+    ],
+    statusPanel: agentPanel(timedOutJobEvents.slice(0, -3), "succeeded", "Succeeded"),
+    renderExtraMain: undefined,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("img", { name: "about $1.86" })).toBeVisible();
   },
 };

@@ -20,7 +20,10 @@ Write markdown with a visual editor, and show it.
 ```
 
 The app passes in the text and what each feature needs. Leave a setting out to turn its feature
-off. In the web app, `organizationImages` in `src/lib/files` stores the images.
+off. For a variant without a toolbar, `imageButton` shows a button to add an image, and
+`onUploadingChange` tells when to hold back a Send button. In the web app, `organizationImages` in `src/lib/files` stores the images.
+
+To read, `openImages` opens an image at full size when someone clicks it.
 
 Files at the top of this folder are for the app to use. Each subfolder is one thing a person does
 in the editor, with its own text, and is private to this package.

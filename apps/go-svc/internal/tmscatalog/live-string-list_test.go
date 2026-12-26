@@ -35,7 +35,6 @@ func TestCrowdinStringsCroql(t *testing.T) {
 		language + "has qa issues) > 0":                                                         {query: StringListQuery{Filter: "qa_issues"}},
 		language + "is translated by tm) > 0":                                                   {query: StringListQuery{Filter: "machine_translated", Qualifier: "tm"}},
 		language + "is auto translated) > 0":                                                    {query: StringListQuery{Filter: "machine_translated"}},
-		"count of comments > 0":                                                                 {query: StringListQuery{Filter: "with_comments"}},
 		"added between '2026-01-01 00:00:00' and '2026-01-31 23:59:59' and count of labels where (id = 3) > 0 and count of labels where (id = 7) > 0 and type is icu and " +
 			untranslated + " and count of comments > 0 and count of screenshots = 0 and not is hidden": {query: StringListQuery{Advanced: &StringFilter{
 			AddedFrom: "2026-01-01", AddedTo: "2026-01-31", IncludeLabelMode: "include_all", IncludeLabelIDs: []string{"3", "7", "x"},
@@ -50,6 +49,16 @@ func TestCrowdinStringsCroql(t *testing.T) {
 		// A status with the quick filters that are on beside it. The status no longer leaves queries out.
 		language + `is translated and not is approved) > 0 and count of comments where (has unresolved issue) > 0 and ` + language + "is translated by mt) > 0": {
 			query: StringListQuery{Filter: "needs_review", Advanced: &StringFilter{Queries: "any", MachineTranslated: "mt"}},
+		},
+		// Any of the filters. The search and the files still narrow the list, and each status keeps its own rule about queries.
+		`id of file = 1 and (identifier contains "a" or text contains "a") and ((` + language + "is translated and not is approved) > 0 and count of comments where (has unresolved issue) = 0) or (count of labels where (id = 3) > 0 and count of labels where (id = 7) > 0) or (count of comments where (has unresolved issue) > 0))": {
+			files: []int{1},
+			query: StringListQuery{Search: "a", Filter: "needs_review", Advanced: &StringFilter{Match: "any", Queries: "any", IncludeLabelIDs: []string{"3", "7"}}},
+		},
+		"count of comments > 0":    {query: StringListQuery{Filter: "with_comments"}},
+		"count of screenshots = 0": {query: StringListQuery{Filter: "all", Advanced: &StringFilter{Match: "any", Screenshots: "without"}}},
+		"((" + untranslated + " and not is hidden) or (" + language + "is approved) > 0)) and count of screenshots > 0": {
+			query: StringListQuery{Filter: "all", Advanced: &StringFilter{Statuses: []string{"untranslated", "reviewed", "skipped"}, Screenshots: "with"}},
 		},
 	} {
 		test.query.Locale = "fr"

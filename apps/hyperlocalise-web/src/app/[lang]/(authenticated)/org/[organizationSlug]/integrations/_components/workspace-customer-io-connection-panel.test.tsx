@@ -114,9 +114,7 @@ describe("WorkspaceCustomerIoConnectionPanel", () => {
         secret: "new-key",
       });
     });
-    expect(
-      await within(screen.getByTestId("integration-row")).findByText("Saved"),
-    ).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Saved")).toBeInTheDocument();
   });
 
   it("changes the region without a new key", async () => {

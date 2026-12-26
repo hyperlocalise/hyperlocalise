@@ -150,7 +150,7 @@ describe("ContentEditorPresenceField", () => {
     graceIsOn("a", true);
     expect(screen.queryByRole("status")).toBeNull();
     act(() => input.focus());
-    expect(screen.getByRole("status").textContent).toContain("Grace Hopper is also editing");
+    expect(screen.getByRole("status").textContent).toContain("Grace Hopper is writing here too");
     graceIsOn("a", false);
     expect(screen.getByRole("status").textContent).toBe("");
   });

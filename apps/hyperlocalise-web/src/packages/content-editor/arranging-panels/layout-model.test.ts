@@ -26,6 +26,7 @@ import {
   normalizeContentEditorLayout,
   openContentEditorLayoutView,
   placeContentEditorLayoutViewBeside,
+  resizeContentEditorLayoutSide,
   selectVisibleLayoutViews,
   syncContentEditorEditorWithPreview,
   toggleContentEditorLayoutCenterMaximized,
@@ -66,20 +67,25 @@ describe("content editor layout model", () => {
     expect(contentEditorLayoutStorageKey("strings")).toBe("content-editor-layout:v1:strings");
   });
 
-  it("puts every tool in the sidebar, TM first and glossary, Unicode and activity last", () => {
+  it("puts every tool in the sidebar, TM first and glossary, guidelines, Unicode and activity last", () => {
     expect([...CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS].sort()).toEqual(
       [
         ...CONTENT_EDITOR_DETAILS_VIEW_IDS,
         "qa",
         "comments",
+        "queries",
         "glossary",
+        "guideline",
+        "style-guide",
         "unicode",
         "activity",
       ].sort(),
     );
     expect(CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS[0]).toBe("tm");
-    expect(CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS.slice(-3)).toEqual([
+    expect(CONTENT_EDITOR_LAYOUT_RIGHT_SIDEBAR_VIEWS.slice(-5)).toEqual([
       "glossary",
+      "guideline",
+      "style-guide",
       "unicode",
       "activity",
     ]);
@@ -90,7 +96,7 @@ describe("content editor layout model", () => {
     expect(center(model)?.tabs.map((tab) => tab.id)).toEqual(["grid"]);
     expect(selectVisibleLayoutViews(model)).toEqual(["files", "grid", "tm"]);
     const left = tabsets(model).find((tabset) => tabset.id === "left");
-    expect(left?.tabs.map((tab) => tab.id)).toEqual(["files"]);
+    expect(left?.tabs.map((tab) => tab.id)).toEqual(["files", "reference-files"]);
     expect(left?.collapsible).toBe(true);
     expect(left?.tabPlacement).toBe("left");
     expect(left?.keepWhenEmpty).toBe(true);
@@ -155,7 +161,10 @@ describe("content editor layout model", () => {
 
   it("keeps the left sidebar as a drop target and the centre's last surface", () => {
     const base = createDefaultContentEditorLayout("strings");
-    const noFiles = hideContentEditorLayoutView(base, "files");
+    const noFiles = hideContentEditorLayoutView(
+      hideContentEditorLayoutView(base, "files"),
+      "reference-files",
+    );
     expect(tabsets(noFiles).find((tabset) => tabset.id === "left")?.tabs).toEqual([]);
     expect(hideContentEditorLayoutView(base, "grid")).toBe(base);
     const visual = createDefaultContentEditorLayout("visual");
@@ -170,7 +179,7 @@ describe("content editor layout model", () => {
     const base = createDefaultContentEditorLayout("strings");
     const moved = moveContentEditorLayoutViewToSlot(base, "comments", "left");
     const left = tabsets(moved).find((tabset) => tabset.id === "left")!;
-    expect(left.tabs.map((tab) => tab.id)).toEqual(["files", "comments"]);
+    expect(left.tabs.map((tab) => tab.id)).toEqual(["files", "reference-files", "comments"]);
     expect(left.selectedId).toBe("comments");
     expect(
       tabsets(moved)
@@ -246,8 +255,23 @@ describe("content editor layout model", () => {
     }
     const model = normalizeContentEditorLayout(JSON.parse(JSON.stringify(saved)), "strings");
     const left = tabsets(model).find((tabset) => tabset.id === "left");
-    expect(left?.tabs.map((tab) => tab.id)).toEqual(["files"]);
+    expect(left?.tabs.map((tab) => tab.id)).toEqual(["files", "reference-files"]);
     expect(selectLayoutSlotOf(model, "left")).toBe("left");
+  });
+
+  it("adds only the panels a layout without a left sidebar doesn't have", () => {
+    const saved = moveContentEditorLayoutViewToSlot(
+      createDefaultContentEditorLayout("strings"),
+      "files",
+      "right",
+    );
+    if (saved.root.type === "split") {
+      saved.root.children = saved.root.children.filter((child) => child.id !== "left");
+    }
+    const model = normalizeContentEditorLayout(JSON.parse(JSON.stringify(saved)), "strings");
+    const placed = tabsets(model).flatMap((tabset) => tabset.tabs.map((tab) => tab.id));
+    expect(placed.filter((id) => id === "files")).toHaveLength(1);
+    expect(findLayoutViewTabset(model, "reference-files")?.id).toBe("left");
   });
 
   it("restores the sidebars' rail flags from a saved layout", () => {
@@ -422,5 +446,53 @@ describe("tucking areas that don't apply to the open file", () => {
     expect(
       tuckUnavailableContentEditorLayoutAreas(arranged, new Set(["file-preview", "grid"] as const)),
     ).toBe(arranged);
+  });
+});
+
+describe("the job's reference files", () => {
+  const none = new Set(["reference-files"] as const);
+  const reading = openContentEditorLayoutView(
+    createDefaultContentEditorLayout("strings"),
+    "reference-files",
+  );
+
+  it("shows the files list in their place on a page without a job, and goes back", () => {
+    const elsewhere = tuckUnavailableContentEditorLayoutAreas(reading, none);
+    expect(selectVisibleLayoutViews(elsewhere)).toEqual(["files", "grid", "tm"]);
+    expect(tuckUnavailableContentEditorLayoutAreas(elsewhere, none)).toBe(elsewhere);
+    // The saved layout still has them open.
+    expect(untuckContentEditorLayoutAreas(elsewhere)).toEqual(reading);
+    expect(tuckUnavailableContentEditorLayoutAreas(elsewhere, new Set())).toEqual(reading);
+  });
+
+  it("stays on a panel someone picked meanwhile", () => {
+    const elsewhere = tuckUnavailableContentEditorLayoutAreas(
+      moveContentEditorLayoutViewToSlot(reading, "comments", "left"),
+      none,
+    );
+    expect(selectVisibleLayoutViews(elsewhere)).toContain("comments");
+    const back = tuckUnavailableContentEditorLayoutAreas(elsewhere, new Set());
+    expect(selectVisibleLayoutViews(back)).toContain("comments");
+  });
+
+  it("widens their side at the cost of the centre", () => {
+    const wide = { side: "480px", center: undefined };
+    const sized = (model: ContentEditorLayoutModel) =>
+      Object.fromEntries(tabsets(model).map((tabset) => [tabset.id, tabset.size]));
+    const resized = { ...reading };
+    if (resized.root.type === "split") {
+      const sizes = [18, 60, 22];
+      resized.root = {
+        ...resized.root,
+        children: resized.root.children.map((child, index) => ({ ...child, size: sizes[index] })),
+      };
+    }
+    expect(sized(resizeContentEditorLayoutSide(resized, "reference-files", wide))).toEqual({
+      left: "480px",
+      center: undefined,
+      right: 22,
+    });
+    const below = moveContentEditorLayoutViewToSlot(reading, "reference-files", "bottom");
+    expect(resizeContentEditorLayoutSide(below, "reference-files", wide)).toBe(below);
   });
 });

@@ -10,44 +10,50 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { KanbanIcon, ListIcon } from "@phosphor-icons/react";
+import { KanbanIcon, ListIcon, TableIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 
 import { jobsViewSwitchMessages as messages } from "./jobs-view-switch.messages";
 
-export type JobsView = "row" | "kanban";
+export type JobsView = "row" | "kanban" | "table";
 
-/** Switches between the list and the board. */
+/** Switches between the list, the board and the table with the workspace's own fields. */
 export function JobsViewSwitch({
   view,
+  views = ["row", "kanban"],
   onViewChange,
 }: {
   view: JobsView;
+  /** The ones this list has, in any order. */
+  views?: readonly JobsView[];
   onViewChange: (view: JobsView) => void;
 }) {
   const intl = useIntl();
 
   return (
-    <ButtonGroup aria-label={intl.formatMessage(messages.viewModeAriaLabel)}>
-      <Button
-        type="button"
-        variant={view === "row" ? "default" : "outline"}
-        onClick={() => onViewChange("row")}
-      >
+    <SegmentedControl
+      aria-label={intl.formatMessage(messages.viewModeAriaLabel)}
+      value={view}
+      onValueChange={onViewChange}
+    >
+      <SegmentedControlItem value="row">
         <ListIcon />
         <FormattedMessage {...messages.viewModeRow} />
-      </Button>
-      <Button
-        type="button"
-        variant={view === "kanban" ? "default" : "outline"}
-        onClick={() => onViewChange("kanban")}
-      >
-        <KanbanIcon />
-        <FormattedMessage {...messages.viewModeBoard} />
-      </Button>
-    </ButtonGroup>
+      </SegmentedControlItem>
+      {views.includes("kanban") ? (
+        <SegmentedControlItem value="kanban">
+          <KanbanIcon />
+          <FormattedMessage {...messages.viewModeBoard} />
+        </SegmentedControlItem>
+      ) : null}
+      {views.includes("table") ? (
+        <SegmentedControlItem value="table">
+          <TableIcon />
+          <FormattedMessage {...messages.viewModeTable} />
+        </SegmentedControlItem>
+      ) : null}
+    </SegmentedControl>
   );
 }

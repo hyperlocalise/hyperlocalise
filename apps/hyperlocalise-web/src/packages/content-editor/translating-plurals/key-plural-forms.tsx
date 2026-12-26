@@ -13,6 +13,8 @@
  * Version 2.0 or later.
  */
 
+import { insertTagsOnKey } from "@/packages/content-editor/writing-translations/insert-tags-textarea";
+import { switchLetterCaseOnKey } from "@/packages/content-editor/writing-translations/letter-case-textarea";
 import { NoValue } from "@/components/ui/no-value";
 import { contentLang } from "@/lib/i18n/content-language";
 import { MessageText } from "@/packages/strings/showing-messages/message-text";
@@ -24,6 +26,7 @@ import { useIntl, type IntlShape } from "react-intl";
 import { cn } from "@/lib/primitives/cn";
 
 import { pluralExamplesFor } from "@/packages/strings/showing-messages/plural-forms";
+import { ContentEditorChangedSource } from "@/packages/content-editor/working-together/conflict-notice";
 import { ContentEditorPresenceField } from "@/packages/content-editor/working-together/presence-field";
 import { ContentEditorOutsideTaskBadge } from "@/packages/strings/describing-strings/outside-task-badge";
 import { isContentEditorSegmentReadOnly } from "@/packages/strings/describing-strings/read-only";
@@ -116,7 +119,13 @@ export function ContentEditorKeyPluralSourceForms({
         <PluralFormLine key={form.id} side="source" formKey={form.pluralCategory ?? ""}>
           <PluralFormKey>{form.pluralCategory}</PluralFormKey>
           <PluralFormText lang={contentLang(form.sourceLocale)}>
-            <MessageText text={form.sourceText} />
+            <ContentEditorChangedSource
+              segmentId={form.id}
+              sourceLocale={form.sourceLocale}
+              targetLocale={form.targetLocale}
+            >
+              <MessageText text={form.sourceText} />
+            </ContentEditorChangedSource>
           </PluralFormText>
         </PluralFormLine>
       ))}
@@ -137,6 +146,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
     disabled = false,
     framed = false,
     footerActions,
+    notes,
     onFocusForm,
     onFormChange,
   }: {
@@ -147,6 +157,8 @@ export const ContentEditorKeyPluralTargetForms = observer(
     disabled?: boolean;
     framed?: boolean;
     footerActions?: ReactNode;
+    /** As on `ContentEditorPresenceField`. */
+    notes?: "all" | "writers" | "none";
     onFocusForm: (formId: string) => void;
     onFormChange: (formId: string, value: string) => void;
   }) {
@@ -194,6 +206,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
                   <ContentEditorPresenceField
                     segmentIds={[form.id]}
                     targetLocale={locale}
+                    notes={notes}
                     className="min-w-0 flex-1"
                   >
                     <textarea
@@ -215,6 +228,10 @@ export const ContentEditorKeyPluralTargetForms = observer(
                         if (form.id !== focusedFormId) onFocusForm(form.id);
                       }}
                       onChange={(event) => onFormChange(form.id, event.target.value)}
+                      onKeyDown={(event) => {
+                        if (switchLetterCaseOnKey(event, { locale })) return;
+                        insertTagsOnKey(event, form);
+                      }}
                       className={cn(
                         "block field-sizing-content min-h-(--editor-line-height) w-full min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
                         hasError && "outline-destructive",
@@ -250,7 +267,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
                   {[...findingLines].map(([label, categories]) => (
                     <Text tagName="li" key={label} breakBehavior="anywhere" size="inherit">
                       {intl.formatMessage(messages.formFinding, {
-                        form: categories.join(", "),
+                        form: intl.formatList(categories, { type: "unit" }),
                         finding: label,
                       })}
                     </Text>
@@ -395,6 +412,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
       <ContentEditorPresenceField segmentIds={[form.id]} targetLocale={form.targetLocale}>
         <textarea
           id={fieldId}
+          {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
           ref={fieldRef}
           dir="auto"
           lang={contentLang(form.targetLocale)}
@@ -407,6 +425,10 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
           aria-describedby={hasError ? findingsId : undefined}
           onFocus={onFocus}
           onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (switchLetterCaseOnKey(event, { locale: form.targetLocale })) return;
+            insertTagsOnKey(event, form);
+          }}
           className={cn(
             "block field-sizing-content min-h-10 w-full resize-none rounded-lg bg-muted-faint px-3 py-2 text-base [overflow-wrap:anywhere] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
             hasError && form.targetText.trim().length === 0 && "bg-destructive-muted/40",

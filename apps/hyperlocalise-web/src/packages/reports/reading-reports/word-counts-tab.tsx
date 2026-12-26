@@ -15,7 +15,9 @@
 import { NoValue } from "@/components/ui/no-value";
 import { useIntl } from "react-intl";
 
-import { addDays, resolvePeriod } from "@/packages/reports/measuring-work/report-period";
+import { weekDayName } from "@/lib/primitives/week-start/week-start";
+
+import { resolvePeriod } from "@/packages/reports/measuring-work/report-period";
 import {
   BAND_TIER_OF,
   REPORT_STEPS,
@@ -23,23 +25,23 @@ import {
   WORD_COUNT_SPLITS,
   type BandTier,
   type TaskStep,
-  type WordCountInterval,
   type WordTaskStep,
 } from "@/packages/reports/measuring-work/report-units";
 import { MATCH_BUCKETS } from "@/packages/reports/measuring-work/match-bands";
+import { BarChart, type BarChartSeries } from "@/components/ui/bar-chart";
+import { seriesColor, type ChartColor } from "@/components/ui/chart-color";
+import { Language } from "@/components/ui/language";
+import { RankedBars } from "@/components/ui/ranked-bars";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { MatchBandTable, visibleBands } from "@/packages/reports/showing-figures/match-band-table";
 import {
+  barEnd,
   chartDayLabel,
-  ChartLegend,
-  seriesConfig,
-  seriesValues,
+  reportBar,
   spansYears,
-  StackedBarChart,
 } from "@/packages/reports/showing-figures/report-chart";
 import {
   bandLabel,
@@ -79,25 +81,21 @@ const TIER_MESSAGES = {
 } as const satisfies Record<BandTier, unknown>;
 
 /** Band tiers in one hue, the strongest match most prominent; new work, with no match, in grey. */
-const TIER_COLORS: Record<BandTier, string> = {
-  exact: "var(--chart-band-1)",
-  high: "var(--chart-band-2)",
-  fuzzy: "var(--chart-band-3)",
-  low: "var(--chart-band-4)",
-  new: "var(--chart-band-new)",
+const TIER_COLORS: Record<BandTier, ChartColor> = {
+  exact: "band-1",
+  high: "band-2",
+  fuzzy: "band-3",
+  low: "band-4",
+  new: "band-new",
 };
 
-/**
- * Each task step keeps its colour whichever steps a chart shows, so any of them can be
- * neighbours. Four series colours that are apart in every pair, and the grey of "Other" for the
- * other step; teal was left out, too close to green.
- */
-const TASK_STEP_COLORS: Record<WordTaskStep, string> = {
-  translate: "var(--chart-1)",
-  post_edit: "var(--chart-5)",
-  proofread: "var(--chart-2)",
-  other: "var(--muted-foreground)",
-  no_task: "var(--chart-4)",
+/** Each task step keeps its color whichever steps a chart shows. */
+const TASK_STEP_COLORS: Record<WordTaskStep, ChartColor> = {
+  translate: "blue",
+  proofread: "teal",
+  no_task: "purple",
+  post_edit: "pink",
+  other: "grey",
 };
 
 const SPLIT_MESSAGES = {
@@ -122,38 +120,32 @@ function wordTaskStepLabel(intl: Intl, step: WordTaskStep) {
 }
 
 /**
- * The chart's series names and colours: projects and languages by rank, "Other" in grey; band
- * tiers and task steps in colours of their own.
+ * The chart's series: projects and languages by rank, "Other" in grey; band tiers and task steps in
+ * colors of their own.
  */
-function volumeConfig(intl: Intl, data: WordSeriesReport) {
-  if (data.split === "project" || data.split === "language")
-    return seriesConfig(
-      data.groups.map((group) => ({
-        label: group.other
-          ? intl.formatMessage(messages.otherSeries)
-          : (group.name ?? group.key ?? ""),
-        other: group.other,
-      })),
-    );
-  return Object.fromEntries(
-    data.groups.map((group, index) => {
-      if (data.split === "band") {
-        const tier = group.key as BandTier;
-        const entry = { label: intl.formatMessage(TIER_MESSAGES[tier]), color: TIER_COLORS[tier] };
-        return [`s${index}`, entry];
-      }
+function volumeSeries(intl: Intl, data: WordSeriesReport): BarChartSeries[] {
+  return data.groups.map((group, index) => {
+    const key = group.key ?? `${index}`;
+    if (data.split === "band") {
+      const tier = group.key as BandTier;
+      return { key, label: intl.formatMessage(TIER_MESSAGES[tier]), color: TIER_COLORS[tier] };
+    }
+    if (data.split === "task_step") {
       const step = group.key as WordTaskStep;
-      return [`s${index}`, { label: wordTaskStepLabel(intl, step), color: TASK_STEP_COLORS[step] }];
-    }),
-  );
-}
-
-/** The last day a bar starting on `start` covers. */
-function barEnd(start: string, per: WordCountInterval) {
-  if (per === "day") return start;
-  if (per === "week") return addDays(start, 6);
-  const [year, month] = start.split("-").map(Number) as [number, number];
-  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+      return { key, label: wordTaskStepLabel(intl, step), color: TASK_STEP_COLORS[step] };
+    }
+    if (group.other)
+      return { key: "other", label: intl.formatMessage(messages.otherSeries), color: "grey" };
+    return {
+      key,
+      label: group.name ?? group.key ?? "",
+      display:
+        data.split === "language" && group.key ? (
+          <Language locale={group.key} show="name" />
+        ) : undefined,
+      color: seriesColor(index),
+    };
+  });
 }
 
 /**
@@ -181,13 +173,11 @@ function chartDetail(intl: Intl, data: WordSeriesReport) {
       : null,
     intl.formatMessage(
       { day: messages.chartDays, week: messages.chartWeeks, month: messages.chartMonths }[data.per],
+      { weekday: weekDayName(intl, data.period.weekStart ?? "monday") },
     ),
     partial ? intl.formatMessage(messages.chartPartial) : null,
   ]);
 }
-
-/** Bars no wider than this, so a few months do not fill the chart. */
-const MAX_BAR_WIDTH = 48;
 
 /** Units each day, week or month, split as chosen, with its own switches for both. */
 function VolumeChart({
@@ -203,7 +193,6 @@ function VolumeChart({
   const data = series.data;
   // Nothing in the period under any split: the table says so on its own.
   if (data && data.groups.length === 0) return null;
-  const config = data ? volumeConfig(intl, data) : {};
   // The chosen bar length, else the period's own, worked out as the server does, so the switch
   // shows the new choice while the chart for it loads.
   const per =
@@ -237,34 +226,23 @@ function VolumeChart({
             }))}
             onChange={(option) => onChange({ per: option })}
           />
-          <ChartLegend config={config} />
         </>
       }
     >
-      <ReportSectionState query={series} skeletonHeight={56}>
+      <ReportSectionState query={series} chart>
         {(shown) => {
           // A first week or month can start in the year before the period does.
           const withYear = spansYears({
             from: shown.points[0]?.start ?? shown.period.from,
             to: shown.period.to,
           });
-          const label = (start: string) =>
-            chartDayLabel(intl, start, {
-              weekly: shown.per === "week",
-              monthly: shown.per === "month",
-              withYear,
-            });
-          const totals = shown.groups.map((_, index) =>
+          const entries = volumeSeries(intl, shown);
+          const totals = entries.map((_, index) =>
             shown.points.reduce((sum, point) => sum + (point.units[index] ?? 0), 0),
           );
           return (
-            <StackedBarChart
-              config={config}
-              rows={shown.points.map((point) => ({
-                label: label(point.start),
-                ...seriesValues(point.units),
-              }))}
-              summary={intl.formatMessage(messages.chartSummary, {
+            <BarChart
+              label={intl.formatMessage(messages.chartSummary, {
                 unit: unitLabel(intl, shown.unit),
                 from: chartDayLabel(intl, shown.period.from, { withYear }),
                 to: chartDayLabel(intl, shown.period.to, { withYear }),
@@ -273,7 +251,7 @@ function VolumeChart({
                   totals.reduce((sum, value) => sum + value, 0),
                 ),
                 parts: intl.formatList(
-                  Object.values(config).map((entry, index) =>
+                  entries.map((entry, index) =>
                     intl.formatMessage(messages.chartSummaryPart, {
                       name: entry.label,
                       count: formatCount(intl, totals[index] ?? 0),
@@ -281,8 +259,18 @@ function VolumeChart({
                   ),
                 ),
               })}
+              legend
+              series={entries}
+              rows={shown.points.map((point) => ({
+                ...reportBar(intl, point.start, {
+                  per: shown.per,
+                  period: shown.period,
+                  today: view.today,
+                  withYear,
+                }),
+                values: point.units,
+              }))}
               formatValue={(value) => formatCount(intl, value)}
-              maxBarSize={MAX_BAR_WIDTH}
             />
           );
         }}
@@ -291,57 +279,34 @@ function VolumeChart({
   );
 }
 
-/** The narrowest a band's bar is drawn, in percent, so a band with a little still shows. */
-const MIN_BAND_PERCENT = 0.5;
-
 /**
- * Each match band's units and share of the table's total, each bar in the colour of its tier,
- * as the chart split by match band draws it.
+ * Each match band's units and share of the table's total, each bar in the color of its tier, as the
+ * chart split by match band draws it.
  */
 function BandSummary({ data }: { data: WordCountsReport }) {
   const intl = useIntl();
   const bands = MATCH_BUCKETS.filter((bucket) => (data.bandTotals[bucket] ?? 0) > 0);
   if (bands.length === 0) return null;
+  const title = intl.formatMessage(messages.bandsTitle);
   return (
     <ReportSection
-      title={intl.formatMessage(messages.bandsTitle)}
+      title={title}
       description={intl.formatMessage(messages.bandsDetail, { unit: unitLabel(intl, data.unit) })}
     >
-      {/* One grid, so every bar starts and ends at the same place and the figures fit. */}
-      <ul className="grid grid-cols-[7rem_1fr_auto] gap-x-3 gap-y-2">
-        {bands.map((bucket) => {
+      <RankedBars
+        label={title}
+        rows={bands.map((bucket) => {
           const count = data.bandTotals[bucket] ?? 0;
-          const share = count / data.total;
-          const name = bandLabel(intl, bucket);
-          return (
-            <li key={bucket} className="col-span-3 grid grid-cols-subgrid items-center text-sm">
-              <VisuallyHidden>
-                {intl.formatMessage(messages.bandShare, {
-                  band: name,
-                  count: formatCount(intl, count),
-                  share: formatShare(intl, share),
-                })}
-              </VisuallyHidden>
-              <Text tagName="span" lineClamp={1} tone="subtle" size="inherit" aria-hidden>
-                {name}
-              </Text>
-              {/* No track behind the bar: the lightest tiers and New would fade into it. */}
-              <Text tagName="span" size="inherit" aria-hidden>
-                <span
-                  className="block h-2 rounded-full"
-                  style={{
-                    width: `${Math.max(share * 100, MIN_BAND_PERCENT)}%`,
-                    background: TIER_COLORS[BAND_TIER_OF[bucket]],
-                  }}
-                />
-              </Text>
-              <Text tagName="span" alignment="end" numeric="tabular" size="inherit" aria-hidden>
-                {formatCount(intl, count)} · {formatShare(intl, share)}
-              </Text>
-            </li>
-          );
+          return {
+            key: bucket,
+            label: bandLabel(intl, bucket),
+            value: count,
+            valueLabel: formatCount(intl, count),
+            detail: formatShare(intl, count / data.total),
+            color: TIER_COLORS[BAND_TIER_OF[bucket]],
+          };
         })}
-      </ul>
+      />
     </ReportSection>
   );
 }

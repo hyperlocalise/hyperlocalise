@@ -87,7 +87,7 @@ function MailchimpContentGroup({
     <Box paddingY="0.5u">
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-2 py-1.5 text-start text-sm font-medium hover:bg-accent-muted"
+        className="flex w-full items-center gap-2 px-2 py-1.5 text-start text-sm font-medium pointer-coarse:min-h-11 hover:bg-accent-muted"
         onClick={() => setOpen((value) => !value)}
         disabled={!connected}
       >
@@ -149,7 +149,7 @@ function MailchimpContentGroup({
                 }
               >
                 <Checkbox checked={false} disabled aria-label={resource.name} />
-                <FileIcon className={cn(TREE_ICON_CLASS, "opacity-50")} />
+                <FileIcon className={cn(TREE_ICON_CLASS, "text-subtle-foreground")} />
                 <Text tagName="span" minWidth="0" size="small">
                   <Text tagName="span" display="block" lineClamp={1} size="inherit">
                     {resource.name}

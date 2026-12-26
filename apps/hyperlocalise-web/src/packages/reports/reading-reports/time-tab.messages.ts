@@ -26,9 +26,9 @@ export const timeTabMessages = defineMessages({
     description: "Time card: how many people logged time",
   },
   acrossTasks: {
-    id: "EerPW4bY0Q",
-    defaultMessage: "{count, plural, one {Across # task} other {Across # tasks}}",
-    description: "Detail under the people card: how many tasks the time was logged on",
+    id: "3+dB7t9KWG",
+    defaultMessage: "{count, plural, one {Across # job} other {Across # jobs}}",
+    description: "Detail under the people card: how many jobs the time was logged on",
   },
   automatedTime: {
     id: "0qOhoeNpmX",
@@ -41,10 +41,10 @@ export const timeTabMessages = defineMessages({
     description: "Detail under the automated time card",
   },
   automatedFiltersNote: {
-    id: "/6jKEFW2XW",
+    id: "0iQ8fkWkML",
     defaultMessage:
-      "Automated run time follows the dates and project only, not the task or language chosen.",
-    description: "Note on the automated time card while a task or language filter is set",
+      "Automated run time follows the dates and project only, not the job or language chosen.",
+    description: "Note on the automated time card while a job or language filter is set",
   },
   logTime: {
     id: "H3ZP4+H6tz",
@@ -52,15 +52,15 @@ export const timeTabMessages = defineMessages({
     description: "Button that opens the dialog for logging time",
   },
   taskStepColumn: {
-    id: "H8b4xXgp3t",
-    defaultMessage: "Task step",
-    description: "Column heading: what the task is for (translate, post-edit or proofread)",
+    id: "XgdPz28kUf",
+    defaultMessage: "Job step",
+    description: "Column heading: what the job is for (translate, post-edit or proofread)",
   },
   costedAsColumn: {
-    id: "qQFR1rP98w",
+    id: "Ha6BP/uMb2",
     defaultMessage: "Costed as",
     description:
-      "Column heading: the step the logged time is priced as, translation or review, beside the task's own step",
+      "Column heading: the step the logged time is priced as, translation or review, beside the job's own step",
   },
   timeColumn: {
     id: "AJN5fd5AW+",
@@ -73,13 +73,13 @@ export const timeTabMessages = defineMessages({
     description: "Column heading: how many people logged time",
   },
   deletedTask: {
-    id: "ij6kzC+n43",
-    defaultMessage: "Deleted task",
-    description: "A task that no longer exists",
+    id: "HmDmqdaU3G",
+    defaultMessage: "Deleted job",
+    description: "A job that no longer exists",
   },
   tableLabel: {
-    id: "1rHVQY/CHQ",
-    defaultMessage: "Time logged by task",
+    id: "waQdVj1N2F",
+    defaultMessage: "Time logged by job",
     description: "Accessible name of the logged time table",
   },
   noTime: {

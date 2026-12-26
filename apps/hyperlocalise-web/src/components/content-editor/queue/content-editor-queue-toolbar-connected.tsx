@@ -24,6 +24,7 @@ import {
   ViewToolbarExtensionControls,
 } from "@/components/ui/view-toolbar-connected";
 
+import { getCatShortcutHotkey } from "@/packages/content-editor/using-shortcuts/keyboard-shortcuts";
 import type { CatBilingualImportHandler } from "@/packages/content-editor/importing-and-exporting/bilingual-import";
 import type { ContentEditorFindReplaceHandlers } from "@/packages/content-editor/replacing-text/find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
@@ -284,7 +285,10 @@ export const ContentEditorQueueToolbarConnected = observer(
             onOpen={openSavedView}
           />
         ) : null}
-        <ViewToolbarExtensionActiveFilters store={store.viewToolbar} />
+        <ViewToolbarExtensionActiveFilters
+          store={store.viewToolbar}
+          clearKeys={getCatShortcutHotkey("clearFilters")}
+        />
       </>
     );
 

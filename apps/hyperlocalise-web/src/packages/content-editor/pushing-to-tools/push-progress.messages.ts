@@ -97,8 +97,8 @@ export const contentEditorPushProgressMessages = defineMessages({
     description: "State of an item in a push dialog whose last push went wrong",
   },
   moreLocales: {
-    defaultMessage: "Show {count, plural, one {# more locale} other {# more locales}}",
-    id: "NTwZ+7guRe",
+    defaultMessage: "Show {count, plural, one {# more language} other {# more languages}}",
+    id: "WTTZ5OFRhv",
     description: "Button under the first locales of an item in a push dialog",
   },
   nothingSelected: {
@@ -107,8 +107,8 @@ export const contentEditorPushProgressMessages = defineMessages({
     description: "Beside the buttons of a push dialog while nothing is selected",
   },
   selectedLocales: {
-    defaultMessage: "Pushes approved text in {count, plural, one {# locale} other {# locales}}",
-    id: "oGFZ1Zq1DR",
+    defaultMessage: "Pushes approved text in {count, plural, one {# language} other {# languages}}",
+    id: "bTjDcQtwzB",
     description: "Beside the buttons of a push dialog: what will happen",
   },
 });

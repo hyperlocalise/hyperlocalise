@@ -252,7 +252,7 @@ export const WorstCase: Story = {
     await userEvent.click(inbox.getByRole("radio", { name: /^Other/ }));
     const other = inbox.getAllByRole("listitem");
     await expect(waiting.length + other.length).toBe(WORST_CASE.length);
-    await expect(inbox.getByRole("link", { name: "Your task" })).toBeInTheDocument();
+    await expect(inbox.getByRole("link", { name: "Your job" })).toBeInTheDocument();
     await fits(other);
   },
 };
@@ -289,7 +289,7 @@ export const Nothing: Story = {
   parameters: { msw: { handlers: inboxHandlers([]) } },
   play: async ({ canvas }) => {
     const inbox = await openInbox(canvas, "Inbox");
-    await expect(await inbox.findByText("No updates about your tasks yet")).toBeInTheDocument();
+    await expect(await inbox.findByText("No updates about your jobs yet")).toBeInTheDocument();
   },
 };
 
@@ -307,6 +307,6 @@ export const LoadFailed: Story = {
   play: async ({ canvas }) => {
     const inbox = await openInbox(canvas, "Inbox");
     await expect(await inbox.findByText("Couldn't load your updates.")).toBeInTheDocument();
-    await expect(inbox.queryByText("No updates about your tasks yet")).not.toBeInTheDocument();
+    await expect(inbox.queryByText("No updates about your jobs yet")).not.toBeInTheDocument();
   },
 };
