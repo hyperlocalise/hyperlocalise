@@ -235,7 +235,12 @@ export function IssueSheetPageContent({
               }),
             );
           }}
-          empty={<IssueListEmpty isFiltered={isIssueListFiltered(state)} />}
+          empty={
+            <IssueListEmpty
+              isFiltered={isIssueListFiltered(state)}
+              locales={projectQuery.data?.targetLocales ?? []}
+            />
+          }
           error={<FormattedMessage {...messages.loadIssuesError} />}
         />
 

@@ -378,11 +378,13 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
   | A sketch of the product | This is how it works | The first visit to a feature, What's new, product pages | A feature people already use |
 
   The face on a button is an icon and doesn't count as the picture of the screen. A color gradient is a background: it can sit behind a sketch and means nothing alone. In a sketch the unicorn plays the agent, so it may move once.
+  A place always names its craft and country, such as "Inspired by woodblock prints, Japan". [`WORKSPACE_SETUP_SCENES`](apps/hyperlocalise-web/src/components/workspace-setup/workspace-setup-layout.tsx) keeps the picture and its credit together.
   Why: people learn what a picture means only when it always means the same, and a picture without a job is in the way of the work.
   <!-- 2026-12-26: "What about the design language for including iris the unicorn and illustrations", then chose "A. Rules, fixes and project letters" (HL-2513) -->
 
 - **The unicorn has two drawings: the face from 14 to 32px ([`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx)), and the whole body from 40px. It is never recolored, cropped or drawn again. It stays calm: the object beside it is empty, unplugged or asleep, and the unicorn never cries, panics, says sorry or speaks an error.**
-  A new object for [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx) comes from translation work and stands on the left. It has a plum line of 2.2, flat fills in the unicorn's colors and a soft shadow, holds no words, and reads on white and on dark. Look through the scenes we have first.
+  A new object for [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx) comes from translation work and stands on the left. It has a plum line of 2.2, flat fills in the unicorn's colors and a soft shadow, holds no words, only single letters, and reads on white and on dark. Look through the scenes we have first.
+  A page about one project passes its languages to `EmptyScene` as `locales`, so the bubble shows a letter people know the language by, or its own question mark. Several languages take turns, one a day. A new letter goes in [`language-letters.ts`](apps/hyperlocalise-web/src/lib/i18n/language-letters.ts), once someone who reads the language has checked it.
   Why: the whole body is a smudge at 20px, and several unicorns look like several products.
   Lint: `hyperlocalise/one-unicorn`. [`empty-scene.test.tsx`](apps/hyperlocalise-web/src/components/ui/empty-scene.test.tsx) checks the colors and the line of every scene.
   <!-- 2026-12-26: same request and choice; four drawings of the unicorn were in use -->

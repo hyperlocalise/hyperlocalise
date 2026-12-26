@@ -20,7 +20,14 @@ import { EmptyScene } from "@/components/ui/empty-scene";
 import { issueListEmptyMessages as messages } from "./issue-list-empty.messages";
 
 /** What a queries list shows without rows: no open queries at all, or none that match. */
-export function IssueListEmpty({ isFiltered }: { isFiltered: boolean }) {
+export function IssueListEmpty({
+  isFiltered,
+  locales,
+}: {
+  isFiltered: boolean;
+  /** The languages of the work, for the question mark in the picture. */
+  locales?: readonly string[];
+}) {
   if (isFiltered) {
     return (
       <Empty size="compact">
@@ -33,7 +40,7 @@ export function IssueListEmpty({ isFiltered }: { isFiltered: boolean }) {
   return (
     <Empty size="compact">
       <EmptyHeader>
-        <EmptyScene scene="question" />
+        <EmptyScene scene="question" locales={locales} />
         <EmptyTitle>
           <FormattedMessage {...messages.title} />
         </EmptyTitle>
