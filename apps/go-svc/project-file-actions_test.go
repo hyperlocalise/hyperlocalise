@@ -336,7 +336,7 @@ func TestUseTranslationAsSource(t *testing.T) {
 			require.Equal(t, len(pool.steps), pool.n)
 			require.Equal(t, "translation_as_source_build", (*calls)[0]["action"])
 			if tc.fails != "" {
-				requireProjectFailure(t, err, http.StatusBadRequest, tc.fails)
+				requireProjectFailure(t, err, http.StatusConflict, tc.fails)
 				require.Len(t, *calls, 1, "a refused file is never read")
 			} else {
 				require.NoError(t, err)
