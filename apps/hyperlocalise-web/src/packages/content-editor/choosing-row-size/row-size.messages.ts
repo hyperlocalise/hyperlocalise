@@ -65,6 +65,12 @@ export const contentEditorRowSizeMessages = defineMessages({
     description:
       "Toggle in the content editor view menu: show a small screenshot of where each string appears in the grid",
   },
+  nearbyStrings: {
+    defaultMessage: "Nearby strings",
+    id: "UXJjwZk/LD",
+    description:
+      "Toggle in the content editor view menu: while the list is filtered, show the strings that come just before and after each string in its file",
+  },
   textSize: {
     defaultMessage: "Text size",
     id: "BKVKqK5kny",

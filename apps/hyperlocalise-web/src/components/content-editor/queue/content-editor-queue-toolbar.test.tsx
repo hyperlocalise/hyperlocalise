@@ -105,6 +105,36 @@ describe("ContentEditorQueueToolbar", () => {
     expect(onQueueSortChange).toHaveBeenCalledWith("untranslated_first");
   });
 
+  it("clears the filters with a shortcut, also while typing, and keeps the task", async () => {
+    const user = userEvent.setup();
+    const onQueueFilterChange = vi.fn();
+    const onQueueAdvancedChange = vi.fn();
+    const toolbar = (queueFilter: "all" | "needs_review", advanced: { visibility?: "hidden" }) => (
+      <>
+        <textarea aria-label="Translation" />
+        <ContentEditorQueueToolbar
+          queueFilter={queueFilter}
+          onQueueFilterChange={onQueueFilterChange}
+          queueAdvanced={{ jobId: "job-1", ...advanced }}
+          onQueueAdvancedChange={onQueueAdvancedChange}
+        />
+      </>
+    );
+    const { rerender } = renderWithContentEditorProviders(
+      toolbar("needs_review", { visibility: "hidden" }),
+    );
+
+    await user.click(screen.getByRole("textbox", { name: "Translation" }));
+    await user.keyboard("{Alt>}{Shift>}F{/Shift}{/Alt}");
+    expect(onQueueFilterChange).toHaveBeenCalledExactlyOnceWith("all");
+    expect(onQueueAdvancedChange).toHaveBeenCalledExactlyOnceWith({ jobId: "job-1" });
+
+    // Without a filter there is nothing to clear.
+    rerender(toolbar("all", {}));
+    await user.keyboard("{Alt>}{Shift>}F{/Shift}{/Alt}");
+    expect(onQueueFilterChange).toHaveBeenCalledOnce();
+  });
+
   it("looks for whole words, and keeps the rest of the filters", async () => {
     const user = userEvent.setup();
     const onQueueAdvancedChange = vi.fn();

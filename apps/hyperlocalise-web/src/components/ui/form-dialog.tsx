@@ -399,6 +399,9 @@ export function FormDialogName({
 }: FormDialogTextProps & {
   /** Selects the name on focus, so that typing replaces it. Use it to rename something. */
   selectText?: boolean;
+  /** The locale of a name in another language, so that it reads in its direction. */
+  lang?: string;
+  dir?: "ltr" | "rtl";
 }) {
   return (
     <Field density="compact">

@@ -179,6 +179,12 @@ export const ContentEditorLayoutDisplayExtension = observer(
                   checked: store.ui.showScreenshotColumn,
                   onCheckedChange: (checked: boolean) => store.ui.setShowScreenshotColumn(checked),
                 },
+                {
+                  id: "nearby-strings",
+                  label: label(rowSizeMessages.nearbyStrings),
+                  checked: store.ui.showNearbyStrings,
+                  onCheckedChange: (checked: boolean) => store.ui.setShowNearbyStrings(checked),
+                },
               ]
             : []),
           {

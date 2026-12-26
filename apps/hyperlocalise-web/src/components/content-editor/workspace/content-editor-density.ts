@@ -54,6 +54,12 @@ export const CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY = "content-editor-tm-mat
 export const CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY = "content-editor-screenshot-column:v1";
 
 /**
+ * This browser's choice to show the strings before and after each string of a filtered list. Off by
+ * default.
+ */
+export const CONTENT_EDITOR_NEARBY_STRINGS_STORAGE_KEY = "content-editor-nearby-strings:v1";
+
+/**
  * Where the "try Compact rows" card was remembered before the guidance store
  * (`density_prompt`), which still counts it as seen.
  */
@@ -121,6 +127,14 @@ export function readContentEditorScreenshotColumn(): boolean {
 
 export function writeContentEditorScreenshotColumn(show: boolean) {
   writeBrowserLocalStorageItem(CONTENT_EDITOR_SCREENSHOT_COLUMN_STORAGE_KEY, String(show));
+}
+
+export function readContentEditorNearbyStrings(): boolean {
+  return readBrowserLocalStorageItem(CONTENT_EDITOR_NEARBY_STRINGS_STORAGE_KEY) === "true";
+}
+
+export function writeContentEditorNearbyStrings(show: boolean) {
+  writeBrowserLocalStorageItem(CONTENT_EDITOR_NEARBY_STRINGS_STORAGE_KEY, String(show));
 }
 
 /** This browser's choice to mark ordinary spaces and line breaks in the texts. Off by default. */
