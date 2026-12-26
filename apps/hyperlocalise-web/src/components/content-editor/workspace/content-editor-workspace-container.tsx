@@ -60,7 +60,10 @@ import {
 } from "./content-editor-workspace-context";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
 import type { ContentEditorPageNavigationGuardRef } from "./content-editor-page-navigation-guard";
-import { ContentEditorRowPreferencesSync } from "./content-editor-row-preferences";
+import {
+  ContentEditorRowPreferencesSync,
+  ContentEditorTextSizeShortcuts,
+} from "./content-editor-row-preferences";
 import { ContentEditorFirstStrings } from "./content-editor-first-strings";
 import { ContentEditorTipsSync } from "./content-editor-tips-sync";
 import {
@@ -334,6 +337,7 @@ const ContentEditorWorkspaceContainerObserver = observer(
       <>
         <ContentEditorChatDockPageContextBridge projectId={lazySegment?.projectId} />
         <ContentEditorRowPreferencesSync />
+        <ContentEditorTextSizeShortcuts />
         <ContentEditorTipsSync />
         <ContentEditorFirstStrings />
         {onPageLimitChange ? (

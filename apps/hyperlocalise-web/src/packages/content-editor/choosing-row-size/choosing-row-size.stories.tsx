@@ -22,6 +22,8 @@ const meta = {
   args: {
     rowSize: "comfortable",
     onRowSizeChange: fn(),
+    textSize: 100,
+    onTextSizeChange: fn(),
     oneLine: false,
     onOneLineChange: fn(),
     matchColumn: { shown: true, onChange: fn() },
@@ -38,6 +40,19 @@ export const Default: Story = {
     await waitFor(() => expect(compact).toBeVisible());
     await userEvent.click(compact);
     await expect(args.onRowSizeChange).toHaveBeenCalledWith("compact");
+  },
+};
+
+/** The menu stays open, so people can try sizes. */
+export const LargerText: Story = {
+  args: { textSize: 125 },
+  play: async ({ canvas, args }) => {
+    await userEvent.click(canvas.getByRole("button"));
+    const size = await screen.findByRole("menuitemradio", { name: "150%" });
+    await waitFor(() => expect(size).toBeVisible());
+    await userEvent.click(size);
+    await expect(args.onTextSizeChange).toHaveBeenCalledWith(150);
+    await expect(size).toBeVisible();
   },
 };
 

@@ -264,7 +264,8 @@ export const ContentEditorMultilingualCell = observer(function ContentEditorMult
       <VisuallyHidden>{label}</VisuallyHidden>{" "}
       <ContentEditorMultilingualStatusIcon
         status={status}
-        className="col-start-1 row-start-2 mt-0.5"
+        // In the middle of the first line, at every text size.
+        className="col-start-1 row-start-2 mt-[calc(0.625rem*var(--editor-text-scale,1)-0.5rem)]"
       />
       {text ? (
         <Tooltip whenTruncated>
@@ -274,7 +275,7 @@ export const ContentEditorMultilingualCell = observer(function ContentEditorMult
                 dir="auto"
                 lang={contentLang(locale)}
                 className={cn(
-                  "col-start-2 row-start-2 min-w-0 self-start whitespace-pre-wrap break-words",
+                  "col-start-2 row-start-2 min-w-0 self-start text-sm whitespace-pre-wrap break-words",
                   lines === 2 ? "line-clamp-2" : "line-clamp-1",
                 )}
               />

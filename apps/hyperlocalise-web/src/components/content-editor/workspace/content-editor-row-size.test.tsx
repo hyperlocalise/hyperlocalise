@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -20,17 +20,22 @@ import { createContentEditorWorkspaceState } from "@/components/content-editor/s
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import type { UserPreferences } from "@/lib/user-preferences/user-preferences";
 
+import { ContentEditorViewMenu } from "@/components/content-editor/queue/content-editor-view-menu";
+
 import { ContentEditorDensityPrompt } from "./content-editor-density-prompt";
-import { ContentEditorRowPreferencesSync } from "./content-editor-row-preferences";
+import {
+  ContentEditorRowPreferencesSync,
+  ContentEditorTextSizeShortcuts,
+} from "./content-editor-row-preferences";
 import { ContentEditorRowSizeMenu } from "./content-editor-row-size-menu";
 import { ContentEditorWorkspaceContext } from "./content-editor-workspace-context";
 import { createCatWorkspace } from "./content-editor-workspace-orchestrator";
 
 const account = vi.hoisted(() => ({
   isLoading: false,
-  preferences: { editorDensity: "comfortable", editorOneLine: false } as Pick<
+  preferences: { editorDensity: "comfortable", editorOneLine: false, editorTextSize: 100 } as Pick<
     UserPreferences,
-    "editorDensity" | "editorOneLine"
+    "editorDensity" | "editorOneLine" | "editorTextSize"
   >,
   update: vi.fn(),
 }));
@@ -58,12 +63,16 @@ describe("content editor row size", () => {
     // The browser's copy of a Comfortable account.
     window.localStorage.setItem("content-editor-density:v1", "comfortable");
     account.isLoading = false;
-    account.preferences = { editorDensity: "comfortable", editorOneLine: false };
+    account.preferences = {
+      editorDensity: "comfortable",
+      editorOneLine: false,
+      editorTextSize: 100,
+    };
     account.update = vi.fn().mockResolvedValue(undefined);
   });
 
   it("follows the account's settings once they load", () => {
-    account.preferences = { editorDensity: "compact", editorOneLine: true };
+    account.preferences = { editorDensity: "compact", editorOneLine: true, editorTextSize: 100 };
     const { workspace } = renderWithWorkspace(<ContentEditorRowPreferencesSync />);
 
     expect(workspace.ui.density).toBe("compact");
@@ -93,6 +102,88 @@ describe("content editor row size", () => {
 
     expect(workspace.ui.oneLine).toBe(true);
     expect(account.update).toHaveBeenCalledWith({ editorOneLine: true });
+  });
+
+  it("follows the account's text size", () => {
+    account.preferences = { ...account.preferences, editorTextSize: 150 };
+    const { workspace } = renderWithWorkspace(<ContentEditorRowPreferencesSync />);
+
+    expect(workspace.ui.textSize).toBe(150);
+  });
+
+  it("changes the text size from the Row size menu and saves it to the account", async () => {
+    const user = userEvent.setup();
+    const { workspace } = renderWithWorkspace(<ContentEditorRowSizeMenu />);
+
+    await user.click(screen.getByRole("button", { name: "Row size" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "125%" }));
+
+    expect(workspace.ui.textSize).toBe(125);
+    expect(account.update).toHaveBeenCalledWith({ editorTextSize: 125 });
+  });
+
+  it("steps the text size in the View menu, which stays open", async () => {
+    const user = userEvent.setup();
+    const { workspace } = renderWithWorkspace(<ContentEditorViewMenu />);
+    act(() => workspace.layout.setHostMounted(true));
+
+    await user.click(screen.getByRole("button", { name: "View options" }));
+    const stepper = within(await screen.findByRole("group", { name: "Text size" }));
+    expect(stepper.getByRole("button", { name: "Smaller text" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await user.click(stepper.getByRole("button", { name: "Larger text" }));
+    await user.click(stepper.getByRole("button", { name: "Larger text" }));
+    expect(workspace.ui.textSize).toBe(125);
+    expect(account.update).toHaveBeenLastCalledWith({ editorTextSize: 125 });
+
+    await user.click(stepper.getByRole("button", { name: "Reset text size, now 125%" }));
+    expect(workspace.ui.textSize).toBe(100);
+    expect(account.update).toHaveBeenLastCalledWith({ editorTextSize: 100 });
+  });
+
+  it.each([
+    { keyboard: "US", larger: [">", "Period"], smaller: ["<", "Comma"] },
+    { keyboard: "German", larger: [":", "Period"], smaller: [";", "Comma"] },
+    { keyboard: "French", larger: [".", "Comma"], smaller: ["<", "Comma"] },
+  ] as const)(
+    "steps the text size from a $keyboard keyboard while typing, up to 200%",
+    ({ larger, smaller }) => {
+      const { workspace } = renderWithWorkspace(
+        <>
+          <textarea />
+          <ContentEditorTextSizeShortcuts />
+        </>,
+      );
+      const field = screen.getByRole("textbox");
+      const press = ([key, code]: readonly [string, string]) =>
+        fireEvent.keyDown(field, { key, code, ctrlKey: true, shiftKey: true });
+
+      press(larger);
+      expect(workspace.ui.textSize).toBe(110);
+      expect(account.update).toHaveBeenLastCalledWith({ editorTextSize: 110 });
+      expect(screen.getByRole("status")).toHaveTextContent("Text size 110%");
+      press(smaller);
+      press(smaller);
+      expect(workspace.ui.textSize).toBe(100);
+
+      for (let step = 0; step < 7; step++) press(larger);
+      expect(workspace.ui.textSize).toBe(200);
+      expect(account.update).toHaveBeenCalledTimes(7);
+    },
+  );
+
+  it("leaves the browser's zoom and a US keyboard's semicolon alone", () => {
+    const { workspace } = renderWithWorkspace(<ContentEditorTextSizeShortcuts />);
+
+    for (const [key, code] of [
+      ["+", "Equal"],
+      [":", "Semicolon"],
+    ]) {
+      fireEvent.keyDown(document.body, { key, code, ctrlKey: true, shiftKey: true });
+    }
+    expect(workspace.ui.textSize).toBe(100);
   });
 
   it("does not save to the account before it loads", async () => {
@@ -140,13 +231,17 @@ describe("content editor row size", () => {
   });
 
   it("does not show to accounts already on Compact or still loading", () => {
-    account.preferences = { editorDensity: "compact", editorOneLine: false };
+    account.preferences = { editorDensity: "compact", editorOneLine: false, editorTextSize: 100 };
     const { unmount } = renderWithWorkspace(<ContentEditorDensityPrompt />);
     expect(screen.queryByRole("button", { name: "Try it" })).not.toBeInTheDocument();
     unmount();
 
     account.isLoading = true;
-    account.preferences = { editorDensity: "comfortable", editorOneLine: false };
+    account.preferences = {
+      editorDensity: "comfortable",
+      editorOneLine: false,
+      editorTextSize: 100,
+    };
     renderWithWorkspace(<ContentEditorDensityPrompt />);
     expect(screen.queryByRole("button", { name: "Try it" })).not.toBeInTheDocument();
   });

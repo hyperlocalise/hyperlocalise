@@ -157,6 +157,7 @@ export const ViewToolbarExtensionDisplayMenu = observer(function ViewToolbarExte
       }
       propertiesLabel={store.displayPropertiesLabel ?? undefined}
       selects={store.displaySelects}
+      steppers={store.displaySteppers}
       actions={store.displayActions}
       active={store.displayActive}
       triggerProps={triggerProps}

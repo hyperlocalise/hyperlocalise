@@ -33,6 +33,10 @@ import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "@/packages/content-editor/a
 import { contentEditorLayoutMessages as messages } from "@/packages/content-editor/arranging-panels/layout.messages";
 import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";
 import { contentEditorRowSizeMessages as rowSizeMessages } from "@/packages/content-editor/choosing-row-size/row-size.messages";
+import {
+  DEFAULT_CONTENT_EDITOR_TEXT_SIZE,
+  nextContentEditorTextSize,
+} from "@/packages/content-editor/choosing-row-size/text-size";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
 import { CONTENT_EDITOR_TIPS } from "./store/content-editor-guidance-store";
 import {
@@ -82,7 +86,7 @@ export const ContentEditorLayoutDisplayExtension = observer(
     const intl = useIntl();
     const store = useContentEditorWorkspace();
     const { presets, applyPreset } = useContentEditorLayoutPresets();
-    const { setDensity, setOneLine } = useContentEditorRowPreferenceActions();
+    const { setDensity, setOneLine, setTextSize } = useContentEditorRowPreferenceActions();
 
     const extension = useMemo<ViewToolbarExtension>(() => {
       const layout = store.layout;
@@ -120,6 +124,28 @@ export const ContentEditorLayoutDisplayExtension = observer(
             },
           },
         ],
+        displaySteppers: () => {
+          const { textSize } = store.ui;
+          const smaller = nextContentEditorTextSize(textSize, "smaller");
+          const larger = nextContentEditorTextSize(textSize, "larger");
+          const size = textSize / 100;
+          return [
+            {
+              id: "text-size",
+              label: label(rowSizeMessages.textSize),
+              value: intl.formatNumber(size, { style: "percent" }),
+              decreaseLabel: label(rowSizeMessages.smallerText),
+              increaseLabel: label(rowSizeMessages.largerText),
+              resetLabel: intl.formatMessage(rowSizeMessages.resetTextSize, { size }),
+              onDecrease: smaller === null ? undefined : () => setTextSize(smaller),
+              onIncrease: larger === null ? undefined : () => setTextSize(larger),
+              onReset:
+                textSize === DEFAULT_CONTENT_EDITOR_TEXT_SIZE
+                  ? undefined
+                  : () => setTextSize(DEFAULT_CONTENT_EDITOR_TEXT_SIZE),
+            },
+          ];
+        },
         displayToggles: () => [
           {
             id: "one-line",
@@ -217,7 +243,7 @@ export const ContentEditorLayoutDisplayExtension = observer(
           },
         ],
       };
-    }, [applyPreset, intl, presets, setDensity, setOneLine, store]);
+    }, [applyPreset, intl, presets, setDensity, setOneLine, setTextSize, store]);
     useViewToolbarExtension(toolbar, extension);
     return null;
   },

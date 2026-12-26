@@ -71,6 +71,7 @@ const ContentEditorStringsView = observer(function ContentEditorStringsView() {
         ingestState={store.fileContext.ingestState}
         ingestError={store.fileContext.ingestError}
         density={store.ui.density}
+        textSize={store.ui.textSize}
       />
     </ContentEditorPanelErrorBoundary>
   );

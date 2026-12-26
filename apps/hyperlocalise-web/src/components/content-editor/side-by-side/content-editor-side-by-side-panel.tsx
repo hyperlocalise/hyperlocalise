@@ -364,6 +364,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               onNearEnd={onLoadMoreQueue}
               density={store.ui.density}
               oneLine={store.ui.oneLine}
+              textSize={store.ui.textSize}
               showSegmentNumbers={store.ui.showSegmentNumbers}
               showTmMatchColumn={showTmMatch}
               tmMatchPercentBySegmentId={tmMatchPercentBySegmentId}

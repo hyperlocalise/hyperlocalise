@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { needsLargerText } from "@/lib/i18n/content-language";
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState, type CSSProperties } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -80,6 +80,11 @@ function useIsCompactWorkspace() {
   return { isCompact, workspaceRef };
 }
 
+/** `globals.css` multiplies the size of sources and translations by this. */
+function contentEditorTextSizeStyle(textSize: number) {
+  return { "--editor-text-scale": textSize / 100 } as CSSProperties;
+}
+
 /** Keep the same panel geometry while the project and then the file load. */
 export const ContentEditorWorkspaceSkeleton = observer(function ContentEditorWorkspaceSkeleton() {
   const intl = useIntl();
@@ -131,6 +136,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
   const { selectedSegment } = inputs;
   const density = store.ui.density;
   const oneLine = store.ui.oneLine ? "true" : undefined;
+  const textSizeStyle = contentEditorTextSizeStyle(store.ui.textSize);
   const { isCompact, workspaceRef } = useIsCompactWorkspace();
   useLayoutEffect(() => {
     views.setCompact(isCompact);
@@ -159,6 +165,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
       <div
         ref={workspaceRef}
         data-density={density}
+        style={textSizeStyle}
         data-one-line={oneLine}
         className={workspaceClassName}
       >
@@ -185,6 +192,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
     <div
       ref={workspaceRef}
       data-density={density}
+      style={textSizeStyle}
       data-larger-text={
         needsLargerText(selectedSegment.sourceLocale) ||
         needsLargerText(selectedSegment.targetLocale)

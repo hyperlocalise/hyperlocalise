@@ -12,6 +12,9 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { USER_EDITOR_TEXT_SIZES } from "@/lib/database/schema/user-preferences";
+import { CONTENT_EDITOR_TEXT_SIZES } from "@/packages/content-editor/choosing-row-size/text-size";
+
 import {
   buildDefaultUserPreferences,
   defaultHourCycleForLocale,
@@ -29,6 +32,7 @@ describe("user preferences", () => {
         hourCycle: "h23",
         editorDensity: "compact",
         editorOneLine: true,
+        editorTextSize: 150,
         editorTipsSeen: ["tour", 3, "nudge:grid+qa"],
       }),
     ).toEqual({
@@ -38,8 +42,21 @@ describe("user preferences", () => {
       hourCycle: "h23",
       editorDensity: "compact",
       editorOneLine: true,
+      editorTextSize: 150,
       editorTipsSeen: ["tour", "nudge:grid+qa"],
     });
+  });
+
+  it("reads the text size as 100% when the bundle has none, or one that is not a step", () => {
+    const bundle = { theme: "light", locale: "en", timezone: "UTC", hourCycle: "h12" };
+    expect(parseUserPreferences(bundle)?.editorTextSize).toBe(100);
+    for (const editorTextSize of [130, 0, "150", null]) {
+      expect(parseUserPreferences({ ...bundle, editorTextSize })?.editorTextSize).toBe(100);
+    }
+  });
+
+  it("offers the same text sizes in the editor as the account can save", () => {
+    expect(CONTENT_EDITOR_TEXT_SIZES).toEqual(USER_EDITOR_TEXT_SIZES);
   });
 
   it("starts without editor tips seen when the bundle has none", () => {

@@ -37,6 +37,17 @@ const SIDE_BY_SIDE_META_LINE_HEIGHT: Record<ContentEditorDensity, number> = {
   compact: 16,
 };
 
+/** Height of one line of text at 100%, as `--editor-line-height` in `globals.css`. */
+const TEXT_LINE_HEIGHT: Record<ContentEditorDensity, number> = {
+  comfortable: 20,
+  compact: 18,
+};
+
+/** What larger text (`textSize` in percent) adds to this many lines. */
+function extraTextHeight(density: ContentEditorDensity, textSize: number, lines: number) {
+  return (TEXT_LINE_HEIGHT[density] * lines * (textSize - 100)) / 100;
+}
+
 /** One extra line of text, the typical wrap for a string longer than one line. */
 const SIDE_BY_SIDE_WRAPPED_LINE_ALLOWANCE: Record<ContentEditorDensity, number> = {
   comfortable: 20,
@@ -48,13 +59,23 @@ const SIDE_BY_SIDE_WRAPPED_LINE_ALLOWANCE: Record<ContentEditorDensity, number> 
  * row that isn't open is exactly one line, so the one-line height is exact; with it
  * off, long strings wrap and the virtualizer corrects the estimate as rows are measured.
  */
-export function sideBySideRowEstimate(density: ContentEditorDensity, oneLine: boolean) {
-  const oneLineHeight = SIDE_BY_SIDE_ROW_HEIGHT[density];
+export function sideBySideRowEstimate(
+  density: ContentEditorDensity,
+  oneLine: boolean,
+  textSize = 100,
+) {
+  const oneLineHeight =
+    SIDE_BY_SIDE_ROW_HEIGHT[density] + extraTextHeight(density, textSize, oneLine ? 1 : 2);
   return oneLine
     ? oneLineHeight
     : oneLineHeight +
         SIDE_BY_SIDE_META_LINE_HEIGHT[density] +
         SIDE_BY_SIDE_WRAPPED_LINE_ALLOWANCE[density];
+}
+
+/** First height estimate for a queue list item. */
+export function queueRowEstimate(density: ContentEditorDensity, textSize = 100) {
+  return QUEUE_ROW_HEIGHT[density] + extraTextHeight(density, textSize, 1);
 }
 
 export function isContentEditorDensity(
