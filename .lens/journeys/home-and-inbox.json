@@ -77,6 +77,11 @@
               "who": "Anyone"
             },
             {
+              "id": "home.jobs.filter",
+              "title": "Filter by language, person or due date, several at once",
+              "who": "Manager"
+            },
+            {
               "id": "home.jobs.save",
               "title": "Save the filters as a view, and open it in a project",
               "who": "Anyone"
@@ -288,6 +293,11 @@
         {
           "id": "home.time",
           "title": "Choose the time zone and the date format",
+          "who": "Anyone"
+        },
+        {
+          "id": "home.week",
+          "title": "Choose the day a week starts on",
           "who": "Anyone"
         },
         { "id": "home.theme", "title": "Use the dark theme", "who": "Anyone" },

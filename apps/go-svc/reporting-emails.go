@@ -295,6 +295,8 @@ type dueReportEmail struct {
 	To               string `json:"to"`
 	// Names this email, whatever the number of attempts.
 	RunAt string `json:"runAt"`
+	// The first day of the week the person chose, "auto" without a choice.
+	WeekStart string `json:"weekStart"`
 	// The project the view is filtered to; null without one, or when it no longer exists.
 	ProjectName *string `json:"projectName"`
 }
@@ -326,8 +328,9 @@ func (api *reportingAPI) claimReportEmails(r *http.Request) (any, error) {
         set attempts = e.attempts + 1, try_after = $1::timestamptz + make_interval(secs => $4 * (e.attempts + 1))
         from due, organizations o, users u
         where e.id = due.id and o.id = e.organization_id and u.id = e.user_id
-        returning e.id::text, o.id::text, o.slug, o.name, u.id::text, u.email, e.report, e.view, e.frequency, e.next_run_at`,
-		now, reportEmailCountingWait.Seconds(), reportEmailClaimLimit, reportEmailLease.Seconds())
+        returning e.id::text, o.id::text, o.slug, o.name, u.id::text, u.email, e.report, e.view, e.frequency, e.next_run_at,
+            coalesce((select p.week_start from user_preferences p where p.user_id = e.user_id), $5)`,
+		now, reportEmailCountingWait.Seconds(), reportEmailClaimLimit, reportEmailLease.Seconds(), defaultUserWeekStart)
 	if err != nil {
 		return nil, fmt.Errorf("claim report emails: %w", err)
 	}
@@ -335,7 +338,7 @@ func (api *reportingAPI) claimReportEmails(r *http.Request) (any, error) {
 		var email dueReportEmail
 		var runAt time.Time
 		err := row.Scan(&email.ID, &email.OrganizationID, &email.OrganizationSlug, &email.OrganizationName,
-			&email.UserID, &email.Email, &email.Report, &email.View, &email.Frequency, &runAt)
+			&email.UserID, &email.Email, &email.Report, &email.View, &email.Frequency, &runAt, &email.WeekStart)
 		email.From, email.To = reportEmailPeriod(email.Frequency, runAt)
 		email.RunAt = runAt.UTC().Format(time.RFC3339)
 		return email, err

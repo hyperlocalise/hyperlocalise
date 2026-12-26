@@ -54,9 +54,10 @@ export const wordCountsTabMessages = defineMessages({
     description: "End of the volume chart's subtitle when each bar is a day",
   },
   chartWeeks: {
-    id: "+hYYLxqhyj",
-    defaultMessage: "Weeks start on Monday, UTC.",
-    description: "End of the volume chart's subtitle when each bar is a week",
+    id: "nzarT0LezW",
+    defaultMessage: "Weeks start on {weekday}, UTC.",
+    description:
+      "End of the volume chart's subtitle when each bar is a week; weekday is the name of a day, such as Monday",
   },
   chartMonths: {
     id: "RIo5f8K5b1",
@@ -220,9 +221,9 @@ export const wordCountsTabMessages = defineMessages({
     description: "Column heading: the week, by its first day",
   },
   weekOf: {
-    id: "wE6tyGO5i/",
+    id: "7QbUDcVrNj",
     defaultMessage: "Week of {date}",
-    description: "A week in the word counts table, by its first day (a Monday)",
+    description: "A week in the word counts table, by its first day",
   },
   projectColumn: {
     id: "awb3jIA7pt",

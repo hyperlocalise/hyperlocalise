@@ -45,6 +45,7 @@ const mocks = vi.hoisted(() => ({
   statuses: {} as Record<string, number>,
   holds: {} as Record<string, Promise<void>>,
   savedViews: [] as SavedViewRecord[],
+  account: null as { isLoading: boolean; preferences: { weekStart: string } } | null,
 }));
 
 const PATHNAME = "/en/org/acme/reports";
@@ -99,6 +100,10 @@ vi.mock("@/lib/go-svc/use-go-svc-client", async () => ({
   useGoSvcClient: (await import("./reports.fixture")).reportsGoSvcClient(mocks),
 }));
 
+vi.mock("@/components/user-preferences/user-preferences-provider", () => ({
+  useOptionalUserPreferences: () => mocks.account,
+}));
+
 function renderPage(projectId?: string) {
   replaceState(null, "", mocks.search ? `${PATHNAME}?${mocks.search}` : PATHNAME);
   address.set(mocks.search ? `${PATHNAME}?${mocks.search}` : PATHNAME);
@@ -126,6 +131,7 @@ beforeEach(() => {
   mocks.statuses = {};
   mocks.holds = {};
   mocks.savedViews = [];
+  mocks.account = null;
 });
 
 /** Finds a filter's chip, which shows the filter's name and its value as two parts. */
@@ -480,6 +486,33 @@ describe("Reports page", () => {
     await waitFor(() =>
       expect(currentHref()).toBe("/en/org/acme/reports?tab=time&range=7&unit=strings&group=task"),
     );
+  });
+
+  it.each([
+    { weekStart: "auto", asked: undefined, first: "Monday" },
+    { weekStart: "saturday", asked: "saturday", first: "Saturday" },
+  ])("counts weeks from the day chosen in Preferences: $weekStart", async (each) => {
+    mocks.account = { isLoading: false, preferences: { weekStart: each.weekStart } };
+    mocks.search = "tab=words&per=week&group=week";
+    renderPage();
+    await screen.findByRole("region", { name: "Volume over time" });
+    for (const endpoint of ["words", "word-series"]) {
+      const [call] = callsTo(endpoint);
+      expect(call?.args.query?.weekStart).toBe(each.asked);
+    }
+    // The calendar of the dates filter shows the same weeks.
+    await userEvent.click(screen.getByRole("button", { name: /^Dates/ }));
+    const [month] = await screen.findAllByRole("grid");
+    expect(within(month!).getAllByRole("columnheader")[0]).toHaveAccessibleName(each.first);
+  });
+
+  it("reads no report before it knows the day weeks start on", async () => {
+    mocks.account = { isLoading: true, preferences: { weekStart: "auto" } };
+    mocks.search = "tab=words";
+    renderPage();
+    await waitFor(() => expect(callsTo("settings")).toHaveLength(1));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(callsTo("words")).toHaveLength(0);
   });
 
   it("charts volume over time for every grouping, split and per bar as chosen", async () => {

@@ -44,6 +44,7 @@ type jobListQuery struct {
 	namePatterns []string
 	fields       []jobFieldFilter
 	sortField    *jobFieldSort
+	plan         jobPlanFilter
 }
 
 type jobQueryIssue struct {
@@ -92,6 +93,9 @@ func parseJobListQuery(values url.Values) (jobListQuery, error) {
 	if query.sortField, ok = parseJobFieldSort(values.Get("sortField")); !ok {
 		issues = append(issues, jobQueryIssue{Path: []any{"sortField"}, Message: "Expected a field id"})
 	}
+	plan, planIssues := parseJobPlanFilter(values)
+	query.plan = plan
+	issues = append(issues, planIssues...)
 	if len(issues) > 0 {
 		return jobListQuery{}, projectFailureDetails(http.StatusBadRequest, "invalid_job_query", "Invalid job query parameters", map[string]any{"issues": issues})
 	}
@@ -464,7 +468,8 @@ func jobListConditions(actor projectActor, query jobListQuery, args []any, now t
 			conditions = append(conditions, filter.sql(len(args)-1, len(args)))
 		}
 	}
-	return conditions, args
+	planned, args := query.plan.conditions(actor, args, now)
+	return append(conditions, planned...), args
 }
 
 // jobListOrder is the order the query asks for, with any parameter it needs added to args.
