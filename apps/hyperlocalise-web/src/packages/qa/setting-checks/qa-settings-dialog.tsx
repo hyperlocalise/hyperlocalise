@@ -128,7 +128,7 @@ const CHECK_GROUPS: {
     checks: ["spelling", "glossary_violation", "punctuation_mismatch", "character_case_mismatch"],
   },
   { id: "custom", checks: ["custom_check"] },
-  { id: "ai", checks: ["guideline", "quality_estimate"] },
+  { id: "ai", checks: ["grammar", "guideline", "quality_estimate"] },
 ];
 
 const GROUP_TITLES = {

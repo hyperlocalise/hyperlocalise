@@ -328,6 +328,12 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "z50PQC4IqR",
     description: "One-line help for the estimated quality QA check",
   },
+  check_grammar: {
+    defaultMessage:
+      "AI finds words that break a grammar rule, and suggests a fix. Runs in scans, not in the editor.",
+    id: "k45swamhvX",
+    description: "One-line help for the grammar QA check",
+  },
   findingsInScan: {
     defaultMessage: "{count, plural, one {# finding} other {# findings}} in this scan",
     id: "fD7Ir9HJQX",

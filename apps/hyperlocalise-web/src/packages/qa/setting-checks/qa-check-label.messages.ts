@@ -101,6 +101,11 @@ export const qaCheckMessages = defineMessages({
     description: "QA review: per-segment AI quality estimate check",
     id: "2bbc7EgHVF",
   },
+  grammar: {
+    defaultMessage: "Grammar",
+    description: "QA review: AI check for grammar mistakes in a translation",
+    id: "YIQA/M8s0K",
+  },
   reviewer_annotation: {
     defaultMessage: "Marked by a reviewer",
     description: "QA review: an MQM error a reviewer marked by hand in a translation",

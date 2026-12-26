@@ -211,6 +211,7 @@ export function checkTypeForRevisionCheckId(id: string): string {
   if (id === "guideline") return "guideline";
   if (id.startsWith("glossary")) return "glossary_violation";
   if (id.startsWith("qa-custom-check")) return "custom_check";
+  if (id.startsWith("qa-grammar")) return "grammar";
   if (id.startsWith("qa-")) return id.slice(3).replaceAll("-", "_");
   if (id.startsWith("custom-placeholder") || id.includes("placeholder") || id.includes("token")) {
     return "placeholder_mismatch";

@@ -19,11 +19,14 @@ var CheckTypes = map[string]struct{}{
 	"length": {}, "placeholder_mismatch": {}, "glossary_violation": {}, "format": {}, "spelling": {},
 	"numbers_mismatch": {}, "punctuation_mismatch": {}, "character_case_mismatch": {},
 	"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {}, "whitespace_mismatch": {},
-	CustomCheckType: {},
+	CustomCheckType: {}, GrammarCheckType: {},
 }
 
 // CustomCheckType is the check that runs the rules a project wrote itself.
 const CustomCheckType = "custom_check"
+
+// GrammarCheckType is the check that asks a model for grammar mistakes during a project scan.
+const GrammarCheckType = "grammar"
 
 // Domains mirrors qaDomains in apps/hyperlocalise-web/src/packages/qa/setting-checks/quality-domains.ts.
 var Domains = map[string]struct{}{"general": {}, "medical": {}, "legal": {}, "financial": {}}
@@ -128,6 +131,7 @@ func DefaultCheckPolicy() map[string]CheckSetting {
 		"quality_estimate":        {Enabled: false, Severity: "warning"},
 		"whitespace_mismatch":     {Enabled: true, Severity: "warning"},
 		CustomCheckType:           {Enabled: true, Severity: "warning"},
+		GrammarCheckType:          {Enabled: false, Severity: "warning"},
 	}
 }
 
@@ -213,6 +217,9 @@ func ValidCheckPolicy(checks map[string]CheckSetting) bool {
 	}
 	if _, ok := checks[CustomCheckType]; !ok {
 		checks[CustomCheckType] = CheckSetting{Enabled: true, Severity: "warning"}
+	}
+	if _, ok := checks[GrammarCheckType]; !ok {
+		checks[GrammarCheckType] = CheckSetting{Enabled: false, Severity: "warning"}
 	}
 	if len(checks) != len(CheckTypes) {
 		return false

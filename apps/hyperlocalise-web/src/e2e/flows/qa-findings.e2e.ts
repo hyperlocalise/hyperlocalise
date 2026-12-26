@@ -43,6 +43,7 @@ import { readPlaywrightDownload } from "../helpers/project-files";
 import {
   changeQaSettings,
   changeTranslation,
+  chooseQaLevel,
   countOpenFindings,
   openFinding,
   expectListedFindings,
@@ -52,6 +53,7 @@ import {
   openProjectQa,
   PROBLEM_KEYS,
   provisionQaProject,
+  qaLevelField,
   readFinding,
   readRunFindings,
   runScan,
@@ -595,6 +597,66 @@ describe("QA scan findings", () => {
       const secondRun = await runScan(page, project);
       expect(await readErrors(secondRun.id)).toEqual(expected);
       expect(await aiRequestsWithText(major)).toHaveLength(asked.length);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.grammar
+  it(
+    "finds a grammar mistake with AI, suggests a fix and asks about each text once",
+    async () => {
+      const findings = schema.translationQaFindings;
+      const id = randomUUID().slice(0, 8);
+      const wrong = `Payer MOCK_AI_GRAMMAR maintenant ${id}`;
+      const { page, project } = await provisionQaProject([
+        { key: "grammar.clean", sourceText: "Save your changes", text: `Enregistrer tout ${id}` },
+        { key: "grammar.wrong", sourceText: "Pay now", text: wrong },
+      ]);
+      const readMistakes = (runId: string) =>
+        db
+          .select({
+            key: findings.key,
+            severity: findings.severity,
+            subcategory: findings.mqmSubcategory,
+            words: findings.relatedTokens,
+          })
+          .from(findings)
+          .where(and(eq(findings.runId, runId), eq(findings.checkType, "grammar")));
+
+      // The check uses AI credit, so it is off until someone turns it on.
+      const withoutGrammar = await runScan(page, project);
+      expect(await readMistakes(withoutGrammar.id)).toEqual([]);
+      expect(await aiRequestsWithText(wrong)).toEqual([]);
+
+      await changeQaSettings(page, project, "tabChecks", (dialog) =>
+        chooseQaLevel(
+          qaLevelField(dialog, uiText(qaCheckMessages.grammar)),
+          qaSettingsDialogMessages.levelWarning,
+        ),
+      );
+      const run = await runScan(page, project);
+      const expected = [
+        {
+          key: "grammar.wrong",
+          severity: "warning",
+          subcategory: "grammar",
+          words: ["MOCK_AI_GRAMMAR", "corrected"],
+        },
+      ];
+      expect(await readMistakes(run.id)).toEqual(expected);
+      const panel = await openFinding(page, "grammar.wrong");
+      await panel
+        .getByText("The AI mock calls this a grammar mistake. Suggestion: corrected", {
+          exact: true,
+        })
+        .first()
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      // The next scan reuses the answer, so an unchanged text is paid for once.
+      expect(await aiRequestsWithText(wrong)).toHaveLength(1);
+      const nextRun = await runScan(page, project);
+      expect(await readMistakes(nextRun.id)).toEqual(expected);
+      expect(await aiRequestsWithText(wrong)).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,
   );
