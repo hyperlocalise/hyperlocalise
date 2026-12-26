@@ -60,6 +60,12 @@ export const glossaryConceptCardMessages = defineMessages({
     id: "IKexpxBOZ5",
     description: "Status badge for a glossary concept marked as untranslatable",
   },
+  glossaryNote: {
+    defaultMessage: "Note",
+    id: "IMrWlYRD57",
+    description:
+      "Label above the note of a glossary concept or term, shown beside the string being translated",
+  },
   openGlossary: {
     defaultMessage: "Open glossary",
     id: "oa7ed0lrAe",

@@ -30,6 +30,7 @@ function term(overrides: Partial<TmsGlossaryMatchTerm>): TmsGlossaryMatchTerm {
     type: null,
     partOfSpeech: null,
     gender: null,
+    note: null,
     ...overrides,
   };
 }
@@ -42,6 +43,7 @@ function normalize(match: Partial<TmsGlossaryMatch>) {
       externalConceptId: "3",
       subject: "UI",
       definition: "A page",
+      note: null,
       translatable: true,
       forbidden: false,
       caseSensitive: false,
@@ -80,6 +82,17 @@ describe("toNormalizedCrowdinGlossaryMatch", () => {
         sourceTerms: [{ id: "11", locale: "en-US", preferred: true }],
         targetTerms: [{ id: "12", locale: "fr-FR" }],
       },
+    });
+  });
+
+  it("keeps the notes of the concept and of its terms", () => {
+    const match = normalize({
+      note: "Never the car part",
+      targetTerms: [term({ id: "12", language: "fr", text: "Tableau", note: "Lower case" })],
+    });
+    expect(match?.concept).toMatchObject({
+      note: "Never the car part",
+      targetTerms: [{ note: "Lower case" }],
     });
   });
 

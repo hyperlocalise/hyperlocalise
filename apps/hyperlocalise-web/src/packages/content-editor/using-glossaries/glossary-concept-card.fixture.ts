@@ -20,6 +20,7 @@ export const matchedGlossaryConceptFixture: ContentEditorGlossaryConcept = {
   conceptUrl: "/org/acme/glossaries/glossary-partner/concepts/concept-reseller",
   primaryTerm: "Reseller",
   definition: "A company or individual authorized to resell our product.",
+  note: "Never use it for a customer who buys for their own team.",
   translatable: true,
   sourceTerms: [
     {
@@ -37,6 +38,7 @@ export const matchedGlossaryConceptFixture: ContentEditorGlossaryConcept = {
       text: "Đại lý",
       status: "preferred",
       preferred: true,
+      note: "Lower case in the middle of a sentence.",
     },
     {
       id: "reseller-vi-alternate",

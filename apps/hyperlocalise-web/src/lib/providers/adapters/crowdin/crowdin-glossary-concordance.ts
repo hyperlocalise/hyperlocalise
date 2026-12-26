@@ -51,6 +51,7 @@ function toConceptTerm(
     termType: term.type,
     partOfSpeech: term.partOfSpeech,
     gender: term.gender,
+    note: term.note,
   };
 }
 
@@ -81,6 +82,7 @@ export function toNormalizedCrowdinGlossaryMatch(input: {
     primaryTerm: sourceTerm,
     subject: match.subject,
     definition: match.definition,
+    note: match.note,
     glossaryUrl: null,
     translatable: match.translatable,
     sourceTerms: match.sourceTerms.map((term) => toConceptTerm(term, preferredLocales)),

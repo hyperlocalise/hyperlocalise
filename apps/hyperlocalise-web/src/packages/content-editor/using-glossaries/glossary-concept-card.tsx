@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/ui/copy-button";
+import { ExpandableContent } from "@/components/ui/expandable-content";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 
 import { glossaryConceptCardMessages } from "./glossary-concept-card.messages";
@@ -121,6 +122,33 @@ function UntranslatableBadge({ intl }: { intl: ReturnType<typeof useIntl> }) {
   );
 }
 
+/** What the glossary says about using a concept or one of its terms, under the thing it is about. */
+function GlossaryNote({ note }: { note: string | null | undefined }) {
+  const text = note?.trim();
+  if (!text) return null;
+  return (
+    <Box paddingTop="0.5u">
+      <Text size="xsmall" tone="subtle">
+        <FormattedMessage {...glossaryConceptCardMessages.glossaryNote} />
+      </Text>
+      <ExpandableContent>
+        <Text
+          tagName="div"
+          size="small"
+          lineHeight="relaxed"
+          tone="content"
+          breakBehavior="word"
+          preserveWhitespace
+          dir="auto"
+          lang=""
+        >
+          {text}
+        </Text>
+      </ExpandableContent>
+    </Box>
+  );
+}
+
 function ConceptTermRow({
   term,
   showUntranslatableBadge = false,
@@ -162,6 +190,9 @@ function ConceptTermRow({
             </Text>
           ))}
         </Row>
+        <Box width="full">
+          <GlossaryNote note={term.note} />
+        </Box>
       </Box>
       <CopyButton
         value={term.text}
@@ -315,7 +346,7 @@ export function ContentEditorGlossaryConceptCard({
       ) : null}
 
       <Box id={contentId} display={expanded ? "block" : "none"}>
-        {concept.definition || concept.subject ? (
+        {concept.definition || concept.subject || concept.note?.trim() ? (
           <Box paddingTop="0.25u" paddingBottom="1u">
             {concept.definition ? (
               <Text size="small" lineHeight="relaxed" tone="content">
@@ -327,6 +358,7 @@ export function ContentEditorGlossaryConceptCard({
                 {concept.subject}
               </Box>
             ) : null}
+            <GlossaryNote note={concept.note} />
           </Box>
         ) : null}
 

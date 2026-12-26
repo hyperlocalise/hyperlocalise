@@ -201,6 +201,58 @@ describe("glossary and translation memory help in the editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.suggest.term > editor.suggest.term.note
+    it(
+      "shows a translator the note of a concept and of its terms beside the string",
+      async () => {
+        const CONCEPT_NOTE = "The last step before paying.\nNever the desk in a shop.";
+        const FRENCH_NOTE = "Lower case in the middle of a sentence.";
+        const OPEN_CART = "Open the cart";
+        const { page, identity, project, file } = await asAdmin([
+          { key: "glossary.checkout", sourceText: GO_TO_CHECKOUT },
+          { key: "glossary.cart", sourceText: OPEN_CART },
+        ]);
+        await seedEditorGlossary(project, [
+          {
+            ...CHECKOUT_CONCEPT,
+            note: CONCEPT_NOTE,
+            terms: [
+              { locale: "en-US", term: "checkout" },
+              { locale: "fr-FR", term: "paiement", note: FRENCH_NOTE },
+            ],
+          },
+          CART_CONCEPT,
+        ]);
+        const { userId } = await signInMember(page, identity, "translator");
+        await seedNamedProjectTeam(project, [userId]);
+
+        await openContentEditor(page, project, file.sourcePath);
+        await openRow(editorRow(page, GO_TO_CHECKOUT));
+        await openEditorTool(page, "glossary");
+        const card = conceptCard(page, "checkout");
+        // Both notes show without a click. The concept's keeps its two lines.
+        const conceptNote = card.getByText("The last step before paying.");
+        await conceptNote.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await conceptNote.innerText()).toBe(CONCEPT_NOTE);
+        // The French note stands with the French term, and not with the English one.
+        await conceptTermRow(card, "paiement")
+          .getByText(FRENCH_NOTE, { exact: true })
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(await card.getByText(FRENCH_NOTE, { exact: true }).count()).toBe(1);
+
+        // A concept without notes has no empty note.
+        await openRow(editorRow(page, OPEN_CART));
+        const cart = conceptCard(page, "cart");
+        await cart.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        expect(
+          await cart
+            .getByText(uiText(glossaryConceptCardMessages.glossaryNote), { exact: true })
+            .count(),
+        ).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
     // @journey editor.suggest.memory
     it(
       "HL-1637: counts a match that the editor lists, and not an entry it does not list",

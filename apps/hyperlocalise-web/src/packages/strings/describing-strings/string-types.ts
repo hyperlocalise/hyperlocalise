@@ -321,6 +321,8 @@ export interface ContentEditorGlossaryConceptTerm {
   termType?: string | null;
   partOfSpeech?: string | null;
   gender?: string | null;
+  /** How to use this term. Left out for people who can't open the glossary. */
+  note?: string | null;
 }
 
 export interface ContentEditorGlossaryConcept {
@@ -332,6 +334,8 @@ export interface ContentEditorGlossaryConcept {
   primaryTerm: string;
   subject?: string | null;
   definition?: string | null;
+  /** What a translator should know about the concept, for every language. */
+  note?: string | null;
   translatable?: boolean;
   sourceTerms: ContentEditorGlossaryConceptTerm[];
   targetTerms: ContentEditorGlossaryConceptTerm[];
