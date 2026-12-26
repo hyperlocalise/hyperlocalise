@@ -14,6 +14,7 @@ import {
   EyeIcon,
   KeyboardIcon,
   ListBulletsIcon,
+  PaperclipIcon,
   PencilSimpleIcon,
   RowsIcon,
   TagIcon,
@@ -41,6 +42,7 @@ import { contentEditorViewTitleMessages as titles } from "./panels.messages";
 /** Every panel the content editor can show. Details tool ids match the Details section ids. */
 export type ContentEditorViewId =
   | "files"
+  | "reference-files"
   | "strings"
   | "segment"
   | "grid"
@@ -79,6 +81,8 @@ export type ContentEditorViewAvailabilityContext = {
    * alone. Unset where the caller can't tell, which keeps the Guideline panel available.
    */
   guidance?: "guideline" | "style-guide" | "none";
+  /** Whether the editor was opened from a job that has files to read, such as a brief. */
+  hasReferenceFiles?: boolean;
 };
 
 export type ContentEditorViewDefinition = {
@@ -108,6 +112,16 @@ export const CONTENT_EDITOR_VIEWS = [
     kind: "tool",
     availableFor: always,
     singleton: true,
+    defaultSlot: "left",
+  },
+  {
+    id: "reference-files",
+    title: titles.referenceFiles,
+    icon: PaperclipIcon,
+    kind: "tool",
+    availableFor: ({ hasReferenceFiles }) => hasReferenceFiles === true,
+    singleton: true,
+    // The panels on the right follow the open string; these files are about the whole job.
     defaultSlot: "left",
   },
   {
