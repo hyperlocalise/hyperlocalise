@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "syncwake",
+    srcs = ["syncwake.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/syncwake",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "syncwake_test",
+    srcs = ["syncwake_test.go"],
+    embed = [":syncwake"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

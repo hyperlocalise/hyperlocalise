@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/syncwake"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -96,6 +97,7 @@ func (l Log) changed(ctx context.Context, tx Execer, topic, kind string, ids []s
 		l.OrganizationID, topic, kind, l.UserID, ids); err != nil {
 		return fmt.Errorf("log %s changes: %w", kind, err)
 	}
+	syncwake.Note(ctx, topic)
 	return nil
 }
 
@@ -106,6 +108,8 @@ func (l Log) reset(ctx context.Context, tx Execer, projectID, topic string) erro
 		l.OrganizationID, projectID, topic, l.UserID); err != nil {
 		return fmt.Errorf("log language reset: %w", err)
 	}
+	syncwake.Note(ctx, projectID)
+	syncwake.Note(ctx, topic)
 	return nil
 }
 

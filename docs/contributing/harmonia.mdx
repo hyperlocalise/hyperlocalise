@@ -150,7 +150,7 @@ ECS scales on the CloudWatch metric `Connections` in `Hyperlocalise/Harmonia`, t
 | --- | --- |
 | `poll_age` grows on every task | The database. Clients stay connected and catch up when it returns. The health check stays green on purpose, or an outage would also disconnect everyone. |
 | `poll_age` grows on one task | Its log. After a minute without a finished read the health check fails and ECS replaces the task. |
-| `delta_lag` is near one second | Valkey. Tasks fall back to reading the log every second. |
+| `delta_lag` is near one second | Valkey, and `sync_wake_failed` in the go-svc logs. Tasks fall back to reading the log every second. |
 | Many `slow_client` | People on slow networks, or one very busy file: compare `project_id`. |
 | Many `connection_lost` at the same age | Something between the client and the task ends connections. Check that the DNS record is DNS only. |
 | `forced` above zero after a deploy | Edits that take too long: search `harmonia_mutation_applied` for a high `duration_ms`. |

@@ -367,9 +367,7 @@ func main() {
 		h.guidelineRetrieve = &guidelineRetrieveAPI{retriever: checkRetriever, pool: guidelinePool}
 	}
 
-	valkeyCtx, cancelValkey := context.WithTimeout(context.Background(), 5*time.Second)
-	valkeyClient, err := configureValkey(valkeyCtx)
-	cancelValkey()
+	valkeyClient, err := configureValkey()
 	if err != nil {
 		fatal("configure valkey", err)
 	}
@@ -427,6 +425,10 @@ func main() {
 
 	mux := http.NewServeMux()
 	registerRoutes(mux, h, verifier)
+	var routes http.Handler = mux
+	if valkeyClient != nil {
+		routes = syncWakeMiddleware(valkeyClient, mux)
+	}
 
 	outboxCtx, stopOutbox := context.WithCancel(context.Background())
 	defer stopOutbox()
@@ -438,7 +440,7 @@ func main() {
 	addr := ":" + port
 	// Keep request logging inside tracing. requestLogMiddleware copies the mux
 	// Pattern back onto the outer request so spans keep the matched route.
-	server := newHTTPServer(addr, tracingMiddleware(requestLogMiddleware(corsMiddleware(mux))))
+	server := newHTTPServer(addr, tracingMiddleware(requestLogMiddleware(corsMiddleware(routes))))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
