@@ -20,6 +20,14 @@ export const OTA_SDK_PUBLISHED: boolean = false;
 
 export const OTA_SDK_INSTALL = "npm install @hyperlocalise/ota";
 
+/**
+ * Set to true once `hyperlocalise/hyperlocalise-ota-ios` is public and has a version tag.
+ * Until then iOS distributions show only the code that needs no package.
+ */
+export const OTA_IOS_SDK_PUBLISHED: boolean = false;
+
+export const OTA_IOS_SDK_PACKAGE = "https://github.com/hyperlocalise/hyperlocalise-ota-ios";
+
 const OFREP_EVALUATE_URL = `${new URL(DEFAULT_OTA_PUBLIC_BASE_URL).origin}/ofrep/v1/evaluate/flags`;
 
 export type Snippet = { fileName: string; code: string };
@@ -68,6 +76,67 @@ export function sdkSnippet(integration: AppIntegration, locale: string): Snippet
         ? `export const messages = await ota.getMessages(${quoted});`
         : `export const files = await ota.getContent(${quoted});`,
       "ota.startPolling();",
+    ].join("\n"),
+  };
+}
+
+export function iosSdkSnippet({ baseUrl, publicHash }: AppIntegration): Snippet {
+  const hash = JSON.stringify(publicHash);
+  const options =
+    baseUrl === DEFAULT_OTA_PUBLIC_BASE_URL
+      ? `hash: ${hash}`
+      : `\n    hash: ${hash},\n    baseURL: URL(string: ${JSON.stringify(baseUrl)})`;
+  return {
+    fileName: "App.swift",
+    code: `import HyperlocaliseOTA
+
+// First thing at launch
+Hyperlocalise.start(OTAConfiguration(${options}))
+
+// NSLocalizedString and storyboards need no change. In SwiftUI:
+Text("your.key", bundle: Hyperlocalise.bundle)`,
+  };
+}
+
+/** The SDK asks Hyperlab for the visitor's version, and this distribution is the default one. */
+export function experimentSnippet(
+  { baseUrl, publicHash, format }: AppIntegration,
+  locale: string,
+  sdk: "javascript" | "ios",
+): Snippet {
+  const hash = JSON.stringify(publicHash);
+  const isHosted = baseUrl === DEFAULT_OTA_PUBLIC_BASE_URL;
+  if (sdk === "ios") {
+    return {
+      fileName: "App.swift",
+      code: [
+        "Hyperlocalise.start(",
+        "    OTAConfiguration(",
+        `        hash: ${hash},`,
+        ...(isHosted ? [] : [`        baseURL: URL(string: ${JSON.stringify(baseUrl)}),`]),
+        "        experiment: OTAExperimentConfiguration(",
+        '            apiKey: "hlk_...",',
+        '            flagKey: "your-flag-key",',
+        '            targetingKey: "visitor-123")))',
+      ].join("\n"),
+    };
+  }
+  return {
+    fileName: "ota.ts",
+    code: [
+      "const ota = createOtaClient({",
+      `  hash: ${hash},`,
+      ...(isHosted ? [] : [`  baseUrl: ${JSON.stringify(baseUrl)},`]),
+      "  experiment: {",
+      '    apiKey: "hlk_...",',
+      '    flagKey: "your-flag-key",',
+      '    targetingKey: "visitor-123",',
+      "  },",
+      "});",
+      "",
+      format === "json"
+        ? `const messages = await ota.getMessages(${JSON.stringify(locale)});`
+        : `const files = await ota.getContent(${JSON.stringify(locale)});`,
     ].join("\n"),
   };
 }

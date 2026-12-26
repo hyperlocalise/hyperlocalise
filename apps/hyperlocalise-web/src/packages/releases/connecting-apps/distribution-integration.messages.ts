@@ -66,6 +66,11 @@ export const distributionIntegrationMessages = defineMessages({
     id: "AsB/hnW8ty",
     description: "Setup tab for JavaScript apps",
   },
+  panelIos: {
+    defaultMessage: "iOS SDK",
+    id: "K6eT/sP7Ww",
+    description: "Setup tab for iOS apps",
+  },
   panelHttp: {
     defaultMessage: "HTTP",
     id: "V+F3jaGExO",
@@ -117,6 +122,16 @@ export const distributionIntegrationMessages = defineMessages({
     id: "eU+Ecw4EJ+",
     description: "Note below the JavaScript SDK example",
   },
+  iosInstall: {
+    defaultMessage: "Add the package in Xcode",
+    id: "tC0K2pWntd",
+    description: "Heading above the address of the Swift package",
+  },
+  iosNote: {
+    defaultMessage: "Keys that are missing from a release show the app's own strings.",
+    id: "EbWcnc7fx2",
+    description: "Note below the iOS SDK example",
+  },
   customBase: {
     defaultMessage:
       "This distribution is on your own storage, so apps need its base URL as well as the hash.",
@@ -154,6 +169,17 @@ export const distributionIntegrationMessages = defineMessages({
       "There is no Android or iOS SDK. Show the bundled string when a key is missing.",
     id: "ctNy2iiW/l",
     description: "Note below the Android and iOS examples",
+  },
+  hyperlabSdk: {
+    defaultMessage: "Let the SDK ask Hyperlab",
+    id: "q5ahz/UOB+",
+    description: "Heading above the SDK code for an app in an experiment",
+  },
+  hyperlabSdkHint: {
+    defaultMessage:
+      "The SDK loads the distribution of the visitor's version, and this one for everyone else. The steps below do the same without an SDK.",
+    id: "FV13fnu1Kv",
+    description: "Explanation above the SDK code for an app in an experiment",
   },
   hyperlabAsk: {
     defaultMessage: "Ask Hyperlab which files to load",

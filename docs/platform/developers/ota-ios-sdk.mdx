@@ -1,0 +1,187 @@
+---
+title: "iOS OTA SDK"
+sidebarTitle: "iOS OTA SDK"
+description: "Load approved translations over the air into a Swift app, with plurals, offline starts, and Hyperlab experiments."
+---
+
+`HyperlocaliseOTA` loads a [CDN distribution](/platform/developers/cdn-distributions) into an iOS app, so copy changes reach people without a new build. It puts the released strings over the strings in your app. `NSLocalizedString`, storyboards, UIKit, and SwiftUI keep working, and so do `.strings`, `.stringsdict`, and String Catalogs. It has no dependencies and supports iOS 13 and macOS 10.15 or later.
+
+## Install
+
+<Note>
+The package is not published yet. Until it is, use the code under **Integration** → **HTTP** on your distribution. See [Connect an app](/platform/developers/cdn-distributions#connect-an-app).
+</Note>
+
+In Xcode, choose **File** → **Add Package Dependencies** and enter:
+
+```text
+https://github.com/hyperlocalise/hyperlocalise-ota-ios
+```
+
+Create a distribution in the **iOS strings** format and copy its hash from the distribution's **Integration** tab.
+
+## Start the SDK
+
+Start it first thing at launch, before the first screen:
+
+```swift
+import HyperlocaliseOTA
+import SwiftUI
+
+@main
+struct ShopApp: App {
+    init() {
+        Hyperlocalise.start(OTAConfiguration(hash: "50fb350641274ba88296f97dc7e3e0c3"))
+    }
+
+    var body: some Scene {
+        WindowGroup { ContentView() }
+    }
+}
+```
+
+In a UIKit app, call it in `application(_:didFinishLaunchingWithOptions:)`.
+
+The last release the device saw is in use when `start` returns. A newer one loads in the background.
+
+## Show strings
+
+| In your code | What to do |
+| --- | --- |
+| `NSLocalizedString("key", comment: "")` | Nothing |
+| Storyboards and xibs | Nothing |
+| `Text("key")` in SwiftUI | `Text("key", bundle: Hyperlocalise.bundle)` |
+| `String(localized: "key")` | `String(localized: "key", bundle: Hyperlocalise.bundle)` |
+
+SwiftUI and `String(localized:)` read files directly, so they need the bundle that holds the released strings. Read `Hyperlocalise.bundle` each time. It is another bundle after an update.
+
+A file in the distribution is the table with the same name: `/Checkout.strings` is the table `Checkout`. A file that is not one of your app's tables, such as `/app.json`, goes to `Localizable`.
+
+These texts stay as they are in your app:
+
+- `InfoPlist.strings`, such as the app's name and permission texts. iOS reads them without the app.
+- Strings in other bundles, such as frameworks and app extensions.
+
+## Update the screen
+
+Text on screen does not change by itself. Reload it when other strings are in use:
+
+```swift
+struct ContentView: View {
+    @State private var release = 0
+
+    var body: some View {
+        CheckoutView()
+            .id(release)
+            .onReceive(NotificationCenter.default.publisher(for: .hyperlocaliseStringsDidChange)) { _ in
+                release += 1
+            }
+    }
+}
+```
+
+This starts the view again, so it loses its own state. To avoid a change while someone works, leave this out: the new strings then show on the next screen or the next start.
+
+The SDK looks for a release at launch, when the app comes to the front, and every 15 minutes. You can set a longer `pollInterval`, but not a shorter one. `Hyperlocalise.refresh()` checks right away.
+
+## Plurals
+
+Plural forms from `.stringsdict` files and String Catalogs work over the air. Use them as before:
+
+```swift
+String.localizedStringWithFormat(NSLocalizedString("files.count", comment: ""), count)
+```
+
+- The app must already have the plural entry, in any language. The release changes its texts and can add a language, but it can't turn a plain string into a plural.
+- A language the app does not have yet needs the `other` form. Without it, the app keeps its own text.
+
+## Languages
+
+The SDK goes through the languages of the device in order. It uses the first one that the release or the app has. Languages match loosely: `fr-CA` finds `fr-FR`, and `zh-Hant-HK` finds `zh-TW`, not `zh-CN`. [Language mapping](/platform/developers/cdn-distributions#language-mapping) comes first.
+
+When people choose the language inside your app, tell the SDK:
+
+```swift
+Hyperlocalise.start(configuration, language: { UserDefaults.standard.string(forKey: "language") })
+```
+
+After a change of language, call `try await Hyperlocalise.localizer?.update()`.
+
+## Experiments
+
+In a [Hyperlab](/platform/hyperlab) experiment, each version can have its own distribution. Name the flag and the visitor, and the SDK loads the strings of the visitor's version:
+
+```swift
+Hyperlocalise.start(
+    OTAConfiguration(
+        hash: "50fb350641274ba88296f97dc7e3e0c3",
+        experiment: OTAExperimentConfiguration(
+            apiKey: "hlk_...",
+            flagKey: "checkout-headline",
+            targetingKey: user.id,
+            attributes: ["country": "JP", "plan": "paid"])))
+```
+
+- `targetingKey` must be stable. The same ID gets the same version on every start, and also on your website when it uses the same flag and ID.
+- `hash` is the default distribution. People outside the experiment get it, and so does everyone after the experiment ends.
+- `await Hyperlocalise.experiment()` returns the visitor's `variant` and `value`, for your analytics.
+- After sign-in, call `try await Hyperlocalise.setVisitor(targetingKey: user.id, attributes: ["plan": "paid"])`.
+
+| Situation | What the visitor gets |
+| --- | --- |
+| Hyperlab can't be reached | The version they had. On a first start, `hash`. |
+| The flag was deleted or the key turned off | `hash` |
+| The version's distribution can't be read, or lacks the language | `hash`, then the app's own strings |
+
+A Hyperlab key can only read flags, so it can ship in an app.
+
+## Offline and revoked hashes
+
+| Situation | What the app shows |
+| --- | --- |
+| Later start, offline | The last release |
+| First start, offline | The app's own strings |
+| A key the release does not have | The app's own string |
+| A release that needs more values than the app gives, such as a second `%@` | The app's own string, and `onError` is called |
+| Hash [rotated or revoked](/platform/developers/cdn-distributions#rotate-and-revoke) | The app's own strings |
+
+The release is saved in the app's Application Support folder. After an app update, the SDK builds its strings again from the new app and the release.
+
+## Your own storage
+
+Pass the destination's public base URL. The SDK requests `{baseURL}/{hash}/manifest.json`:
+
+```swift
+OTAConfiguration(hash: hash, baseURL: URL(string: "https://cdn.example.com"))
+```
+
+## Errors
+
+Use `onError` to log errors the SDK recovers from:
+
+```swift
+OTAConfiguration(hash: hash, onError: { error in
+    logger.error("\(error.code.rawValue, privacy: .public): \(error.message)")
+})
+```
+
+`code` is one of `not_found`, `http_error`, `network_error`, `timeout`, `invalid_manifest`, `invalid_content`, `unsupported_format`, or `unknown_locale`.
+
+## Read the strings yourself
+
+`OTAClient` loads a release without changing any bundle:
+
+```swift
+let client = OTAClient(OTAConfiguration(hash: hash))
+let strings = try await client.strings(for: "fr-FR")
+```
+
+## App Store privacy
+
+Without an experiment, the SDK only downloads files. With one, it sends the `targetingKey` and `attributes` you pass to Hyperlab. If they identify a person, declare it in your app's privacy details.
+
+## Next
+
+- [CDN distributions](/platform/developers/cdn-distributions)
+- [Hyperlab](/platform/hyperlab)
+- [iOS strings tutorial](/platform/tutorials/ios-strings)
