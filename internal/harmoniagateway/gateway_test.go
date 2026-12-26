@@ -735,6 +735,13 @@ func TestSplitBatch(t *testing.T) {
 		{"another branch", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor, Branch: "feature"}, false},
 		{"other rows", harmoniafeed.Change{ResetFamily: "queries"}, false},
 		{"a deleted project", harmoniafeed.Change{ResetFamily: "queries", Deleted: true}, true},
+		{"this file", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor, ResetFileIDs: []string{"file-2", "FILE-1"}}, true},
+		{"other files", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor, ResetFileIDs: []string{"file-2"}}, false},
+		{"no file", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor, ResetFileIDs: []string{}}, false},
+		{"this language", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor, ResetLocales: []string{"de", "fr"}}, true},
+		{"another language of this file", harmoniafeed.Change{
+			ResetFamily: harmoniafeed.FamilyEditor, ResetFileIDs: []string{"file-1"}, ResetLocales: []string{"de"},
+		}, false},
 	} {
 		test.marker.Kind = harmoniafeed.KindReset
 		_, reset = splitBatch(file, testScope, []harmoniafeed.Change{test.marker})
