@@ -26,7 +26,16 @@ const OUTLINE =
  * server finishes, and becomes a check. It takes the same room in every state. Say the state in
  * words beside it, because a screen reader gets only the kind.
  */
-export function FileProgressIcon({ path, progress }: { path: string; progress: FileProgress }) {
+export function FileProgressIcon({
+  path,
+  progress,
+  size = "medium",
+}: {
+  path: string;
+  progress: FileProgress;
+  /** `small` is 24px, for a toolbar or the app's header. */
+  size?: "small" | "medium";
+}) {
   const { state } = progress;
   const sent = state === "sending" ? Math.min(Math.max(progress.sent, 0), 1) : 0;
   const full = state === "finishing" || state === "done" || state === "failed";
@@ -34,7 +43,10 @@ export function FileProgressIcon({ path, progress }: { path: string; progress: F
     <span
       data-slot="file-progress-icon"
       data-state={state}
-      className="file-progress relative grid size-10 shrink-0 place-items-center"
+      className={cn(
+        "file-progress relative grid shrink-0 place-items-center",
+        size === "small" ? "size-6" : "size-10",
+      )}
     >
       <svg
         aria-hidden="true"
@@ -56,14 +68,16 @@ export function FileProgressIcon({ path, progress }: { path: string; progress: F
         ) : null}
       </svg>
       <span className="file-progress-tile relative grid">
-        <FileKindIcon path={path} size="large" />
-        {state === "done" || state === "failed" ? <Badge key={state} state={state} /> : null}
+        <FileKindIcon path={path} size={size === "small" ? "small" : "large"} />
+        {state === "done" || state === "failed" ? (
+          <Badge key={state} state={state} size={size} />
+        ) : null}
       </span>
     </span>
   );
 }
 
-function Badge({ state }: { state: "done" | "failed" }) {
+function Badge({ state, size }: { state: "done" | "failed"; size: "small" | "medium" }) {
   return (
     <svg
       aria-hidden="true"
@@ -73,7 +87,10 @@ function Badge({ state }: { state: "done" | "failed" }) {
       strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="file-progress-badge absolute -end-1 -bottom-1 size-4 rounded-full ring-2 ring-background"
+      className={cn(
+        "file-progress-badge absolute -end-1 -bottom-1 rounded-full ring-background",
+        size === "small" ? "size-3 ring-1" : "size-4 ring-2",
+      )}
     >
       <circle
         cx="8"
