@@ -22,8 +22,7 @@
                 {
                   "id": "query.comment.thread.told",
                   "title": "Everyone in a comment thread hears about a reply, without being mentioned",
-                  "who": "Translator",
-                  "missing": "No test yet."
+                  "who": "Translator"
                 }
               ]
             },
@@ -45,8 +44,7 @@
             {
               "id": "query.comment.group",
               "title": "Mention a whole team or everyone in a comment",
-              "who": "Manager",
-              "missing": "No test yet."
+              "who": "Manager"
             }
           ]
         },
@@ -368,8 +366,7 @@
         {
           "id": "query.screenshot.docked",
           "title": "Keep the screenshot in view beside the list, as you go from string to string",
-          "who": "Translator",
-          "missing": "No test yet."
+          "who": "Translator"
         }
       ]
     }

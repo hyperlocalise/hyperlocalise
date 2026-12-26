@@ -45,8 +45,7 @@
             {
               "id": "editor.open.first",
               "title": "Learn on the first real strings, with four steps instead of a tour",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             }
           ]
         },
@@ -132,6 +131,16 @@
             {
               "id": "editor.find.stay",
               "title": "A saved row stays in place until the list is read again",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.find.repetitions",
+              "title": "Show only the strings whose text repeats, or leave them out",
+              "who": "Translator"
+            },
+            {
+              "id": "editor.find.numbers",
+              "title": "Show only the strings that are just numbers, or leave them out",
               "who": "Translator"
             },
             {
@@ -242,9 +251,14 @@
                 },
                 {
                   "id": "editor.suggest.memory.lookup",
-                  "title": "Look up a word in the memory, glossary, context and project from one box",
+                  "title": "Look up a word in the memory, glossary and project",
                   "who": "Translator",
-                  "missing": "No test yet."
+                  "bugs": [
+                    {
+                      "ticket": "HL-2519",
+                      "title": "In a narrow window, the search shortcut does not open the box"
+                    }
+                  ]
                 }
               ]
             },
@@ -314,7 +328,12 @@
               "id": "editor.plural.keep",
               "title": "A suggestion fills the plural forms it has, and leaves your text in the others",
               "who": "Translator",
-              "missing": "No test yet."
+              "bugs": [
+                {
+                  "ticket": "HL-2520",
+                  "title": "Alt+1 to 3 does nothing while typing in a plural form field"
+                }
+              ]
             }
           ]
         },
@@ -626,8 +645,7 @@
             {
               "id": "editor.layout.suggest",
               "title": "Keep switching between two panels, and the editor offers them side by side",
-              "who": "Translator",
-              "missing": "No test yet."
+              "who": "Translator"
             }
           ]
         }

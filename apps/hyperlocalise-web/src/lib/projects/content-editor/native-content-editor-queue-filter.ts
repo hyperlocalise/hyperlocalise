@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { queriesInLanguages } from "@/lib/projects/issue-sheet/query-languages";
-import { awaitsSourceReviewSql } from "@/lib/projects/source-review/source-review";
+import { awaitsSourceReviewSql, isMediaKeySql } from "@/lib/projects/source-review/source-review";
 import { and, or, sql, type SQL } from "drizzle-orm";
 
 import type { ProjectFileContentEditorQueueFilter } from "@/lib/projects/content-editor/queue-filter-schema";
@@ -445,6 +445,51 @@ function nativeStringTypeSql(stringType: ContentEditorAdvancedQueueFilter["strin
   return undefined;
 }
 
+/**
+ * Keeps the strings whose source text is there more than once in the list's file, or in the branch's
+ * files. Media strings never repeat, and Office strings compare their inline tags too. Mirrors go-svc
+ * `searchEditorCatRepetitions` and `GroupIdentitySQL`.
+ */
+function nativeRepeatedSql(input: NativeQueueFilterInput) {
+  const keys = schema.projectTranslationKeys;
+  const files = schema.repositorySourceFiles;
+  const inFiles = input.repositorySourceFileId
+    ? sql`${keys.repositorySourceFileId} = ${input.repositorySourceFileId}`
+    : sql`${keys.branchName} = ${input.branch ?? DEFAULT_PROJECT_BRANCH_NAME}
+        and exists (
+          select 1 from ${files}
+          where ${files.id} = ${keys.repositorySourceFileId} and not ${files.isHidden}
+        )`;
+  return sql`${keys.id} in (
+    select unnest(array_agg(${keys.id}))
+    from ${keys}
+    where ${keys.organizationId} = ${input.organizationId}
+      and ${keys.projectId} = ${input.projectId}
+      and ${inFiles}
+      and ${keys.hiddenBySyncAt} is null
+      and (not ${keys.pluralTargetOnly} or plural_category_used(${keys.pluralCategory}, ${input.targetLocale}))
+      and not ${isMediaKeySql()}
+    group by ${keys.sourceText},
+      case when strpos(${keys.sourceText}, chr(30) || 'HLOXPH_') > 0 then ${keys.inlineTags}::text end
+    having count(*) > 1
+  )`;
+}
+
+const NUMBER_DIGITS = String.raw`0-9\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef\u0e50-\u0e59\uff10-\uff19`;
+const NUMBER_PART_PATTERN =
+  "[\\s!-/:-@[-`|~\\u00a0-\\u00a9\\u00ab-\\u00b4\\u00b6-\\u00b9\\u00bb-\\u00bf\\u00d7\\u00f7\\u060c\\u061c\\u066a-\\u066d\\u2000-\\u2070\\u2074-\\u207e\\u2080-\\u208e\\u20a0-\\u20cf\\u2116\\u2150-\\u215f\\u2190-\\u27bf\\u3000-\\u3003\\u3008-\\u3011\\ufe0f\\uff01-\\uff0f\\uff1a-\\uff20\\uff3b-\\uff40\\uff5b-\\uff65]|\\u001eHL(MD|HT|OX)PH_[A-Za-z0-9]+_[0-9]+\\u001f|</?[A-Za-z][^<>]*>";
+/**
+ * A source text with a digit and no letter, such as "1,200.50" or "25%". go-svc's
+ * `editorCatNumbersOnlySQL` has the same pattern and says what it holds.
+ */
+const NUMBERS_ONLY_PATTERN = `^(${NUMBER_PART_PATTERN})*[${NUMBER_DIGITS}](${NUMBER_PART_PATTERN}|[${NUMBER_DIGITS}])*$`;
+
+function nativeNumbersSql(numbers: ContentEditorAdvancedQueueFilter["numbers"]) {
+  if (!numbers) return undefined;
+  const onlyNumbers = sql`${schema.projectTranslationKeys.sourceText} ~ ${NUMBERS_ONLY_PATTERN}`;
+  return numbers === "only" ? onlyNumbers : sql`not ${onlyNumbers}`;
+}
+
 /** A valid IANA zone, or UTC. */
 export function nativeQueueFilterTimeZone(value: string | undefined) {
   if (!value) {
@@ -466,6 +511,8 @@ type NativeQueueFilterInput = {
   advancedFilter?: ContentEditorAdvancedQueueFilter;
   /** The branch whose strings are listed, or a query for it. The default branch when omitted. */
   branch?: string | SQL;
+  /** The one file whose strings are listed. Every file of the branch when omitted. */
+  repositorySourceFileId?: string;
   /** The IANA zone the filter's days are counted in. UTC when missing or unknown. */
   timeZone?: string;
 };
@@ -598,6 +645,11 @@ export function nativeQueueFilterCondition(input: NativeQueueFilterInput) {
 
     const stringType = nativeStringTypeSql(advanced.stringType);
     add(stringType);
+    if (advanced.repetitions) {
+      const repeated = nativeRepeatedSql(input);
+      add(advanced.repetitions === "repeated" ? repeated : sql`not (${repeated})`);
+    }
+    add(nativeNumbersSql(advanced.numbers));
 
     if (advanced.translationStatus === "untranslated") {
       add(

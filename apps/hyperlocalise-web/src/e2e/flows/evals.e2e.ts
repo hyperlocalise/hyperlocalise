@@ -40,6 +40,7 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
 import { chooseProperty } from "../helpers/property-menu";
+import { createApiKey, expectRefused, jsonRequest, publicApiJson } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 import { waitForWaitingMessages, withWorkerPaused } from "../helpers/worker-lambdas";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
@@ -55,6 +56,8 @@ const ENDING = "maintenant";
 const NEW_INSTRUCTIONS = `MOCK_AI_END_WITH_${ENDING}`;
 /** go-svc starts to trust or doubt the judge after this many choices of people. */
 const CHOICES_NEEDED = 50;
+/** A model that a new eval offers by itself. */
+const MODEL = "openai/gpt-6-luna";
 
 const byCurrent = (source: string) => `[${FRENCH}] ${source}`;
 const byNew = (source: string) => `${byCurrent(source)} ${ENDING}`;
@@ -110,14 +113,18 @@ async function openNewEval(page: Page, project: NativeProjectFixture) {
   const dialog = page.getByRole("dialog", { name: uiText(dialogMessages.title), exact: true });
   // The project has one language, so choosing it is enough.
   await chooseProperty(dialog, uiText(dialogMessages.project), project.projectName);
-  const newVersion = dialog.getByRole("region", {
-    name: uiText(dialogMessages.candidate),
+  // An eval compares two models or two prompts. The AI mock tells only prompts apart.
+  await dialog
+    .getByRole("radiogroup", { name: uiText(dialogMessages.compare), exact: true })
+    .getByText(uiText(dialogMessages.prompts), { exact: true })
+    .click();
+  const newPrompt = dialog.getByRole("region", {
+    name: uiText(dialogMessages.newPrompt),
     exact: true,
   });
   return {
     dialog,
-    newVersion,
-    instructions: newVersion.getByRole("textbox", {
+    instructions: newPrompt.getByRole("textbox", {
       name: uiText(dialogMessages.instructions),
       exact: true,
     }),
@@ -125,7 +132,7 @@ async function openNewEval(page: Page, project: NativeProjectFixture) {
   };
 }
 
-/** Compares today's model with another one that has instructions, and returns the eval's ID. */
+/** Compares today's prompt with one that has instructions, and returns the eval's ID. */
 async function startEval(page: Page, project: NativeProjectFixture) {
   const { instructions, start } = await openNewEval(page, project);
   await instructions.fill(NEW_INSTRUCTIONS);
@@ -153,6 +160,18 @@ async function readVersionNames({ baselineVersionId, candidateVersionId }: EvalR
   );
   return { current: names.get(baselineVersionId)!, new: names.get(candidateVersionId)! };
 }
+
+type ApiEval = { id: string; projectId: string; status: string; failureCode: string | null };
+type ApiEvalResults = {
+  results: Array<{
+    sourceText: string;
+    approvedTranslation: string;
+    winner: string | null;
+    baseline: { text: string } | null;
+    candidate: { text: string } | null;
+  }>;
+  pagination: { total: number };
+};
 
 type EvalRunRow = Awaited<ReturnType<typeof readRun>>;
 
@@ -219,6 +238,73 @@ describe("Evals", { timeout: TEST_TIMEOUT_MS }, () => {
     await row
       .getByText(uiText(evalBadgesMessages.better), { exact: true })
       .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  });
+
+  // @journey translate.evals.api
+  it("starts an eval with an API key, and reads its result string by string", async () => {
+    const better = strings("Better", 34, byNew);
+    const worse = strings("Worse", 3, byCurrent);
+    const { page, admin, project } = await provisionEvals([...better, ...worse]);
+    const { secret } = await createApiKey(page, admin, ["evals:read", "evals:write"]);
+    const { secret: readOnly } = await createApiKey(page, admin, ["evals:read"]);
+    const comparison = jsonRequest("POST", {
+      projectId: project.projectId,
+      targetLocale: FRENCH,
+      baseline: { model: MODEL, name: "Today" },
+      candidate: { model: MODEL, name: "With instructions", instructions: NEW_INSTRUCTIONS },
+    });
+
+    await expectRefused(readOnly, "/v1/evals", comparison, 403, "forbidden");
+    const { eval: started } = await publicApiJson<{ eval: ApiEval }>(
+      secret,
+      "/v1/evals",
+      202,
+      comparison,
+    );
+    expect(started).toMatchObject({
+      projectId: project.projectId,
+      sourceLocale: "en-US",
+      targetLocale: FRENCH,
+      stringCount: better.length + worse.length,
+      baseline: { model: MODEL, name: "Today" },
+      candidate: { model: MODEL, name: "With instructions", instructions: NEW_INSTRUCTIONS },
+      failureCode: null,
+    });
+
+    // A key that only reads can follow the eval and read all of it.
+    const done = await vi.waitFor(async () => {
+      const { eval: current } = await publicApiJson<{ eval: ApiEval }>(
+        readOnly,
+        `/v1/evals/${started.id}`,
+      );
+      expect(current).toMatchObject({ status: "done", failureCode: null });
+      return current;
+    }, EVAL_WORK);
+    expect(done).toMatchObject({
+      result: {
+        outcome: "better",
+        compared: better.length + worse.length,
+        baseline: { wins: worse.length },
+        candidate: { wins: better.length },
+      },
+    });
+
+    const lost = await publicApiJson<ApiEvalResults>(
+      readOnly,
+      `/v1/evals/${started.id}/results?winner=baseline`,
+    );
+    expect(lost.pagination.total).toBe(worse.length);
+    expect(lost.results.toSorted((a, b) => a.sourceText.localeCompare(b.sourceText))).toMatchObject(
+      worse.map(({ source, approved }) => ({
+        sourceText: source,
+        approvedTranslation: approved,
+        winner: "baseline",
+        baseline: { text: byCurrent(source) },
+        candidate: { text: byNew(source) },
+      })),
+    );
+    const { evals } = await publicApiJson<{ evals: ApiEval[] }>(readOnly, "/v1/evals");
+    expect(evals.map(({ id }) => id)).toEqual([started.id]);
   });
 
   // @journey translate.evals.review
@@ -288,22 +374,11 @@ describe("Evals", { timeout: TEST_TIMEOUT_MS }, () => {
   // @journey translate.evals.refused
   it("refuses two equal versions and too few approved strings, and starts nothing", async () => {
     const { page, project } = await provisionEvals(strings("Few", 29, byCurrent));
-    const { dialog, newVersion, instructions, start } = await openNewEval(page, project);
-    // With the same model, nothing sets the two versions apart.
-    const model = uiText(dialogMessages.model);
-    const current = dialog.getByRole("region", {
-      name: uiText(dialogMessages.baseline),
-      exact: true,
-    });
-    const currentModel = (await current.getByRole("combobox", { name: model }).innerText()).trim();
-    await newVersion.getByRole("combobox", { name: model }).click();
-    await page
-      .getByRole("option")
-      .filter({ has: page.getByText(currentModel, { exact: true }) })
-      .click();
+    const { dialog, instructions, start } = await openNewEval(page, project);
+    // Both prompts are still empty, so nothing sets the two versions apart.
     await start.click();
     await dialog
-      .getByText(uiText(dialogMessages.sameVersion))
+      .getByText(uiText(dialogMessages.samePrompt))
       .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
     await instructions.fill(NEW_INSTRUCTIONS);

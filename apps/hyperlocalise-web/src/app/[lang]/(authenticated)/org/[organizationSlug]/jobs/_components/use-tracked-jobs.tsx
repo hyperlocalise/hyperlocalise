@@ -18,6 +18,7 @@ import {
   formatJobFailureReason,
   readJobFailureDetails,
 } from "@/lib/projects/jobs/job-failure-details";
+import { qualityCheckHref, readSampledJobId } from "@/lib/projects/jobs/quality-sample-job";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import { isJobStatus } from "@/packages/jobs/tracking-jobs/job-status";
@@ -43,6 +44,12 @@ function contentEditorHref(
   projectId: string | null | undefined,
   job: JobRow,
 ) {
+  // A quality check has a page of its own.
+  if (readSampledJobId(job)) {
+    return job.status === "waiting_for_review"
+      ? qualityCheckHref(organizationSlug, projectId, job.id)
+      : null;
+  }
   if (session?.isVendor && job.ownerUserId !== session.vendorUserId) {
     return null;
   }

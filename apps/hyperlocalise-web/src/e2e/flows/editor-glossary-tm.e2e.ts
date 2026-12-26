@@ -16,13 +16,16 @@ import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import type { Locator } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorTmSearchMessages } from "@/packages/content-editor/reusing-translations/tm-search.messages";
+import { contentEditorTargetEditorMessages } from "@/packages/content-editor/writing-translations/translation-field.messages";
 import { wordCompletionMessages } from "@/packages/content-editor/writing-translations/completing-words/word-completion.messages";
 import {
   contentEditorSideBySidePanelMessages,
   contentEditorWorkspaceContainerMessages,
+  contentEditorWorkspaceMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
 import { glossaryConceptCardMessages } from "../../packages/content-editor/using-glossaries/glossary-concept-card.messages";
 import { addToGlossaryMessages } from "../../packages/content-editor/using-glossaries/add-to-glossary.messages";
@@ -471,6 +474,103 @@ describe("glossary and translation memory help in the editor", () => {
           async () => expect(await targetText(couponRow)).toBe("Appliquer les codes promo"),
           SHOWN,
         );
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.suggest.memory.lookup
+    it(
+      "looks a word up in the memory, glossary and project from one box in a small window",
+      async () => {
+        const { page, project, file } = await asAdmin([
+          { key: "lookup.open", sourceText: "Open the page" },
+          { key: "lookup.leave", sourceText: "Leave checkout", text: "Quitter le paiement" },
+          { key: "lookup.help", sourceText: "Get help", text: "Obtenir de l'aide" },
+        ]);
+        await seedEditorMemory(project, {
+          [GO_TO_CHECKOUT]: CHECKOUT_IN_FRENCH,
+          "Invoice archive": "Archive des factures",
+        });
+        await seedEditorGlossary(project, [CHECKOUT_CONCEPT, CART_CONCEPT]);
+
+        try {
+          // Without room for docked panels, the AI tab holds the one box. In a wide window the TM
+          // and Glossary panels each search their own part.
+          await page.setViewportSize({ width: 900, height: 720 });
+          await openContentEditor(page, project, file.sourcePath);
+          const openTab = (message: MessageDescriptor) =>
+            page
+              .getByRole("tab", { name: uiText(message), exact: true })
+              .click({ timeout: UI_TIMEOUT_MS });
+          await openTab(contentEditorWorkspaceMessages.tabAi);
+          const box = page.getByRole("searchbox", {
+            name: uiText(contentEditorTmSearchMessages.inputLabel),
+            exact: true,
+          });
+          await box.fill("checkout");
+          await box.press("Enter");
+
+          /** The results by group, each as its translation and its source. */
+          const memoryGroup = contentEditorTmSearchMessages.groupTranslationMemory;
+          const glossaryGroup = contentEditorTmSearchMessages.groupGlossary;
+          const projectGroup = contentEditorTmSearchMessages.groupTranslatedStrings;
+          const found: [MessageDescriptor, string, string][] = [
+            [memoryGroup, CHECKOUT_IN_FRENCH, GO_TO_CHECKOUT],
+            [glossaryGroup, "paiement", "checkout"],
+            [projectGroup, "Quitter le paiement", "Leave checkout"],
+          ];
+          const results = page.getByTestId("tm-search-result");
+          const group = (title: MessageDescriptor) =>
+            page.getByRole("region", { name: uiText(title), exact: true }).filter({ has: results });
+          const expectFound = async (expected: typeof found) => {
+            await vi.waitFor(
+              async () => expect(await results.count()).toBe(expected.length),
+              SHOWN,
+            );
+            for (const [title, target, source] of expected) {
+              const result = group(title).getByTestId("tm-search-result");
+              expect(await result.count()).toBe(1);
+              const text = await result.innerText();
+              expect(text).toContain(target);
+              expect(text).toContain(source);
+            }
+          };
+          await expectFound(found);
+
+          const show = page.getByRole("radiogroup", {
+            name: uiText(contentEditorTmSearchMessages.scopeLabel),
+            exact: true,
+          });
+          for (const [filter, expected] of [
+            [contentEditorTmSearchMessages.filterContext, [found[2]!]],
+            [contentEditorTmSearchMessages.filterTm, [found[0]!]],
+            [contentEditorTmSearchMessages.filterGlossary, [found[1]!]],
+            [contentEditorTmSearchMessages.filterAll, found],
+          ] as const) {
+            await show.getByRole("radio", { name: uiText(filter), exact: true }).click();
+            await expectFound([...expected]);
+          }
+
+          // A result goes into the open string's translation.
+          await group(memoryGroup)
+            .getByRole("button", {
+              name: uiText(contentEditorTmSearchMessages.insert),
+              exact: true,
+            })
+            .click();
+          await openTab(contentEditorWorkspaceMessages.tabEdit);
+          const target = page
+            .getByRole("textbox", {
+              name: uiText(contentEditorTargetEditorMessages.targetTranslationAria),
+            })
+            .first();
+          await vi.waitFor(
+            async () => expect((await target.innerText()).trim()).toBe(CHECKOUT_IN_FRENCH),
+            SHOWN,
+          );
+        } finally {
+          await page.setViewportSize({ width: 1280, height: 720 });
+        }
       },
       TEST_TIMEOUT_MS,
     );
