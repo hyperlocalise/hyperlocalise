@@ -229,6 +229,7 @@ export default defineConfig({
       "hyperlocalise/one-changed-text": "error",
       "hyperlocalise/ai-button-cost": "error",
       "hyperlocalise/one-chart-look": "error",
+      "hyperlocalise/one-unicorn": "error",
       "hyperlocalise/status-badge": "error",
       "hyperlocalise/motion-tokens": "error",
       "hyperlocalise/no-break-all": "error",
@@ -240,6 +241,11 @@ export default defineConfig({
       "hyperlocalise/translation-field-presence": "error",
     },
     overrides: [
+      {
+        // Sample uploads, and the drawings laid side by side.
+        files: ["**/*.{stories,test,fixture}.{ts,tsx}"],
+        rules: { "hyperlocalise/one-unicorn": "off" },
+      },
       {
         files: [
           "**/*.{stories,test,browser,fixture}.{ts,tsx}",
