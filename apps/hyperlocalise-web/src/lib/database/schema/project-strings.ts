@@ -175,6 +175,9 @@ export const projectTranslationKeys = pgTable(
     ),
     index("idx_project_translation_keys_org_project").on(table.organizationId, table.projectId),
     index("idx_project_translation_keys_project_branch").on(table.projectId, table.branchName),
+    // The public API's lookups by key name, and its translation list, which reads the project's keys
+    // in this order (public-api listTranslations). The unique key above starts with the file.
+    index("idx_project_translation_keys_project_key").on(table.projectId, table.key, table.id),
     // A file's keys, and the editor queue's file order (go-svc editor-cat-queue,
     // translationKeysQueueOrderBy, OTA snapshots). It holds the whole `position, key, id` order so
     // a page reads its rows off the index: files whose format has no order keep `position` null,

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"fmt"
@@ -23,11 +22,13 @@ type exportedFile struct {
 	remove func()
 }
 
-// writeExport writes the entries the filter selects. CSV and TMX go to a temporary file one entry at
-// a time: a memory with millions of entries does not fit in the worker's memory. An XLIFF or XLSX
+// exportWriteBatchSize is how many entries are written to the file at a time.
+const exportWriteBatchSize = 1000
+
+// writeExport writes the entries the filter selects. CSV and TMX go to a temporary file in batches: a memory with millions of entries does not fit in the worker's memory. An XLIFF or XLSX
 // file is built in memory.
 func writeExport(ctx context.Context, pool *pgxpool.Pool, memoryID, format string, filter memoryinterchange.ExportFilter, metadata *memoryinterchange.ExportMetadata) (exportedFile, error) {
-	if memoryinterchange.StreamsExport(format) {
+	if memoryinterchange.WritesExportDocument(format) {
 		return writeExportToDisk(ctx, pool, memoryID, format, filter, metadata)
 	}
 	entries := []memoryinterchange.Candidate{}
@@ -45,9 +46,9 @@ func writeExport(ctx context.Context, pool *pgxpool.Pool, memoryID, format strin
 }
 
 func writeExportToDisk(ctx context.Context, pool *pgxpool.Pool, memoryID, format string, filter memoryinterchange.ExportFilter, metadata *memoryinterchange.ExportMetadata) (_ exportedFile, err error) {
-	sourceLocale := ""
+	document := memoryinterchange.ExportDocument{Format: format, Metadata: metadata}
 	if format == memoryinterchange.FormatTMX {
-		if sourceLocale, err = exportSourceLocale(ctx, pool, memoryID, filter); err != nil {
+		if document.SourceLocale, err = exportSourceLocale(ctx, pool, memoryID, filter); err != nil {
 			return exportedFile{}, err
 		}
 	}
@@ -64,23 +65,39 @@ func writeExportToDisk(ctx context.Context, pool *pgxpool.Pool, memoryID, format
 			remove()
 		}
 	}()
-	buffered := bufio.NewWriterSize(file, 1<<20)
-	writer, err := memoryinterchange.NewExportWriter(buffered, format, metadata, sourceLocale)
-	if err != nil {
+	write := func(part []byte) error {
+		if _, err := file.Write(part); err != nil {
+			return fmt.Errorf("write export file: %w", err)
+		}
+		return nil
+	}
+	if err := write(document.Start()); err != nil {
 		return exportedFile{}, err
 	}
 	entries := 0
+	batch := make([]memoryinterchange.Candidate, 0, exportWriteBatchSize)
+	writeBatch := func() error {
+		part, err := document.Entries(batch)
+		if err != nil {
+			return err
+		}
+		entries += len(batch)
+		batch = batch[:0]
+		return write(part)
+	}
 	if err := eachExportedEntry(ctx, pool, memoryID, filter, func(entry memoryinterchange.Candidate) error {
-		entries++
-		return writer.Write(entry)
+		if batch = append(batch, entry); len(batch) < exportWriteBatchSize {
+			return nil
+		}
+		return writeBatch()
 	}); err != nil {
 		return exportedFile{}, err
 	}
-	if err := writer.Close(); err != nil {
-		return exportedFile{}, fmt.Errorf("write export file: %w", err)
+	if err := writeBatch(); err != nil {
+		return exportedFile{}, err
 	}
-	if err := buffered.Flush(); err != nil {
-		return exportedFile{}, fmt.Errorf("write export file: %w", err)
+	if err := write(document.End()); err != nil {
+		return exportedFile{}, err
 	}
 	size, err := file.Seek(0, io.SeekCurrent)
 	if err != nil {
@@ -89,7 +106,11 @@ func writeExportToDisk(ctx context.Context, pool *pgxpool.Pool, memoryID, format
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return exportedFile{}, fmt.Errorf("rewind export file: %w", err)
 	}
-	return exportedFile{body: file, size: size, contentType: writer.ContentType, extension: writer.Extension, entries: entries, remove: remove}, nil
+	contentType := "text/csv; charset=utf-8"
+	if format == memoryinterchange.FormatTMX {
+		contentType = "application/x-tmx+xml; charset=utf-8"
+	}
+	return exportedFile{body: file, size: size, contentType: contentType, extension: format, entries: entries, remove: remove}, nil
 }
 
 func eachExportedEntry(ctx context.Context, pool *pgxpool.Pool, memoryID string, filter memoryinterchange.ExportFilter, each func(memoryinterchange.Candidate) error) error {
@@ -115,12 +136,16 @@ func eachExportedEntry(ctx context.Context, pool *pgxpool.Pool, memoryID string,
 // names: empty without entries, or TMX_ALL_SOURCE_LANGUAGES when they differ.
 func exportSourceLocale(ctx context.Context, pool *pgxpool.Pool, memoryID string, filter memoryinterchange.ExportFilter) (string, error) {
 	query, args := memoryinterchange.ExportSourceLocalesQuery(memoryID, filter)
-	var first, last string
+	var first, last *string
 	if err := pool.QueryRow(ctx, query, args...).Scan(&first, &last); err != nil {
 		return "", err
 	}
-	if first != last {
+	switch {
+	case first == nil:
+		return "", nil
+	case *first != *last:
 		return editor_export.TMX_ALL_SOURCE_LANGUAGES, nil
+	default:
+		return *first, nil
 	}
-	return first, nil
 }

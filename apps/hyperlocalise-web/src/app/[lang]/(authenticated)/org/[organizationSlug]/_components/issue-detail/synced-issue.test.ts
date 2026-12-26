@@ -93,6 +93,21 @@ describe("feedWithReplies", () => {
     expect(ids(pages[0].items)).toEqual(["a1", "first>first.1>first.1.1>first.2", "a2", "new"]);
   });
 
+  it("adds what the person just wrote to a discussion that does not sync", () => {
+    const answered = { ...thread("first", 3), replies: [{ id: "first.1" } as IssueComment] };
+    const { pages } = feedWithReplies(
+      feed(page([activity("a1", 1), answered, thread("second", 4)])),
+      [
+        reply("under", 7, { parentId: "first.1", path: "" }),
+        reply("new", 6, { path: "" }),
+        reply("second", 4),
+      ],
+      context,
+      false,
+    );
+    expect(ids(pages[0].items)).toEqual(["a1", "first>first.1>under", "second", "new"]);
+  });
+
   it("leaves a reply for the page it belongs to", () => {
     const data = feed(page([activity("a1", 1), activity("a2", 5)], "cursor"));
     const { pages } = feedWithReplies(data, [reply("in", 3), reply("later", 9)], context);

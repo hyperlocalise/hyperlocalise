@@ -9,13 +9,16 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/hyperlocalise/hyperlocalise/internal/storedfile"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -370,6 +373,56 @@ func TestBillingWithoutAutumnLeavesUsagePending(t *testing.T) {
 
 	_, err = store.CompleteAndTrackBillableUsage(ctx, pool, BillableUsageInput{OrganizationID: f.orgID, OperationKey: "job:missing:translation_jobs"})
 	require.True(t, errors.Is(err, ErrUsageEventNotFound))
+}
+
+func TestReportsHistoryIsReadOnlyWhileTheWorkspaceHasNoStart(t *testing.T) {
+	pool := integrationPool(t)
+	for name, record := range map[string]func(ctx context.Context, tx pgx.Tx, f fixture, jobID string) error{
+		"a task's status changes": func(ctx context.Context, tx pgx.Tx, f fixture, jobID string) error {
+			return nativejob.CaptureStatus(ctx, tx, f.orgID, jobID, "succeeded")
+		},
+		"AI tokens are used": func(ctx context.Context, tx pgx.Tx, f fixture, jobID string) error {
+			_, err := (&Store{Pool: pool}).ReserveUsageEvent(ctx, tx, ReserveUsageInput{
+				OrganizationID: f.orgID, FeatureID: FeatureAITokens, OperationKey: uuid.NewString(), Source: "test", JobID: jobID,
+			})
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := seed(t, pool)
+			ctx := t.Context()
+			jobID := f.seedJob(t, nil)
+			earliest := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
+			tx, err := pool.Begin(ctx)
+			require.NoError(t, err)
+			defer func() { _ = tx.Rollback(context.Background()) }()
+			_, err = tx.Exec(ctx, `insert into reporting_costs (organization_id, project_id, job_id, operation_key, kind, step, basis, created_at)
+                values ($1, $2, $3, 'old:1', 'ai', 'translation', 'unpriced', $4)`, f.orgID, f.projectID, jobID, earliest)
+			require.NoError(t, err)
+
+			// Only the search for the earliest record reads reporting_activity here.
+			historyReads := func() int64 {
+				t.Helper()
+				var before, after int64
+				const scans = `select seq_scan + coalesce(idx_scan, 0) from pg_stat_xact_user_tables where relname = 'reporting_activity'`
+				require.NoError(t, tx.QueryRow(ctx, scans).Scan(&before))
+				require.NoError(t, record(ctx, tx, f, jobID))
+				require.NoError(t, tx.QueryRow(ctx, scans).Scan(&after))
+				return after - before
+			}
+			requireStart := func() {
+				t.Helper()
+				var started time.Time
+				require.NoError(t, tx.QueryRow(ctx, `select started_at from reporting_workspaces where organization_id = $1`, f.orgID).Scan(&started))
+				require.True(t, earliest.Equal(started), "started at %s", started)
+			}
+
+			require.Positive(t, historyReads(), "the first record looks for the earliest one")
+			requireStart()
+			require.Zero(t, historyReads(), "a saved start is not looked for again")
+			requireStart()
+		})
+	}
 }
 
 func TestRepeatedAICreditIsChargedOnce(t *testing.T) {

@@ -236,12 +236,13 @@ bench-database: ## run the editor, file list, Harmonia, public API, QA, memory m
 
 
 # Use a database you can drop: this fills it, and deleting 1,000,000 strings afterwards took over 13 minutes.
-# EXTREME_STRINGS, EXTREME_FILES and EXTREME_MEMORY_ENTRIES set other sizes.
+# EXTREME_STRINGS, EXTREME_FILES, EXTREME_MEMORY_ENTRIES and EXTREME_GLOSSARY_TERMS set other sizes.
 .PHONY: bench-extreme
 bench-extreme: ## time the app with a very large client's data: 1,000,000 strings, 100,000 files and 2,000,000 memory entries (DATABASE_URL + VALKEY_URL)
 	@test -n "$(DATABASE_URL)" || (echo "DATABASE_URL is required for database benchmarks" >&2 && exit 1)
 	@test -n "$(VALKEY_URL)" || (echo "VALKEY_URL is required for database benchmarks" >&2 && exit 1)
 	go test -run '^$$' -bench '^BenchmarkDatabaseExtreme' -benchtime=1x -timeout=3h ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabaseExtreme' -benchtime=1x -timeout=3h ./apps/public-api
 
 
 .PHONY: bench-large

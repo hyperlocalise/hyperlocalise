@@ -12,6 +12,7 @@
  */
 import type { TaskAnalysisInput } from "./task-analysis";
 import { setTaskAnalysisStatus } from "./task-analysis-status";
+import { safeErrorLogFields } from "@/lib/safe-error-log-fields";
 
 /**
  * Starts a task's analysis in the background, as its own workflow, so creating the task does not
@@ -37,6 +38,9 @@ export async function startTaskAnalysis(input: TaskAnalysisInput): Promise<void>
       throw error;
     }
   } catch (error) {
-    console.warn("reporting_task_analysis_start_failed", { jobId: input.jobId, error });
+    console.warn("reporting_task_analysis_start_failed", {
+      jobId: input.jobId,
+      ...safeErrorLogFields(error),
+    });
   }
 }

@@ -17,14 +17,12 @@ import {
 } from "@/lib/resend/attachments";
 
 export type TranslatedFileDiagnostics = {
-  filename: string;
   byteLength: number;
   sha256: string;
   firstBytesHex: string;
   contentType: string;
   isUtf8: boolean;
   jsonParseOk: boolean | null;
-  jsonParseError: string | null;
 };
 
 async function sha256Hex(content: Buffer): Promise<string> {
@@ -57,34 +55,30 @@ export async function getTranslatedFileDiagnostics(
   const ext = dotIndex === -1 ? "" : filename.slice(dotIndex).toLowerCase();
   const isJsonLike = ext === ".json" || ext === ".jsonc";
   let jsonParseOk: boolean | null = null;
-  let jsonParseError: string | null = null;
 
   if (isJsonLike) {
     try {
       JSON.parse(fileContent.toString("utf8"));
       jsonParseOk = true;
-    } catch (error) {
+    } catch {
       jsonParseOk = false;
-      jsonParseError = error instanceof Error ? error.message : String(error);
     }
   }
 
   return {
-    filename,
     byteLength: fileContent.byteLength,
     sha256: await sha256Hex(fileContent),
-    firstBytesHex: fileContent.subarray(0, 16).toString("hex"),
+    // Enough to see a byte order mark or a file signature, and no text of the file.
+    firstBytesHex: fileContent.subarray(0, 4).toString("hex"),
     contentType: inferAttachmentContentType(filename),
     isUtf8: checkIsUtf8(fileContent),
     jsonParseOk,
-    jsonParseError,
   };
 }
 
 export async function logTranslatedFileDiagnostics(
   requestId: string,
   attachmentId: string,
-  sourceFilename: string,
   targetLocale: string,
   translatedContent: Buffer,
   outputFilename: string,
@@ -94,7 +88,6 @@ export async function logTranslatedFileDiagnostics(
   console.info(`[sandbox-translation] translated file diagnostics`, {
     requestId,
     attachmentId,
-    sourceFilename,
     targetLocale,
     diagnostics,
   });

@@ -108,6 +108,14 @@ func (m ExportMetadata) selectFields(row Candidate) Candidate {
 	return row
 }
 
+func (m ExportMetadata) selectRows(rows []Candidate) []Candidate {
+	selected := make([]Candidate, len(rows))
+	for i, row := range rows {
+		selected[i] = m.selectFields(row)
+	}
+	return selected
+}
+
 // ExportError is an export the chosen format cannot hold. Its message is for the user.
 type ExportError struct {
 	Code    string
@@ -131,43 +139,33 @@ type ExportFile struct {
 // SerializeExport writes entries in a format. With nil metadata, CSV and TMX keep the layout they
 // had before the option existed, and the other formats include no optional fields.
 func SerializeExport(format string, rows []Candidate, metadata *ExportMetadata) (ExportFile, error) {
-	file := ExportFile{}
-	var err error
-	if StreamsExport(format) {
-		file.ContentType, file.Extension = exportFileType(format)
-		file.Body, err = serializeRows(rows, format, metadata)
-		return file, err
-	}
 	if metadata == nil {
+		switch format {
+		case FormatCSV:
+			body, err := SerializeCSV(rows)
+			return ExportFile{Body: body, ContentType: "text/csv; charset=utf-8", Extension: "csv"}, err
+		case FormatTMX:
+			return ExportFile{Body: SerializeTMX(rows), ContentType: "application/x-tmx+xml; charset=utf-8", Extension: "tmx"}, nil
+		}
 		metadata = &ExportMetadata{}
 	}
-	selected := make([]Candidate, len(rows))
-	for i, row := range rows {
-		selected[i] = metadata.selectFields(row)
-	}
-	file.ContentType, file.Extension = exportFileType(format)
+	selected := metadata.selectRows(rows)
+	var file ExportFile
+	var err error
 	switch format {
+	case FormatCSV:
+		file = ExportFile{ContentType: "text/csv; charset=utf-8", Extension: "csv"}
+		file.Body, err = serializeCSVTable(selected, *metadata)
+	case FormatTMX:
+		file = ExportFile{Body: serializeTMXWithMetadata(selected), ContentType: "application/x-tmx+xml; charset=utf-8", Extension: "tmx"}
 	case FormatXLIFF:
+		file = ExportFile{ContentType: "application/xliff+xml; charset=utf-8", Extension: "xlf"}
 		file.Body, err = serializeXLIFF(selected)
 	case FormatXLSX:
+		file = ExportFile{ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Extension: "xlsx"}
 		file.Body, err = serializeXLSX(selected, *metadata)
 	default:
 		err = fmt.Errorf("unsupported memory interchange format %q", format)
 	}
 	return file, err
-}
-
-func exportFileType(format string) (contentType, extension string) {
-	switch format {
-	case FormatCSV:
-		return "text/csv; charset=utf-8", "csv"
-	case FormatTMX:
-		return "application/x-tmx+xml; charset=utf-8", "tmx"
-	case FormatXLIFF:
-		return "application/xliff+xml; charset=utf-8", "xlf"
-	case FormatXLSX:
-		return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"
-	default:
-		return "", ""
-	}
 }

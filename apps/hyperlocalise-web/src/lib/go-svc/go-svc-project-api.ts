@@ -351,6 +351,10 @@ export class GoSvcProjectApi {
     );
   }
 
+  /**
+   * The files without `localeReadiness`: the app doesn't show it, and counting it reads every
+   * translation of the listed files. Progress comes from `fileProgress`.
+   */
   files(
     organizationSlug: string,
     projectId: string,
@@ -359,7 +363,7 @@ export class GoSvcProjectApi {
   ) {
     return this.request.json<{ files: ProjectFileRecord[] }>(
       orgPath(organizationSlug, "projects", projectId, "files"),
-      { query, ...options },
+      { query: { ...query, readiness: false }, ...options },
     );
   }
 

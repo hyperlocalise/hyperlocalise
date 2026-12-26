@@ -73,7 +73,6 @@ export async function importWebflowTargetTranslation(input: {
     logger.warn(
       {
         projectId: input.projectId,
-        sourcePath: input.sourcePath,
         targetLocale: input.targetLocale,
         error: error instanceof Error ? error.message : String(error),
       },

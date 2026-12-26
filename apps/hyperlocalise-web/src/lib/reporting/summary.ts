@@ -342,6 +342,29 @@ async function refreshStringsInTransaction(
 }
 
 /**
+ * Every analysis of the taken strings in the project, looked up by index one string at a time.
+ *
+ * `offset 0` keeps the planner from turning the lookups into a plain join. It expects far more
+ * analyses per string than most strings have, so for a plain join it reads nearly all of the
+ * workspace's analyses instead. BenchmarkDatabaseReportingSummaryStrings in go-svc times a copy of
+ * this query, so change both.
+ */
+export function analysesOfTakenStrings({ organizationId, projectId }: SummaryProject): SQL {
+  return sql`
+    select a.id, a.job_id, t.segment_no, a.source_revision, a.source_locale, a.target_locale,
+      a.step, a.bucket, a.billable, a.is_current, a.words, a.characters, a.characters_with_spaces,
+      a.created_at
+    from reporting_summary_taken t
+    cross join lateral (
+      select * from reporting_analyses
+      where organization_id = ${organizationId} and project_id = ${projectId}
+        and segment_id = t.segment_id
+      offset 0
+    ) a
+  `;
+}
+
+/**
  * Fills `reporting_summary_changes` with the analyses of the taken strings that count differently
  * from how they were last counted: a row with sign 1 for how each counts now, and one with sign
  * -1 for how it was counted before. Every rule of the summary looks at one string of one project
@@ -350,11 +373,7 @@ async function refreshStringsInTransaction(
 async function workOutChanges(tx: DatabaseClient, { organizationId, projectId }: SummaryProject) {
   await tx.execute(sql`
     create temp table reporting_summary_analyses on commit drop as
-    select a.id, a.job_id, t.segment_no, a.source_revision, a.source_locale, a.target_locale,
-      a.step, a.bucket, a.billable, a.is_current, a.words, a.characters, a.characters_with_spaces,
-      a.created_at
-    from reporting_summary_taken t join reporting_analyses a on a.segment_id = t.segment_id
-    where a.organization_id = ${organizationId} and a.project_id = ${projectId}
+    ${analysesOfTakenStrings({ organizationId, projectId })}
   `);
   // Measured, as the joins below depend on how many rows it holds: a string can be in one
   // analysis or, with many languages and tasks, in hundreds.

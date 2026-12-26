@@ -7,6 +7,7 @@
 // - a block of a document, or a selected passage, keeps its Markdown. Each line gets the language
 //   after its heading, list or quote marks, and each table cell its own: "- [fr-FR] First item"
 // - "Use glossary" on a passage puts each glossary term's translation in place of the term
+// - the copy of a creative in Iris is translated the same way, with the glossary terms of the request
 // - a chat message "hello" is answered "Mock reply to: hello"
 // - a file's string that contains MOCK_AI_DROP_TAGS comes back without its inline tags, every time
 // - MOCK_AI_DROP_TAGS_ONCE does so until `hl` says the reply failed its checks
@@ -1226,6 +1227,29 @@ function chatFileReply(prompt, request) {
   return { content: outcomes.join("\n") };
 }
 
+/**
+ * The copy of a creative in Iris: `irisTranslateSystem` in go-svc. Its glossary comes with the
+ * request, and a term gets its translation unless that one is forbidden.
+ */
+function translateCreative(prompt) {
+  const { targetLocale, glossary = [], messages } = JSON.parse(prompt);
+  for (const { text } of messages) {
+    const failure = trouble(text, prompt, targetLocale);
+    if (failure) {
+      return failure;
+    }
+  }
+  const terms = glossary.filter(({ translation, forbidden }) => translation && !forbidden);
+  const translations = messages.map(({ id, text }) => [
+    id,
+    terms.reduce(
+      (result, { term, translation }) => result.replaceAll(term, translation),
+      translate(targetLocale, text),
+    ),
+  ]);
+  return json({ translations: Object.fromEntries(translations) });
+}
+
 /** What an email to the email agent asks for: `emailRequestIntentSchema` in the web app. */
 function emailIntent(text, kind) {
   const targetLocale = requestedLocale(text);
@@ -1243,6 +1267,9 @@ function reply(request) {
   const prompt = textOf(request.messages.findLast((message) => message.role === "user"));
   const system = textOf(request.messages.find((message) => message.role === "system"));
 
+  if (system.startsWith("You are a senior localisation specialist adapting short-form creative copy")) {
+    return translateCreative(prompt);
+  }
   if (system.startsWith("You are the Hyperlocalise localization repository explorer.")) {
     const start = system.search(/^Find context request \((batch|question)\):$/m);
     return start === -1

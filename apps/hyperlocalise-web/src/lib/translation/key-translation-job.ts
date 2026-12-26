@@ -113,6 +113,7 @@ import {
 import { recordModelGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 import { awaitsSourceReviewSql } from "@/lib/projects/source-review/source-review";
 import { tagSyncChanges } from "@/lib/sync/sync-changes";
+import { safeErrorMessage } from "@/lib/safe-error-log-fields";
 
 /** Key ids read per query when finding a job's fuzzy memory matches. */
 const KEY_SOURCE_LOOKUP_BATCH_SIZE = 1000;
@@ -689,7 +690,7 @@ export async function findKeyTranslationMemoryFuzzyMatches(input: {
     console.warn("[key-translation-job] translation memory fuzzy lookup failed", {
       jobId: input.jobId,
       targetLocale: input.targetLocale,
-      error: error instanceof Error ? error.message : "unknown error",
+      error: safeErrorMessage(error),
     });
     return {};
   }
@@ -770,7 +771,7 @@ async function findKeyMemoryMatches(input: {
       console.warn("[key-translation-job] translation memory lookup failed", {
         jobId: input.jobId,
         targetLocale,
-        error: error instanceof Error ? error.message : "unknown error",
+        error: safeErrorMessage(error),
       });
     }
   }
@@ -1075,7 +1076,7 @@ export async function translateKeyBatch(input: {
       console.warn("[key-translation-job] memory translation save failed", {
         jobId: input.jobId,
         translationKeyId: item.translationKeyId,
-        error: error instanceof Error ? error.message : "unknown error",
+        error: safeErrorMessage(error),
       });
       countFailed(
         matched.map((match) => match.locale),
@@ -1498,7 +1499,7 @@ async function recordKeyTranslationCompletions(input: {
       console.warn("[key-translation-job] Reports completion failed", {
         jobId: input.jobId,
         translationKeyId: input.translationKeyId,
-        error: error instanceof Error ? error.message : "unknown error",
+        error: safeErrorMessage(error),
       });
     }
   }
@@ -1522,7 +1523,7 @@ export async function captureKeyTranslationAnalysis(input: {
   } catch (error) {
     console.warn("[key-translation-job] Reports analysis failed", {
       jobId: input.jobId,
-      error: error instanceof Error ? error.message : "unknown error",
+      error: safeErrorMessage(error),
     });
   }
 }

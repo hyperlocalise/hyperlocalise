@@ -16,6 +16,11 @@ export function getProductRouteMetadata(slug: string, intl: IntlShape) {
   switch (slug) {
     case "agents-automation":
       return {
+        eyebrow: intl.formatMessage({
+          defaultMessage: "Agent Automation",
+          id: "pYr1Qzb1sO",
+          description: "Hero eyebrow for the agents automation product page",
+        }),
         title: intl.formatMessage({
           defaultMessage: "The Workflow for Multilingual Content Operations | Hyperlocalise",
           id: "hVJSeRbcfp",
@@ -30,6 +35,11 @@ export function getProductRouteMetadata(slug: string, intl: IntlShape) {
       };
     case "multilingual-content-studio":
       return {
+        eyebrow: intl.formatMessage({
+          defaultMessage: "Multilingual Content Studio",
+          id: "d0ATgb33fq",
+          description: "Hero eyebrow for the multilingual Content Studio product page",
+        }),
         title: intl.formatMessage({
           defaultMessage: "Multilingual Content Studio | Hyperlocalise",
           id: "8GHZDPEhIo",
@@ -44,6 +54,11 @@ export function getProductRouteMetadata(slug: string, intl: IntlShape) {
       };
     case "guidelines":
       return {
+        eyebrow: intl.formatMessage({
+          defaultMessage: "Guidelines",
+          id: "es92Uya8hG",
+          description: "Hero eyebrow for the Guidelines product page",
+        }),
         title: intl.formatMessage({
           defaultMessage: "Keep the Docs You Have. Put Them to Work. | Hyperlocalise",
           id: "qqzc5HNRQF",
@@ -58,6 +73,11 @@ export function getProductRouteMetadata(slug: string, intl: IntlShape) {
       };
     case "domains":
       return {
+        eyebrow: intl.formatMessage({
+          defaultMessage: "Domains",
+          id: "q82hDvskBV",
+          description: "Hero eyebrow for the Domains product page",
+        }),
         title: intl.formatMessage({
           defaultMessage: "Publish Once. Get Found Everywhere. | Hyperlocalise",
           id: "0wVg6cogQx",
@@ -72,6 +92,11 @@ export function getProductRouteMetadata(slug: string, intl: IntlShape) {
       };
     case "hyperlab":
       return {
+        eyebrow: intl.formatMessage({
+          defaultMessage: "Hyperlab",
+          id: "CDwxGsD+Cm",
+          description: "Hero eyebrow for the Hyperlab product page",
+        }),
         title: intl.formatMessage({
           defaultMessage: "Try It in One Market. Keep What Works. | Hyperlocalise",
           id: "t6xBRSvtG0",
