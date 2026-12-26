@@ -16,7 +16,7 @@ import (
 )
 
 // Integrations send many requests at once. Requests that wait for each other's database
-// connection hang here, as they would on a task with its 4 connections.
+// connection hang here, as they would on a task.
 func TestRequestsAtOnceFinishWithTheProductionPool(t *testing.T) {
 	const requests = 4 * int(publicAPIMaxDBConns)
 	f := newDBFixture(t)

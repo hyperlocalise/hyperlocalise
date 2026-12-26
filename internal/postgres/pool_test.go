@@ -27,3 +27,24 @@ func TestNewPoolRejectsInvalidURL(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, pool)
 }
+
+func TestNewPoolWithLimit(t *testing.T) {
+	const url = "postgres://dbuser:dbpassword@example.com:5433/app?sslmode=disable"
+	for name, test := range map[string]struct {
+		url         string
+		limit, want int32
+	}{
+		// 200 is above the CPU count of the machine, and 1 is below it.
+		"limit above pgx's default": {url: url, limit: 200, want: 200},
+		"limit below pgx's default": {url: url, limit: 1, want: 1},
+		"smaller limit in the URL":  {url: url + "&pool_max_conns=2", limit: 16, want: 2},
+		"larger limit in the URL":   {url: url + "&pool_max_conns=50", limit: 16, want: 16},
+	} {
+		t.Run(name, func(t *testing.T) {
+			pool, err := NewPoolWithLimit(t.Context(), test.url, test.limit)
+			require.NoError(t, err)
+			t.Cleanup(pool.Close)
+			require.Equal(t, test.want, pool.Config().MaxConns)
+		})
+	}
+}

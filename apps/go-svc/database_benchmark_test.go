@@ -44,32 +44,30 @@ func BenchmarkDatabaseEditorList(b *testing.B) {
 	}
 }
 
-// Each operation is one file opened by every person at the same time. Every task has its own
-// connections, so with more people than connections, a second task shortens the wait for one.
+// Each operation is one file opened by every person at the same time. With more people than
+// connections, some wait for a connection. Run it with a network delay in front of the database, as
+// go-svc has, because each round trip holds a connection for that long.
 func BenchmarkDatabaseEditorOpenAtOnce(b *testing.B) {
 	testenv.QuietLogs(b)
-	const people = 16
 	api, scope := editorCatTestAPI(b, "admin")
 	seedLargeProject(b, scope, 10_000)
-	for _, taskCount := range []int{1, 2} {
-		tasks := make([]*editorCatAPI, taskCount)
-		for i := range tasks {
-			task := *api
-			task.Pool, _ = testenv.PoolWithConnections(b, goSvcMaxDBConns)
-			tasks[i] = &task
-		}
-		b.Run(fmt.Sprintf("people=%d/tasks=%d", people, taskCount), func(b *testing.B) {
-			for b.Loop() {
-				answers := make([]*httptest.ResponseRecorder, people)
-				testenv.AtOnce(people, func(person int) {
-					answers[person] = editorCatRequestScope(tasks[person%taskCount], scope, http.MethodGet,
-						editorListPath(scope, "sourcePath=files/0.json", 10_000), "")
-				})
-				for _, rec := range answers {
-					require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+	for _, people := range []int{4, 16, 32} {
+		for _, connections := range []int32{4, 8, goSvcMaxDBConns, 2 * goSvcMaxDBConns} {
+			b.Run(fmt.Sprintf("people=%d/connections=%d", people, connections), func(b *testing.B) {
+				task := *api
+				task.Pool, _ = testenv.PoolWithConnections(b, connections)
+				for b.Loop() {
+					answers := make([]*httptest.ResponseRecorder, people)
+					testenv.AtOnce(people, func(person int) {
+						answers[person] = editorCatRequestScope(&task, scope, http.MethodGet,
+							editorListPath(scope, "sourcePath=files/0.json", 10_000), "")
+					})
+					for _, rec := range answers {
+						require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+					}
 				}
-			}
-		})
+			})
+		}
 	}
 }
 

@@ -242,7 +242,7 @@ func main() {
 		fatal("configure database", err)
 	}
 	if databaseURL != "" {
-		pool, err := openServiceDatabase(context.Background(), databaseURL)
+		pool, err := openServiceDatabase(context.Background(), databaseURL, os.Getenv(goSvcMaxDBConnsEnv))
 		if err != nil {
 			fatal("configure dictionary store", err)
 		}

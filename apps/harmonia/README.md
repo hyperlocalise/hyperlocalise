@@ -58,7 +58,7 @@ It listens on `http://localhost:8082`. Set `NEXT_PUBLIC_HARMONIA_BASE_URL=http:/
 | `LOCAL_AUTUMN_FEATURES_ENABLED` | `false` | Give every workspace every feature. Development only. |
 | `VALKEY_URL`, or `VALKEY_ENDPOINT` with `VALKEY_PORT`, `VALKEY_TLS`, `VALKEY_USERNAME`, `VALKEY_PASSWORD` | none | Optional. Without Valkey, changes made on another task take up to a second and nobody sees who else is in a file. |
 | `HARMONIA_EPOCH` | `1` | Change it after a database restore or cutover, so clients take new snapshots. |
-| `HARMONIA_MAX_DB_CONNS` | `10` | Database connections for each task |
+| `HARMONIA_MAX_DB_CONNS` | `16` | Database connections for each task |
 | `HARMONIA_MAX_CONNECTIONS` | `10000` | Clients for each task |
 | `HARMONIA_MAX_SUBSCRIPTIONS_PER_ORGANIZATION` | `4000` | Open files for each workspace on a task |
 | `HARMONIA_MIN_IRIS_VERSION`, `HARMONIA_MIN_WEB_VERSION` | none | The oldest client to accept. Older ones are told to update and keep their unsent edits. See [when to raise it](../../docs/contributing/protobuf.mdx#versions-and-old-clients). |
