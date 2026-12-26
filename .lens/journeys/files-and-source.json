@@ -327,8 +327,7 @@
             {
               "id": "files.edit.typo",
               "title": "Fix a typo in the source, and keep the translations and approvals",
-              "who": "Manager",
-              "missing": "Tests cover a source change from an upload, not one made in the app."
+              "who": "Manager"
             }
           ]
         },

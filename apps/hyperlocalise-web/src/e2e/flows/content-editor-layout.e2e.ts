@@ -71,6 +71,8 @@ const EDITOR_TIMEOUT_MS = 30_000;
 const SETTLED = { timeout: 10_000, interval: 200 };
 /** Time for a layout or a preference to reach the person's account. */
 const ACCOUNT_SAVED = { timeout: 30_000, interval: 500 };
+/** Long enough for an offer to have shown, had there been one. */
+const OFFER_DELAY_MS = 1_000;
 const WORKSPACE = `#${CONTENT_EDITOR_WORKSPACE_ID}`;
 /** The browser's size in every test that does not change it: Playwright's default. */
 const DEFAULT_VIEWPORT = { width: 1280, height: 720 };
@@ -1699,6 +1701,66 @@ describe("content editor layout", () => {
           page,
           page.locator(WORKSPACE).getByRole("textbox", { name: cellLabel, exact: true }),
         );
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.layout.suggest
+    it(
+      "offers two panels side by side to someone who keeps switching, once for each pair",
+      async () => {
+        const { page } = await openEditorAsNewPerson();
+        const offer = (from: ViewId, to: ViewId) =>
+          toast(
+            page,
+            uiText(contentEditorLayoutOnboardingMessages.nudge, {
+              first: panelName(from),
+              second: panelName(to),
+            }),
+          );
+        const answer = (from: ViewId, to: ViewId, message: MessageDescriptor) =>
+          offer(from, to).getByRole("button", { name: uiText(message), exact: true });
+
+        await showPanelTab(page, "tm");
+        for (const view of ["key", "tm", "key"] as const) await showPanelTab(page, view);
+        await page.waitForTimeout(OFFER_DELAY_MS);
+        expect(await offer("tm", "key").count(), "three switches are too few").toBe(0);
+
+        await showPanelTab(page, "tm");
+        await answer("key", "tm", contentEditorLayoutOnboardingMessages.nudgeAccept).click({
+          timeout: SETTLED.timeout,
+        });
+        const expectBothOpen = async () => {
+          await expectState(page, "tm", { selected: true, collapsed: false });
+          await expectState(page, "key", { selected: true, collapsed: false });
+          expect((await panelState(page, "tm"))!.tabsetId).not.toBe(
+            (await panelState(page, "key"))!.tabsetId,
+          );
+        };
+        await expectBothOpen();
+
+        // Another pair has its own offer. Saying no leaves the panels where they are.
+        await showPanelTab(page, "qa");
+        for (const view of ["comments", "qa", "comments", "qa"] as const) {
+          await showPanelTab(page, view);
+        }
+        await answer("comments", "qa", contentEditorLayoutOnboardingMessages.nudgeDecline).click({
+          timeout: SETTLED.timeout,
+        });
+        await offer("comments", "qa").waitFor({ state: "hidden", timeout: SETTLED.timeout });
+        const together = (await panelState(page, "qa"))!.tabsetId;
+        await expectState(page, "comments", { tabsetId: together, selected: false });
+
+        // The answer lasts: the same pair is not offered again on the next visit.
+        await reloadEditor(page);
+        await showPanelTab(page, "qa");
+        for (const view of ["comments", "qa", "comments", "qa", "comments"] as const) {
+          await showPanelTab(page, view);
+        }
+        await page.waitForTimeout(OFFER_DELAY_MS);
+        expect(await toast(page, panelName("qa")).count()).toBe(0);
+        await showPanelTab(page, "tm");
+        await expectBothOpen();
       },
       TEST_TIMEOUT_MS,
     );
