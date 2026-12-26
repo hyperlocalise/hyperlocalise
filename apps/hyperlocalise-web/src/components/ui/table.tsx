@@ -525,7 +525,7 @@ function TableSortButton({
         // end-aligned columns it goes before the label, which stays lined up with the figures.
         "group/sort inline-flex max-w-full align-top items-center gap-1 rounded-sm text-start outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
         // A larger hit area than the text, without changing the header's height.
-        "relative after:absolute after:-inset-x-1 after:-inset-y-2",
+        "relative after:absolute after:-inset-x-1 after:-inset-y-2 pointer-coarse:after:-inset-y-3.5",
         align === "end" && "flex-row-reverse text-end",
         sort !== "none" && "text-foreground",
       )}

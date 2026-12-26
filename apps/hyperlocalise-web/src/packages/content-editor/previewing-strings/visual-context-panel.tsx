@@ -199,7 +199,7 @@ export function ContentEditorVisualContextAddRow({
         type="button"
         disabled={isUploading}
         className={cn(
-          "flex w-full items-center gap-1.5 rounded-md border border-dashed border-border px-2 py-1 text-start text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-60",
+          "relative touch-area flex w-full items-center gap-1.5 rounded-md border border-dashed border-border px-2 py-1 text-start text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground disabled:opacity-60",
           isOver && "border-primary bg-primary-muted text-foreground",
         )}
         onClick={() => inputRef.current?.click()}

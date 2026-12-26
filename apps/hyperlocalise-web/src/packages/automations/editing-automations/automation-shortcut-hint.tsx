@@ -22,6 +22,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Shortcut, ShortcutHint } from "@/components/ui/shortcuts/shortcut";
 import { formatKeyCaps } from "@/components/ui/shortcuts/shortcut-keys";
 import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
+import { useIsPhone } from "@/components/ui/use-is-phone";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
@@ -51,8 +52,11 @@ export function ShortcutHintAnchor({
 export function AutomationShortcutAffordance() {
   const intl = useIntl();
   const isMac = useIsMac();
+  const isPhone = useIsPhone();
   const key = formatKeyCaps(["mod"], isMac)[0]!;
 
+  // A phone has no key to hold.
+  if (isPhone) return null;
   return (
     <Tooltip>
       <TooltipTrigger

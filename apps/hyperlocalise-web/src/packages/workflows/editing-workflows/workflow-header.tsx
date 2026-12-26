@@ -194,7 +194,7 @@ export function WorkflowHeader({
         </TabsList>
       </Tabs>
 
-      <Box display="flex" flexSize="grow" alignY="center" alignX="end" spacing="1u">
+      <Box display="flex" flexSize="grow" flexWrap="wrap" alignY="center" alignX="end" spacing="1u">
         <AutomationShortcutAffordance />
         {assistantButton}
         {undoRedo}

@@ -130,39 +130,45 @@ function LoadedThumbnail({
               }}
               data-slot="string-screenshot"
               className={cn(
-                "absolute inset-x-0 top-0 aspect-3/2 max-h-full w-full cursor-zoom-in overflow-hidden rounded-sm bg-muted outline-none",
+                "absolute touch-area inset-x-0 top-0 aspect-3/2 max-h-full w-full cursor-zoom-in rounded-sm bg-muted outline-none",
                 // The picture covers the button, so its edge and its focus ring go on top.
                 "after:absolute after:inset-0 after:rounded-sm after:ring-1 after:ring-border after:ring-inset hover:after:ring-2 focus-visible:after:ring-2 focus-visible:after:ring-ring",
                 className,
               )}
             >
-              <span
-                className={cn("absolute block", !view && "invisible w-full")}
-                style={
-                  view
-                    ? {
-                        width: `${view.width}%`,
-                        left: `${view.x}%`,
-                        top: `${view.y}%`,
-                        transform: `translate(-${view.x}%, -${view.y}%)`,
-                      }
-                    : undefined
-                }
-              >
-                <img
-                  ref={measure}
-                  src={imageUrl}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  draggable={false}
-                  className="block h-auto w-full max-w-none"
-                  onLoad={(event) => measure(event.currentTarget)}
-                  onError={onError}
-                />
-                {marker ? (
-                  <MarkerFrame marker={marker} className="rounded-xs border border-success-solid" />
-                ) : null}
+              {/* Cuts off the picture, and not the larger area that a finger can touch. */}
+              <span className="absolute inset-0 overflow-hidden rounded-sm">
+                <span
+                  className={cn("absolute block", !view && "invisible w-full")}
+                  style={
+                    view
+                      ? {
+                          width: `${view.width}%`,
+                          left: `${view.x}%`,
+                          top: `${view.y}%`,
+                          transform: `translate(-${view.x}%, -${view.y}%)`,
+                        }
+                      : undefined
+                  }
+                >
+                  <img
+                    ref={measure}
+                    src={imageUrl}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    draggable={false}
+                    className="block h-auto w-full max-w-none"
+                    onLoad={(event) => measure(event.currentTarget)}
+                    onError={onError}
+                  />
+                  {marker ? (
+                    <MarkerFrame
+                      marker={marker}
+                      className="rounded-xs border border-success-solid"
+                    />
+                  ) : null}
+                </span>
               </span>
             </button>
           }

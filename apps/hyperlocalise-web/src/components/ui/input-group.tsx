@@ -95,7 +95,7 @@ function InputGroup({
       className={cn(
         "group/input-group relative flex min-w-0 items-center transition-colors outline-none has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pe-1.5 has-[>[data-align=inline-start]]:[&>input]:ps-1.5",
         CONTROL_SIZES[size].height,
-        size === "compact" && "[&>input]:px-2.5 md:[&>input]:text-xs",
+        size === "compact" && "pointer-coarse:h-8 [&>input]:px-2.5 md:[&>input]:text-xs",
         size === "lg" && "md:[&>input]:text-sm",
         VARIANTS[variant],
         WIDTHS[width],

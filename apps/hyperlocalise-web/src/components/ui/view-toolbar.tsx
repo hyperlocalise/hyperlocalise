@@ -262,8 +262,8 @@ export function ViewToolbar({
       data-slot="view-toolbar"
       className={cn(
         "flex min-h-12 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border py-2",
-        // The views slide beside the controls.
-        "max-sm:has-data-[slot=view-toolbar-views]:flex-nowrap max-sm:has-data-[slot=view-toolbar-views]:gap-x-1",
+        // The views slide beside the controls, or above them when they have a search field.
+        "max-sm:has-data-[slot=view-toolbar-views]:not-has-data-[slot=input-group]:flex-nowrap max-sm:has-data-[slot=view-toolbar-views]:gap-x-1",
         variant === "bar" && "bg-background px-4",
       )}
     >
@@ -691,7 +691,7 @@ export function ViewToolbarControls({
     <div
       {...withoutLayoutOverrides(props)}
       data-slot="view-toolbar-controls"
-      className="flex shrink-0 flex-wrap items-center gap-1 max-sm:flex-nowrap"
+      className="flex shrink-0 flex-wrap items-center gap-1 max-sm:flex-nowrap max-sm:has-data-[slot=input-group]:w-full max-sm:has-data-[slot=input-group]:gap-2"
     >
       {children}
     </div>

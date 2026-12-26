@@ -43,7 +43,7 @@ export type GlossaryHeaderProject = {
 export type GlossaryLinkContent = { className: string; children: ReactNode };
 
 const projectChipClassName =
-  "inline-flex h-7 items-center rounded-full border border-border bg-muted-faint px-2.5 text-xs font-medium hover:underline";
+  "relative touch-area inline-flex h-7 items-center rounded-full border border-border bg-muted-faint px-2.5 text-xs font-medium hover:underline";
 
 /** A glossary's name, languages and projects, above its tabs. */
 export function GlossaryHeader({
