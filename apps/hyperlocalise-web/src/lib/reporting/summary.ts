@@ -346,7 +346,8 @@ async function refreshStringsInTransaction(
  *
  * `offset 0` keeps the planner from turning the lookups into a plain join. It expects far more
  * analyses per string than most strings have, so for a plain join it reads nearly all of the
- * workspace's analyses instead.
+ * workspace's analyses instead. BenchmarkDatabaseReportingSummaryStrings in go-svc times a copy of
+ * this query, so change both.
  */
 export function analysesOfTakenStrings({ organizationId, projectId }: SummaryProject): SQL {
   return sql`
