@@ -243,6 +243,7 @@ export function QaMqmErrorForm({
   onReset,
   className,
   locale,
+  pointsFor = (severity) => MQM_SEVERITY_WEIGHTS[severity],
 }: {
   /** The language of the translation. */
   locale?: string;
@@ -256,6 +257,8 @@ export function QaMqmErrorForm({
   /** Shown for an automatic finding a reviewer reclassified. */
   onReset?: () => void;
   className?: string;
+  /** What an error costs, for a project with its own points. The MQM defaults without it. */
+  pointsFor?: (severity: MqmSeverity, dimension: MqmDimension) => number;
 }) {
   const intl = useIntl();
   const id = useId();
@@ -281,7 +284,7 @@ export function QaMqmErrorForm({
 
   const subcategories = mqmSubcategoriesByDimension[dimension] as readonly MqmSubcategory[];
   const span = annotating ? marked.span : null;
-  const points = MQM_SEVERITY_WEIGHTS[severity];
+  const points = pointsFor(severity, dimension);
 
   return (
     <form
@@ -439,7 +442,7 @@ export function QaMqmErrorForm({
       >
         {mqmSeverities.map((value) => {
           const label = mqmSeverityLabel(value, intl);
-          const valuePoints = MQM_SEVERITY_WEIGHTS[value];
+          const valuePoints = pointsFor(value, dimension);
           return (
             <Tooltip key={value}>
               <TooltipTrigger
