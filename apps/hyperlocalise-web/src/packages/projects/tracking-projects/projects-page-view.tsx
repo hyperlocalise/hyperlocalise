@@ -476,7 +476,15 @@ export const ProjectsPageView = observer(function ProjectsPageView({
       />
 
       {isFirstVisit ? null : (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl
+          className={cn(
+            "grid sm:grid-cols-4 max-sm:rounded-xl max-sm:border max-sm:py-2 sm:gap-3",
+            // What did not load needs room for its words and a button to try again.
+            allTotal === "failed"
+              ? "grid-cols-2 max-sm:gap-y-2"
+              : "grid-cols-4 max-sm:divide-x max-sm:divide-border-faint",
+          )}
+        >
           {[
             {
               label: projectsPageViewMessages.pageTitle,
@@ -504,20 +512,16 @@ export const ProjectsPageView = observer(function ProjectsPageView({
               onRetry: retryTms,
             },
           ].map((metric) => (
-            <Box
+            <div
               key={metric.label.id}
-              borderRadius="medium"
-              border="standard"
-              background="canvas"
-              paddingX="2u"
-              paddingY="1.5u"
+              className="flex min-w-0 flex-col-reverse justify-end px-1 text-center sm:block sm:rounded-lg sm:border sm:border-border sm:bg-background sm:px-4 sm:py-3 sm:text-start"
             >
-              <dt className="text-xs font-medium text-muted-foreground">
+              <dt className="text-xs font-medium text-muted-foreground max-sm:font-normal">
                 <FormattedMessage {...metric.label} />
               </dt>
               <dd
                 className={cn(
-                  "mt-0.5 flex h-6 items-center text-xl leading-6 font-medium tabular-nums",
+                  "flex h-6 items-center text-xl leading-6 font-medium tabular-nums max-sm:justify-center max-sm:text-base sm:mt-0.5",
                   metric.accent && "text-primary",
                 )}
               >
@@ -529,13 +533,19 @@ export const ProjectsPageView = observer(function ProjectsPageView({
                   <Skeleton height={5} width={10} />
                 )}
               </dd>
-            </Box>
+            </div>
           ))}
         </dl>
       )}
 
       {hasAnyProjects ? (
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <Row
+          spacing="2u"
+          alignY="center"
+          alignX="spaceBetween"
+          collapseBelow="small"
+          constrainChildren={false}
+        >
           <SearchField
             pageSearch
             width="large"
@@ -560,7 +570,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
               </TabsList>
             </Tabs>
           ) : null}
-        </div>
+        </Row>
       ) : null}
 
       {hasAnyProjects ? (
@@ -608,6 +618,7 @@ export const ProjectsPageView = observer(function ProjectsPageView({
       ) : (
         <>
           <Table
+            stackBelow="small"
             layout="fixed"
             minWidth="xlarge"
             frame="outline"

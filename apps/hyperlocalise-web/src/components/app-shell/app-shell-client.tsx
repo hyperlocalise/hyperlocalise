@@ -17,6 +17,7 @@ import { usePathname } from "next/navigation";
 import { useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
+import { PageActionsArea } from "@/components/ui/page-actions";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import {
   COMMAND_MENU_SHORTCUT,
@@ -240,17 +241,19 @@ export function AppShellClient({
 
               <SidebarInset tagName="div" layout="panel">
                 <AppShellScopedPanel organizationSlug={organizationSlug} />
-                <div
-                  className={cn(
-                    "flex min-h-0 min-w-0 flex-1 flex-col",
-                    isSettingsRoute
-                      ? "overflow-hidden"
-                      : // Room for the bar of selected rows, so focus never lands behind it.
-                        "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",
-                  )}
-                >
-                  {children}
-                </div>
+                <PageActionsArea>
+                  <div
+                    className={cn(
+                      "flex min-h-0 min-w-0 flex-1 flex-col",
+                      isSettingsRoute
+                        ? "overflow-hidden"
+                        : // Room for the bar of selected rows, so focus never lands behind it.
+                          "overflow-y-auto px-4 py-4 has-data-[slot=selection-bar]:scroll-pb-24 sm:px-6 lg:px-8",
+                    )}
+                  >
+                    {children}
+                  </div>
+                </PageActionsArea>
               </SidebarInset>
             </div>
 

@@ -23,6 +23,7 @@ import { Box } from "./layout/box";
 import { Column } from "./layout/column";
 import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
+import { PageActions } from "./page-actions";
 import { Text, Title, TypographyP } from "./typography";
 
 /**
@@ -41,6 +42,11 @@ type PageHeaderBaseProps = {
   statusLabel?: string;
   /** Page-level actions. The primary action goes last so it sits at the end of the row. */
   actions?: ReactNode;
+  /**
+   * What goes before the actions but stays at the top on a phone: search, filters, a badge, and
+   * buttons that are not the reason people came.
+   */
+  controls?: ReactNode;
   /** Toolbar content, such as search and filters, shown at the start of the controls row. */
   children?: ReactNode;
 };
@@ -71,10 +77,10 @@ export type PageHeaderProps = ShellTitlePageHeaderProps | VisibleTitlePageHeader
 
 /** The top of a page: its single `h1`, and what people can do with the whole page. */
 export function PageHeader(props: PageHeaderProps) {
-  const { title, statusLabel, actions, children } = props;
+  const { title, statusLabel, controls, actions, children } = props;
 
   if (props.titleVisibility !== "visible") {
-    const hasControls = Boolean(children || statusLabel || actions);
+    const hasControls = Boolean(children || statusLabel || controls || actions);
     return (
       <>
         <PageHeaderTitle visibility="shell">{title}</PageHeaderTitle>
@@ -83,6 +89,8 @@ export function PageHeader(props: PageHeaderProps) {
             data-slot="page-header"
             className={cn(
               "flex flex-col gap-3 sm:flex-row sm:items-center",
+              // On a phone the actions move to the bottom bar, which can leave nothing here.
+              "not-has-[>:not(:empty)]:hidden",
               children ? "sm:justify-between" : "sm:justify-end",
             )}
           >
@@ -91,7 +99,9 @@ export function PageHeader(props: PageHeaderProps) {
                 {children}
               </Box>
             ) : null}
-            <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
+            <PageHeaderActions statusLabel={statusLabel} controls={controls}>
+              {actions}
+            </PageHeaderActions>
           </div>
         ) : null}
       </>
@@ -150,7 +160,9 @@ export function PageHeader(props: PageHeaderProps) {
             </Rows>
           </Box>
         </Column>
-        <PageHeaderActions statusLabel={statusLabel}>{actions}</PageHeaderActions>
+        <PageHeaderActions statusLabel={statusLabel} controls={controls}>
+          {actions}
+        </PageHeaderActions>
       </Row>
       {children ? <Box minWidth="0">{children}</Box> : null}
     </header>
@@ -202,25 +214,28 @@ export function PageHeaderStatus({ children }: { children: ReactNode }) {
   );
 }
 
-/** Status first, then actions; the primary action should be the last child. */
+/** Status first, then controls, then actions; the primary action should be the last child. */
 export function PageHeaderActions({
   statusLabel,
+  controls,
   children,
 }: {
   statusLabel?: string;
+  controls?: ReactNode;
   children?: ReactNode;
 }) {
-  if (!statusLabel && !children) {
+  if (!statusLabel && !controls && !children) {
     return null;
   }
 
   return (
     <div
       data-slot="page-header-actions"
-      className="flex max-w-full flex-wrap items-center gap-2 sm:justify-end"
+      className="flex max-w-full flex-wrap items-center gap-2 empty:hidden sm:justify-end"
     >
       {statusLabel ? <PageHeaderStatus>{statusLabel}</PageHeaderStatus> : null}
-      {children}
+      {controls}
+      {children ? <PageActions>{children}</PageActions> : null}
     </div>
   );
 }

@@ -141,6 +141,7 @@ These rules are for phones, below 640px. Between 640 and 1024px only side panels
 
 - **The first row of a list shows in the top half of a phone. Figures sit in one strip, views slide sideways on one line, and the page's main button moves to a bar at the bottom.**
   Why: people open a list to see what is in it, not the controls above it.
+  Use: `actions` of `PageHeader`, or `PageActions`. They hold buttons only. Search, filters and badges go in `controls`, which stay at the top.
   Check: `vp run test:phone`, for stories that name their first row with `parameters.phone.firstRow`.
   <!-- 2026-12-25: same request as the rule above -->
 
