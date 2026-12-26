@@ -191,8 +191,10 @@ def create_queue(name, attributes):
     ]
 
 
-def deploy_function(name, timeout, environment):
-    """Creates a function alone, which the web app or a test invokes. The timeout is in seconds."""
+def deploy_function(name, timeout, environment, memory=512):
+    """Creates a function alone, which the web app or a test invokes. The timeout is in seconds
+    and the memory in MB.
+    """
     with open(f"/opt/workers/{name}.zip", "rb") as code:
         functions.create_function(
             FunctionName=name,
@@ -201,14 +203,14 @@ def deploy_function(name, timeout, environment):
             Role=role_arn,
             Code={"ZipFile": code.read()},
             Timeout=timeout,
-            MemorySize=512,
+            MemorySize=memory,
             # Each zip holds the CA of mock-gateway in certs/. Go trusts it on top of the system's own.
             Environment={"Variables": {"SSL_CERT_DIR": "/var/task/certs", **environment}},
         )
     print(f"deployed {name}", flush=True)
 
 
-def deploy_worker(name, timeout, batch_size, environment, retry_after=None, tries=3):
+def deploy_worker(name, timeout, batch_size, environment, retry_after=None, tries=3, memory=512):
     """Creates a queue, a dead-letter queue and a function of the same name.
 
     batch_size is the messages per invocation, and retry_after the seconds before a failed message
@@ -224,7 +226,7 @@ def deploy_worker(name, timeout, batch_size, environment, retry_after=None, trie
             ),
         },
     )
-    deploy_function(name, timeout, environment)
+    deploy_function(name, timeout, environment, memory)
     functions.create_event_source_mapping(
         EventSourceArn=queue_arn,
         FunctionName=name,
@@ -248,8 +250,9 @@ with ThreadPoolExecutor(max_workers=12) as pool:
         pool.submit(deploy_worker, "file-translation-finish", 900, 1, finish_env, 30, 2),
         # Production also invokes this one every few minutes, to find lost work. Here only a test does.
         pool.submit(deploy_worker, "eval", 300, 1, eval_env),
-        # Production also invokes this one every minute, to send lost messages again.
-        pool.submit(deploy_worker, "operations", 900, 1, operations_env, None, 5),
+        # Production also invokes this one every minute, to send lost messages again. A large copy needs
+        # the memory it has there.
+        pool.submit(deploy_worker, "operations", 900, 1, operations_env, None, 5, 1024),
         # Production runs the sweeper every 5 minutes. Here only a test invokes it.
         pool.submit(deploy_function, "file-translation-sweeper", 120, sweeper_env),
         pool.submit(deploy_function, "memory-match", 180, database_env),
