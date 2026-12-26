@@ -63,7 +63,11 @@ type ProjectScope = { sourceLocale: string; targetLocales: string[] };
 
 const MAX_TRANSLATION_JOB_CONTEXT_CHARS = 20_000;
 const MAX_INLINE_QA_FINDINGS = 100;
-const MODEL_ASSISTED_QA_CHECKS = new Set<TranslationQaCheckType>(["guideline", "quality_estimate"]);
+const MODEL_ASSISTED_QA_CHECKS = new Set<TranslationQaCheckType>([
+  "guideline",
+  "quality_estimate",
+  "grammar",
+]);
 
 function redactedQaMessage(checkType: TranslationQaCheckType): string {
   return `The ${checkType.replaceAll("_", " ")} check found an issue.`;
@@ -924,6 +928,7 @@ export type QaIncompleteCheck =
   | "segments"
   | "guidelines"
   | "quality_estimate"
+  | "grammar"
   | "quality_score"
   | "review_decisions";
 
@@ -935,6 +940,7 @@ export function qaIncompleteChecks(
     | "guidelineCheckHaltCode"
     | "guidelineChecksIncomplete"
     | "estimationIncomplete"
+    | "grammarIncomplete"
     | "scoreUnavailable"
     | "carryIncomplete"
   >,
@@ -945,6 +951,7 @@ export function qaIncompleteChecks(
     incomplete.push("guidelines");
   }
   if (summary.estimationIncomplete) incomplete.push("quality_estimate");
+  if (summary.grammarIncomplete) incomplete.push("grammar");
   if (summary.scoreUnavailable) incomplete.push("quality_score");
   // Errors a reviewer marked by hand are among the decisions that were not carried over.
   if (summary.carryIncomplete) incomplete.push("review_decisions");

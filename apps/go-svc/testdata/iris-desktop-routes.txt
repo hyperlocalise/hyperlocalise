@@ -630,6 +630,7 @@ GET /v1/orgs/{}/visual-workflows/{}/runs/{}
 POST /v1/orgs/{}/visual-workflows/{}/runs/{}/cancel
 POST /v1/orgs/{}/visual-workflows/{}/runs/{}/retry
 POST /v1/orgs/{}/visual-workflows/{}/test
+GET /v1/orgs/{}/visual-workflows/{}/test-setup
 GET /v1/orgs/{}/visual-workflows/{}/webhook-url
 GET /v1/orgs/{}/webflow-connections
 POST /v1/orgs/{}/webflow-connections

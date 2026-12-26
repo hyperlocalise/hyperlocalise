@@ -112,6 +112,7 @@ describe("qaRunOutcome", () => {
     [{ guidelineCheckHaltCode: "guideline_check_limit_reached" }, "guidelines"],
     [{ guidelineChecksIncomplete: true }, "guidelines"],
     [{ estimationIncomplete: true }, "quality_estimate"],
+    [{ grammarIncomplete: true }, "grammar"],
     [{ scoreUnavailable: true }, "quality_score"],
     [{ carryIncomplete: true }, "review_decisions"],
   ])("asks for review when a clean scan did not finish: %o", (summary, part) => {

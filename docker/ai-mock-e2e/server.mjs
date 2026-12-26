@@ -45,6 +45,8 @@
 //   too low to be sent with a translation, and from 0.5 to 1 by how many of the text's words it has
 // - a quality estimate of a translation is "excellent", 97 of 100. MOCK_AI_MQM_minor in it gives 75,
 //   MOCK_AI_MQM_major 55 and MOCK_AI_MQM_critical 25, with one mistranslation on that marker
+// - a grammar check of a QA scan finds nothing, except that the word MOCK_AI_GRAMMAR in a translation
+//   should be "corrected"
 // - the repository agent, which finds where a string is used, searches the clone for the string's text
 //   with its own tool and names every place, such as `src/cart.tsx:3`. With no place it answers "not
 //   found". A question in a query names its string in quotes. MOCK_AI_FAIL and MOCK_AI_BUSY_2 in what
@@ -170,6 +172,7 @@ const ONE_PIXEL_PNG = Buffer.from(
   "base64",
 );
 const MQM_MARKER = /MOCK_AI_MQM_(minor|major|critical)/;
+const GRAMMAR_MARKER = "MOCK_AI_GRAMMAR";
 /** The quality level of each severity: an index in `QE_QUALITY_LEVELS` in the web app. */
 const QUALITY_LEVELS = { critical: 0, major: 1, minor: 2, none: 4 };
 /** The rating, from 1 to 5, that `hl eval` gets for a translation with this severity. */
@@ -565,6 +568,22 @@ function explainQuality(prompt) {
           : [],
       };
     }),
+  });
+}
+
+/** The mistakes that the grammar check of a QA scan asks for: `buildGrammarPrompt` in the web app. */
+function findGrammarMistakes(prompt) {
+  const languages = JSON.parse(prompt.slice(prompt.lastIndexOf("\n\n") + 2));
+  return json({
+    mistakes: languages
+      .flatMap(({ strings }) => strings)
+      .filter(({ translation }) => translation.includes(GRAMMAR_MARKER))
+      .map(({ id }) => ({
+        id,
+        text: GRAMMAR_MARKER,
+        suggestion: "corrected",
+        explanation: "The AI mock calls this a grammar mistake.",
+      })),
   });
 }
 
@@ -1298,6 +1317,9 @@ function reply(request) {
   }
   if (/^You are a professional \S+ to \S+ translation reviewer\.\n/.test(prompt)) {
     return explainQuality(prompt);
+  }
+  if (prompt.startsWith("You proofread the grammar of translations from ")) {
+    return findGrammarMistakes(prompt);
   }
   // The check of a workspace's own key, before it is saved: `validateProviderCredential`.
   if (prompt === "ping") {

@@ -16,7 +16,7 @@
  * and the inline runner share it; each passes its own step functions.
  *
  * The rules that keep a scan from ending with no result:
- * - The rule checks are the result. Quality estimation, reviewer carry-over, the MQM score and
+ * - The rule checks are the result. Quality estimation, grammar, reviewer carry-over, the MQM score and
  *   the estimate summary are extras: when one gives up it is flagged and the scan still publishes.
  * - A step that cannot finish (the database or go-svc is down) pauses the scan instead of failing
  *   it. The run keeps its progress, and the recovery sweep resumes it from there.
@@ -42,7 +42,7 @@ export type TranslationQaPublishResult =
 
 type IncompleteFlag = keyof Pick<
   TranslationQaSummary,
-  "estimationIncomplete" | "carryIncomplete" | "scoreUnavailable"
+  "estimationIncomplete" | "grammarIncomplete" | "carryIncomplete" | "scoreUnavailable"
 >;
 
 export type TranslationQaScanSteps = {
@@ -131,10 +131,11 @@ export async function driveTranslationQaScan(
       try {
         result = await steps.estimatePage(cursor);
       } catch {
-        // Estimates are an extra: give up on the rest and publish what the checks found.
+        // Estimates and grammar are an extra: give up on the rest and publish what the checks
+        // found. Flags of a check that is off are dropped when they are stored.
         try {
           await steps.markIncomplete({
-            flags: { estimationIncomplete: true },
+            flags: { estimationIncomplete: true, grammarIncomplete: true },
             advanceTo: "finalizing",
           });
         } catch (error) {

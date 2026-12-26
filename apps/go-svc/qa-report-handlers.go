@@ -59,7 +59,7 @@ var (
 		"length": {}, "placeholder_mismatch": {}, "glossary_violation": {}, "format": {}, "spelling": {},
 		"numbers_mismatch": {}, "punctuation_mismatch": {}, "character_case_mismatch": {},
 		"unreachable_plural_case": {}, "guideline": {}, "quality_estimate": {}, "whitespace_mismatch": {},
-		"custom_check":                {},
+		"custom_check": {}, "grammar": {},
 		qaReviewerAnnotationCheckType: {},
 	}
 	translationQaSeverities = map[string]struct{}{"error": {}, "warning": {}}
@@ -79,7 +79,9 @@ type qaSummary struct {
 	// Estimation is the per-segment AI quality estimate summary the web app writes.
 	Estimation           json.RawMessage `json:"estimation,omitempty"`
 	EstimationIncomplete bool            `json:"estimationIncomplete,omitempty"`
-	QualityDomain        string          `json:"qualityDomain,omitempty"`
+	// GrammarIncomplete is set when the grammar check did not reach every string.
+	GrammarIncomplete bool   `json:"grammarIncomplete,omitempty"`
+	QualityDomain     string `json:"qualityDomain,omitempty"`
 }
 
 func emptyQaSummary() qaSummary {

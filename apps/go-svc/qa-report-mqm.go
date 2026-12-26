@@ -36,7 +36,7 @@ var qaCheckSubcategories = map[string][]string{
 
 // qaTargetEvidenceChecks report the translated words that are wrong in their related tokens,
 // so the same wrong words in other strings are a repeat of the same error.
-var qaTargetEvidenceChecks = map[string]struct{}{"glossary_violation": {}, "spelling": {}, "guideline": {}}
+var qaTargetEvidenceChecks = map[string]struct{}{"glossary_violation": {}, "spelling": {}, "guideline": {}, "grammar": {}}
 
 var qaMqmSubcategoriesByDimension = map[string][]string{
 	"terminology": {"inconsistent_with_termbase", "inconsistent_use_of_terminology", "wrong_term"},
@@ -69,8 +69,8 @@ var qaCheckDimensions = map[string]string{
 	"numbers_mismatch": "accuracy", "quality_estimate": "accuracy",
 	"glossary_violation": "terminology",
 	"spelling":           "linguistic_conventions", "punctuation_mismatch": "linguistic_conventions",
-	"character_case_mismatch": "linguistic_conventions",
-	"guideline":               "style", "custom_check": "style",
+	"character_case_mismatch": "linguistic_conventions", "grammar": "linguistic_conventions",
+	"guideline": "style", "custom_check": "style",
 	"unreachable_plural_case": "locale_conventions",
 	"length":                  "design_and_markup", "placeholder_mismatch": "design_and_markup",
 	"escaped_char_mismatch": "design_and_markup", "format": "design_and_markup",

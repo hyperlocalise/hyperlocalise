@@ -237,3 +237,19 @@ func TestQaReportReviewRescoresTheRun(t *testing.T) {
 	require.Equal(t, 75.0, reopened.Score)
 	require.False(t, reopened.Passed)
 }
+
+func TestQaChargeFindingsScoresGrammarByTheCheckPenalty(t *testing.T) {
+	grammar := func(id, segment string) qaScoringFinding {
+		return qaScoringFinding{
+			ID: id, Segment: segment, CheckType: "grammar", Severity: "warning", Origin: "ai",
+			MqmDimension: "linguistic_conventions", MqmSubcategory: "grammar",
+			Locale: "de-DE", Evidence: []string{"der Haus", "das Haus"},
+		}
+	}
+	rules := qaScoringRules{Penalties: map[string]string{"grammar": "major"}}
+	charges := qaChargeFindings([]qaScoringFinding{grammar("a", "a"), grammar("b", "b")}, rules)
+	require.Equal(t, qaChargeCharged, charges[0].Status)
+	require.Equal(t, 5.0, charges[0].Charged)
+	require.Equal(t, "linguistic_conventions", charges[0].Dimension)
+	require.Equal(t, qaChargeRepeat, charges[1].Status, "the same wrong words in another string cost once")
+}
