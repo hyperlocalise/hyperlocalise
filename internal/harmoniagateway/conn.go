@@ -33,10 +33,19 @@ const (
 	authTimeout = 10 * time.Second
 )
 
-// frame is one item for a connection's writer: a message, then optionally a close.
+// frame is one item for a connection's writer: a message or a page of a snapshot, then optionally
+// a close.
 type frame struct {
-	message *harmoniav1.ServerMessage
-	close   *closeRequest
+	message  *harmoniav1.ServerMessage
+	snapshot *sharedSnapshot
+	close    *closeRequest
+}
+
+func (f frame) marshal(format harmonia.Format) ([]byte, error) {
+	if f.snapshot != nil {
+		return f.snapshot.marshal(format)
+	}
+	return harmonia.Marshal(format, f.message)
 }
 
 // closeRequest says how to close a connection: the status and reason the client gets, and the
@@ -523,8 +532,12 @@ func (c *connection) unsubscribe(subscriptionID string) {
 // send queues a frame for the writer, waiting while the queue is full. It reports false when
 // the connection or ctx ended first.
 func (c *connection) send(ctx context.Context, message *harmoniav1.ServerMessage) bool {
+	return c.sendFrame(ctx, frame{message: message})
+}
+
+func (c *connection) sendFrame(ctx context.Context, next frame) bool {
 	select {
-	case c.out <- frame{message: message}:
+	case c.out <- next:
 		return true
 	case <-ctx.Done():
 		return false
@@ -571,11 +584,11 @@ func (c *connection) writeLoop() {
 			return
 		case next = <-c.out:
 		}
-		if next.message == nil {
+		if next.message == nil && next.snapshot == nil {
 			c.closeWith(*next.close)
 			return
 		}
-		data, err := harmonia.Marshal(c.format, next.message)
+		data, err := next.marshal(c.format)
 		if err != nil {
 			c.g.log.ErrorContext(c.ctx, "harmonia_marshal_failed", "error", err)
 			c.closeWith(closeRequest{closeInternal, "internal error", causeInternalError})

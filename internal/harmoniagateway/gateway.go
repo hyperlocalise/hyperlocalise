@@ -241,7 +241,8 @@ type Gateway struct {
 	changeReads       map[changeReadKey]*changeRead // running, or finished a moment ago
 	watchCancel       context.CancelFunc
 
-	snapshots chan struct{} // one place for each snapshot that may be read
+	snapshotLoads map[snapshotLoadKey]*snapshotLoad // taking readers
+	snapshots     chan struct{}                     // one place for each snapshot that may be read
 }
 
 // New returns a Gateway. It starts watching presence when Presence is set.
@@ -299,6 +300,7 @@ func New(cfg Config) (*Gateway, error) {
 
 		presenceRefreshes: map[string]*presenceRefresh{},
 		changeReads:       map[changeReadKey]*changeRead{},
+		snapshotLoads:     map[snapshotLoadKey]*snapshotLoad{},
 		snapshots:         make(chan struct{}, cfg.MaxSnapshots),
 	}
 	if cfg.Presence != nil {
@@ -312,14 +314,23 @@ func New(cfg Config) (*Gateway, error) {
 // readSnapshot reads a scope's snapshot when there is a place for it.
 func (g *Gateway) readSnapshot(ctx context.Context, source ScopeSource, scope *harmoniav1.Scope, emit func([]*harmoniav1.Record) error) (string, error) {
 	if source.Watch == nil { // a watched scope answers from memory, or with one short query
-		select {
-		case g.snapshots <- struct{}{}:
-			defer func() { <-g.snapshots }()
-		case <-ctx.Done():
-			return "", ctx.Err()
+		release, err := g.snapshotPlace(ctx)
+		if err != nil {
+			return "", err
 		}
+		defer release()
 	}
 	return source.Store.Snapshot(ctx, scope, g.cfg.SnapshotPageSize, emit)
+}
+
+// snapshotPlace waits for one of the MaxSnapshots places.
+func (g *Gateway) snapshotPlace(ctx context.Context) (release func(), err error) {
+	select {
+	case g.snapshots <- struct{}{}:
+		return func() { <-g.snapshots }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 func setDefault[T int | int64 | time.Duration](value *T, fallback T) {

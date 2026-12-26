@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -17,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed"
 	harmoniav1 "github.com/hyperlocalise/hyperlocalise/proto/harmonia/v1"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 )
 
 const (
@@ -1119,7 +1121,11 @@ func TestSnapshotsWaitForAPlace(t *testing.T) {
 	clients := make([]*client, 3)
 	for i := range clients {
 		clients[i] = h.connect(t, testToken)
-		clients[i].write(subscribe(2, "s1", ""))
+		message := subscribe(2, "s1", "")
+		scope := proto.CloneOf(testScope) // people in one file share a snapshot
+		scope.FileId = fmt.Sprintf("40000000-0000-4000-8000-%012d", i)
+		message.GetSubscribe().Scope = scope
+		clients[i].write(message)
 	}
 	<-store.started
 	<-store.started
