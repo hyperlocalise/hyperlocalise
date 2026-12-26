@@ -200,7 +200,7 @@ export function DistributionList({
         <ReleasesNoMatches onClear={() => updateFilters(EMPTY_DISTRIBUTION_FILTERS)} />
       ) : (
         <>
-          <Table density="comfortable" minWidth="large" frame="outline">
+          <Table density="comfortable" minWidth="large" stackBelow="small" frame="outline">
             <TableHeader background="muted">
               <TableRow>
                 <TableHead>
@@ -245,7 +245,7 @@ export function DistributionList({
                         {distribution.name}
                       </button>
                     </TableCell>
-                    <TableCell>
+                    <TableCell label={<FormattedMessage {...distributionsMessages.columnHash} />}>
                       <Tooltip>
                         <TooltipTrigger
                           render={
@@ -272,19 +272,27 @@ export function DistributionList({
                         <TooltipContent>{distribution.publicHash}</TooltipContent>
                       </Tooltip>
                     </TableCell>
-                    <TableCell>
+                    <TableCell label={<FormattedMessage {...distributionsMessages.columnFormat} />}>
                       <FormattedMessage {...DISTRIBUTION_FORMAT_MESSAGES[distribution.format]} />
                     </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{distribution.branchName}</Badge>
+                    <TableCell label={<FormattedMessage {...distributionsMessages.columnBranch} />}>
+                      <Badge variant="outline" maxWidth="full">
+                        <Text tagName="span" size="inherit" lineClamp={1}>
+                          {distribution.branchName}
+                        </Text>
+                      </Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell
+                      label={<FormattedMessage {...distributionsMessages.columnDestination} />}
+                    >
                       <TypographyP size="small">
                         {distribution.destinationName ??
                           intl.formatMessage(distributionsMessages.hostedCdn)}
                       </TypographyP>
                     </TableCell>
-                    <TableCell>
+                    <TableCell
+                      label={<FormattedMessage {...distributionsMessages.columnLastRelease} />}
+                    >
                       {distribution.latestRelease ? (
                         <time dateTime={distribution.latestRelease.releasedAt}>
                           {intl.formatDate(distribution.latestRelease.releasedAt, {
@@ -298,7 +306,7 @@ export function DistributionList({
                         </TypographyP>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell label={<FormattedMessage {...distributionsMessages.columnStatus} />}>
                       <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
                         <DistributionStatusBadge status={status} />
                         {status !== "revoked" &&

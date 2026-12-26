@@ -223,6 +223,7 @@ function ExperimentsTable({
   const intl = useIntl();
   return (
     <HyperlabTable
+      rows="stack"
       headers={[
         intl.formatMessage(experimentWordsMessages.experimentNameLabel),
         intl.formatMessage(messages.columnControl),
@@ -250,7 +251,7 @@ function ExperimentsTable({
               )}
             </TypographyP>
           </HyperlabTableCell>
-          <HyperlabTableCell>
+          <HyperlabTableCell label={intl.formatMessage(messages.columnControl)}>
             {experiment.controlDistributionName ??
               (experiment.projectIds.length === 0 ? (
                 <Text tagName="span" tone="subtle" size="inherit">
@@ -260,12 +261,12 @@ function ExperimentsTable({
                 <NoValue />
               ))}
           </HyperlabTableCell>
-          <HyperlabTableCell>
+          <HyperlabTableCell label={intl.formatMessage(messages.columnAudience)}>
             {experiment.audienceName ?? (
               <FormattedMessage {...audienceSelectorMessages.audienceEveryone} />
             )}
           </HyperlabTableCell>
-          <HyperlabTableCell>
+          <HyperlabTableCell label={intl.formatMessage(messages.columnSplit)}>
             <Text tagName="span" numeric="tabular" size="inherit">
               {(experiment.kind === "toggle"
                 ? [experiment.rolloutPercentage]
@@ -279,7 +280,7 @@ function ExperimentsTable({
                 .join(" / ")}
             </Text>
           </HyperlabTableCell>
-          <HyperlabTableCell>
+          <HyperlabTableCell label={intl.formatMessage(messages.experimentStatusLabel)}>
             <HyperlabStatusBadge experiment={experiment} />
           </HyperlabTableCell>
         </HyperlabTableRow>

@@ -284,7 +284,7 @@ function PreviewCounts({ run }: { run: GlossaryRun }) {
 
 function PreviewTable({ headers, children }: { headers: ReactNode[]; children: ReactNode }) {
   return (
-    <Table minWidth="large" frame="outline">
+    <Table minWidth="large" stackBelow="small" frame="outline">
       <TableHeader background="muted">
         <TableRow>
           {headers.map((header, index) => (
@@ -419,10 +419,20 @@ function PreviewSkipped({ skipped }: { skipped: GlossaryImportPreview["skipped"]
           return (
             // One file row can hold several skipped terms.
             <TableRow key={index} alignY="top">
-              <TableCell numeric align="start" width="icon" tone="subtle">
+              <TableCell
+                numeric
+                align="start"
+                width="icon"
+                tone="subtle"
+                label={<FormattedMessage {...messages.rowHeader} />}
+              >
                 {entry.sourceRow === null ? <NoValue /> : intl.formatNumber(entry.sourceRow)}
               </TableCell>
-              <TableCell weight="medium" overflow="anywhere">
+              <TableCell
+                weight="medium"
+                overflow="anywhere"
+                label={entry.term ? undefined : <FormattedMessage {...messages.termHeader} />}
+              >
                 {entry.term || <NoValue />}
               </TableCell>
               <TableCell>{reason ? <FormattedMessage {...reason} /> : entry.message}</TableCell>

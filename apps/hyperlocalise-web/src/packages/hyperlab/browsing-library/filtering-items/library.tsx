@@ -47,6 +47,7 @@ import { ListPagination } from "@/packages/workspace/paging-lists/list-paginatio
 import { paginate } from "@/packages/workspace/paging-lists/paginate";
 import { createFlagDialogMessages } from "@/packages/hyperlab/editing-flags/create-flag-dialog.messages";
 
+import { audienceLibraryMessages } from "../audience-library.messages";
 import { libraryMessages as messages } from "./library.messages";
 
 type LibraryItem = { id: string; updatedAt: string; usage?: HyperlabUsage };
@@ -257,7 +258,9 @@ export function HyperlabLibrary<T extends LibraryItem>({
         />
       ) : (
         <>
-          <HyperlabTable headers={headers}>{current.items.map(renderRow)}</HyperlabTable>
+          <HyperlabTable rows="stack" headers={headers}>
+            {current.items.map(renderRow)}
+          </HyperlabTable>
           <ListPagination page={current} onPageChange={setPage} />
         </>
       )}
@@ -271,7 +274,7 @@ export function HyperlabLibrary<T extends LibraryItem>({
 export function UpdatedCell({ value }: { value: string }) {
   const intl = useIntl();
   return (
-    <HyperlabTableCell>
+    <HyperlabTableCell label={<FormattedMessage {...audienceLibraryMessages.columnUpdated} />}>
       <time dateTime={value} className="whitespace-nowrap">
         {intl.formatDate(value, { dateStyle: "medium" })}
       </time>
@@ -281,7 +284,7 @@ export function UpdatedCell({ value }: { value: string }) {
 
 export function ChevronCell() {
   return (
-    <HyperlabTableCell width="icon" tone="subtlest">
+    <HyperlabTableCell width="icon" tone="subtlest" stackAtEnd>
       <CaretRightIcon aria-hidden className="rtl:rotate-180" />
     </HyperlabTableCell>
   );

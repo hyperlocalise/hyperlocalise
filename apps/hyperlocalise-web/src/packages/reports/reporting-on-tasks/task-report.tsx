@@ -576,7 +576,12 @@ function TimeSection({
       {deletedRow.rows.length === 0 ? (
         <ReportEmpty description={intl.formatMessage(messages.noTime)} />
       ) : (
-        <Table density="compact" rowHover aria-label={intl.formatMessage(messages.timeLabel)}>
+        <Table
+          density="compact"
+          stackBelow="small"
+          rowHover
+          aria-label={intl.formatMessage(messages.timeLabel)}
+        >
           <TableHeader>
             <TableRow>
               <TableHead>{intl.formatMessage(messages.dayColumn)}</TableHead>
@@ -592,13 +597,24 @@ function TimeSection({
             {deletedRow.rows.map((entry) => (
               <TableRow key={entry.id}>
                 <TableCell>{utcDay(intl, entry.workDate)}</TableCell>
-                <TableCell>{entry.person ?? <NoValue />}</TableCell>
-                <TableCell>{stepLabel(intl, entry.step as ReportStep)}</TableCell>
-                <TableCell>
+                <TableCell label={intl.formatMessage(messages.personColumn)}>
+                  {entry.person ?? <NoValue />}
+                </TableCell>
+                <TableCell label={intl.formatMessage(messages.stepColumn)}>
+                  {stepLabel(intl, entry.step as ReportStep)}
+                </TableCell>
+                <TableCell label={intl.formatMessage(messages.languageColumn)}>
                   <Language locale={entry.targetLocale} />
                 </TableCell>
-                <TableCell numeric>{formatDuration(intl, entry.minutes)}</TableCell>
-                <TableCell maxWidth="medium" overflow="truncate" tone="subtle">
+                <TableCell label={intl.formatMessage(messages.timeColumn)} numeric>
+                  {formatDuration(intl, entry.minutes)}
+                </TableCell>
+                <TableCell
+                  label={intl.formatMessage(messages.noteColumn)}
+                  maxWidth="medium"
+                  overflow="truncate"
+                  tone="subtle"
+                >
                   {entry.note}
                 </TableCell>
                 <TableCell align="end">

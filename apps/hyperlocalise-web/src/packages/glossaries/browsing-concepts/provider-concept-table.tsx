@@ -55,7 +55,7 @@ export function ProviderConceptTable({
   onOpen: (conceptId: string) => void;
 }) {
   return (
-    <Table minWidth="large" frame="outline" rowHover>
+    <Table minWidth="large" stackBelow="small" frame="outline" rowHover>
       <TableHeader background="muted">
         <TableRow>
           <TableHead>
@@ -79,10 +79,19 @@ export function ProviderConceptTable({
                 children: concept.primaryTerm,
               })}
             </TableRowHeader>
-            <TableCell tone="subtle" overflow="truncate" maxWidth="large">
+            <TableCell
+              tone="subtle"
+              overflow="truncate"
+              maxWidth="large"
+              label={
+                concept.definition ? undefined : <FormattedMessage {...messages.definitionLabel} />
+              }
+            >
               {concept.definition || <NoValue />}
             </TableCell>
-            <TableCell tone="subtle">{concept.subject || <NoValue />}</TableCell>
+            <TableCell label={<FormattedMessage {...messages.subjectLabel} />} tone="subtle">
+              {concept.subject || <NoValue />}
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
