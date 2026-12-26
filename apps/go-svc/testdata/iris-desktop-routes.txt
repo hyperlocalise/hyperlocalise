@@ -384,6 +384,7 @@ GET /v1/orgs/{}/projects/{}/files/detail/cat/guidance/documents/{}
 GET /v1/orgs/{}/projects/{}/files/detail/cat/offline-size
 POST /v1/orgs/{}/projects/{}/files/detail/cat/operations/{}/undo
 GET /v1/orgs/{}/projects/{}/files/detail/cat/queue
+POST /v1/orgs/{}/projects/{}/files/detail/cat/queue/nearby
 POST /v1/orgs/{}/projects/{}/files/detail/cat/recommendation
 POST /v1/orgs/{}/projects/{}/files/detail/cat/replace
 POST /v1/orgs/{}/projects/{}/files/detail/cat/replace/preview

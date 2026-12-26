@@ -2542,6 +2542,13 @@
       "when": 1798263047387,
       "tag": "0363_glossary_icon",
       "breakpoints": true
+    },
+    {
+      "idx": 364,
+      "version": "7",
+      "when": 1798263946644,
+      "tag": "0364_comment_thread_followers",
+      "breakpoints": true
     }
   ]
 }

@@ -37,19 +37,23 @@ function oneAfter() {
   }));
 }
 
+type ListProps = { size: number; locale: string; on: boolean; from?: number };
+
 function setup(load: ReturnType<typeof oneAfter>, count: number, enabled = true) {
   const queryClient = new QueryClient();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
+  const initialProps: ListProps = { size: count, locale: "fr", on: enabled };
   return renderHook(
-    ({ size, locale, on }: { size: number; locale: string; on: boolean }) =>
+    ({ size, locale, on, from = 0 }: ListProps) =>
       useNearbyStrings({
         source: { scope: ["org", "project", null, "en.json", locale], load },
-        segments: Array.from({ length: size }, (_, index) => segment(`s${index}`)),
+        filters: "untranslated",
+        segments: Array.from({ length: size }, (_, index) => segment(`s${from + index}`)),
         enabled: on,
       }),
-    { wrapper, initialProps: { size: count, locale: "fr", on: enabled } },
+    { wrapper, initialProps },
   );
 }
 
@@ -93,6 +97,16 @@ describe("useNearbyStrings", () => {
 
     rerender({ size: 5, locale: "de", on: true });
     expect(result.current).toBeUndefined();
+  });
+
+  it("asks only for new rows when a saved row leaves the list", async () => {
+    const load = oneAfter();
+    const { result, rerender } = setup(load, 60);
+    await waitFor(() => expect(result.current?.around.size).toBe(60));
+
+    rerender({ size: 60, from: 1, locale: "fr", on: true });
+    await waitFor(() => expect(result.current?.around.size).toBe(61));
+    expect(load.mock.calls.map(([ids]) => ids.length)).toEqual([50, 10, 1]);
   });
 
   it("shows the list without them when the request fails", async () => {

@@ -27,7 +27,7 @@ const (
 
 var (
 	notificationEmailActorTypes = []string{
-		"mentioned", "comment", "assigned", "assignee_changed", "status_changed", "source_mistake_raised",
+		"mentioned", "comment", "comment_resolved", "assigned", "assignee_changed", "status_changed", "source_mistake_raised",
 		"query_answered", "sent_back", "job_declined", "job_late", "glossary_proposal_approved", "glossary_proposal_rejected",
 	}
 	notificationEmailDueTypes = []string{

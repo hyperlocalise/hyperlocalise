@@ -49,6 +49,7 @@ import {
   ContentEditorEditorCommentsList,
 } from "./threading-comments/comments-list";
 import { groupCommentThreads } from "./threading-comments/group-comment-threads";
+import { useFollowedThreads } from "./threading-comments/use-followed-threads";
 
 /** An observer: the segment reads its comments from the store, and they can arrive by themselves. */
 export const ContentEditorEditorCommentsSection = observer(
@@ -85,6 +86,7 @@ export const ContentEditorEditorCommentsSection = observer(
     const intl = useIntl();
     const threads = useContentEditorCommentThreads();
     const segmentComments = segment.comments ?? [];
+    const followed = useFollowedThreads(segment.id, segmentComments, targetLocale);
     // Bumped after posting so the rich-text composer starts empty again.
     const [composerKey, setComposerKey] = useState(0);
     const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
@@ -195,6 +197,7 @@ export const ContentEditorEditorCommentsSection = observer(
                   segmentId={segment.id}
                   targetLocale={targetLocale}
                   threads={threads}
+                  followed={followed}
                   intl={intl}
                   canAddComment={canAddComment}
                   isBusy={isPostingComment || isResolvingComment}

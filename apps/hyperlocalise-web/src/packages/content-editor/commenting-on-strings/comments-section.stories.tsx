@@ -345,6 +345,11 @@ const mentions = {
   }),
 };
 
+const following = {
+  list: fn(async () => ["tone"]),
+  set: fn(async () => {}),
+};
+
 const reopenComment = fn().mockResolvedValue(undefined);
 
 /** Projects of our own have threads: a comment with replies, and one that is resolved. */
@@ -375,7 +380,7 @@ export const Threads: Story = {
   decorators: [
     (Story) => (
       <ContentEditorCommentThreadsProvider
-        value={{ mentions, onReopenComment: reopenComment, canResolve: () => true }}
+        value={{ mentions, following, onReopenComment: reopenComment, canResolve: () => true }}
       >
         <Story />
       </ContentEditorCommentThreadsProvider>
@@ -388,6 +393,46 @@ export const Threads: Story = {
       createCatEditorCommentsSegment().id,
       "length",
       { targetLocale: "ja-JP" },
+    );
+  },
+};
+
+/** Someone who can only read the comments follows a thread, to hear how it goes on. */
+export const Following: Story = {
+  args: {
+    canAddComment: false,
+    supportsIssueComments: false,
+    initialSegment: createCatEditorCommentsSegment({
+      comments: [
+        { ...contentEditorEditorCommentsFixture[0]!, id: "tone" },
+        {
+          ...contentEditorEditorCommentsFixture[0]!,
+          id: "length",
+          text: "This has to fit in 20 characters.",
+        },
+      ],
+    }),
+  },
+  decorators: [
+    (Story) => (
+      <ContentEditorCommentThreadsProvider
+        value={{ mentions, following, onReopenComment: reopenComment, canResolve: () => false }}
+      >
+        <Story />
+      </ContentEditorCommentThreadsProvider>
+    ),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByRole("button", { name: "Unfollow" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Follow" }));
+    await expect(following.set).toHaveBeenLastCalledWith(
+      createCatEditorCommentsSegment().id,
+      "length",
+      true,
+      undefined,
+    );
+    await waitFor(() =>
+      expect(canvas.getAllByRole("button", { name: "Unfollow" })).toHaveLength(2),
     );
   },
 };

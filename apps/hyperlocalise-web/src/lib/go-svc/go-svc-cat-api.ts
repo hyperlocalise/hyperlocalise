@@ -498,6 +498,36 @@ export class GoSvcCatApi {
     );
   }
 
+  /** The first comments of a string's threads that this person follows. */
+  async followedThreads(
+    organizationSlug: string,
+    projectId: string,
+    externalStringId: string,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const { followedCommentIds } = await this.request.json<{ followedCommentIds: string[] }>(
+      catPath(organizationSlug, projectId, "segments", externalStringId, "comments", "following"),
+      { ...options, query: { ...options.query, ...query } },
+    );
+    return followedCommentIds;
+  }
+
+  /** Follows or leaves a string comment thread, named by its first comment. */
+  async setThreadFollowed(
+    organizationSlug: string,
+    projectId: string,
+    commentId: string,
+    following: boolean,
+    query: { sourcePath: string; targetLocale: string },
+    options: GoSvcRequestOptions = {},
+  ) {
+    await this.request.json<{ following: boolean }>(
+      catPath(organizationSlug, projectId, "comments", commentId, "follow"),
+      { method: following ? "PUT" : "DELETE", ...options, query: { ...options.query, ...query } },
+    );
+  }
+
   concordance(
     organizationSlug: string,
     projectId: string,

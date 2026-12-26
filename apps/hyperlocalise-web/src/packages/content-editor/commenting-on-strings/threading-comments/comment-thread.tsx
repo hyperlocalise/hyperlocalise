@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useFailureNotice } from "@/components/ui/failure-notice";
-import { ArrowBendUpLeftIcon, CheckIcon } from "@phosphor-icons/react";
+import { ArrowBendUpLeftIcon, BellIcon, BellSlashIcon, CheckIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, type IntlShape } from "react-intl";
 
@@ -25,6 +25,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
 
 import { ContentEditorCommentAvatar } from "@/packages/content-editor/working-together/person-avatar";
@@ -38,6 +39,7 @@ import type {
 
 import { formatCommentTimestamp } from "./format-comment-time";
 import type { CommentThread } from "./group-comment-threads";
+import type { FollowedThreads } from "./use-followed-threads";
 
 function ThreadCommentBody({
   comment,
@@ -93,6 +95,7 @@ export function ContentEditorCommentThreadItem({
   segmentId,
   targetLocale,
   threads,
+  followed,
   intl,
   canAddComment,
   isBusy,
@@ -106,6 +109,8 @@ export function ContentEditorCommentThreadItem({
   /** The language of the thread, when that is not the file's. */
   targetLocale?: string;
   threads: ContentEditorCommentThreads;
+  /** The threads the person follows. Null where they can't, or until it is known. */
+  followed: FollowedThreads | null;
   intl: IntlShape;
   canAddComment: boolean;
   isBusy: boolean;
@@ -121,10 +126,12 @@ export function ContentEditorCommentThreadItem({
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSendingReply, setIsSendingReply] = useState(false);
   const [isReopening, setIsReopening] = useState(false);
+  const [isSavingFollow, setIsSavingFollow] = useState(false);
   const isThreadRoot = root.type === "comment" && !root.parentId;
   const isResolved = Boolean(root.resolvedAt);
   const failure = useFailureNotice();
   const canResolve = threads.canResolve(root);
+  const isFollowed = followed?.ids.has(root.id) ?? false;
   const resolvingThis = isResolvingComment && resolvingCommentId === root.id;
 
   async function sendReply() {
@@ -160,6 +167,25 @@ export function ContentEditorCommentThreadItem({
       failure.show(intl.formatMessage(threadMessages.reopenFailed));
     } finally {
       setIsReopening(false);
+    }
+  }
+
+  async function toggleFollowing() {
+    if (isSavingFollow) {
+      return;
+    }
+    failure.clear();
+    setIsSavingFollow(true);
+    try {
+      await followed?.set(root.id, !isFollowed);
+    } catch {
+      failure.show(
+        intl.formatMessage(
+          isFollowed ? threadMessages.unfollowFailed : threadMessages.followFailed,
+        ),
+      );
+    } finally {
+      setIsSavingFollow(false);
     }
   }
 
@@ -226,8 +252,31 @@ export function ContentEditorCommentThreadItem({
             </Button>
           </Row>
         </Rows>
-      ) : isThreadRoot && (canResolve || (canAddComment && !isResolved)) ? (
-        <Row spacing="0.5u" alignX="end" width="auto">
+      ) : isThreadRoot && (canResolve || (!isResolved && (canAddComment || followed))) ? (
+        <Row spacing="0.5u" alignX="end" wrap="wrap" width="auto">
+          {!isResolved && followed ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button variant="ghost" size="sm" onClick={() => void toggleFollowing()}>
+                    {isFollowed ? (
+                      <BellSlashIcon className="size-4" />
+                    ) : (
+                      <BellIcon className="size-4" />
+                    )}
+                    <FormattedMessage
+                      {...(isFollowed ? threadMessages.unfollow : threadMessages.follow)}
+                    />
+                  </Button>
+                }
+              />
+              <TooltipContent>
+                <FormattedMessage
+                  {...(isFollowed ? threadMessages.unfollowHint : threadMessages.followHint)}
+                />
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
           {!isResolved && canAddComment && onAddComment ? (
             <Button variant="ghost" size="sm" onClick={() => setReplyOpen(true)} disabled={isBusy}>
               <ArrowBendUpLeftIcon className="size-4" />

@@ -90,21 +90,25 @@ export function nearbyStringUrl(baseUrl: string, nearby: Pick<NearbyString, "id"
 }
 
 /**
- * The strings before and after each loaded string, one request per 50 strings. Strings whose request
- * failed show none.
+ * The strings before and after each loaded string, one request per 50 strings. Each string is asked
+ * for once per list, so a saved string that leaves the list loads nothing again. Strings whose
+ * request failed show none.
  */
 export function useNearbyStrings({
   source,
+  filters,
   segments,
   enabled,
 }: {
   /** Undefined where the list can't load nearby strings. */
   source: ContentEditorNearbyStrings | undefined;
+  /** What narrows the list. Another filter reads the strings again, as they may have changed. */
+  filters: unknown;
   segments: readonly Pick<ContentEditorSegment, "id" | "sourceText" | "contentKind">[];
   enabled: boolean;
 }): Pick<NearbyStrings, "strings" | "around"> | undefined {
   const scope = source?.scope ?? [];
-  const key = JSON.stringify(scope);
+  const key = JSON.stringify([scope, filters]);
   const knownRef = useRef<Known | null>(null);
   if (knownRef.current?.key !== key) {
     knownRef.current = {
@@ -119,7 +123,9 @@ export function useNearbyStrings({
 
   const active = enabled && source !== undefined;
   const chunks = active
-    ? tmBestMatchChunks(segments).map((chunk) => chunk.map(({ id }) => id))
+    ? tmBestMatchChunks(segments, (id) => known.around.has(id)).map((chunk) =>
+        chunk.map(({ id }) => id),
+      )
     : [];
   const results = useQueries({
     queries: chunks.map((segmentIds) => ({
@@ -131,7 +137,7 @@ export function useNearbyStrings({
     })),
   });
 
-  // Kept per string, so that rows keep their nearby strings while a chunk that grew loads again.
+  // Kept per string, so that rows keep their nearby strings while others load.
   for (const { data } of results) {
     if (!data || known.merged.has(data)) continue;
     known.merged.add(data);
@@ -168,6 +174,7 @@ export function useNearbyStringsOfList(): NearbyStrings | undefined {
     });
   const nearby = useNearbyStrings({
     source: inputs.dependencies.services?.nearbyStrings,
+    filters: [inputs.queueFilter, inputs.queueSearch, inputs.queueFilterQualifier, queueAdvanced],
     segments: inputs.queueSegments,
     enabled: store.ui.showNearbyStrings && isNarrowed,
   });

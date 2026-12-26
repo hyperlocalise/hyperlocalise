@@ -1204,6 +1204,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 
 	sort.Strings(opened)
 	require.Equal(t, []string{
+		// Leave a comment thread of the task, so that its replies are no longer news.
+		"DELETE cat/comments/{commentId}/follow",
 		// A vendor team's manager removing someone they brought in (vendor-team-members.go).
 		"DELETE vendorTeamMembers/{workosUserId}",
 		// The editor, held to the file and languages of an open task the person owns.
@@ -1214,6 +1216,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// Where the next untranslated string of that queue is.
 		"GET cat/queue/next-untranslated",
 		"GET cat/segments/{externalStringId}/comments",
+		// Which of those comment threads the person follows.
+		"GET cat/segments/{externalStringId}/comments/following",
 		// The person's own questions about a string of the task, and the answers.
 		"GET cat/segments/{externalStringId}/questions",
 		"GET cat/segments/{externalStringId}/revisions",
@@ -1266,6 +1270,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST orgRoutePrefix/jobs/{jobId}/release",
 		// A vendor team's manager inviting a translator or reviewer into their team.
 		"POST vendorTeamMembers",
+		// Follow a comment thread of the task without writing in it.
+		"PUT cat/comments/{commentId}/follow",
 	}, opened, "the routes a vendor may call")
 }
 
