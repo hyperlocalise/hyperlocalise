@@ -24,6 +24,20 @@ const mocks = vi.hoisted(() => ({
   getZendeskConnection: vi.fn(),
   loadZendeskClient: vi.fn(),
   discoverZendeskHelpCenter: vi.fn(),
+  getSlackDirectMessages: vi.fn(),
+  connectSlackDirectMessages: vi.fn(),
+  disconnectSlackDirectMessages: vi.fn(),
+  findUsers: vi.fn(),
+}));
+
+vi.mock("@/lib/database/client", () => ({
+  db: { select: () => ({ from: () => ({ where: () => ({ limit: mocks.findUsers }) }) }) },
+  schema: { users: { id: "id", email: "email" } },
+}));
+vi.mock("@/lib/notifications/slack-connection", () => ({
+  getSlackDirectMessages: mocks.getSlackDirectMessages,
+  connectSlackDirectMessages: mocks.connectSlackDirectMessages,
+  disconnectSlackDirectMessages: mocks.disconnectSlackDirectMessages,
 }));
 
 vi.mock("@/lib/outbound-webhooks/webhook-endpoints", () => ({
@@ -136,6 +150,65 @@ describe("runGoSvcSettingsAction", () => {
       body: { result: { zendeskHelpCenter: helpCenter } },
     });
     expect(mocks.getZendeskConnection).toHaveBeenCalledWith(payload);
+  });
+
+  describe("someone's own Slack messages", () => {
+    const person = { organizationId: "org", userId: "user" };
+    const slack = { available: true, connected: false, teamName: "Acme" };
+
+    it("reads and disconnects them, and says who may connect the workspace", async () => {
+      mocks.getSlackDirectMessages.mockResolvedValue(slack);
+      mocks.disconnectSlackDirectMessages.mockResolvedValue(slack);
+      for (const [action, called] of [
+        ["read_slack_direct_messages", mocks.getSlackDirectMessages],
+        ["disconnect_slack_direct_messages", mocks.disconnectSlackDirectMessages],
+      ] as const) {
+        for (const [role, canConnectWorkspace] of [
+          ["admin", true],
+          ["translator", false],
+        ] as const) {
+          expect(await runGoSvcSettingsAction(action, { ...person, role })).toEqual({
+            status: 200,
+            body: { result: { slackDirectMessages: { ...slack, canConnectWorkspace } } },
+          });
+        }
+        expect(called).toHaveBeenCalledWith(person);
+      }
+    });
+
+    it("connects them by the email address on record, not one from the request", async () => {
+      mocks.findUsers.mockResolvedValue([{ email: "ana@example.com" }]);
+      mocks.connectSlackDirectMessages.mockResolvedValue(ok({ ...slack, connected: true }));
+      const payload = { ...person, role: "translator", email: "other@example.com" };
+      expect(await runGoSvcSettingsAction("connect_slack_direct_messages", payload)).toMatchObject({
+        status: 200,
+        body: { result: { slackDirectMessages: { connected: true, canConnectWorkspace: false } } },
+      });
+      expect(mocks.connectSlackDirectMessages).toHaveBeenCalledWith({
+        ...person,
+        email: "ana@example.com",
+      });
+    });
+
+    it.each([
+      ["slack_not_connected", 409],
+      ["slack_account_not_found", 404],
+      ["slack_unavailable", 502],
+    ])("answers %s with %i", async (code, status) => {
+      mocks.findUsers.mockResolvedValue([{ email: "ana@example.com" }]);
+      mocks.connectSlackDirectMessages.mockResolvedValue(err({ code }));
+      expect(
+        await runGoSvcSettingsAction("connect_slack_direct_messages", { ...person, role: "admin" }),
+      ).toMatchObject({ status, body: { error: code } });
+    });
+
+    it("refuses someone who has no account", async () => {
+      mocks.findUsers.mockResolvedValue([]);
+      expect(await runGoSvcSettingsAction("connect_slack_direct_messages", person)).toMatchObject({
+        status: 404,
+      });
+      expect(mocks.connectSlackDirectMessages).not.toHaveBeenCalled();
+    });
   });
 
   it("refuses a call without a workspace, and an action it doesn't know", async () => {

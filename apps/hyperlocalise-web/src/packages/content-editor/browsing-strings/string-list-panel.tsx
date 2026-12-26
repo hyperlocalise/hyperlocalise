@@ -21,12 +21,14 @@ import { Spinner } from "@/components/ui/spinner";
 
 import type { RenderTranslatedByOptions } from "@/packages/content-editor/filtering-strings/translated-by-options";
 import { resolveContentEditorQueueEmptyCopy } from "./no-strings-reason";
+import { ListSize } from "@/packages/content-editor/filtering-strings/list-size";
 import {
   ContentEditorQueueEmptyState,
   isContentEditorQueueFiltered,
 } from "@/packages/content-editor/filtering-strings/no-strings";
 import { ContentEditorQueueSkeletonList } from "./string-list-skeleton";
 import type { ContentEditorDensity } from "./row-density";
+import type { ContentEditorTextSize } from "@/packages/content-editor/choosing-row-size/text-size";
 import { ContentEditorQueueVirtualList, type StringRowBoundary } from "./string-list";
 import type { ContentEditorQueueFilter } from "@/packages/content-editor/filtering-strings/queue-filter";
 import { noStringsReasonMessages } from "./no-strings-reason.messages";
@@ -43,6 +45,8 @@ export type ContentEditorQueuePagination = {
   returnedCount: number;
   totalCount: number;
   hasMore: boolean;
+  /** Source words of every string that matches the filters, on a loaded page or not. */
+  wordCount?: number;
 };
 
 export function ContentEditorQueuePanel({
@@ -66,11 +70,13 @@ export function ContentEditorQueuePanel({
   isFetchingPage = false,
   isQueueLoading = false,
   pagination = null,
+  filteredWordCount,
   hasMoreQueue = false,
   onLoadMoreQueue,
   ingestState,
   ingestError,
   density,
+  textSize,
 }: {
   segments: ContentEditorSegment[];
   selectedSegmentId: string;
@@ -97,11 +103,14 @@ export function ContentEditorQueuePanel({
   isFetchingPage?: boolean;
   isQueueLoading?: boolean;
   pagination?: ContentEditorQueuePagination | null;
+  /** The words of the filtered list. Undefined when nothing narrows it or nobody counts them. */
+  filteredWordCount?: number;
   hasMoreQueue?: boolean;
   onLoadMoreQueue?: () => boolean | void;
   ingestState?: SourceFileIngestState | null;
   ingestError?: string | null;
   density?: ContentEditorDensity;
+  textSize?: ContentEditorTextSize;
 }) {
   const loadedCount = segments.length;
   const activeFilters = { queueFilter, search, queueFilterQualifier, queueAdvanced, tagsShown };
@@ -124,10 +133,14 @@ export function ContentEditorQueuePanel({
       className="flex h-full min-h-0 flex-col bg-background lg:border-e lg:border-border"
       data-testid="content-editor-queue"
     >
-      <div className="shrink-0 border-b border-border px-(--editor-panel-px) py-(--editor-panel-py)">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-b border-border px-(--editor-panel-px) py-(--editor-panel-py)">
         <Title tagName="h2" typographyRole="row-title" tone="content">
           <FormattedMessage {...stringListMessages.queueTitle} />
         </Title>
+        <ListSize
+          strings={pagination && filteredWordCount !== undefined ? pagination.totalCount : null}
+          words={filteredWordCount}
+        />
       </div>
       {newStringsNotice}
 
@@ -163,6 +176,7 @@ export function ContentEditorQueuePanel({
             isLoadingMore={isFetchingPage}
             onNearEnd={onLoadMoreQueue}
             density={density}
+            textSize={textSize}
             RowBoundary={RowBoundary}
           />
         </>

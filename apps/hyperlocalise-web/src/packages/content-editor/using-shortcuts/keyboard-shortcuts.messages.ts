@@ -189,6 +189,18 @@ export const contentEditorShortcutsDialogMessages = defineMessages({
     description:
       "Keyboard shortcuts dialog row for letting the editing area fill the page, hiding the side panels, or bringing them back",
   },
+  largerText: {
+    defaultMessage: "Larger text",
+    id: "O931o1s9YX",
+    description:
+      "Keyboard shortcuts dialog row for making sources and translations in the editor larger",
+  },
+  smallerText: {
+    defaultMessage: "Smaller text",
+    id: "aVJYQNqU18",
+    description:
+      "Keyboard shortcuts dialog row for making sources and translations in the editor smaller",
+  },
   resetLayout: {
     defaultMessage: "Reset layout",
     id: "HwZJ8SbBa5",

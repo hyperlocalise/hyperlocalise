@@ -60,6 +60,25 @@ describe("ContentEditorQueuePanel pagination", () => {
   });
 });
 
+describe("ContentEditorQueuePanel size of a filtered list", () => {
+  it("says how many strings and words the filters leave, once they are on", () => {
+    const segments = contentEditorSegmentsFixture.slice(0, 3);
+    const panel = (filteredWordCount?: number) => (
+      <ContentEditorWorkspaceQueuePanel
+        segments={segments}
+        selectedSegmentId={segments[0]!.id}
+        onSelectSegment={vi.fn()}
+        pagination={{ offset: 0, limit: 3, returnedCount: 3, totalCount: 1200, hasMore: true }}
+        filteredWordCount={filteredWordCount}
+      />
+    );
+
+    renderWithContentEditorProviders(panel()).unmount();
+    renderWithContentEditorProviders(panel(14_800));
+    expect(screen.getByRole("status")).toHaveTextContent("1,200 strings · 14,800 words");
+  });
+});
+
 describe("ContentEditorQueuePanel chrome", () => {
   it("does not render filter, search, or bulk actions in the queue column", () => {
     const segments = contentEditorSegmentsFixture.slice(0, 3);

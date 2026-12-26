@@ -18,6 +18,7 @@ import type {
   ViewToolbarDisplayAction,
   ViewToolbarDisplayProperty,
   ViewToolbarDisplaySelect,
+  ViewToolbarDisplayStepper,
   ViewToolbarFilterCategory,
   ViewToolbarFilterMatch,
   ViewToolbarLayoutOption,
@@ -110,6 +111,7 @@ export type ViewToolbarExtension = {
   /** Heading over the property pills when this extension's properties come first. */
   displayPropertiesLabel?: () => string | null;
   displaySelects?: () => readonly ViewToolbarDisplaySelect[];
+  displaySteppers?: () => readonly ViewToolbarDisplayStepper[];
   displayActions?: () => readonly ViewToolbarDisplayAction[];
   /** True while this extension's display state is not the default; the trigger becomes a pill. */
   displayActive?: () => boolean;
@@ -399,6 +401,10 @@ export class ViewToolbarStore {
     return this.extensions.flatMap((extension) => extension.displaySelects?.() ?? []);
   }
 
+  get displaySteppers(): readonly ViewToolbarDisplayStepper[] {
+    return this.extensions.flatMap((extension) => extension.displaySteppers?.() ?? []);
+  }
+
   get displayActions(): readonly ViewToolbarDisplayAction[] {
     return this.extensions.flatMap((extension) => extension.displayActions?.() ?? []);
   }
@@ -415,6 +421,7 @@ export class ViewToolbarStore {
       this.displayToggles.length > 0 ||
       this.displayProperties.length > 0 ||
       this.displaySelects.length > 0 ||
+      this.displaySteppers.length > 0 ||
       this.displayActions.length > 0,
     );
   }

@@ -30,6 +30,7 @@ import {
   readContentEditorScreenshotColumn,
   readContentEditorShowSpaces,
   readContentEditorSegmentNumbers,
+  readContentEditorTextSize,
   readContentEditorTmMatchColumn,
   readContentEditorTrackChanges,
   showsContentEditorSegmentNumbers,
@@ -39,11 +40,13 @@ import {
   writeContentEditorScreenshotColumn,
   writeContentEditorShowSpaces,
   writeContentEditorSegmentNumbers,
+  writeContentEditorTextSize,
   writeContentEditorTmMatchColumn,
   writeContentEditorTrackChanges,
 } from "@/components/content-editor/workspace/content-editor-density";
 import { type ContentEditorChangesBaseline } from "@/packages/content-editor/comparing-versions/changes-baseline";
 import { type ContentEditorDensity } from "@/packages/content-editor/browsing-strings/row-density";
+import type { ContentEditorTextSize } from "@/packages/content-editor/choosing-row-size/text-size";
 import {
   readCatFilesPanelCollapsed,
   readCatHiddenFilesHidden,
@@ -106,6 +109,8 @@ export class ContentEditorWorkspaceUiStore {
   density: ContentEditorDensity = readContentEditorDensity();
   /** Clip every row but the open one to one line. Follows the account preference. */
   oneLine = readContentEditorOneLine();
+  /** Size of sources and translations, in percent. Follows the account preference. */
+  textSize: ContentEditorTextSize = readContentEditorTextSize();
   /**
    * This browser's choice for the grid's # column, or `null` to follow the density.
    * Local only until the Layout menu (HL-1048) gives it a home.
@@ -211,6 +216,15 @@ export class ContentEditorWorkspaceUiStore {
 
     this.oneLine = oneLine;
     writeContentEditorOneLine(oneLine);
+  }
+
+  setTextSize(textSize: ContentEditorTextSize) {
+    if (this.textSize === textSize) {
+      return;
+    }
+
+    this.textSize = textSize;
+    writeContentEditorTextSize(textSize);
   }
 
   /** The grid shows the # (segment number) column. */

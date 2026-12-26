@@ -228,6 +228,20 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     group: "workspace",
     dockingOnly: true,
   },
+  // As in Google Docs. Ctrl/⌘ with + and - stays the browser's zoom. A colon and a semicolon are
+  // what Shift types on these two keys of a German or Nordic keyboard.
+  largerText: {
+    hotkey: "mod+shift+period, mod+shift+colon",
+    keys: ["mod", "shift", "."],
+    label: messages.largerText,
+    group: "workspace",
+  },
+  smallerText: {
+    hotkey: "mod+shift+comma, mod+shift+semicolon",
+    keys: ["mod", "shift", ","],
+    label: messages.smallerText,
+    group: "workspace",
+  },
   openShortcuts: {
     hotkey: "mod+slash",
     keys: ["mod", "/"],

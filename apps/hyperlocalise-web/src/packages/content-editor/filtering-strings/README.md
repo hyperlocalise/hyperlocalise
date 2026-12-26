@@ -8,6 +8,7 @@ Which strings the list shows.
   to the toolbar's store.
 - `filter-names.ts`: the name of each filter and order.
 - `tag-search.tsx`: `tag:` words in the search box, with suggestions.
+- `list-size.tsx`: how many strings the filters leave, and their source words.
 - `no-strings.tsx`: the empty list, with the filters that hide every string.
 - `saved-view-format.ts`: how a saved view keeps the filters.
 - `translated-by-options.ts`: the members and jobs of "Translated by".

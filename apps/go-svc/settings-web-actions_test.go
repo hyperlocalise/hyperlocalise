@@ -20,9 +20,14 @@ func TestSettingsWebActions(t *testing.T) {
 	}}
 	handlers := map[string]settingsHandler{}
 	api.registerWebActions(func(pattern, capability string, fn settingsHandler) {
-		handlers[strings.TrimPrefix(pattern[strings.Index(pattern, "}")+1:], "/")] = requireSettingsCapability(capability, fn)
+		method, path, _ := strings.Cut(pattern, " ")
+		name := strings.TrimPrefix(path[strings.Index(path, "}")+1:], "/")
+		if name == "slack-direct-messages" {
+			name = method + " " + name
+		}
+		handlers[name] = requireSettingsCapability(capability, fn)
 	})
-	require.Len(t, handlers, 5)
+	require.Len(t, handlers, 8)
 	call := func(name, role, endpointID, query string) error {
 		action, sent = "", nil
 		r := httptest.NewRequest(http.MethodGet, "/"+query, nil)
@@ -59,6 +64,15 @@ func TestSettingsWebActions(t *testing.T) {
 	_ = requireSettingsFailure(t, call(test, "admin", "nope", ""), http.StatusNotFound, "webhook_endpoint_not_found")
 	for _, query := range []string{"", "?channelId=" + strings.Repeat("C", maxSlackChannelIDLength+1)} {
 		_ = requireSettingsFailure(t, call(verify, "admin", "", query), http.StatusBadRequest, "invalid_slack_channel_query")
+	}
+	for method, want := range map[string]string{
+		"GET": "read_slack_direct_messages", "POST": "connect_slack_direct_messages", "DELETE": "disconnect_slack_direct_messages",
+	} {
+		name := method + " slack-direct-messages"
+		require.NoError(t, call(name, "translator", "", ""))
+		require.Equal(t, want, action)
+		require.Equal(t, map[string]any{"organizationId": "org", "userId": "user", "role": "translator"}, sent)
+		delete(handlers, name)
 	}
 	for name := range handlers {
 		_ = requireSettingsFailure(t, call(name, "translator", id, "?channelId=C1"), http.StatusForbidden, "forbidden")

@@ -111,6 +111,7 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       drafts={store.multilingualDrafts}
       checkedSegmentIds={store.queue.checkedSegmentIds}
       showSelection={queue.selectionMode}
+      textSize={store.ui.textSize}
       onToggleSegmentChecked={selectToggleSegmentChecked(store)}
       // Opening a cell selects its string, and the tool panels follow the cell's language.
       onSelectCell={(segment, locale, cell) => {

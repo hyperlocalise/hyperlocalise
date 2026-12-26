@@ -972,10 +972,11 @@ default 50), `range` (`24h` \| `7d` \| `30d` \| `all`). Response:
 Signed-in WorkOS user profile at `/v1/me`. Notification preferences reuse
 `user_notification_preferences` (`emailEnabled`, `emailFormat` digest|immediate).
 Appearance preferences reuse `user_preferences` (`theme`, `locale`, `timezone`,
-`hourCycle`, `editorDensity` comfortable|compact, `editorOneLine`). `GET /v1/me`
+`hourCycle`, `editorDensity` comfortable|compact, `editorOneLine`,
+`editorTextSize` in percent: 100, 110, 125, 150, 175 or 200). `GET /v1/me`
 returns `preferences: null` until the first `PATCH /v1/me/preferences`. The
 editor fields are optional on `PATCH`: when omitted, the stored values stay, and
-a first save starts at `compact` and `false`. `editorTipsSeen` (content editor
+a first save starts at `compact`, `false` and `100`. `editorTipsSeen` (content editor
 tips and tours already shown, lowercase slugs such as `nudge:grid+qa`) is merged
 into the stored list rather than replacing it, so two browsers never drop each
 other's tips. `DELETE /v1/me` does not remove WorkOS users or

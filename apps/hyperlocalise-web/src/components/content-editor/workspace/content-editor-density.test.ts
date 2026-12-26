@@ -18,17 +18,20 @@ import {
   CONTENT_EDITOR_DENSITY_PROMPT_SEEN_STORAGE_KEY,
   CONTENT_EDITOR_DENSITY_STORAGE_KEY,
   CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY,
+  CONTENT_EDITOR_TEXT_SIZE_STORAGE_KEY,
   CONTENT_EDITOR_TM_MATCH_COLUMN_STORAGE_KEY,
   readContentEditorDensity,
   readContentEditorOneLine,
   readContentEditorSegmentNumbers,
   readContentEditorScreenshotColumn,
+  readContentEditorTextSize,
   readContentEditorTmMatchColumn,
   writeContentEditorDensity,
 } from "./content-editor-density";
 import {
   QUEUE_ROW_HEIGHT,
   SIDE_BY_SIDE_ROW_HEIGHT,
+  queueRowEstimate,
   sideBySideRowEstimate,
 } from "@/packages/content-editor/browsing-strings/row-density";
 import {
@@ -115,6 +118,22 @@ describe("content editor density", () => {
     expect(ui.density).toBe("comfortable");
     expect(readContentEditorDensity()).toBe("comfortable");
     expect(new ContentEditorWorkspaceUiStore().density).toBe("comfortable");
+  });
+
+  it("keeps the text size for the next visit, 100% by default", () => {
+    const ui = new ContentEditorWorkspaceUiStore();
+    expect(ui.textSize).toBe(100);
+    ui.setTextSize(150);
+
+    expect(new ContentEditorWorkspaceUiStore().textSize).toBe(150);
+    window.localStorage.setItem(CONTENT_EDITOR_TEXT_SIZE_STORAGE_KEY, "9000");
+    expect(readContentEditorTextSize()).toBe(100);
+  });
+
+  it("leaves more room for larger text", () => {
+    // One line of 18px and of 20px, half as high again.
+    expect(sideBySideRowEstimate("compact", true, 150)).toBe(SIDE_BY_SIDE_ROW_HEIGHT.compact + 9);
+    expect(queueRowEstimate("comfortable", 150)).toBe(QUEUE_ROW_HEIGHT.comfortable + 10);
   });
 
   it("reads back what was written", () => {

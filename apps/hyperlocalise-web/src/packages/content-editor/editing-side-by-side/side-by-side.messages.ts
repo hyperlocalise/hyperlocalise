@@ -47,11 +47,6 @@ export const sideBySideMessages = defineMessages({
     id: "fD0M5CBs5I",
     description: "Column heading for source strings in side-by-side CAT view",
   },
-  stringCount: {
-    defaultMessage: "{count, plural, one {# string} other {# strings}}",
-    id: "mV5y3xzAdJ",
-    description: "Number of strings in the current file, shown next to the file name",
-  },
   previousString: {
     defaultMessage: "Previous string",
     id: "kXSIqlVgAT",
