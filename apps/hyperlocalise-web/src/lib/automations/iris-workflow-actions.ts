@@ -24,6 +24,7 @@ import {
 } from "@/api/routes/visual-workflow-batches/visual-workflow-batches.schema";
 import { scopePreviewBodySchema } from "@/api/routes/visual-workflow-scope/visual-workflow-scope.schema";
 import {
+  visualWorkflowIdParamSchema,
   visualWorkflowRunIdParamSchema,
   workflowCredentialSchema,
   workflowRetrySchema,
@@ -34,6 +35,7 @@ import {
   listProjectBatches,
   readBatchTriggerData,
 } from "@/lib/visual-workflows/dispatch/past-batches";
+import { visualWorkflowTestSetupSchema } from "@/lib/visual-workflows/editor/visual-workflow-test-data";
 import {
   createLanguageGroup,
   deleteLanguageGroup,
@@ -43,6 +45,10 @@ import {
 } from "@/lib/visual-workflows/language-groups";
 import { previewWorkScope } from "@/lib/visual-workflows/runtime/scope-preview";
 import {
+  encryptVisualWorkflowTestSetup,
+  getVisualWorkflowTestSetup,
+} from "@/lib/visual-workflows/visual-workflow-test-setup";
+import {
   createWorkflowCredential,
   listWorkflowCredentials,
 } from "@/lib/visual-workflows/workflow-credentials";
@@ -50,6 +56,11 @@ import {
   requestWorkflowCancellation,
   retryWorkflowRun,
 } from "@/lib/visual-workflows/workflow-recovery";
+
+const testSetupPayloadSchema = z.object({
+  testSetup: visualWorkflowTestSetupSchema,
+  nodeIds: z.array(z.string()),
+});
 
 type WorkflowAction = (
   organizationId: string,
@@ -91,6 +102,23 @@ export const irisWorkflowActions: Record<string, WorkflowAction> = {
       return invalid("invalid_credential", "Give the credential a name and a value.");
     const { name, value } = parsed.data;
     return ok({ credential: await createWorkflowCredential(organizationId, name, value) }, 201);
+  },
+
+  visual_workflow_test_setup: async (organizationId, payload) => {
+    const parsed = visualWorkflowIdParamSchema.safeParse(payload);
+    if (!parsed.success) return invalid("invalid_visual_workflow_id", "Workflow is required");
+    return ok({ testSetup: await getVisualWorkflowTestSetup({ organizationId, ...parsed.data }) });
+  },
+
+  /** go-svc stores the answer together with the draft, under one revision check. */
+  visual_workflow_test_setup_encrypt: async (_organizationId, payload) => {
+    const parsed = testSetupPayloadSchema.safeParse(payload);
+    if (!parsed.success) {
+      const tooLarge = parsed.error.issues.find(({ code }) => code === "custom");
+      return invalid("invalid_test_setup", tooLarge?.message ?? "Test data is invalid.");
+    }
+    const { testSetup, nodeIds } = parsed.data;
+    return ok({ encryptedTestSetup: encryptVisualWorkflowTestSetup(testSetup, nodeIds) });
   },
 
   visual_workflow_run_cancel: async (organizationId, payload) => {

@@ -41,6 +41,8 @@ type Answer = {
     languageGroup?: { id: string; name: string; locales: string[] };
     batches?: unknown[];
     triggerData?: unknown;
+    testSetup?: unknown;
+    encryptedTestSetup?: Record<string, unknown>;
     preview?: { counts: Record<string, number> };
   };
   error?: string;
@@ -97,6 +99,55 @@ describe("internal iris workflow editor actions", () => {
     });
     expect(refused).toMatchObject({ status: 400, error: "invalid_credential" });
     expect(JSON.stringify(refused)).not.toContain("top-secret");
+  });
+
+  it("encrypts a test setup without the steps that are gone, and reads it back", async () => {
+    const { who } = await setUp();
+    const testSetup = {
+      data: { trigger: { customer: "Real Person" }, gone: { secret: "old" } },
+      realNodeIds: ["http", "gone"],
+      failures: { gone: { code: "timeout" } },
+    };
+    const encrypted = await post("visual_workflow_test_setup_encrypt", who, {
+      testSetup,
+      nodeIds: ["trigger", "http"],
+    });
+    expect(encrypted.status).toBe(200);
+    expect(JSON.stringify(encrypted)).not.toContain("Real Person");
+
+    const [workflow] = await db
+      .insert(schema.visualWorkflows)
+      .values({
+        organizationId: who.organizationId,
+        name: "Test me",
+        definition: createEmptyVisualWorkflowDefinition(),
+        encryptedTestSetup: encrypted.result!.encryptedTestSetup,
+      })
+      .returning({ id: schema.visualWorkflows.id });
+    const read = await post("visual_workflow_test_setup", who, { visualWorkflowId: workflow!.id });
+    expect(read.result?.testSetup).toEqual({
+      data: { trigger: { customer: "Real Person" } },
+      realNodeIds: ["http"],
+      failures: {},
+    });
+
+    const other = await setUp();
+    const hidden = await post("visual_workflow_test_setup", other.who, {
+      visualWorkflowId: workflow!.id,
+    });
+    expect(hidden.result?.testSetup).toEqual({ data: {}, realNodeIds: [], failures: {} });
+  });
+
+  it("says when a test setup is too large, and refuses one it can't read", async () => {
+    const { who } = await setUp();
+    const encrypt = (testSetup: unknown) =>
+      post("visual_workflow_test_setup_encrypt", who, { testSetup, nodeIds: ["trigger"] });
+    expect(await encrypt({ data: { trigger: { text: "a".repeat(512_001) } } })).toMatchObject({
+      status: 400,
+      error: "invalid_test_setup",
+      message: "Test data is too large to save.",
+    });
+    expect(await encrypt({ data: [] })).toMatchObject({ status: 400, error: "invalid_test_setup" });
   });
 
   it("creates, changes and deletes language groups of one workspace", async () => {

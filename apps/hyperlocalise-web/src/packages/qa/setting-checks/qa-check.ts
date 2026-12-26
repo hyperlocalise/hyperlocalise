@@ -30,6 +30,7 @@ export const translationQaScanCheckTypes = [
   "quality_estimate",
   "whitespace_mismatch",
   "custom_check",
+  "grammar",
 ] as const;
 
 export const translationQaCheckTypes = [...translationQaScanCheckTypes] as const;

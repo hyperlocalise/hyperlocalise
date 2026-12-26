@@ -82,6 +82,8 @@ export const DEFAULT_QA_POLICY: QaCheckPolicy = {
   whitespace_mismatch: { enabled: true, severity: "warning" },
   // Finds nothing until the project adds a rule.
   custom_check: { enabled: true, severity: "warning" },
+  // Off: it uses AI credit.
+  grammar: { enabled: false, severity: "warning" },
 };
 
 /**

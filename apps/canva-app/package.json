@@ -52,7 +52,7 @@
     "typescript": "6.0.3",
     "url-loader": "4.1.1",
     "vite-plus": "catalog:",
-    "webpack": "5.114.1",
+    "webpack": "5.114.2",
     "webpack-cli": "7.3.3",
     "webpack-dev-server": "6.4.1",
     "yargs": "18.2.1"
