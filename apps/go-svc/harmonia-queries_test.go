@@ -270,7 +270,7 @@ func TestHarmoniaRecentQueries(t *testing.T) {
 	f := newTaskFixture(t, "admin")
 	ctx := t.Context()
 	open, closed, old := uuid.NewString(), uuid.NewString(), uuid.NewString()
-	first, second, recent := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	first, second, recent, asked, answered := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
 	for _, result := range f.pushQueries(t, "admin",
 		createQuery(f.scope.ProjectID, open, 1, "fr"),
 		createQuery(f.scope.ProjectID, closed, 2, "fr"),
@@ -280,6 +280,8 @@ func TestHarmoniaRecentQueries(t *testing.T) {
 		addQueryReply(closed, recent, "", "Recent", 6),
 		setQueryStatus(closed, "resolved", 7),
 		setQueryStatus(old, "resolved", 8),
+		addQueryReply(open, asked, "", "Asked", 9),
+		addQueryReply(open, answered, asked, "Answered", 10),
 	).Results {
 		require.NotNil(t, result.GetApplied(), result.String())
 	}
@@ -311,14 +313,23 @@ func TestHarmoniaRecentQueries(t *testing.T) {
 		return ids
 	}
 	scope := f.queriesScope()
-	require.ElementsMatch(t, []string{open, closed, old, first, second, recent}, snapshot(scope), "an older app asks for all of them")
+	require.ElementsMatch(t, []string{open, closed, old, first, second, recent, asked, answered}, snapshot(scope), "an older app asks for all of them")
 	reply := harmoniafeed.Change{Kind: harmoniafeed.KindQueryReply, EntityID: second}
 	require.Equal(t, []string{second}, changed(scope, reply))
 
 	scope.RecentQueries = true
-	require.ElementsMatch(t, []string{open, closed, recent}, snapshot(scope))
+	require.ElementsMatch(t, []string{open, closed, recent, asked, answered}, snapshot(scope))
 	require.Equal(t, []string{old, first, second, second}, changed(scope, reply))
 	require.Equal(t, []string{old, first, second, old}, changed(scope, harmoniafeed.Change{Kind: harmoniafeed.KindQuery, EntityID: old}))
 	require.Equal(t, []string{recent}, changed(scope, harmoniafeed.Change{Kind: harmoniafeed.KindQueryReply, EntityID: recent}), "every client has it")
 	require.Equal(t, []string{first}, changed(scope, harmoniafeed.Change{Kind: harmoniafeed.KindQueryReply, EntityID: first, Deleted: true}))
+
+	// Every client has an open query, so a reply to it comes alone. A change to the query itself may
+	// have just opened it again, and then clients lack its replies.
+	answer := harmoniafeed.Change{Kind: harmoniafeed.KindQueryReply, EntityID: answered}
+	reopened := harmoniafeed.Change{Kind: harmoniafeed.KindQuery, EntityID: open}
+	require.Equal(t, []string{answered}, changed(scope, answer))
+	require.Equal(t, []string{open, asked, answered, open}, changed(scope, reopened))
+	require.Equal(t, []string{open, asked, answered, answered, open}, changed(scope, answer, reopened))
+	require.Equal(t, []string{old, first, second, answered, second}, changed(scope, answer, reply), "only the closed one comes whole")
 }
