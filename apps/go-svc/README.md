@@ -483,6 +483,7 @@ read-side preview.
 | POST | `/projects` | Create a native project (`admin`/`localization_manager`/`developer`) |
 | GET | `/projects/{projectId}` | Project detail. Native ids read Postgres; `ext:{provider}:{id}` reads the connected TMS |
 | PATCH | `/projects/{projectId}` | Update project settings (`admin`/`localization_manager`/`developer`, native only) |
+| PUT | `/projects/{projectId}/pin` | Pin a project for yourself, or unpin it (`isPinned`). Everyone who can read the project. The project lists answer with `isPinned` |
 | DELETE | `/projects/{projectId}` | Delete a native project (`admin`/`localization_manager`/`developer`) |
 | GET | `/projects/{projectId}/locale-progress` | Per-locale word/phrase translation and approval progress (live TMS uses phrase counts from the provider) |
 | GET | `/projects/{projectId}/open-job-count` | Open job count only |

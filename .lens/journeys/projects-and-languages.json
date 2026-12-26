@@ -75,7 +75,18 @@
             }
           ]
         },
-        { "id": "project.find", "title": "Find a project, or open a recent one", "who": "Anyone" }
+        {
+          "id": "project.find",
+          "title": "Find a project, or open a recent one",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "project.find.pin",
+              "title": "Pin projects to the top of your own list",
+              "who": "Anyone"
+            }
+          ]
+        }
       ]
     },
     {

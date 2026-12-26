@@ -10,6 +10,8 @@ The workspace's projects, its own and those of a connected TMS: find one, see ho
   `ProjectsEmptyStateReadOnly` for people who can't make one
 - `project-avatar.tsx`: `ProjectAvatar`, a project's logo or icon
 - `project-due-date.tsx`: `ProjectDueDate`, and `ProjectDueDateButton` to change it
+- `project-pin-button.tsx`: `ProjectPinButton`, keeps a project at the top of the person's own list
+- `pinned-projects.ts`: `splitPinned`, the pinned projects by name and the others in their order
 - `project-list.ts`: `ProjectListRow`, what the list knows about a project, and `ProjectListLinks`
 - `recent-projects.ts`: which projects someone opened last, kept in their browser
 

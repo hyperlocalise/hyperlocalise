@@ -23,6 +23,7 @@ import { projectDialogMessages } from "@/packages/projects/editing-projects/proj
 import { createJobDialogMessages } from "@/packages/jobs/creating-jobs/new-job-dialog.messages";
 import { projectDueDateMessages } from "@/packages/projects/tracking-projects/project-due-date.messages";
 import { projectFormMessages } from "@/packages/projects/editing-projects/project-form.messages";
+import { projectPinButtonMessages } from "@/packages/projects/tracking-projects/project-pin-button.messages";
 import { projectsPageViewMessages } from "@/packages/projects/tracking-projects/projects-page-view.messages";
 import { projectsTableMessages } from "@/packages/projects/tracking-projects/projects-table.messages";
 import { dateInputMessages } from "@/components/ui/date-input.messages";
@@ -434,6 +435,66 @@ describe("creating, editing and finding projects", () => {
           .first()
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey project.find.pin
+  it(
+    "keeps a pinned project at the top for the person who pinned it only",
+    async () => {
+      const { page, identity, slug } = await signInNewAdmin();
+      const apple = await provisionNativeProjectFixture(identity, "Apple E2E");
+      const banana = await provisionNativeProjectFixture(identity, "Banana E2E");
+      const pinnedGroup = () =>
+        page
+          .getByTestId("page-projects")
+          .getByRole("rowgroup")
+          .filter({ hasText: uiText(projectsPageViewMessages.pinned) });
+      const pinButton = (projectName: string) =>
+        page.getByRole("button", {
+          name: uiText(projectPinButtonMessages.pinProject, { projectName }),
+          exact: true,
+        });
+      const pinSaved = () =>
+        page.waitForResponse(
+          (response) => response.url().endsWith("/pin") && response.request().method() === "PUT",
+        );
+
+      await openProjects(page, slug);
+      await projectLink(page, apple.projectName).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      for (const { projectName } of [banana, apple]) {
+        const saved = pinSaved();
+        await pinButton(projectName).click();
+        expect((await saved).status()).toBe(200);
+      }
+
+      // The pins are saved for the account, not in this page. They sort by name.
+      await openProjects(page, slug);
+      await pinnedGroup().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(
+        await pinnedGroup().getByRole("rowheader").getByRole("link").allTextContents(),
+      ).toEqual([apple.projectName, banana.projectName]);
+
+      const saved = pinSaved();
+      await pinButton(apple.projectName).click();
+      expect((await saved).status()).toBe(200);
+      await openProjects(page, slug);
+      await pinnedGroup().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(
+        await pinnedGroup().getByRole("rowheader").getByRole("link").allTextContents(),
+      ).toEqual([banana.projectName]);
+
+      await signInMember(page, identity, "localization_manager");
+      await openProjects(page, slug);
+      await projectLink(page, banana.projectName).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      expect(await pinnedGroup().count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );

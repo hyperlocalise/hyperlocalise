@@ -57,6 +57,7 @@ export type ApiProject = {
   icon?: unknown;
   dueAt?: string | Date | null;
   sourceLocaleLocked?: boolean;
+  isPinned?: boolean;
   customFieldValues?: CustomFieldValues;
 };
 
@@ -135,6 +136,7 @@ export function mapProjectToListRow(project: ApiProject, intl?: ProjectListIntl)
     icon: parseProjectIcon(project.icon),
     dueAt: normalizeIsoTimestamp(project.dueAt),
     sourceLocaleLocked: project.sourceLocaleLocked === true,
+    isPinned: project.isPinned === true,
     ...(project.customFieldValues ? { customFieldValues: project.customFieldValues } : {}),
   };
 }

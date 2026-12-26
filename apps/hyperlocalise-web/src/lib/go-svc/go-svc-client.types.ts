@@ -1369,6 +1369,8 @@ export type ProjectRecord = {
   sourceLocaleLocked?: boolean;
   /** By field ID. Left out by older go-svc builds. */
   customFieldValues?: CustomFieldValues;
+  /** The person keeps it at the top of their own list. Only in lists. */
+  isPinned?: boolean;
 } & GoSvcRecord;
 
 export type CreateProjectBody = {

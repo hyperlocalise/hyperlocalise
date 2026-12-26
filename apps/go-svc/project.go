@@ -184,6 +184,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+project, bindActor(api, (*projectAPI).getHandler))
 	route("PATCH "+project, bindActor(api, (*projectAPI).updateHandler))
 	route("DELETE "+project, bindActor(api, (*projectAPI).deleteHandler))
+	route("PUT "+project+"/pin", bindActor(api, (*projectAPI).setProjectPinHandler))
 	route("GET "+project+"/locale-progress", bindActor(api, (*projectAPI).localeProgressHandler))
 	route("GET "+project+"/open-job-count", bindActor(api, (*projectAPI).openJobCountHandler))
 	route("GET "+project+"/content-editor-behavior", bindActor(api, (*projectAPI).contentEditorBehaviorHandler))
@@ -401,6 +402,10 @@ func (api *projectAPI) listHandler(r *http.Request, actor projectActor) (any, in
 			'createdAt', p.created_at,
 			'updatedAt', p.updated_at,
 			'openJobCount', coalesce(open_jobs.count, 0),
+			'isPinned', exists(
+				select 1 from project_pins pin
+				where pin.user_id = $3 and pin.organization_id = $1 and pin.project_id = p.id
+			),
 			'customFieldValues', ` + customfield.ProjectValuesSQL("p.id") + `
 		) order by p.updated_at desc), '[]'::jsonb)
 		from projects p

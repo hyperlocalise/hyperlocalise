@@ -529,6 +529,7 @@ GET /v1/orgs/{}/projects/{}/ota-distributions/{}/review
 POST /v1/orgs/{}/projects/{}/ota-distributions/{}/revoke
 POST /v1/orgs/{}/projects/{}/ota-distributions/{}/rotate
 PUT /v1/orgs/{}/projects/{}/owning-team-locales
+PUT /v1/orgs/{}/projects/{}/pin
 GET /v1/orgs/{}/projects/{}/placeholder-patterns
 PUT /v1/orgs/{}/projects/{}/placeholder-patterns
 GET /v1/orgs/{}/projects/{}/qa-reports
