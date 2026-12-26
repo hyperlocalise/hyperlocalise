@@ -320,7 +320,7 @@ export function NoAiCredit({
       {!changePlanHref ? (
         <FormattedMessage {...messages.askAdmin} />
       ) : link ? (
-        <Button variant="link" height="line" render={<Link href={changePlanHref} />}>
+        <Button variant="link" size="xs" height="line" render={<Link href={changePlanHref} />}>
           <FormattedMessage {...messages.changePlan} />
         </Button>
       ) : null}
